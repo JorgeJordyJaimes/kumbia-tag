@@ -1,0 +1,37 @@
+[package]
+name = "kumbia-tag"
+version = "0.1.0"
+description = "Modern Audio Tagger & DJ Analyzer (MATA)"
+authors = ["you"]
+edition = "2021"
+
+[lib]
+name = "kumbia_tag_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-fs = "2"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+tokio = { version = "1", features = ["full"] }
+rayon = "1.10"
+walkdir = "2.5"
+regex = "1.11"
+
+# Audio Tags
+id3 = "1.16"
+metaflac = "0.2"
+mp4ameta = "0.12"
+base64 = "0.22"
+
+# Audio Decoding & DSP
+symphonia = { version = "0.5", features = ["all"] }
+rustfft = "6.2"
+
+# Network & APIs
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
