@@ -5,20 +5,25 @@
 
 ---
 
-## 1. 🔄 El Flujo de Trabajo Continuo (Ciclo Mandatorio)
+## 1. 🔄 El Flujo de Trabajo Continuo (Ciclo Mandatorio Paso a Paso)
 
-En proyectos iterativos (y especialmente al trabajar en pair programming con asistentes de IA), cada tarea o modificación completada debe cerrarse de inmediato con el siguiente ciclo:
+En proyectos iterativos (y especialmente al trabajar en pair programming con asistentes de IA), **cada cambio individual y atómico debe cerrarse de inmediato con su respectivo commit y push antes de pasar al siguiente**:
 
 ```mermaid
 flowchart LR
-    A["1. Modificación / Verificación\n(Build & Tests)"] --> B["2. git status / git diff\n(Revisar cambios)"]
+    A["1. Modificación / Verificación\n(Build & Tests del cambio)"] --> B["2. git status / git diff\n(Revisar archivos del cambio)"]
     B --> C["3. git add <archivos>\n(Staging selectivo)"]
-    C --> D["4. git commit -m\n(Mensaje convencional)"]
+    C --> D["4. git commit -m\n(Mensaje convencional del cambio)"]
     D --> E["5. git push\n(Publicación inmediata)"]
+    E --> F["6. Siguiente cambio..."]
 ```
 
+### Regla Fundamental de Atomicidad y Frecuencia:
+- **Un commit por cada cambio terminado:** Cada vez que finalices una tarea, refactorización, fix o funcionalidad específica, debes realizar de inmediato el commit correspondiente. No acumules múltiples cambios heterogéneos en un solo commit.
+- **Trazabilidad limpia:** Esto permite revertir, auditar o inspeccionar cualquier cambio puntual de manera ordenada e independiente sin poner en riesgo el avance general.
+
 ### Pasos Operativos:
-1. **Verificación previa:** Asegurar que el proyecto compila y no hay errores de sintaxis o tests rotos (`npm run build`, `npm test`, `cargo check`, `pytest`, etc.).
+1. **Verificación previa:** Asegurar que el proyecto compila y no hay errores de sintaxis o tests rotos (`npm run build`, `npm test`, `cargo check`, etc.).
 2. **Auditoría de cambios:**
    ```bash
    git status
@@ -80,9 +85,10 @@ Si estás configurando un asistente de IA en un nuevo proyecto, incluye estas di
   1. Verificar que el código compile y pase verificaciones antes del commit.
   2. Realizar el `git add` de los archivos correspondientes (staging selectivo).
   3. Crear el commit correspondiente con un mensaje claro y descriptivo en **español** siguiendo Conventional Commits (`feat:`, `fix:`, `docs:`, `refactor:`, `chore:`, etc.).
-  4. Ejecutar inmediatamente el `git push` a la rama remota correspondiente.
-  5. PROHIBIDO hacer push con flags destructivos (`--force`, `-f`) a ramas protegidas (`main`, `master`, `production`).
-  6. PROHIBIDO commitear archivos de credenciales, secretos o variables de entorno (`.env*`, `.pem`, tokens de acceso, llaves de API).
+  4. Realizar commits individuales y ordenados cambio a cambio (no acumular múltiples requerimientos en un solo commit).
+  5. Ejecutar inmediatamente el `git push` a la rama remota correspondiente.
+  6. PROHIBIDO hacer push con flags destructivos (`--force`, `-f`) a ramas protegidas (`main`, `master`, `production`).
+  7. PROHIBIDO commitear archivos de credenciales, secretos o variables de entorno (`.env*`, `.pem`, tokens de acceso, llaves de API).
 ```
 
 ---
@@ -121,10 +127,6 @@ Thumbs.db
 !.vscode/extensions.json
 !.vscode/settings.json
 .idea/
-
-# Guías de reglas internas o borradores locales
-GIT_RULES.md
-REGLAS_GIT.md
 ```
 
 ### ¿Qué hacer si commiteaste un archivo no deseado por error?
