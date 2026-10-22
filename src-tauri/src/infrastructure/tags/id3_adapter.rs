@@ -26,7 +26,23 @@ impl TagRepository for Id3Adapter {
         let track_number = tag.track();
         let total_tracks = tag.total_tracks();
         let disc_number = tag.disc();
+        let total_discs = tag.total_discs();
         let comment = tag.comments().next().map(|c| c.text.to_string());
+
+        // Catalog Number from TXXX extended texts (common in TagScanner / Discogs / MusicBrainz)
+        let catalog_number = tag.extended_texts().find_map(|t| {
+            let desc = t.description.to_uppercase();
+            if desc == "CATALOGNUMBER" || desc == "CATALOG NUMBER" || desc == "CATALOG_NUMBER" || desc == "LABELNO" {
+                Some(t.value.to_string())
+            } else {
+                None
+            }
+        });
+
+        // Extended fields: Composer (TCOM), Conductor (TPE3), Publisher (TPUB)
+        let composer = tag.get("TCOM").and_then(|f| f.content().text()).map(|s| s.to_string());
+        let conductor = tag.get("TPE3").and_then(|f| f.content().text()).map(|s| s.to_string());
+        let publisher = tag.get("TPUB").and_then(|f| f.content().text()).map(|s| s.to_string());
 
         // Extract DJ specific tags: TBPM and TKEY
         let bpm = tag.get("TBPM")
@@ -60,7 +76,12 @@ impl TagRepository for Id3Adapter {
             track_number,
             total_tracks,
             disc_number,
+            total_discs,
             comment,
+            catalog_number,
+            composer,
+            conductor,
+            publisher,
             bpm,
             initial_key,
             duration_secs: None,
@@ -100,12 +121,33 @@ impl TagRepository for Id3Adapter {
         if let Some(tot) = update.total_tracks {
             tag.set_total_tracks(tot);
         }
+        if let Some(d) = update.disc_number {
+            tag.set_disc(d);
+        }
+        if let Some(td) = update.total_discs {
+            tag.set_total_discs(td);
+        }
         if let Some(ref c) = update.comment {
             tag.add_frame(id3::frame::Comment {
                 lang: "eng".to_string(),
                 description: "".to_string(),
                 text: c.clone(),
             });
+        }
+        if let Some(ref cat) = update.catalog_number {
+            tag.add_frame(id3::frame::ExtendedText {
+                description: "CATALOGNUMBER".to_string(),
+                value: cat.clone(),
+            });
+        }
+        if let Some(ref comp) = update.composer {
+            tag.set_text("TCOM", comp);
+        }
+        if let Some(ref cond) = update.conductor {
+            tag.set_text("TPE3", cond);
+        }
+        if let Some(ref publ) = update.publisher {
+            tag.set_text("TPUB", publ);
         }
         if let Some(bpm) = update.bpm {
             tag.set_text("TBPM", format!("{:.1}", bpm));

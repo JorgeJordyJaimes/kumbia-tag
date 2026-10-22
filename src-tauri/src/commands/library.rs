@@ -17,19 +17,22 @@ pub struct LibraryBatchPayload {
 #[tauri::command]
 pub async fn scan_directory(path: String) -> Result<Vec<TrackSummary>, String> {
     tokio::task::spawn_blocking(move || {
-        LibraryScanner::scan(Path::new(&path))
+        let scan_res = LibraryScanner::scan(Path::new(&path))?;
+        Ok(scan_res.tracks)
     })
     .await
     .map_err(|e| e.to_string())?
 }
 
-/// Progressive streaming loader with live track count updates
+/// Progressive streaming loader with live track count updates and folder stats
 #[tauri::command]
 pub async fn load_library_stream(path: String, window: tauri::Window) -> Result<(), String> {
     tokio::task::spawn_blocking(move || {
-        let summaries = LibraryScanner::scan(Path::new(&path))?;
-        let total = summaries.len();
+        let scan_res = LibraryScanner::scan(Path::new(&path))?;
+        let total = scan_res.tracks.len();
 
+        // Emit folder statistics so UI can group and display accurate folder/audio/image counts
+        let _ = window.emit("library-folder-stats", &scan_res.folder_stats);
         let _ = window.emit("library-load-started", total);
 
         if total == 0 {
@@ -41,7 +44,7 @@ pub async fn load_library_stream(path: String, window: tauri::Window) -> Result<
         let chunk_size = 30; // Emit in small batches so UI updates smoothly
         let mut loaded = 0;
 
-        for chunk in summaries.chunks(chunk_size) {
+        for chunk in scan_res.tracks.chunks(chunk_size) {
             let chunk_paths: Vec<String> = chunk.iter().map(|s| s.path.clone()).collect();
             let metas: Vec<AudioMetadata> = chunk_paths
                 .par_iter()

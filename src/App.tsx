@@ -8,7 +8,7 @@ import { BatchRenamerModal } from "./features/batch-renamer/BatchRenamerModal";
 import { useLibraryStore } from "./stores/useLibraryStore";
 import { useTaskQueueStore } from "./stores/useTaskQueueStore";
 import { useTauriEvent } from "./hooks/useTauriEvent";
-import { AnalysisProgressPayload, AudioMetadata } from "./types";
+import { AnalysisProgressPayload, AudioMetadata, FolderStats } from "./types";
 
 export function App() {
   const [isDspModalOpen, setIsDspModalOpen] = useState(false);
@@ -19,10 +19,15 @@ export function App() {
     startLoading,
     appendTracksBatch,
     finishLoading,
+    setFolderStats,
   } = useLibraryStore();
   const { updateProgress, finishAnalysis } = useTaskQueueStore();
 
-  // 1. Listen to Progressive Library Loading Events (Live track counting)
+  // 1. Listen to Progressive Library Loading Events (Live track counting & folder stats)
+  useTauriEvent<Record<string, FolderStats>>("library-folder-stats", (stats) => {
+    setFolderStats(stats);
+  });
+
   useTauriEvent<number>("library-load-started", (total) => {
     startLoading(total);
   });

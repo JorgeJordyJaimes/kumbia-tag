@@ -27,10 +27,31 @@ impl TagRepository for FlacAdapter {
         let track_number = vorbis.and_then(|v| v.get("TRACKNUMBER"))
             .and_then(|v| v.first())
             .and_then(|s| s.parse::<u32>().ok());
-        let total_tracks = vorbis.and_then(|v| v.get("TRACKTOTAL"))
+        let total_tracks = vorbis.and_then(|v| v.get("TRACKTOTAL").or_else(|| v.get("TOTALTRACKS")))
+            .and_then(|v| v.first())
+            .and_then(|s| s.parse::<u32>().ok());
+        let disc_number = vorbis.and_then(|v| v.get("DISCNUMBER"))
+            .and_then(|v| v.first())
+            .and_then(|s| s.parse::<u32>().ok());
+        let total_discs = vorbis.and_then(|v| v.get("DISCTOTAL").or_else(|| v.get("TOTALDISCS")))
             .and_then(|v| v.first())
             .and_then(|s| s.parse::<u32>().ok());
         let comment = vorbis.and_then(|v| v.get("COMMENT").or_else(|| v.get("DESCRIPTION")))
+            .and_then(|v| v.first().cloned());
+
+        let catalog_number = vorbis
+            .and_then(|v| {
+                v.get("CATALOGNUMBER")
+                    .or_else(|| v.get("CATALOG_NUMBER"))
+                    .or_else(|| v.get("CATALOG NUMBER"))
+                    .or_else(|| v.get("LABELNO"))
+            })
+            .and_then(|v| v.first().cloned());
+
+        let composer = vorbis.and_then(|v| v.get("COMPOSER")).and_then(|v| v.first().cloned());
+        let conductor = vorbis.and_then(|v| v.get("CONDUCTOR")).and_then(|v| v.first().cloned());
+        let publisher = vorbis
+            .and_then(|v| v.get("ORGANIZATION").or_else(|| v.get("LABEL")).or_else(|| v.get("PUBLISHER")))
             .and_then(|v| v.first().cloned());
 
         let bpm = vorbis.and_then(|v| v.get("BPM"))
@@ -62,8 +83,13 @@ impl TagRepository for FlacAdapter {
             genre,
             track_number,
             total_tracks,
-            disc_number: None,
+            disc_number,
+            total_discs,
             comment,
+            catalog_number,
+            composer,
+            conductor,
+            publisher,
             bpm,
             initial_key,
             duration_secs: None,
@@ -105,8 +131,26 @@ impl TagRepository for FlacAdapter {
             if let Some(tot) = update.total_tracks {
                 vorbis.set_total_tracks(tot);
             }
+            if let Some(d) = update.disc_number {
+                vorbis.set("DISCNUMBER", vec![d.to_string()]);
+            }
+            if let Some(td) = update.total_discs {
+                vorbis.set("DISCTOTAL", vec![td.to_string()]);
+            }
             if let Some(ref c) = update.comment {
                 vorbis.set("COMMENT", vec![c.clone()]);
+            }
+            if let Some(ref cat) = update.catalog_number {
+                vorbis.set("CATALOGNUMBER", vec![cat.clone()]);
+            }
+            if let Some(ref comp) = update.composer {
+                vorbis.set("COMPOSER", vec![comp.clone()]);
+            }
+            if let Some(ref cond) = update.conductor {
+                vorbis.set("CONDUCTOR", vec![cond.clone()]);
+            }
+            if let Some(ref publ) = update.publisher {
+                vorbis.set("ORGANIZATION", vec![publ.clone()]);
             }
             if let Some(bpm) = update.bpm {
                 vorbis.set("BPM", vec![format!("{:.1}", bpm)]);

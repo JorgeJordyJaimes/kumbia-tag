@@ -1,9 +1,10 @@
 import { create } from "zustand";
-import { AudioMetadata, AudioFormatFilter, MetadataUpdate } from "../types";
+import { AudioMetadata, AudioFormatFilter, MetadataUpdate, FolderStats } from "../types";
 
 interface LibraryState {
   currentPath: string;
   tracks: AudioMetadata[];
+  folderStats: Record<string, FolderStats>;
   selectedPaths: Set<string>;
   formatFilter: AudioFormatFilter;
   searchQuery: string;
@@ -13,6 +14,7 @@ interface LibraryState {
   // Actions
   setCurrentPath: (path: string) => void;
   setTracks: (tracks: AudioMetadata[]) => void;
+  setFolderStats: (stats: Record<string, FolderStats>) => void;
   setIsLoading: (loading: boolean) => void;
   startLoading: (total?: number) => void;
   appendTracksBatch: (batch: AudioMetadata[], current: number, total: number) => void;
@@ -29,6 +31,7 @@ interface LibraryState {
 export const useLibraryStore = create<LibraryState>((set, get) => ({
   currentPath: "",
   tracks: [],
+  folderStats: {},
   selectedPaths: new Set<string>(),
   formatFilter: "TODOS",
   searchQuery: "",
@@ -37,12 +40,14 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
 
   setCurrentPath: (path) => set({ currentPath: path }),
   setTracks: (tracks) => set({ tracks }),
+  setFolderStats: (folderStats) => set({ folderStats }),
   setIsLoading: (isLoading) => set({ isLoading }),
 
   startLoading: (total = 0) =>
     set({
       isLoading: true,
       tracks: [],
+      folderStats: {},
       selectedPaths: new Set(),
       loadingProgress: { current: 0, total },
     }),
@@ -75,7 +80,8 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
         (t.artist && t.artist.toLowerCase().includes(q)) ||
         (t.album && t.album.toLowerCase().includes(q)) ||
         (t.filename && t.filename.toLowerCase().includes(q)) ||
-        (t.initial_key && t.initial_key.toLowerCase().includes(q))
+        (t.initial_key && t.initial_key.toLowerCase().includes(q)) ||
+        (t.catalog_number && t.catalog_number.toLowerCase().includes(q))
       );
     });
 
@@ -121,7 +127,8 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
           (t.title && t.title.toLowerCase().includes(q)) ||
           (t.artist && t.artist.toLowerCase().includes(q)) ||
           (t.album && t.album.toLowerCase().includes(q)) ||
-          (t.filename && t.filename.toLowerCase().includes(q))
+          (t.filename && t.filename.toLowerCase().includes(q)) ||
+          (t.catalog_number && t.catalog_number.toLowerCase().includes(q))
         );
       })
       .map((t) => t.path);
@@ -146,7 +153,13 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
           genre: update.genre ?? track.genre,
           track_number: update.track_number ?? track.track_number,
           total_tracks: update.total_tracks ?? track.total_tracks,
+          disc_number: update.disc_number ?? track.disc_number,
+          total_discs: update.total_discs ?? track.total_discs,
           comment: update.comment ?? track.comment,
+          catalog_number: update.catalog_number ?? track.catalog_number,
+          composer: update.composer ?? track.composer,
+          conductor: update.conductor ?? track.conductor,
+          publisher: update.publisher ?? track.publisher,
           bpm: update.bpm ?? track.bpm,
           initial_key: update.initial_key ?? track.initial_key,
           cover_base64:

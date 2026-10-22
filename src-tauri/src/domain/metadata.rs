@@ -1,6 +1,15 @@
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct FolderStats {
+    pub path: String,
+    pub relative_path: String,
+    pub folder_count: usize,
+    pub audio_count: usize,
+    pub image_count: usize,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct AudioMetadata {
     pub path: String,
     pub filename: String,
@@ -14,7 +23,12 @@ pub struct AudioMetadata {
     pub track_number: Option<u32>,
     pub total_tracks: Option<u32>,
     pub disc_number: Option<u32>,
+    pub total_discs: Option<u32>,
     pub comment: Option<String>,
+    pub catalog_number: Option<String>,
+    pub composer: Option<String>,
+    pub conductor: Option<String>,
+    pub publisher: Option<String>,
     
     // DJ fields
     pub bpm: Option<f32>,
@@ -43,7 +57,13 @@ pub struct MetadataUpdate {
     pub genre: Option<String>,
     pub track_number: Option<u32>,
     pub total_tracks: Option<u32>,
+    pub disc_number: Option<u32>,
+    pub total_discs: Option<u32>,
     pub comment: Option<String>,
+    pub catalog_number: Option<String>,
+    pub composer: Option<String>,
+    pub conductor: Option<String>,
+    pub publisher: Option<String>,
     pub bpm: Option<f32>,
     pub initial_key: Option<String>,
     pub cover_bytes_base64: Option<String>,

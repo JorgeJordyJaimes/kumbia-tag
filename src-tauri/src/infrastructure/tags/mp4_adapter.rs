@@ -27,21 +27,40 @@ impl TagRepository for Mp4Adapter {
         let track_number = track_opt.map(|t| t as u32);
         let total_tracks = total_opt.map(|tot| tot as u32);
 
+        let (disc_opt, total_disc_opt) = tag.disc();
+        let disc_number = disc_opt.map(|d| d as u32);
+        let total_discs = total_disc_opt.map(|td| td as u32);
+
         let comment = tag.comment().map(|s| s.to_string());
+        let composer = tag.composer().map(|s| s.to_string());
         let bpm = tag.bpm().map(|b| b as f32);
 
-        // Extract initial key if present in freeform data
-        let initial_key = tag.data().find_map(|(ident, d)| {
-            let ident_str = format!("{:?}", ident);
-            if ident_str.to_lowercase().contains("initialkey") {
-                match d {
-                    Data::Utf8(s) | Data::Utf16(s) => Some(s.clone()),
-                    _ => None,
+        // Extract freeform fields
+        let mut initial_key = None;
+        let mut catalog_number = None;
+        let mut conductor = None;
+        let mut publisher = None;
+
+        for (ident, d) in tag.data() {
+            let ident_str = format!("{:?}", ident).to_lowercase();
+            if ident_str.contains("initialkey") {
+                if let Data::Utf8(s) | Data::Utf16(s) = d {
+                    initial_key = Some(s.clone());
                 }
-            } else {
-                None
+            } else if ident_str.contains("catalognumber") || ident_str.contains("catalog") {
+                if let Data::Utf8(s) | Data::Utf16(s) = d {
+                    catalog_number = Some(s.clone());
+                }
+            } else if ident_str.contains("conductor") {
+                if let Data::Utf8(s) | Data::Utf16(s) = d {
+                    conductor = Some(s.clone());
+                }
+            } else if ident_str.contains("label") || ident_str.contains("publisher") {
+                if let Data::Utf8(s) | Data::Utf16(s) = d {
+                    publisher = Some(s.clone());
+                }
             }
-        });
+        }
 
         let mut has_cover = false;
         let mut cover_mime = None;
@@ -69,8 +88,13 @@ impl TagRepository for Mp4Adapter {
             genre,
             track_number,
             total_tracks,
-            disc_number: None,
+            disc_number,
+            total_discs,
             comment,
+            catalog_number,
+            composer,
+            conductor,
+            publisher,
             bpm,
             initial_key,
             duration_secs: None,
@@ -108,8 +132,33 @@ impl TagRepository for Mp4Adapter {
             let tot = update.total_tracks.map(|v| v as u16).unwrap_or(0);
             tag.set_track(t as u16, tot);
         }
+        if let Some(d) = update.disc_number {
+            let td = update.total_discs.map(|v| v as u16).unwrap_or(0);
+            tag.set_disc(d as u16, td);
+        }
         if let Some(ref c) = update.comment {
             tag.set_comment(c);
+        }
+        if let Some(ref comp) = update.composer {
+            tag.set_composer(comp);
+        }
+        if let Some(ref cat) = update.catalog_number {
+            tag.set_data(
+                FreeformIdent::new_static("com.apple.iTunes", "CATALOGNUMBER"),
+                Data::Utf8(cat.clone()),
+            );
+        }
+        if let Some(ref cond) = update.conductor {
+            tag.set_data(
+                FreeformIdent::new_static("com.apple.iTunes", "CONDUCTOR"),
+                Data::Utf8(cond.clone()),
+            );
+        }
+        if let Some(ref publ) = update.publisher {
+            tag.set_data(
+                FreeformIdent::new_static("com.apple.iTunes", "LABEL"),
+                Data::Utf8(publ.clone()),
+            );
         }
         if let Some(bpm) = update.bpm {
             tag.set_bpm(bpm.round() as u16);

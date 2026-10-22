@@ -5,6 +5,14 @@ export interface TrackSummary {
   file_size_bytes: number;
 }
 
+export interface FolderStats {
+  path: string;
+  relative_path: string;
+  folder_count: number;
+  audio_count: number;
+  image_count: number;
+}
+
 export interface AudioMetadata {
   path: string;
   filename: string;
@@ -18,7 +26,12 @@ export interface AudioMetadata {
   track_number?: number;
   total_tracks?: number;
   disc_number?: number;
+  total_discs?: number;
   comment?: string;
+  catalog_number?: string;
+  composer?: string;
+  conductor?: string;
+  publisher?: string;
   
   // DJ fields
   bpm?: number;
@@ -46,7 +59,13 @@ export interface MetadataUpdate {
   genre?: string;
   track_number?: number;
   total_tracks?: number;
+  disc_number?: number;
+  total_discs?: number;
   comment?: string;
+  catalog_number?: string;
+  composer?: string;
+  conductor?: string;
+  publisher?: string;
   bpm?: number;
   initial_key?: string;
   cover_bytes_base64?: string;
