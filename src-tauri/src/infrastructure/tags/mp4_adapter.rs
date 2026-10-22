@@ -1,6 +1,6 @@
 use std::path::Path;
 use base64::{engine::general_purpose::STANDARD as BASE64, Engine as _};
-use mp4ameta::{Data, Img, Tag};
+use mp4ameta::{Data, FreeformIdent, Img, Tag};
 use crate::domain::metadata::{AudioMetadata, MetadataUpdate};
 use crate::domain::traits::TagRepository;
 
@@ -22,29 +22,39 @@ impl TagRepository for Mp4Adapter {
         let album_artist = tag.album_artist().map(|s| s.to_string());
         let year = tag.year().and_then(|y| y.parse::<u32>().ok());
         let genre = tag.genre().map(|s| s.to_string());
-        let track_number = tag.track().map(|(t, _)| t as u32);
-        let total_tracks = tag.track().and_then(|(_, tot)| tot.map(|t| t as u32));
+
+        let (track_opt, total_opt) = tag.track();
+        let track_number = track_opt.map(|t| t as u32);
+        let total_tracks = total_opt.map(|tot| tot as u32);
+
         let comment = tag.comment().map(|s| s.to_string());
         let bpm = tag.bpm().map(|b| b as f32);
 
-        let initial_key = tag.data("----:com.apple.iTunes:initialkey")
-            .and_then(|d| match d {
-                Data::Utf8(s) | Data::Utf16(s) => Some(s.clone()),
-                _ => None,
-            });
+        // Extract initial key if present in freeform data
+        let initial_key = tag.data().find_map(|(ident, d)| {
+            let ident_str = format!("{:?}", ident);
+            if ident_str.to_lowercase().contains("initialkey") {
+                match d {
+                    Data::Utf8(s) | Data::Utf16(s) => Some(s.clone()),
+                    _ => None,
+                }
+            } else {
+                None
+            }
+        });
 
         let mut has_cover = false;
         let mut cover_mime = None;
         let mut cover_base64 = None;
 
-        if let Some(art) = tag.image() {
+        if let Some((_ident, img)) = tag.images().next() {
             has_cover = true;
-            cover_mime = Some(match art.fmt {
+            cover_mime = Some(match img.fmt {
                 mp4ameta::ImgFmt::Jpeg => "image/jpeg".to_string(),
                 mp4ameta::ImgFmt::Png => "image/png".to_string(),
                 _ => "image/jpeg".to_string(),
             });
-            cover_base64 = Some(BASE64.encode(art.data));
+            cover_base64 = Some(BASE64.encode(img.data));
         }
 
         Ok(AudioMetadata {
@@ -95,7 +105,7 @@ impl TagRepository for Mp4Adapter {
             tag.set_genre(g);
         }
         if let Some(t) = update.track_number {
-            let tot = update.total_tracks.map(|v| v as u16);
+            let tot = update.total_tracks.map(|v| v as u16).unwrap_or(0);
             tag.set_track(t as u16, tot);
         }
         if let Some(ref c) = update.comment {
@@ -106,7 +116,7 @@ impl TagRepository for Mp4Adapter {
         }
         if let Some(ref key) = update.initial_key {
             tag.set_data(
-                "----:com.apple.iTunes:initialkey",
+                FreeformIdent::new_static("com.apple.iTunes", "initialkey"),
                 Data::Utf8(key.clone()),
             );
         }

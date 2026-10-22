@@ -1,6 +1,6 @@
 use std::path::Path;
 use base64::{engine::general_purpose::STANDARD as BASE64, Engine as _};
-use metaflac::Tag;
+use metaflac::{BlockType, Tag};
 use crate::domain::metadata::{AudioMetadata, MetadataUpdate};
 use crate::domain::traits::TagRepository;
 
@@ -118,9 +118,9 @@ impl TagRepository for FlacAdapter {
 
         if let Some(ref cover_b64) = update.cover_bytes_base64 {
             if cover_b64 == "REMOVE" {
-                tag.remove_pictures();
+                tag.remove_blocks(BlockType::Picture);
             } else if let Ok(data) = BASE64.decode(cover_b64) {
-                tag.remove_pictures();
+                tag.remove_blocks(BlockType::Picture);
                 tag.add_picture("image/jpeg", metaflac::block::PictureType::CoverFront, data);
             }
         }
