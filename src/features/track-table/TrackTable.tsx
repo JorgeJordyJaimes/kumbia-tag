@@ -1,6 +1,16 @@
-import { useState, useRef, useMemo } from "react";
+import React, { useState, useRef, useMemo } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { Loader2 } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronRight,
+  Folder,
+  FolderOpen,
+  Image as ImageIcon,
+  Music,
+  Loader2,
+  ChevronsDownUp,
+  ChevronsUpDown,
+} from "lucide-react";
 import { useLibraryStore } from "../../stores/useLibraryStore";
 import { useTaskQueueStore } from "../../stores/useTaskQueueStore";
 import { columns } from "./TableColumns";
@@ -10,10 +20,60 @@ import { AudioMetadata } from "../../types";
 const GRID_COLS_CLASS =
   "grid grid-cols-[38px_44px_1.5fr_1.2fr_1.1fr_65px_60px_90px_55px_110px_1.1fr_65px_1.3fr] min-w-[1200px] items-center";
 
-export const TrackTable = () => {
+function getDirectoryPath(filePath: string): string {
+  const lastSlash = Math.max(filePath.lastIndexOf("/"), filePath.lastIndexOf("\\"));
+  return lastSlash > -1 ? filePath.substring(0, lastSlash) : filePath;
+}
+
+function getRelativeFolderName(dirPath: string, currentPath: string): string {
+  if (!currentPath) {
+    const parts = dirPath.split(/[/\\]/);
+    return `${parts[parts.length - 1] || dirPath}\\`;
+  }
+
+  const normDir = dirPath.replace(/[/\\]+/g, "/").toLowerCase();
+  const normCurrent = currentPath.replace(/[/\\]+/g, "/").toLowerCase();
+
+  if (normDir === normCurrent) {
+    const name = dirPath.split(/[/\\]/).filter(Boolean).pop() || dirPath;
+    return `${name}\\`;
+  }
+
+  if (normDir.startsWith(normCurrent)) {
+    const rel = dirPath.substring(currentPath.length).replace(/^[/\\]+/, "");
+    return rel ? `${rel.replace(/\//g, "\\")}\\` : `${dirPath.split(/[/\\]/).pop()}\\`;
+  }
+
+  const parts = dirPath.split(/[/\\]/).filter(Boolean);
+  return `${parts[parts.length - 1] || dirPath}\\`;
+}
+
+type VirtualTableItem =
+  | {
+      type: "header";
+      id: string;
+      folderPath: string;
+      displayName: string;
+      folderCount: number;
+      audioCount: number;
+      imageCount: number;
+      isCollapsed: boolean;
+      trackPaths: string[];
+    }
+  | {
+      type: "track";
+      id: string;
+      track: AudioMetadata;
+      index: number;
+      folderPath: string;
+    };
+
+export const TrackTable: React.FC = () => {
   const parentRef = useRef<HTMLDivElement>(null);
   const {
+    currentPath,
     tracks,
+    folderStats,
     selectedPaths,
     toggleSelect,
     selectAll,
@@ -29,9 +89,11 @@ export const TrackTable = () => {
     direction: "asc" | "desc";
   }>({ column: null, direction: "asc" });
 
+  const [collapsedFolders, setCollapsedFolders] = useState<Set<string>>(new Set());
+
   useTableHotkeys();
 
-  // Filtered tracks
+  // 1. Filter tracks
   const filteredTracks = useMemo(() => {
     return tracks.filter((t) => {
       const matchFormat = formatFilter === "TODOS" || t.format.toUpperCase() === formatFilter;
@@ -52,7 +114,7 @@ export const TrackTable = () => {
     });
   }, [tracks, formatFilter, searchQuery]);
 
-  // Sorted tracks
+  // 2. Sort tracks
   const sortedTracks = useMemo(() => {
     if (!sortConfig.column) return filteredTracks;
     const { column, direction } = sortConfig;
@@ -84,6 +146,85 @@ export const TrackTable = () => {
     });
   }, [filteredTracks, sortConfig]);
 
+  // 3. Group tracks by folder path
+  const folderGroups = useMemo(() => {
+    const groups: Map<string, AudioMetadata[]> = new Map();
+    for (const track of sortedTracks) {
+      const dir = getDirectoryPath(track.path);
+      if (!groups.has(dir)) {
+        groups.set(dir, []);
+      }
+      groups.get(dir)!.push(track);
+    }
+    return groups;
+  }, [sortedTracks]);
+
+  // 4. Flatten into virtual items (folder header + tracks if not collapsed)
+  const virtualItems: VirtualTableItem[] = useMemo(() => {
+    const items: VirtualTableItem[] = [];
+
+    for (const [folderPath, groupTracks] of folderGroups.entries()) {
+      const isCollapsed = collapsedFolders.has(folderPath);
+      const stat = folderStats[folderPath];
+      const displayName = getRelativeFolderName(folderPath, currentPath);
+
+      const folderCount = stat?.folder_count ?? 0;
+      const audioCount = stat?.audio_count ?? groupTracks.length;
+      const imageCount =
+        stat?.image_count ?? groupTracks.filter((t) => t.has_cover).length;
+
+      items.push({
+        type: "header",
+        id: `header-${folderPath}`,
+        folderPath,
+        displayName,
+        folderCount,
+        audioCount,
+        imageCount,
+        isCollapsed,
+        trackPaths: groupTracks.map((t) => t.path),
+      });
+
+      if (!isCollapsed) {
+        groupTracks.forEach((track, idx) => {
+          items.push({
+            type: "track",
+            id: track.path,
+            track,
+            index: idx,
+            folderPath,
+          });
+        });
+      }
+    }
+
+    return items;
+  }, [folderGroups, collapsedFolders, folderStats, currentPath]);
+
+  const toggleFolder = (folderPath: string) => {
+    setCollapsedFolders((prev) => {
+      const next = new Set(prev);
+      if (next.has(folderPath)) {
+        next.delete(folderPath);
+      } else {
+        next.add(folderPath);
+      }
+      return next;
+    });
+  };
+
+  const collapseAll = () => {
+    const all = new Set<string>();
+    for (const dir of folderGroups.keys()) {
+      all.add(dir);
+    }
+    setCollapsedFolders(all);
+  };
+
+  const expandAll = () => {
+    setCollapsedFolders(new Set());
+  };
+
   const handleSort = (key: keyof AudioMetadata | "selection" | "index" | "actions") => {
     if (key === "selection" || key === "actions") return;
     setSortConfig((prev) => {
@@ -96,9 +237,9 @@ export const TrackTable = () => {
   };
 
   const virtualizer = useVirtualizer({
-    count: sortedTracks.length,
+    count: virtualItems.length,
     getScrollElement: () => parentRef.current,
-    estimateSize: () => 36,
+    estimateSize: (index) => (virtualItems[index]?.type === "header" ? 34 : 36),
     overscan: 25,
   });
 
@@ -112,7 +253,7 @@ export const TrackTable = () => {
 
   return (
     <div className="flex-1 flex flex-col h-full bg-studio-bg overflow-hidden select-none relative">
-      {/* Live Loading Banner if directory is currently scanning & reading */}
+      {/* Live Loading Banner */}
       {isLoading && loadingProgress && (
         <div className="bg-emerald-950/40 border-b border-emerald-500/30 px-3 py-1.5 flex items-center justify-between text-xs font-mono text-emerald-400 z-20">
           <div className="flex items-center gap-2">
@@ -131,9 +272,9 @@ export const TrackTable = () => {
         </div>
       )}
 
-      {/* Scrollable Container for Table (Grid Header + Virtualized Rows) */}
+      {/* Scrollable Container for Table */}
       <div className="flex-1 overflow-x-auto overflow-y-hidden flex flex-col">
-        {/* Header Grid */}
+        {/* Table Header Controls / Columns */}
         <div
           className={`${GRID_COLS_CLASS} bg-studio-card border-b border-studio-border text-xs text-studio-textMuted font-mono px-2 py-2 sticky top-0 z-10 shadow-sm`}
         >
@@ -146,10 +287,38 @@ export const TrackTable = () => {
               }}
               onChange={(e) => selectAll(e.target.checked)}
               className="w-3.5 h-3.5 rounded bg-studio-bg border-studio-border accent-emerald-500 cursor-pointer"
+              title="Seleccionar todo"
             />
           </div>
+
           {columns.map((col) => {
             const isSorted = sortConfig.column === col.key;
+            if (col.key === "index") {
+              return (
+                <div
+                  key="col-index"
+                  className="flex items-center justify-center gap-1 font-sans font-semibold text-slate-300"
+                >
+                  <button
+                    type="button"
+                    onClick={collapsedFolders.size > 0 ? expandAll : collapseAll}
+                    className="p-0.5 hover:text-teal-300 text-slate-400 transition-colors"
+                    title={
+                      collapsedFolders.size > 0
+                        ? "Expandir todas las carpetas"
+                        : "Minimizar todas las carpetas"
+                    }
+                  >
+                    {collapsedFolders.size > 0 ? (
+                      <ChevronsUpDown className="w-3.5 h-3.5 text-teal-400" />
+                    ) : (
+                      <ChevronsDownUp className="w-3.5 h-3.5 text-slate-400" />
+                    )}
+                  </button>
+                </div>
+              );
+            }
+
             return (
               <div
                 key={String(col.key)}
@@ -172,7 +341,7 @@ export const TrackTable = () => {
 
         {/* Body Grid with Virtualization */}
         <div ref={parentRef} className="flex-1 overflow-y-auto overflow-x-hidden relative">
-          {sortedTracks.length === 0 ? (
+          {virtualItems.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center text-studio-textMuted text-xs gap-2 py-12">
               {isLoading ? (
                 <div className="flex flex-col items-center gap-2">
@@ -202,7 +371,115 @@ export const TrackTable = () => {
               }}
             >
               {virtualizer.getVirtualItems().map((virtualRow) => {
-                const track = sortedTracks[virtualRow.index];
+                const item = virtualItems[virtualRow.index];
+
+                // 1. Render Folder Group Header (TagScanner style)
+                if (item.type === "header") {
+                  const allFolderTracksSelected =
+                    item.trackPaths.length > 0 &&
+                    item.trackPaths.every((p) => selectedPaths.has(p));
+                  const someFolderTracksSelected =
+                    !allFolderTracksSelected &&
+                    item.trackPaths.some((p) => selectedPaths.has(p));
+
+                  return (
+                    <div
+                      key={item.id}
+                      style={{
+                        position: "absolute",
+                        top: 0,
+                        left: 0,
+                        width: "100%",
+                        height: `${virtualRow.size}px`,
+                        transform: `translateY(${virtualRow.start}px)`,
+                      }}
+                      onClick={() => toggleFolder(item.folderPath)}
+                      className="min-w-[1200px] flex items-center justify-between px-3 text-xs bg-[#12363e] hover:bg-[#16444e] text-teal-100 border-y border-[#1a4f5b] cursor-pointer transition-colors shadow-inner"
+                    >
+                      <div className="flex items-center gap-2 overflow-hidden">
+                        {/* Checkbox for selecting whole folder */}
+                        <div onClick={(e) => e.stopPropagation()} className="flex items-center">
+                          <input
+                            type="checkbox"
+                            checked={allFolderTracksSelected}
+                            ref={(input) => {
+                              if (input) input.indeterminate = someFolderTracksSelected;
+                            }}
+                            onChange={(e) => {
+                              const checked = e.target.checked;
+                              const next = new Set(selectedPaths);
+                              for (const p of item.trackPaths) {
+                                if (checked) next.add(p);
+                                else next.delete(p);
+                              }
+                              useLibraryStore.setState({ selectedPaths: next });
+                            }}
+                            className="w-3.5 h-3.5 rounded bg-studio-bg border-studio-border accent-teal-400 cursor-pointer"
+                          />
+                        </div>
+
+                        {/* Expand/Collapse Chevron */}
+                        <button
+                          type="button"
+                          className="p-0.5 text-teal-300 hover:text-white transition-colors"
+                          title={item.isCollapsed ? "Expandir carpeta" : "Minimizar carpeta"}
+                        >
+                          {item.isCollapsed ? (
+                            <ChevronRight className="w-4 h-4" />
+                          ) : (
+                            <ChevronDown className="w-4 h-4" />
+                          )}
+                        </button>
+
+                        {/* Folder Icon */}
+                        {item.isCollapsed ? (
+                          <Folder className="w-3.5 h-3.5 text-teal-300 flex-shrink-0" />
+                        ) : (
+                          <FolderOpen className="w-3.5 h-3.5 text-teal-300 flex-shrink-0" />
+                        )}
+
+                        {/* Folder Name */}
+                        <span className="font-bold text-slate-100 font-mono truncate text-[12px] tracking-wide">
+                          {item.displayName}
+                        </span>
+
+                        <span className="text-teal-400/60 font-mono">•</span>
+
+                        {/* Content Counts / Summary Badge (Carpetas, Audios, Fotos) */}
+                        <div className="flex items-center gap-2 text-[11px] font-mono text-teal-200/90">
+                          {item.folderCount > 0 && (
+                            <span className="bg-teal-950/70 border border-teal-500/30 px-1.5 py-0.5 rounded text-teal-300 flex items-center gap-1">
+                              <Folder className="w-3 h-3" />
+                              {item.folderCount}{" "}
+                              {item.folderCount === 1 ? "carpeta" : "carpetas"}
+                            </span>
+                          )}
+
+                          <span className="bg-emerald-950/70 border border-emerald-500/30 px-1.5 py-0.5 rounded text-emerald-300 flex items-center gap-1 font-semibold">
+                            <Music className="w-3 h-3" />
+                            {item.audioCount}{" "}
+                            {item.audioCount === 1 ? "audio" : "audios"}
+                          </span>
+
+                          {item.imageCount > 0 && (
+                            <span className="bg-sky-950/70 border border-sky-500/30 px-1.5 py-0.5 rounded text-sky-300 flex items-center gap-1">
+                              <ImageIcon className="w-3 h-3" />
+                              {item.imageCount}{" "}
+                              {item.imageCount === 1 ? "imagen" : "imágenes"}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="text-[11px] text-teal-300/70 font-mono pr-2">
+                        {item.isCollapsed ? "(clic para expandir)" : `(${item.audioCount} temas)`}
+                      </div>
+                    </div>
+                  );
+                }
+
+                // 2. Render Track Row
+                const track = item.track;
                 const isSelected = selectedPaths.has(track.path);
                 const isAnalyzing = analyzingPaths.has(track.path);
 
@@ -221,7 +498,7 @@ export const TrackTable = () => {
                     className={`${GRID_COLS_CLASS} px-2 text-xs border-b border-studio-border/30 cursor-pointer transition-colors ${
                       isSelected
                         ? "bg-emerald-950/40 text-emerald-200 border-emerald-500/30"
-                        : virtualRow.index % 2 === 0
+                        : item.index % 2 === 0
                         ? "bg-studio-bg hover:bg-studio-card/80"
                         : "bg-studio-card/30 hover:bg-studio-card/80"
                     }`}
@@ -239,7 +516,7 @@ export const TrackTable = () => {
                     </div>
                     {columns.map((col) => (
                       <div key={String(col.key)} className="overflow-hidden">
-                        {col.renderCell(track, virtualRow.index, isAnalyzing)}
+                        {col.renderCell(track, item.index, isAnalyzing)}
                       </div>
                     ))}
                   </div>
