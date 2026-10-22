@@ -5,7 +5,7 @@ import { AudioMetadata } from "../../types";
 export interface ColumnDef {
   key: keyof AudioMetadata | "selection" | "index" | "actions";
   label: string;
-  width: string;
+  width?: string;
   headerAlign?: "left" | "center" | "right";
   renderCell: (track: AudioMetadata, index: number, isAnalyzing?: boolean) => React.ReactNode;
 }
@@ -14,7 +14,6 @@ export const columns: ColumnDef[] = [
   {
     key: "index",
     label: "#",
-    width: "44px",
     headerAlign: "center",
     renderCell: (track, index) => (
       <span className="text-center font-mono text-studio-textMuted text-[11px] block">
@@ -25,7 +24,6 @@ export const columns: ColumnDef[] = [
   {
     key: "title",
     label: "Título",
-    width: "1.6fr",
     renderCell: (track) => (
       <div className="truncate pr-2 font-medium flex items-center gap-1.5 text-slate-200">
         {track.has_cover && <ImageIcon className="w-3 h-3 text-studio-textMuted flex-shrink-0" />}
@@ -36,7 +34,6 @@ export const columns: ColumnDef[] = [
   {
     key: "artist",
     label: "Artista",
-    width: "1.3fr",
     renderCell: (track) => (
       <div className="truncate pr-2 text-slate-300">
         {track.artist || <span className="text-slate-600 italic">Desconocido</span>}
@@ -46,7 +43,6 @@ export const columns: ColumnDef[] = [
   {
     key: "album",
     label: "Álbum",
-    width: "1.2fr",
     renderCell: (track) => (
       <div className="truncate pr-2 text-slate-400">
         {track.album || <span className="text-slate-600 italic">-</span>}
@@ -56,7 +52,6 @@ export const columns: ColumnDef[] = [
   {
     key: "bpm",
     label: "BPM",
-    width: "75px",
     headerAlign: "center",
     renderCell: (track, _idx, isAnalyzing) => (
       <div className="text-center font-mono">
@@ -75,7 +70,6 @@ export const columns: ColumnDef[] = [
   {
     key: "initial_key",
     label: "Key",
-    width: "75px",
     headerAlign: "center",
     renderCell: (track, _idx, isAnalyzing) => (
       <div className="text-center font-mono">
@@ -94,7 +88,6 @@ export const columns: ColumnDef[] = [
   {
     key: "genre",
     label: "Género",
-    width: "100px",
     renderCell: (track) => (
       <div className="truncate pr-2 text-slate-400 text-[11px]">{track.genre || "-"}</div>
     ),
@@ -102,16 +95,32 @@ export const columns: ColumnDef[] = [
   {
     key: "year",
     label: "Año",
-    width: "60px",
     headerAlign: "center",
     renderCell: (track) => (
       <div className="text-center font-mono text-slate-400 text-[11px]">{track.year || "-"}</div>
     ),
   },
   {
+    key: "catalog_number",
+    label: "Nº Catálogo",
+    renderCell: (track) => (
+      <div className="truncate pr-2 font-mono text-amber-400/90 text-[11px]">
+        {track.catalog_number || <span className="text-slate-600 italic">-</span>}
+      </div>
+    ),
+  },
+  {
+    key: "comment",
+    label: "Comentario",
+    renderCell: (track) => (
+      <div className="truncate pr-2 text-slate-500 text-[11px]" title={track.comment}>
+        {track.comment || "-"}
+      </div>
+    ),
+  },
+  {
     key: "format",
     label: "Formato",
-    width: "65px",
     headerAlign: "center",
     renderCell: (track) => (
       <div className="text-center font-mono">
@@ -124,7 +133,6 @@ export const columns: ColumnDef[] = [
   {
     key: "filename",
     label: "Archivo",
-    width: "1.4fr",
     renderCell: (track) => (
       <div className="truncate text-slate-500 font-mono text-[11px]" title={track.filename}>
         {track.filename}
