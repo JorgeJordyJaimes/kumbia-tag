@@ -1,0 +1,59 @@
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct AudioMetadata {
+    pub path: String,
+    pub filename: String,
+    pub format: String,
+    pub title: Option<String>,
+    pub artist: Option<String>,
+    pub album: Option<String>,
+    pub album_artist: Option<String>,
+    pub year: Option<u32>,
+    pub genre: Option<String>,
+    pub track_number: Option<u32>,
+    pub total_tracks: Option<u32>,
+    pub disc_number: Option<u32>,
+    pub comment: Option<String>,
+    
+    // DJ fields
+    pub bpm: Option<f32>,
+    pub initial_key: Option<String>, // e.g. "8A" or "Am"
+    
+    // Technical metadata
+    pub duration_secs: Option<f64>,
+    pub bitrate_kbps: Option<u32>,
+    pub sample_rate: Option<u32>,
+    pub channels: Option<u16>,
+    
+    // Album Art
+    pub has_cover: bool,
+    pub cover_mime: Option<String>,
+    pub cover_base64: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct MetadataUpdate {
+    pub path: String,
+    pub title: Option<String>,
+    pub artist: Option<String>,
+    pub album: Option<String>,
+    pub album_artist: Option<String>,
+    pub year: Option<u32>,
+    pub genre: Option<String>,
+    pub track_number: Option<u32>,
+    pub total_tracks: Option<u32>,
+    pub comment: Option<String>,
+    pub bpm: Option<f32>,
+    pub initial_key: Option<String>,
+    pub cover_bytes_base64: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AudioAnalysisResult {
+    pub path: String,
+    pub bpm: Option<f32>,
+    pub key_camelot: Option<String>,
+    pub key_musical: Option<String>,
+    pub error: Option<String>,
+}

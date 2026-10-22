@@ -1,0 +1,154 @@
+import { create } from "zustand";
+import { AudioMetadata, AudioFormatFilter, MetadataUpdate } from "../types";
+
+interface LibraryState {
+  currentPath: string;
+  tracks: AudioMetadata[];
+  selectedPaths: Set<string>;
+  formatFilter: AudioFormatFilter;
+  searchQuery: string;
+  isLoading: boolean;
+
+  // Actions
+  setCurrentPath: (path: string) => void;
+  setTracks: (tracks: AudioMetadata[]) => void;
+  setIsLoading: (loading: boolean) => void;
+  setFormatFilter: (filter: AudioFormatFilter) => void;
+  setSearchQuery: (query: string) => void;
+  toggleSelect: (path: string, isShift: boolean, isCtrl: boolean) => void;
+  selectAll: (select: boolean) => void;
+  clearSelection: () => void;
+  updateTracksFromUpdates: (updates: MetadataUpdate[]) => void;
+  updateSingleTrackFeatures: (path: string, bpm?: number, keyCamelot?: string) => void;
+}
+
+export const useLibraryStore = create<LibraryState>((set, get) => ({
+  currentPath: "",
+  tracks: [],
+  selectedPaths: new Set<string>(),
+  formatFilter: "TODOS",
+  searchQuery: "",
+  isLoading: false,
+
+  setCurrentPath: (path) => set({ currentPath: path }),
+  setTracks: (tracks) => set({ tracks }),
+  setIsLoading: (isLoading) => set({ isLoading }),
+  setFormatFilter: (formatFilter) => set({ formatFilter }),
+  setSearchQuery: (searchQuery) => set({ searchQuery }),
+
+  toggleSelect: (path, isShift, isCtrl) => {
+    const { tracks, selectedPaths, formatFilter, searchQuery } = get();
+
+    // Filter tracks matching current search/format
+    const visibleTracks = tracks.filter((t) => {
+      const matchFormat = formatFilter === "TODOS" || t.format.toUpperCase() === formatFilter;
+      if (!matchFormat) return false;
+      if (!searchQuery.trim()) return true;
+      const q = searchQuery.toLowerCase();
+      return (
+        (t.title && t.title.toLowerCase().includes(q)) ||
+        (t.artist && t.artist.toLowerCase().includes(q)) ||
+        (t.album && t.album.toLowerCase().includes(q)) ||
+        (t.filename && t.filename.toLowerCase().includes(q)) ||
+        (t.initial_key && t.initial_key.toLowerCase().includes(q))
+      );
+    });
+
+    const next = new Set(selectedPaths);
+
+    if (isShift && next.size > 0) {
+      const lastSelected = Array.from(next).pop();
+      const startIdx = visibleTracks.findIndex((t) => t.path === lastSelected);
+      const endIdx = visibleTracks.findIndex((t) => t.path === path);
+      if (startIdx !== -1 && endIdx !== -1) {
+        const [low, high] = startIdx < endIdx ? [startIdx, endIdx] : [endIdx, startIdx];
+        for (let i = low; i <= high; i++) {
+          next.add(visibleTracks[i].path);
+        }
+      } else {
+        next.add(path);
+      }
+    } else if (isCtrl) {
+      if (next.has(path)) next.delete(path);
+      else next.add(path);
+    } else {
+      next.clear();
+      next.add(path);
+    }
+
+    set({ selectedPaths: next });
+  },
+
+  selectAll: (select) => {
+    const { tracks, formatFilter, searchQuery } = get();
+    if (!select) {
+      set({ selectedPaths: new Set() });
+      return;
+    }
+
+    const visiblePaths = tracks
+      .filter((t) => {
+        const matchFormat = formatFilter === "TODOS" || t.format.toUpperCase() === formatFilter;
+        if (!matchFormat) return false;
+        if (!searchQuery.trim()) return true;
+        const q = searchQuery.toLowerCase();
+        return (
+          (t.title && t.title.toLowerCase().includes(q)) ||
+          (t.artist && t.artist.toLowerCase().includes(q)) ||
+          (t.album && t.album.toLowerCase().includes(q)) ||
+          (t.filename && t.filename.toLowerCase().includes(q))
+        );
+      })
+      .map((t) => t.path);
+
+    set({ selectedPaths: new Set(visiblePaths) });
+  },
+
+  clearSelection: () => set({ selectedPaths: new Set() }),
+
+  updateTracksFromUpdates: (updates) => {
+    set((state) => ({
+      tracks: state.tracks.map((track) => {
+        const update = updates.find((u) => u.path === track.path);
+        if (!update) return track;
+        return {
+          ...track,
+          title: update.title ?? track.title,
+          artist: update.artist ?? track.artist,
+          album: update.album ?? track.album,
+          album_artist: update.album_artist ?? track.album_artist,
+          year: update.year ?? track.year,
+          genre: update.genre ?? track.genre,
+          track_number: update.track_number ?? track.track_number,
+          total_tracks: update.total_tracks ?? track.total_tracks,
+          comment: update.comment ?? track.comment,
+          bpm: update.bpm ?? track.bpm,
+          initial_key: update.initial_key ?? track.initial_key,
+          cover_base64:
+            update.cover_bytes_base64 === "REMOVE"
+              ? undefined
+              : update.cover_bytes_base64 ?? track.cover_base64,
+          has_cover:
+            update.cover_bytes_base64 === "REMOVE"
+              ? false
+              : !!(update.cover_bytes_base64 ?? track.has_cover),
+        };
+      }),
+    }));
+  },
+
+  updateSingleTrackFeatures: (path, bpm, keyCamelot) => {
+    set((state) => ({
+      tracks: state.tracks.map((t) => {
+        if (t.path === path) {
+          return {
+            ...t,
+            bpm: bpm ?? t.bpm,
+            initial_key: keyCamelot ?? t.initial_key,
+          };
+        }
+        return t;
+      }),
+    }));
+  },
+}));
