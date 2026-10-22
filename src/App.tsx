@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { NavigationSidebar } from "./components/NavigationSidebar";
+import { HeaderToolbar } from "./components/HeaderToolbar";
 import { TrackTable } from "./features/track-table/TrackTable";
 import { MetadataEditor } from "./features/inspector/MetadataEditor";
 import { FooterBar } from "./components/FooterBar";
@@ -60,19 +60,22 @@ export function App() {
 
   return (
     <div className="flex flex-col h-screen w-screen overflow-hidden bg-studio-bg text-slate-100 font-sans">
-      {/* Main Workspace Body */}
-      <div className="flex flex-1 overflow-hidden">
-        {/* Left Navigation Sidebar */}
-        <NavigationSidebar />
+      {/* Top Navigation Toolbar (replaces left sidebar with TagScanner-style icons & dynamic filters) */}
+      <HeaderToolbar
+        onOpenDspModal={() => setIsDspModalOpen(true)}
+        onOpenRenameModal={() => setIsRenameModalOpen(true)}
+      />
 
-        {/* Center Virtualized Track Data Grid */}
+      {/* Main Workspace Body: Full Width Virtualized Track Grid + Inspector */}
+      <div className="flex flex-1 overflow-hidden">
+        {/* Center / Main Track Data Grid */}
         <TrackTable />
 
         {/* Right Inspector & Tag Editor */}
         <MetadataEditor />
       </div>
 
-      {/* Bottom Batch Actions & Progress Bar */}
+      {/* Bottom Batch Actions & DSP Progress Bar */}
       <FooterBar
         onOpenDspModal={() => setIsDspModalOpen(true)}
         onOpenRenameModal={() => setIsRenameModalOpen(true)}

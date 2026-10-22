@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { AudioMetadata, AudioFormatFilter, MetadataUpdate, FolderStats } from "../types";
+import { AudioMetadata, AudioFormatFilter, MetadataUpdate, FolderStats, MediaFilter } from "../types";
 
 interface LibraryState {
   currentPath: string;
@@ -7,6 +7,7 @@ interface LibraryState {
   folderStats: Record<string, FolderStats>;
   selectedPaths: Set<string>;
   formatFilter: AudioFormatFilter;
+  mediaFilter: MediaFilter;
   searchQuery: string;
   isLoading: boolean;
   loadingProgress: { current: number; total: number } | null;
@@ -20,6 +21,7 @@ interface LibraryState {
   appendTracksBatch: (batch: AudioMetadata[], current: number, total: number) => void;
   finishLoading: () => void;
   setFormatFilter: (filter: AudioFormatFilter) => void;
+  setMediaFilter: (filter: MediaFilter) => void;
   setSearchQuery: (query: string) => void;
   toggleSelect: (path: string, isShift: boolean, isCtrl: boolean) => void;
   selectAll: (select: boolean) => void;
@@ -34,6 +36,7 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
   folderStats: {},
   selectedPaths: new Set<string>(),
   formatFilter: "TODOS",
+  mediaFilter: "all",
   searchQuery: "",
   isLoading: false,
   loadingProgress: null,
@@ -49,6 +52,8 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
       tracks: [],
       folderStats: {},
       selectedPaths: new Set(),
+      formatFilter: "TODOS",
+      mediaFilter: "all",
       loadingProgress: { current: 0, total },
     }),
 
@@ -65,14 +70,20 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
     }),
 
   setFormatFilter: (formatFilter) => set({ formatFilter }),
+  setMediaFilter: (mediaFilter) => set({ mediaFilter }),
   setSearchQuery: (searchQuery) => set({ searchQuery }),
 
   toggleSelect: (path, isShift, isCtrl) => {
-    const { tracks, selectedPaths, formatFilter, searchQuery } = get();
+    const { tracks, selectedPaths, formatFilter, mediaFilter, searchQuery } = get();
 
     const visibleTracks = tracks.filter((t) => {
-      const matchFormat = formatFilter === "TODOS" || t.format.toUpperCase() === formatFilter;
+      const matchFormat =
+        formatFilter === "TODOS" || t.format.toUpperCase() === formatFilter.toUpperCase();
       if (!matchFormat) return false;
+
+      if (mediaFilter === "with_images" && !t.has_cover) return false;
+      if (mediaFilter === "no_cover" && t.has_cover) return false;
+
       if (!searchQuery.trim()) return true;
       const q = searchQuery.toLowerCase();
       return (
@@ -81,7 +92,9 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
         (t.album && t.album.toLowerCase().includes(q)) ||
         (t.filename && t.filename.toLowerCase().includes(q)) ||
         (t.initial_key && t.initial_key.toLowerCase().includes(q)) ||
-        (t.catalog_number && t.catalog_number.toLowerCase().includes(q))
+        (t.genre && t.genre.toLowerCase().includes(q)) ||
+        (t.catalog_number && t.catalog_number.toLowerCase().includes(q)) ||
+        (t.comment && t.comment.toLowerCase().includes(q))
       );
     });
 
@@ -111,7 +124,7 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
   },
 
   selectAll: (select) => {
-    const { tracks, formatFilter, searchQuery } = get();
+    const { tracks, formatFilter, mediaFilter, searchQuery } = get();
     if (!select) {
       set({ selectedPaths: new Set() });
       return;
@@ -119,8 +132,13 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
 
     const visiblePaths = tracks
       .filter((t) => {
-        const matchFormat = formatFilter === "TODOS" || t.format.toUpperCase() === formatFilter;
+        const matchFormat =
+          formatFilter === "TODOS" || t.format.toUpperCase() === formatFilter.toUpperCase();
         if (!matchFormat) return false;
+
+        if (mediaFilter === "with_images" && !t.has_cover) return false;
+        if (mediaFilter === "no_cover" && t.has_cover) return false;
+
         if (!searchQuery.trim()) return true;
         const q = searchQuery.toLowerCase();
         return (

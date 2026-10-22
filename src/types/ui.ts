@@ -1,4 +1,6 @@
-export type AudioFormatFilter = "TODOS" | "MP3" | "FLAC" | "M4A";
+export type AudioFormatFilter = string;
+
+export type MediaFilter = "all" | "audio_only" | "with_images" | "no_cover";
 
 export interface TableSortConfig {
   column: string;

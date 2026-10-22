@@ -78,6 +78,7 @@ export const TrackTable: React.FC = () => {
     toggleSelect,
     selectAll,
     formatFilter,
+    mediaFilter,
     searchQuery,
     isLoading,
     loadingProgress,
@@ -96,8 +97,13 @@ export const TrackTable: React.FC = () => {
   // 1. Filter tracks
   const filteredTracks = useMemo(() => {
     return tracks.filter((t) => {
-      const matchFormat = formatFilter === "TODOS" || t.format.toUpperCase() === formatFilter;
+      const matchFormat =
+        formatFilter === "TODOS" || t.format.toUpperCase() === formatFilter.toUpperCase();
       if (!matchFormat) return false;
+
+      if (mediaFilter === "with_images" && !t.has_cover) return false;
+      if (mediaFilter === "no_cover" && t.has_cover) return false;
+
       if (!searchQuery.trim()) return true;
       const q = searchQuery.toLowerCase();
       return (
@@ -112,7 +118,7 @@ export const TrackTable: React.FC = () => {
         (t.bpm && t.bpm.toString().includes(q))
       );
     });
-  }, [tracks, formatFilter, searchQuery]);
+  }, [tracks, formatFilter, mediaFilter, searchQuery]);
 
   // 2. Sort tracks
   const sortedTracks = useMemo(() => {
