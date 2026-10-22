@@ -8,16 +8,37 @@ import { BatchRenamerModal } from "./features/batch-renamer/BatchRenamerModal";
 import { useLibraryStore } from "./stores/useLibraryStore";
 import { useTaskQueueStore } from "./stores/useTaskQueueStore";
 import { useTauriEvent } from "./hooks/useTauriEvent";
-import { AnalysisProgressPayload } from "./types";
+import { AnalysisProgressPayload, AudioMetadata } from "./types";
 
 export function App() {
   const [isDspModalOpen, setIsDspModalOpen] = useState(false);
   const [isRenameModalOpen, setIsRenameModalOpen] = useState(false);
 
-  const { updateSingleTrackFeatures } = useLibraryStore();
+  const {
+    updateSingleTrackFeatures,
+    startLoading,
+    appendTracksBatch,
+    finishLoading,
+  } = useLibraryStore();
   const { updateProgress, finishAnalysis } = useTaskQueueStore();
 
-  // Listen to DSP progress stream emitted by Rayon backend
+  // 1. Listen to Progressive Library Loading Events (Live track counting)
+  useTauriEvent<number>("library-load-started", (total) => {
+    startLoading(total);
+  });
+
+  useTauriEvent<{ tracks: AudioMetadata[]; current: number; total: number }>(
+    "library-load-batch",
+    (payload) => {
+      appendTracksBatch(payload.tracks, payload.current, payload.total);
+    }
+  );
+
+  useTauriEvent("library-load-finished", () => {
+    finishLoading();
+  });
+
+  // 2. Listen to DSP progress stream emitted by Rayon backend
   useTauriEvent<AnalysisProgressPayload>("dsp-progress", (payload) => {
     updateProgress(payload.current, payload.total, payload.path);
     updateSingleTrackFeatures(
@@ -27,7 +48,7 @@ export function App() {
     );
   });
 
-  // Listen to completion event
+  // 3. Listen to DSP completion
   useTauriEvent("dsp-complete", () => {
     finishAnalysis();
   });

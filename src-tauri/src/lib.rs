@@ -5,6 +5,7 @@ pub mod commands;
 
 use commands::{
     scan_directory,
+    load_library_stream,
     read_tracks_metadata,
     save_tracks_metadata,
     analyze_batch,
@@ -20,6 +21,7 @@ pub fn run() {
         .plugin(tauri_plugin_fs::init())
         .invoke_handler(tauri::generate_handler![
             scan_directory,
+            load_library_stream,
             read_tracks_metadata,
             save_tracks_metadata,
             analyze_batch,

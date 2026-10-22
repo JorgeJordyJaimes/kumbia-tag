@@ -8,11 +8,15 @@ interface LibraryState {
   formatFilter: AudioFormatFilter;
   searchQuery: string;
   isLoading: boolean;
+  loadingProgress: { current: number; total: number } | null;
 
   // Actions
   setCurrentPath: (path: string) => void;
   setTracks: (tracks: AudioMetadata[]) => void;
   setIsLoading: (loading: boolean) => void;
+  startLoading: (total?: number) => void;
+  appendTracksBatch: (batch: AudioMetadata[], current: number, total: number) => void;
+  finishLoading: () => void;
   setFormatFilter: (filter: AudioFormatFilter) => void;
   setSearchQuery: (query: string) => void;
   toggleSelect: (path: string, isShift: boolean, isCtrl: boolean) => void;
@@ -29,17 +33,38 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
   formatFilter: "TODOS",
   searchQuery: "",
   isLoading: false,
+  loadingProgress: null,
 
   setCurrentPath: (path) => set({ currentPath: path }),
   setTracks: (tracks) => set({ tracks }),
   setIsLoading: (isLoading) => set({ isLoading }),
+
+  startLoading: (total = 0) =>
+    set({
+      isLoading: true,
+      tracks: [],
+      selectedPaths: new Set(),
+      loadingProgress: { current: 0, total },
+    }),
+
+  appendTracksBatch: (batch, current, total) =>
+    set((state) => ({
+      tracks: [...state.tracks, ...batch],
+      loadingProgress: { current, total },
+    })),
+
+  finishLoading: () =>
+    set({
+      isLoading: false,
+      loadingProgress: null,
+    }),
+
   setFormatFilter: (formatFilter) => set({ formatFilter }),
   setSearchQuery: (searchQuery) => set({ searchQuery }),
 
   toggleSelect: (path, isShift, isCtrl) => {
     const { tracks, selectedPaths, formatFilter, searchQuery } = get();
 
-    // Filter tracks matching current search/format
     const visibleTracks = tracks.filter((t) => {
       const matchFormat = formatFilter === "TODOS" || t.format.toUpperCase() === formatFilter;
       if (!matchFormat) return false;

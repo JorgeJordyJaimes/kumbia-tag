@@ -1,32 +1,25 @@
 import { useLibraryStore } from "../stores/useLibraryStore";
-import { AudioMetadata, TrackSummary } from "../types";
+import { AudioMetadata } from "../types";
 
 export function useFileSystem() {
-  const { setCurrentPath, setTracks, setIsLoading, clearSelection } = useLibraryStore();
+  const {
+    setCurrentPath,
+    clearSelection,
+    startLoading,
+    appendTracksBatch,
+    finishLoading,
+  } = useLibraryStore();
 
   const loadFolder = async (folderPath: string) => {
     setCurrentPath(folderPath);
-    setIsLoading(true);
+    startLoading(0);
     clearSelection();
 
     try {
       const { invoke } = await import("@tauri-apps/api/core");
-
-      // 1. Scan directory
-      const summaries = await invoke<TrackSummary[]>("scan_directory", { path: folderPath });
-      const paths = summaries.map((s) => s.path);
-
-      if (paths.length === 0) {
-        setTracks([]);
-        setIsLoading(false);
-        return;
-      }
-
-      // 2. Read metadata in parallel with Rayon
-      const metas = await invoke<AudioMetadata[]>("read_tracks_metadata", { paths });
-      setTracks(metas);
+      await invoke("load_library_stream", { path: folderPath });
     } catch {
-      // Mock data for web browser preview
+      // Mock browser fallback with animated counter
       const demoTracks: AudioMetadata[] = [
         {
           path: `${folderPath}/01 - Cumbia Sobre El Mar.mp3`,
@@ -71,9 +64,19 @@ export function useFileSystem() {
           has_cover: true,
         },
       ];
-      setTracks(demoTracks);
-    } finally {
-      setIsLoading(false);
+
+      // Simulate streaming batches in browser
+      let i = 0;
+      startLoading(demoTracks.length);
+      const interval = setInterval(() => {
+        if (i < demoTracks.length) {
+          appendTracksBatch([demoTracks[i]], i + 1, demoTracks.length);
+          i++;
+        } else {
+          clearInterval(interval);
+          finishLoading();
+        }
+      }, 150);
     }
   };
 

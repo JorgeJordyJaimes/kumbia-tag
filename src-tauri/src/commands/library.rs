@@ -1,11 +1,75 @@
 use std::path::Path;
+use rayon::prelude::*;
+use serde::Serialize;
+use tauri::Emitter;
 use crate::app::LibraryScanner;
+use crate::domain::metadata::AudioMetadata;
 use crate::domain::track::TrackSummary;
+use crate::infrastructure::tags::TagRepositoryRegistry;
+
+#[derive(Debug, Clone, Serialize)]
+pub struct LibraryBatchPayload {
+    pub tracks: Vec<AudioMetadata>,
+    pub current: usize,
+    pub total: usize,
+}
 
 #[tauri::command]
 pub async fn scan_directory(path: String) -> Result<Vec<TrackSummary>, String> {
     tokio::task::spawn_blocking(move || {
         LibraryScanner::scan(Path::new(&path))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Progressive streaming loader with live track count updates
+#[tauri::command]
+pub async fn load_library_stream(path: String, window: tauri::Window) -> Result<(), String> {
+    tokio::task::spawn_blocking(move || {
+        let summaries = LibraryScanner::scan(Path::new(&path))?;
+        let total = summaries.len();
+
+        let _ = window.emit("library-load-started", total);
+
+        if total == 0 {
+            let _ = window.emit("library-load-finished", ());
+            return Ok(());
+        }
+
+        let registry = TagRepositoryRegistry::new();
+        let chunk_size = 30; // Emit in small batches so UI updates smoothly
+        let mut loaded = 0;
+
+        for chunk in summaries.chunks(chunk_size) {
+            let chunk_paths: Vec<String> = chunk.iter().map(|s| s.path.clone()).collect();
+            let metas: Vec<AudioMetadata> = chunk_paths
+                .par_iter()
+                .map(|p| {
+                    registry.read_tags(Path::new(p)).unwrap_or_else(|_| AudioMetadata {
+                        path: p.clone(),
+                        filename: Path::new(p)
+                            .file_name()
+                            .map(|f| f.to_string_lossy().to_string())
+                            .unwrap_or_default(),
+                        ..Default::default()
+                    })
+                })
+                .collect();
+
+            loaded += metas.len();
+            let _ = window.emit(
+                "library-load-batch",
+                LibraryBatchPayload {
+                    tracks: metas,
+                    current: loaded,
+                    total,
+                },
+            );
+        }
+
+        let _ = window.emit("library-load-finished", ());
+        Ok(())
     })
     .await
     .map_err(|e| e.to_string())?
