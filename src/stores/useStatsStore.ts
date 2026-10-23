@@ -55,7 +55,9 @@ export const useStatsStore = create<StatsState>()(
         if (!track || !track.path) return;
         const now = Date.now();
         const path = track.path;
-        const artist = (track.artist || track.album_artist || "Desconocido").trim();
+        const singer = (track.album_artist || "").trim();
+        const group = (track.artist || "").trim();
+        const primaryArtist = singer || group || "Desconocido";
 
         set((state) => {
           // 1. Update Track Stats
@@ -75,26 +77,23 @@ export const useStatsStore = create<StatsState>()(
             },
           };
 
-          // 2. Update Artist Stats
-          const prevArtist = state.artistStats[artist] || {
-            totalPlays: 0,
-            lastPlayed: now,
-          };
-
-          const updatedArtistStats = {
-            ...state.artistStats,
-            [artist]: {
-              totalPlays: prevArtist.totalPlays + 1,
-              lastPlayed: now,
-            },
-          };
+          // 2. Update Artist Stats (both Singer and Group)
+          const updatedArtistStats = { ...state.artistStats };
+          if (singer) {
+            const prevSinger = updatedArtistStats[singer] || { totalPlays: 0, lastPlayed: now };
+            updatedArtistStats[singer] = { totalPlays: prevSinger.totalPlays + 1, lastPlayed: now };
+          }
+          if (group && group !== singer) {
+            const prevGroup = updatedArtistStats[group] || { totalPlays: 0, lastPlayed: now };
+            updatedArtistStats[group] = { totalPlays: prevGroup.totalPlays + 1, lastPlayed: now };
+          }
 
           // 3. Append to History (Keep last 500)
           const newEntry: PlayHistoryItem = {
             id: `${now}-${Math.random().toString(36).substring(2, 7)}`,
             filePath: path,
             title: track.title || track.filename,
-            artist,
+            artist: primaryArtist,
             albumArtist: track.album_artist,
             album: track.album,
             timestamp: now,

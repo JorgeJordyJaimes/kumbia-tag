@@ -31,7 +31,8 @@ interface ArtistProfile {
 export function calculateSimilarArtists(
   targetArtist: string,
   allTracks: AudioMetadata[],
-  limit = 8
+  limit = 8,
+  preferredField: "album_artist" | "artist" = "album_artist"
 ): SimilarArtist[] {
   if (!targetArtist || allTracks.length === 0) return [];
 
@@ -41,7 +42,11 @@ export function calculateSimilarArtists(
   const profiles = new Map<string, ArtistProfile>();
 
   for (const track of allTracks) {
-    const artistRaw = (track.artist || track.album_artist || "").trim();
+    const rawVal =
+      preferredField === "album_artist"
+        ? track.album_artist || track.artist
+        : track.artist || track.album_artist;
+    const artistRaw = (rawVal || "").trim();
     if (!artistRaw) continue;
 
     if (!profiles.has(artistRaw)) {

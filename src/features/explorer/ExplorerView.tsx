@@ -50,7 +50,7 @@ export const ExplorerView: React.FC = () => {
   const { setActiveTab } = useNavigationStore();
   const { trackStats, getTrackPlayCount, getArtistPlayCount } = useStatsStore();
 
-  const [groupBy, setGroupBy] = useState<GroupByField>("artist");
+  const [groupBy, setGroupBy] = useState<GroupByField>("album_artist");
   const [artistSearchQuery, setArtistSearchQuery] = useState("");
   const [selectedArtistKey, setSelectedArtistKey] = useState<string | null>(null);
 
@@ -206,7 +206,7 @@ export const ExplorerView: React.FC = () => {
   // 3. Similar Artists calculation (100% Offline via similarityService)
   const similarArtists = useMemo(() => {
     if (!activeArtist) return [];
-    return calculateSimilarArtists(activeArtist.key, tracks, 8);
+    return calculateSimilarArtists(activeArtist.key, tracks, 8, groupBy === "album_artist" ? "album_artist" : "artist");
   }, [activeArtist, tracks]);
 
   // 4. Top Played Tracks for this Artist (for Right Panel and Tab 3)
@@ -223,8 +223,8 @@ export const ExplorerView: React.FC = () => {
 
   // Category Selector Tabs
   const categories: { key: GroupByField; label: string; icon: React.ReactNode }[] = [
-    { key: "artist", label: "Cantantes", icon: <Mic className="w-3.5 h-3.5" /> },
-    { key: "album_artist", label: "Grupos / Bandas", icon: <Users className="w-3.5 h-3.5" /> },
+    { key: "album_artist", label: "Cantantes", icon: <Mic className="w-3.5 h-3.5" /> },
+    { key: "artist", label: "Grupos / Bandas", icon: <Users className="w-3.5 h-3.5" /> },
     { key: "album", label: "Álbumes", icon: <Disc className="w-3.5 h-3.5" /> },
     { key: "genre", label: "Géneros", icon: <Music className="w-3.5 h-3.5" /> },
     { key: "year", label: "Años", icon: <Calendar className="w-3.5 h-3.5" /> },
@@ -309,7 +309,7 @@ export const ExplorerView: React.FC = () => {
               type="text"
               value={artistSearchQuery}
               onChange={(e) => setArtistSearchQuery(e.target.value)}
-              placeholder="Buscar cantante o grupo..."
+              placeholder={`Buscar ${categories.find((c) => c.key === groupBy)?.label.toLowerCase()}...`}
               className="w-full bg-black/80 ring-1 ring-white/[0.08] shadow-[inset_0_2px_4px_rgba(0,0,0,0.8)] pl-8 pr-7 py-1 rounded-lg text-xs text-white focus:outline-none focus:ring-emerald-500/60 font-mono transition placeholder-slate-500"
             />
             {artistSearchQuery && (
@@ -658,7 +658,7 @@ export const ExplorerView: React.FC = () => {
                         <tr>
                           <th className="py-2 px-3 w-8 text-center">#</th>
                           <th className="py-2 px-3">Título</th>
-                          <th className="py-2 px-3">Acompañamiento / Grupo</th>
+                          <th className="py-2 px-3">{groupBy === "artist" ? "Cantante" : "Acompañamiento / Grupo"}</th>
                           <th className="py-2 px-2 text-center w-14">BPM</th>
                           <th className="py-2 px-2 text-center w-12">Key</th>
                           <th className="py-2 px-2 text-center w-16">Duración</th>
@@ -715,7 +715,7 @@ export const ExplorerView: React.FC = () => {
                               </td>
 
                               <td className="py-2 px-3 text-slate-400">
-                                {track.album_artist ? `[${track.album_artist}]` : "-"}
+                                {groupBy === "artist" ? (track.album_artist || "-") : (track.artist ? `[${track.artist}]` : "-")}
                               </td>
 
                               <td className="py-2 px-2 text-center font-mono">
