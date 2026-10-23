@@ -60,11 +60,8 @@ export function App() {
 
   return (
     <div className="flex flex-col h-screen w-screen overflow-hidden bg-studio-bg text-slate-100 font-sans">
-      {/* Top Navigation Toolbar (replaces left sidebar with TagScanner-style icons & dynamic filters) */}
-      <HeaderToolbar
-        onOpenDspModal={() => setIsDspModalOpen(true)}
-        onOpenRenameModal={() => setIsRenameModalOpen(true)}
-      />
+      {/* Top Navigation Toolbar */}
+      <HeaderToolbar />
 
       {/* Main Workspace Body: Full Width Virtualized Track Grid + Inspector */}
       <div className="flex flex-1 overflow-hidden">
