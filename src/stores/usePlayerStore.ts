@@ -2,6 +2,9 @@ import { create } from "zustand";
 import { AudioMetadata } from "../types";
 import { parseLrc, fetchLyricsFromLrclib, LyricsResult } from "../services/lyricsService";
 import { convertFileSrc } from "@tauri-apps/api/core";
+import { useStatsStore } from "./useStatsStore";
+
+let hasCountedCurrentPlay = false;
 
 // Audio Engine Singleton
 let globalAudio: HTMLAudioElement | null = null;
@@ -117,6 +120,14 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
       currentTime: time,
       activeLyricIndex: activeIdx,
     });
+
+    const state = get();
+    if (!hasCountedCurrentPlay && state.currentTrack) {
+      if (time >= 30 || (audio.duration > 0 && time >= audio.duration * 0.5)) {
+        hasCountedCurrentPlay = true;
+        useStatsStore.getState().recordTrackPlay(state.currentTrack, time);
+      }
+    }
   });
 
   audio.addEventListener("loadedmetadata", () => {
@@ -135,6 +146,11 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
   audio.addEventListener("pause", () => set({ isPlaying: false }));
 
   audio.addEventListener("ended", () => {
+    const currentState = get();
+    if (!hasCountedCurrentPlay && currentState.currentTrack) {
+      hasCountedCurrentPlay = true;
+      useStatsStore.getState().recordTrackPlay(currentState.currentTrack, audio.duration || 0);
+    }
     const { repeatMode, playNext } = get();
     if (repeatMode === "one") {
       audio.currentTime = 0;
@@ -196,6 +212,8 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
         queueIndex: qIdx,
         currentTime: 0,
         lyrics: null,
+        // reset play count flag
+        ...(() => { hasCountedCurrentPlay = false; return {}; })(),
         activeLyricIndex: -1,
         rating: 0,
       });
@@ -316,6 +334,10 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
     },
 
     setRating: (rating: number) => {
+      const current = get().currentTrack;
+      if (current) {
+        useStatsStore.getState().setTrackRating(current.path, rating);
+      }
       set({ rating: Math.max(0, Math.min(5, rating)) });
     },
 
