@@ -237,3 +237,13 @@ Para garantizar la independencia de cada prueba, poder alternar entre ellas en c
 #### 5. Tabla Virtualizada y Paneles Laterales
 * **Filas:** Líneas limpias con efecto glow ultra-tenue en la fila que se está reproduciendo actualmente. Los BPM y las Tonalidades (8A, 5A) tienen pequeños chips redondeados con colores según la rueda armónica Camelot (tonos cálidos y fríos para mezclas armónicas).
 * **Inspector Lateral:** Con diseño ergonómico de rack de efectos de cabina DJ, con carátula destacada con iluminación ambiental proyectada por detrás (ambient backlight effect).
+
+---
+
+## 4. 🏆 Decisión Final y Estado de Integración
+
+* **Arquetipo Seleccionado:** **Opción 1: Hardware Maquinado & Obsidian Glass**
+* **Fecha de Integración:** 23 de octubre de 2026
+* **Rama Destino:** `main` (merge completado y verificado con `npm run build`)
+* **Preservación de Ramas:** Las ramas de prueba (`prueba-uiux`, `prueba-uiux2`, `prueba-uiux3` y `prueba-uiux4`) se mantienen activas tanto localmente como en el repositorio remoto (`origin`) para consulta, referencia histórica o futuras comparativas.
+
