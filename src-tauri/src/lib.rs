@@ -15,6 +15,7 @@ use commands::{
     execute_rename,
     rename_single_file,
     read_track_cover,
+    read_audio_file,
 };
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -34,6 +35,7 @@ pub fn run() {
             execute_rename,
             rename_single_file,
             read_track_cover,
+            read_audio_file,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

@@ -94,3 +94,10 @@ pub async fn load_library_stream(path: String, window: tauri::Window) -> Result<
     .await
     .map_err(|e| e.to_string())?
 }
+
+#[tauri::command]
+pub async fn read_audio_file(path: String) -> Result<Vec<u8>, String> {
+    tokio::fs::read(&path)
+        .await
+        .map_err(|e| format!("Error al leer archivo de audio: {}", e))
+}

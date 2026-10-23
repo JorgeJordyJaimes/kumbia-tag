@@ -3,12 +3,52 @@ import { AudioMetadata } from "../types";
 import { parseLrc, fetchLyricsFromLrclib, LyricsResult } from "../services/lyricsService";
 import { convertFileSrc } from "@tauri-apps/api/core";
 
-// Audio Engine Singletons
+// Audio Engine Singleton
 let globalAudio: HTMLAudioElement | null = null;
-let audioContext: AudioContext | null = null;
-let analyserNode: AnalyserNode | null = null;
-let audioSourceNode: MediaElementAudioSourceNode | null = null;
-let freqDataArray: Uint8Array | null = null;
+let currentBlobUrl: string | null = null;
+
+function revokeCurrentBlob() {
+  if (currentBlobUrl) {
+    URL.revokeObjectURL(currentBlobUrl);
+    currentBlobUrl = null;
+  }
+}
+
+function getAudioMimeType(filePath: string): string {
+  const ext = filePath.split(".").pop()?.toLowerCase();
+  switch (ext) {
+    case "mp3":
+      return "audio/mpeg";
+    case "flac":
+      return "audio/flac";
+    case "wav":
+      return "audio/wav";
+    case "ogg":
+      return "audio/ogg";
+    case "m4a":
+    case "aac":
+      return "audio/mp4";
+    case "wma":
+      return "audio/x-ms-wma";
+    case "aiff":
+    case "aif":
+      return "audio/aiff";
+    case "opus":
+      return "audio/opus";
+    default:
+      return "audio/mpeg";
+  }
+}
+
+async function loadViaBlob(filePath: string, audio: HTMLAudioElement): Promise<void> {
+  revokeCurrentBlob();
+  const { invoke } = await import("@tauri-apps/api/core");
+  const bytes = await invoke<number[]>("read_audio_file", { path: filePath });
+  const mime = getAudioMimeType(filePath);
+  const blob = new Blob([new Uint8Array(bytes)], { type: mime });
+  currentBlobUrl = URL.createObjectURL(blob);
+  audio.src = currentBlobUrl;
+}
 
 function getOrCreateAudio(): HTMLAudioElement {
   if (!globalAudio) {
@@ -16,27 +56,6 @@ function getOrCreateAudio(): HTMLAudioElement {
     globalAudio.preload = "auto";
   }
   return globalAudio;
-}
-
-function initWebAudio(audio: HTMLAudioElement) {
-  if (audioContext) return;
-  try {
-    const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
-    if (!AudioCtx) return;
-    audioContext = new AudioCtx();
-    analyserNode = audioContext.createAnalyser();
-    analyserNode.fftSize = 128; // 64 frequency bins for crisp visualizer
-    analyserNode.smoothingTimeConstant = 0.8;
-
-    audioSourceNode = audioContext.createMediaElementSource(audio);
-    audioSourceNode.connect(analyserNode);
-    analyserNode.connect(audioContext.destination);
-
-    freqDataArray = new Uint8Array(analyserNode.frequencyBinCount);
-  } catch (e) {
-    // MediaElementSource might throw if already connected or restricted
-    console.warn("Web Audio API visualizer init:", e);
-  }
 }
 
 interface PlayerState {
@@ -125,8 +144,25 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
     }
   });
 
+  // Fallback if direct asset protocol fails (e.g. drive letter scope or 403)
+  audio.addEventListener("error", async () => {
+    const state = get();
+    if (state.currentTrack && audio.src && !audio.src.startsWith("blob:")) {
+      console.warn("El audio falló con convertFileSrc, intentando respaldo con Blob...", audio.error);
+      try {
+        await loadViaBlob(state.currentTrack.path, audio);
+        await audio.play();
+        set({ isPlaying: true });
+      } catch (err) {
+        console.error("Error en respaldo Blob de audio:", err);
+        set({ isPlaying: false });
+      }
+    }
+  });
+
   // Restore saved volume
-  const savedVolume = parseFloat(localStorage.getItem("kumbia_player_volume") || "0.85");
+  const rawVol = parseFloat(localStorage.getItem("kumbia_player_volume") || "0.85");
+  const savedVolume = isNaN(rawVol) || rawVol <= 0 ? 0.85 : Math.min(1, rawVol);
   audio.volume = savedVolume;
 
   return {
@@ -164,26 +200,39 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
         rating: 0,
       });
 
-      // Prepare audio source
+      // Prepare audio source with robust fallback
       try {
         let src = "";
         try {
           src = convertFileSrc(track.path);
         } catch {
-          src = track.path;
+          src = "";
         }
 
-        audio.src = src;
-        initWebAudio(audio);
-
-        if (audioContext && audioContext.state === "suspended") {
-          await audioContext.resume();
+        let success = false;
+        if (src) {
+          try {
+            revokeCurrentBlob();
+            audio.src = src;
+            audio.currentTime = 0;
+            await audio.play();
+            success = true;
+            set({ isPlaying: true });
+          } catch (playErr) {
+            console.warn("Fallo reproducción directa, activando Blob fallback:", playErr);
+            success = false;
+          }
         }
 
-        await audio.play();
-        set({ isPlaying: true });
+        if (!success) {
+          await loadViaBlob(track.path, audio);
+          audio.currentTime = 0;
+          await audio.play();
+          set({ isPlaying: true });
+        }
       } catch (err) {
-        console.error("Error playing audio track:", err);
+        console.error("No se pudo reproducir el archivo de audio:", err);
+        set({ isPlaying: false });
       }
 
       // Load lyrics: local metadata first, then online fallback if missing
@@ -221,23 +270,23 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
 
       if (isPlaying) {
         audio.pause();
+        set({ isPlaying: false });
       } else {
-        if (audioContext && audioContext.state === "suspended") {
-          audioContext.resume().catch(() => {});
-        }
-        audio.play().catch(console.error);
+        audio.play().then(() => {
+          set({ isPlaying: true });
+        }).catch(console.error);
       }
     },
 
     pause: () => {
       audio.pause();
+      set({ isPlaying: false });
     },
 
     resume: () => {
-      if (audioContext && audioContext.state === "suspended") {
-        audioContext.resume().catch(() => {});
-      }
-      audio.play().catch(console.error);
+      audio.play().then(() => {
+        set({ isPlaying: true });
+      }).catch(console.error);
     },
 
     seek: (time: number) => {
@@ -257,8 +306,9 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
     toggleMute: () => {
       const { isMuted, volume } = get();
       if (isMuted) {
-        audio.volume = volume > 0 ? volume : 0.8;
-        set({ isMuted: false });
+        const restoreVol = volume > 0 ? volume : 0.85;
+        audio.volume = restoreVol;
+        set({ isMuted: false, volume: restoreVol });
       } else {
         audio.volume = 0;
         set({ isMuted: true });
@@ -328,6 +378,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
 
     clearQueue: () => {
       audio.pause();
+      revokeCurrentBlob();
       set({
         queue: [],
         queueIndex: -1,
@@ -357,10 +408,6 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
     },
 
     getFrequencyData: () => {
-      if (analyserNode && freqDataArray) {
-        analyserNode.getByteFrequencyData(freqDataArray as any);
-        return freqDataArray;
-      }
       return null;
     },
   };

@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from "react";
 import {
   Users,
+  Mic,
   Disc,
   Music,
   Calendar,
@@ -20,6 +21,7 @@ import { AudioMetadata } from "../../types";
 
 type GroupByField =
   | "artist"
+  | "album_artist"
   | "album"
   | "genre"
   | "year"
@@ -49,6 +51,7 @@ export const ExplorerView: React.FC = () => {
     for (const track of tracks) {
       let val: string | undefined | null = null;
       if (groupBy === "artist") val = track.artist;
+      else if (groupBy === "album_artist") val = track.album_artist;
       else if (groupBy === "album") val = track.album;
       else if (groupBy === "genre") val = track.genre;
       else if (groupBy === "year") val = track.year ? String(track.year) : null;
@@ -109,7 +112,8 @@ export const ExplorerView: React.FC = () => {
   };
 
   const categories: { key: GroupByField; label: string; icon: React.ReactNode }[] = [
-    { key: "artist", label: "Cantantes / Grupos", icon: <Users className="w-3.5 h-3.5" /> },
+    { key: "artist", label: "Cantantes", icon: <Mic className="w-3.5 h-3.5" /> },
+    { key: "album_artist", label: "Grupos / Bandas", icon: <Users className="w-3.5 h-3.5" /> },
     { key: "album", label: "Álbumes", icon: <Disc className="w-3.5 h-3.5" /> },
     { key: "genre", label: "Géneros", icon: <Music className="w-3.5 h-3.5" /> },
     { key: "year", label: "Años", icon: <Calendar className="w-3.5 h-3.5" /> },
@@ -266,7 +270,8 @@ export const ExplorerView: React.FC = () => {
                   <tr>
                     <th className="py-2 px-3 w-10 text-center">#</th>
                     <th className="py-2 px-3">Título</th>
-                    <th className="py-2 px-3">Artista / Grupo</th>
+                    <th className="py-2 px-3">Cantante</th>
+                    <th className="py-2 px-3">Grupo / Banda</th>
                     <th className="py-2 px-3">Álbum</th>
                     <th className="py-2 px-2 w-16 text-center">Año</th>
                     <th className="py-2 px-3">Género</th>
@@ -314,8 +319,11 @@ export const ExplorerView: React.FC = () => {
                         <td className="py-2 px-3 font-semibold text-slate-200">
                           {track.title || track.filename}
                         </td>
-                        <td className="py-2 px-3 text-slate-300">
+                        <td className="py-2 px-3 text-emerald-300/90 font-medium">
                           {track.artist || "Desconocido"}
+                        </td>
+                        <td className="py-2 px-3 text-slate-300">
+                          {track.album_artist || "-"}
                         </td>
                         <td className="py-2 px-3 text-slate-400">
                           {track.album || "-"}
