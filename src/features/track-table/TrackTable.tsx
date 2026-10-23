@@ -367,6 +367,86 @@ export const TrackTable: React.FC = () => {
     window.addEventListener("mouseup", onMouseUp);
   };
 
+  // Auto-fit column width to content (Excel-style double click on divider)
+  const autoFitColumn = (colKey: string) => {
+    const colDef = columnMap.get(colKey);
+    if (!colDef) return;
+
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d");
+
+    // Measure header label width first
+    let maxW = colDef.label.length * 9 + 45;
+    if (ctx) {
+      ctx.font = "bold 12px system-ui, sans-serif";
+      maxW = ctx.measureText(colDef.label).width + 45;
+    }
+
+    // Measure values across sample of tracks
+    const sample = sortedTracks.slice(0, 200);
+    for (const t of sample) {
+      let text = "";
+      let extraWidth = 20;
+
+      if (colKey === "filename") {
+        text = t.filename || "";
+        extraWidth += 26; // cover icon + gap
+      } else if (colKey === "artist") {
+        text = t.artist || "";
+      } else if (colKey === "title") {
+        text = t.title || "";
+      } else if (colKey === "album") {
+        text = t.album || "";
+      } else if (colKey === "album_artist") {
+        text = t.album_artist || "";
+      } else if (colKey === "genre") {
+        text = t.genre || "";
+      } else if (colKey === "composer") {
+        text = t.composer || "";
+      } else if (colKey === "catalog_number") {
+        text = t.catalog_number || "";
+      } else if (colKey === "publisher") {
+        text = t.publisher || "";
+      } else if (colKey === "comment") {
+        text = t.comment || "";
+      } else if (colKey === "track_number") {
+        text = t.total_tracks ? `${t.track_number}/${t.total_tracks}` : `${t.track_number || ""}`;
+      } else if (colKey === "year") {
+        text = t.year ? `${t.year}` : "";
+      } else if (colKey === "bpm") {
+        text = t.bpm ? `${t.bpm.toFixed(1)}` : "";
+      } else if (colKey === "initial_key") {
+        text = t.initial_key || "";
+      } else if (colKey === "format") {
+        text = t.format || "";
+      }
+
+      if (text) {
+        let textWidth = text.length * 8;
+        if (ctx) {
+          ctx.font =
+            colKey === "filename" || colKey === "catalog_number" || colKey === "track_number"
+              ? "11px monospace"
+              : "11px system-ui, sans-serif";
+          textWidth = ctx.measureText(text).width;
+        }
+        const totalW = textWidth + extraWidth;
+        if (totalW > maxW) {
+          maxW = totalW;
+        }
+      }
+    }
+
+    const newWidth = Math.min(650, Math.max(colDef.minWidth || 50, Math.ceil(maxW)));
+    setColumnWidths((prev) => {
+      const next = { ...prev, [colKey]: newWidth };
+      try {
+        localStorage.setItem("kumbia_tag_column_widths", JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  };
+
   // Drag and drop handlers with strict HTML5 standard compliance
   const handleDragStart = (e: React.DragEvent, colKey: string) => {
     if (resizingColKey) {
@@ -870,9 +950,14 @@ export const TrackTable: React.FC = () => {
                     {/* Resizer Divider */}
                     <div
                       onMouseDown={(e) => startResizing(colKeyStr, e)}
+                      onDoubleClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        autoFitColumn(colKeyStr);
+                      }}
                       onClick={(e) => e.stopPropagation()}
                       className="absolute right-0 top-0 bottom-0 w-1.5 cursor-col-resize hover:bg-emerald-400 active:bg-emerald-400 transition-colors z-20"
-                      title="Arrastrar para cambiar ancho"
+                      title="Arrastrar para cambiar ancho | Doble clic para autoajustar"
                     />
                   </div>
                 );
