@@ -868,7 +868,7 @@ export const TrackTable: React.FC = () => {
           {/* Synced Table Header Container */}
           <div
             ref={headerContainerRef}
-            className="overflow-hidden w-full flex-shrink-0 z-10 bg-studio-card border-b border-studio-border"
+            className="overflow-hidden w-full flex-shrink-0 z-10 bg-gradient-to-b from-[#0e141b] to-[#090d12] border-b border-white/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
           >
             <div
               onContextMenu={handleHeaderContextMenu}
@@ -1040,7 +1040,7 @@ export const TrackTable: React.FC = () => {
                           transform: `translateY(${virtualRow.start}px)`,
                         }}
                         onClick={() => toggleMother(item.motherPath)}
-                        className="flex items-center justify-between px-3 text-xs bg-[#0b272f] hover:bg-[#0f343e] text-teal-100 border-y border-teal-500/40 cursor-pointer transition-colors shadow-sm"
+                        className="flex items-center justify-between px-3 text-xs bg-gradient-to-r from-[#0d1e26] via-[#09151c] to-[#071015] hover:from-[#112732] hover:to-[#0a1820] text-teal-100 border-y border-emerald-500/30 ring-1 ring-inset ring-white/[0.05] shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] cursor-pointer transition-colors"
                       >
                         <div className="flex items-center gap-2 overflow-hidden">
                           {/* Checkbox for selecting entire mother folder */}
@@ -1151,7 +1151,7 @@ export const TrackTable: React.FC = () => {
                           transform: `translateY(${virtualRow.start}px)`,
                         }}
                         onClick={() => toggleSubfolder(item.subPath)}
-                        className="flex items-center justify-between pl-8 pr-3 text-xs bg-[#11313a] hover:bg-[#153e49] text-teal-100 border-y border-[#184854] cursor-pointer transition-colors"
+                        className="flex items-center justify-between pl-8 pr-3 text-xs bg-gradient-to-r from-[#0b1721] via-[#081118] to-[#060c12] hover:from-[#10202e] hover:to-[#0a151e] text-sky-100 border-y border-sky-500/25 ring-1 ring-inset ring-white/[0.03] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] cursor-pointer transition-colors"
                       >
                         <div className="flex items-center gap-2 overflow-hidden">
                           {/* Checkbox for selecting this album's tracks */}
@@ -1248,14 +1248,14 @@ export const TrackTable: React.FC = () => {
                         height: `${virtualRow.size}px`,
                         transform: `translateY(${virtualRow.start}px)`,
                       }}
-                      className={`grid items-center px-2 text-xs border-b border-studio-border/30 cursor-pointer transition-colors ${
+                      className={`grid items-center px-2 text-xs cursor-pointer transition-colors ${
                         item.isIndented ? "pl-6" : ""
                       } ${
                         isSelected
-                          ? "bg-emerald-950/40 text-emerald-200 border-emerald-500/30"
+                          ? "bg-gradient-to-r from-emerald-950/60 via-[#0a1f1a] to-[#081814] text-emerald-100 border-b border-emerald-500/30 ring-1 ring-inset ring-emerald-500/20 shadow-[inset_0_1px_0_rgba(52,211,153,0.15)]"
                           : item.index % 2 === 0
-                          ? "bg-studio-bg hover:bg-studio-card/80"
-                          : "bg-studio-card/30 hover:bg-studio-card/80"
+                          ? "bg-[#050505] hover:bg-[#0f141a] border-b border-white/[0.03] text-slate-300"
+                          : "bg-[#080b0f] hover:bg-[#0f141a] border-b border-white/[0.03] text-slate-300"
                       }`}
                     >
                       <div

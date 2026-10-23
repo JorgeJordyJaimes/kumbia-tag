@@ -74,69 +74,73 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = ({
   const progressPercent = duration > 0 ? (currentTime / duration) * 100 : 0;
 
   return (
-    <footer className="h-16 bg-[#121c21] border-t border-studio-border px-3 flex flex-col justify-between select-none text-xs z-30 shadow-2xl">
-      {/* Top Scrubbable Progress Line */}
+    <footer className="h-16 bg-[#070a0e]/95 backdrop-blur-2xl border-t border-white/[0.08] px-4 flex flex-col justify-between select-none text-xs z-30 shadow-[0_-15px_35px_rgba(0,0,0,0.9)]">
+      {/* Top Scrubbable Progress Line with Inset Specular Groove */}
       <div
         ref={progressBarRef}
         onClick={handleSeekClick}
-        className="w-full h-1.5 bg-[#091317] hover:h-2.5 transition-all cursor-pointer relative group -mt-0.5"
+        className="w-full h-1 bg-black/80 hover:h-2 transition-all cursor-pointer relative group -mt-0.5 shadow-[inset_0_1px_2px_rgba(0,0,0,0.9)]"
         title={`${formatTime(currentTime)} / ${formatTime(duration)}`}
       >
         <div
           style={{ width: `${progressPercent}%` }}
-          className="h-full bg-gradient-to-r from-emerald-600 via-teal-400 to-emerald-300 relative rounded-r"
+          className="h-full bg-gradient-to-r from-emerald-600 via-emerald-400 to-teal-300 relative shadow-[0_0_10px_rgba(52,211,153,0.5)]"
         >
-          <div className="absolute right-0 top-1/2 -translate-y-1/2 w-2.5 h-2.5 bg-white rounded-full shadow opacity-0 group-hover:opacity-100 transition-opacity" />
+          {/* Luminous Head on hover */}
+          <div className="absolute right-0 top-1/2 -translate-y-1/2 w-2.5 h-2.5 bg-white rounded-full shadow-[0_0_8px_#ffffff] opacity-0 group-hover:opacity-100 transition-opacity" />
         </div>
       </div>
 
-      {/* Main Controls Row */}
-      <div className="flex-1 flex items-center justify-between gap-3 py-1">
-        {/* Left: Playback Controls & Volume */}
-        <div className="flex items-center gap-2 min-w-[210px]">
+      {/* Main Controls Console Row */}
+      <div className="flex-1 flex items-center justify-between gap-4 py-1">
+        {/* Left: Transport Controls & Volume */}
+        <div className="flex items-center gap-2.5 min-w-[220px]">
+          {/* Skip Previous */}
           <button
             type="button"
             onClick={playPrevious}
-            className="p-1 text-slate-300 hover:text-white transition-colors"
+            className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-white/[0.05] transition-all active:scale-[0.92]"
             title="Anterior (o reiniciar tema)"
           >
             <SkipBack className="w-4 h-4" />
           </button>
 
+          {/* Machined Circular Jewel Play Button */}
           <button
             type="button"
             onClick={togglePlay}
-            className="w-8 h-8 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 flex items-center justify-center transition-all shadow-md active:scale-95"
+            className="w-9 h-9 rounded-full bg-gradient-to-b from-emerald-400 to-emerald-600 hover:from-emerald-300 hover:to-emerald-500 text-slate-950 flex items-center justify-center transition-all shadow-[0_2px_12px_rgba(52,211,153,0.4),inset_0_1px_0_rgba(255,255,255,0.45)] active:scale-[0.92]"
             title={isPlaying ? "Pausar (Espacio)" : "Reproducir (Espacio)"}
           >
             {isPlaying ? (
-              <Pause className="w-4 h-4 fill-slate-950" />
+              <Pause className="w-4 h-4 fill-slate-950 text-slate-950" />
             ) : (
-              <Play className="w-4 h-4 fill-slate-950 ml-0.5" />
+              <Play className="w-4 h-4 fill-slate-950 text-slate-950 ml-0.5" />
             )}
           </button>
 
+          {/* Skip Next */}
           <button
             type="button"
             onClick={playNext}
-            className="p-1 text-slate-300 hover:text-white transition-colors"
+            className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-white/[0.05] transition-all active:scale-[0.92]"
             title="Siguiente"
           >
             <SkipForward className="w-4 h-4" />
           </button>
 
-          {/* Volume Control */}
-          <div className="flex items-center gap-1.5 ml-2">
+          {/* Volume Control Slot */}
+          <div className="flex items-center gap-2 ml-1 px-2 py-1 rounded-lg bg-black/40 ring-1 ring-white/[0.06]">
             <button
               type="button"
               onClick={toggleMute}
-              className="text-slate-400 hover:text-teal-300 transition-colors p-0.5"
+              className="text-slate-400 hover:text-emerald-300 transition-colors p-0.5"
               title={isMuted ? "Activar sonido" : "Silenciar"}
             >
               {isMuted || volume === 0 ? (
-                <VolumeX className="w-4 h-4 text-rose-400" />
+                <VolumeX className="w-3.5 h-3.5 text-rose-400" />
               ) : (
-                <Volume2 className="w-4 h-4" />
+                <Volume2 className="w-3.5 h-3.5" />
               )}
             </button>
             <input
@@ -146,30 +150,30 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = ({
               step="0.02"
               value={isMuted ? 0 : volume}
               onChange={(e) => setVolume(parseFloat(e.target.value))}
-              className="w-16 h-1 bg-slate-700 accent-emerald-400 rounded cursor-pointer"
+              className="w-16 h-1 bg-white/10 accent-emerald-400 rounded-full cursor-pointer hover:bg-white/20 transition-all"
               title={`Volumen: ${Math.round((isMuted ? 0 : volume) * 100)}%`}
             />
           </div>
         </div>
 
-        {/* Center: Track info, Rating, Audio Visualizer, Time */}
+        {/* Center: Track Details, 5-Star Jewel Rating, Visualizer & Timestamp */}
         <div className="flex-1 flex flex-col items-center justify-center max-w-xl px-2 overflow-hidden">
-          {/* Top Line: Stars + Artist - Title */}
-          <div className="flex items-center gap-2 overflow-hidden w-full justify-center">
-            {/* 5-Star Interactive Rating (as in MusicBee) */}
-            <div className="flex items-center gap-0.5">
+          {/* Top Line: Stars + Track Title & Artist */}
+          <div className="flex items-center gap-2.5 overflow-hidden w-full justify-center">
+            {/* 5-Star Interactive Rating */}
+            <div className="flex items-center gap-0.5 bg-black/40 px-1.5 py-0.5 rounded-md ring-1 ring-white/[0.06]">
               {[1, 2, 3, 4, 5].map((star) => (
                 <button
                   key={star}
                   type="button"
                   onClick={() => setRating(rating === star ? 0 : star)}
-                  className="p-0.5 hover:scale-110 transition-transform"
+                  className="p-0.5 hover:scale-125 transition-transform"
                   title={`Calificación: ${star} estrellas`}
                 >
                   <Star
                     className={`w-3 h-3 ${
                       star <= rating
-                        ? "text-amber-400 fill-amber-400"
+                        ? "text-amber-400 fill-amber-400 drop-shadow-[0_0_6px_rgba(245,158,11,0.5)]"
                         : "text-slate-600 hover:text-amber-300"
                     }`}
                   />
@@ -180,10 +184,10 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = ({
             {/* Track Info */}
             <div className="truncate text-center">
               {currentTrack ? (
-                <span className="font-semibold text-slate-100 text-xs">
-                  {currentTrack.artist || "Artista Desconocido"}
-                  <span className="text-emerald-400 font-normal mx-1.5">-</span>
-                  <span className="text-teal-200">{currentTrack.title || currentTrack.filename}</span>
+                <span className="font-medium text-slate-100 text-xs">
+                  <span className="text-white font-semibold">{currentTrack.artist || "Artista Desconocido"}</span>
+                  <span className="text-emerald-400 font-normal mx-1.5">•</span>
+                  <span className="text-slate-200">{currentTrack.title || currentTrack.filename}</span>
                 </span>
               ) : (
                 <span className="text-slate-500 text-[11px] italic">
@@ -196,26 +200,26 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = ({
           {/* Bottom Line: Real-Time Spectrum Visualizer + Time */}
           <div className="flex items-center gap-3 mt-0.5">
             <SpectrumVisualizer
-              className="w-40 h-3.5 opacity-90"
-              barCount={30}
+              className="w-44 h-3.5 opacity-90"
+              barCount={32}
               barWidth={2}
               gap={1.5}
             />
 
-            <span className="font-mono text-[11px] text-teal-300/80">
+            <span className="font-mono text-[11px] text-emerald-300/80 font-medium tracking-wider">
               {formatTime(currentTime)} / {formatTime(duration)}
             </span>
           </div>
         </div>
 
-        {/* Right: Quick Batch Actions & Full Player / Queue Toggle */}
-        <div className="flex items-center gap-2 min-w-[210px] justify-end">
+        {/* Right: Quick Tools (DSP & Renamer) + Mode Toggles + Expand */}
+        <div className="flex items-center gap-2 min-w-[220px] justify-end">
           {/* Shuffle & Repeat Toggles */}
           <button
             type="button"
             onClick={toggleShuffle}
-            className={`p-1 transition-colors ${
-              isShuffle ? "text-emerald-400" : "text-slate-400 hover:text-white"
+            className={`p-1.5 rounded-lg transition-all active:scale-[0.92] ${
+              isShuffle ? "text-emerald-400 bg-emerald-500/10 ring-1 ring-emerald-500/30" : "text-slate-400 hover:text-white"
             }`}
             title={isShuffle ? "Aleatorio activado" : "Activar aleatorio"}
           >
@@ -225,8 +229,8 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = ({
           <button
             type="button"
             onClick={toggleRepeat}
-            className={`p-1 transition-colors ${
-              repeatMode !== "off" ? "text-emerald-400" : "text-slate-400 hover:text-white"
+            className={`p-1.5 rounded-lg transition-all active:scale-[0.92] ${
+              repeatMode !== "off" ? "text-emerald-400 bg-emerald-500/10 ring-1 ring-emerald-500/30" : "text-slate-400 hover:text-white"
             }`}
             title={
               repeatMode === "one"
@@ -243,41 +247,42 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = ({
             )}
           </button>
 
-          <div className="h-4 w-px bg-studio-border/60 mx-1" />
+          <div className="h-4 w-px bg-white/[0.08] mx-1" />
 
-          {/* Quick Batch Actions (DSP & Renamer) */}
+          {/* Botón BPM DSP */}
           <button
             type="button"
             onClick={onOpenDspModal}
             disabled={targetCount === 0}
-            className="px-2 py-1 bg-emerald-950/60 hover:bg-emerald-900/80 text-emerald-300 border border-emerald-500/30 rounded text-[11px] flex items-center gap-1 transition disabled:opacity-40"
-            title="Analizar BPM y Key"
+            className="px-2.5 py-1 bg-gradient-to-b from-[#111c19] to-[#0a1210] hover:from-[#182a25] hover:to-[#0f1b17] text-emerald-300 ring-1 ring-emerald-500/30 rounded-lg text-[11px] font-semibold flex items-center gap-1 transition-all disabled:opacity-30 active:scale-[0.95]"
+            title="Analizar BPM y Key armónico"
           >
             <Activity className="w-3 h-3 text-emerald-400" />
-            BPM ({targetCount})
+            <span>BPM ({targetCount})</span>
           </button>
 
+          {/* Botón Renombrar */}
           <button
             type="button"
             onClick={onOpenRenameModal}
             disabled={targetCount === 0}
-            className="px-2 py-1 bg-sky-950/60 hover:bg-sky-900/80 text-sky-300 border border-sky-500/30 rounded text-[11px] flex items-center gap-1 transition disabled:opacity-40"
+            className="px-2.5 py-1 bg-gradient-to-b from-[#101b24] to-[#091016] hover:from-[#162733] hover:to-[#0e1922] text-sky-300 ring-1 ring-sky-500/30 rounded-lg text-[11px] font-semibold flex items-center gap-1 transition-all disabled:opacity-30 active:scale-[0.95]"
             title="Renombrar archivos por plantilla"
           >
             <FileEdit className="w-3 h-3 text-sky-400" />
-            Renombrar
+            <span>Renombrar</span>
           </button>
 
           {/* Expand to Full "Reproductor" Tab */}
           <button
             type="button"
             onClick={() => setActiveTab(activeTab === "player" ? "editor" : "player")}
-            className={`p-1.5 rounded transition-all flex items-center gap-1 ${
+            className={`p-1.5 rounded-lg transition-all active:scale-[0.92] ${
               activeTab === "player"
-                ? "bg-emerald-600 text-slate-950 shadow"
-                : "text-slate-400 hover:text-white hover:bg-studio-card"
+                ? "bg-emerald-500 text-slate-950 font-bold shadow-[0_0_12px_rgba(52,211,153,0.5)]"
+                : "text-slate-400 hover:text-white hover:bg-white/[0.06] ring-1 ring-white/[0.08]"
             }`}
-            title={activeTab === "player" ? "Volver a la vista anterior" : "Abrir vista completa del Reproductor (letras y visualizador)"}
+            title={activeTab === "player" ? "Volver a la vista de edición" : "Abrir vista completa del Reproductor (vinilo y letras)"}
           >
             {activeTab === "player" ? (
               <ListMusic className="w-4 h-4" />

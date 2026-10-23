@@ -83,84 +83,84 @@ export const HeaderToolbar: React.FC = () => {
 
   return (
     <>
-      <div className="flex flex-col select-none text-xs z-30 shadow-sm border-b border-studio-border bg-studio-card">
+      <div className="flex flex-col select-none text-xs z-30 shadow-2xl border-b border-white/[0.08] bg-[#050505]">
         {/* =========================================================================
-            RENGLÓN 1 (SUPERIOR): LOGO DE LA APP, PESTAÑAS PRINCIPALES Y ESTADO GENERAL
+            RENGLÓN 1: HARDWARE OBSIDIAN APPSHELL — BRAND, ISLA DE PESTAÑAS Y ESTADO
             ========================================================================= */}
-        <div className="bg-[#09151b] border-b border-studio-border/60 px-3 py-1.5 flex items-center justify-between gap-3">
-          {/* Logo y Pestañas de Navegación */}
+        <div className="bg-[#080b0f] border-b border-white/[0.06] px-3.5 py-1.5 flex items-center justify-between gap-3 backdrop-blur-xl">
+          {/* Lado Izquierdo: Brand Capsule & Floating Tab Island */}
           <div className="flex items-center gap-3">
-            {/* App Brand Logo */}
-            <div className="flex items-center gap-1.5 pr-3 border-r border-studio-border/60">
-              <div className="w-6 h-6 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+            {/* Logo de Hardware Maquinado con efecto Double-Bezel */}
+            <div className="flex items-center gap-2 px-2.5 py-1 rounded-xl bg-gradient-to-b from-[#11161d] to-[#0a0e13] ring-1 ring-white/[0.1] shadow-[inset_0_1px_0_rgba(255,255,255,0.15)]">
+              <div className="w-5 h-5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.3)]">
                 <Disc3 className="w-3.5 h-3.5 animate-spin-slow" />
               </div>
-              <span className="font-bold text-sm tracking-tight text-white">
-                Kumbia<span className="text-emerald-400">Tag</span>
+              <span className="font-bold text-xs tracking-tight text-white flex items-center gap-0.5">
+                Kumbia<span className="text-emerald-400 drop-shadow-[0_0_8px_rgba(52,211,153,0.5)]">Tag</span>
               </span>
             </div>
 
-            {/* Pestañas Principales en el Renglón Superior */}
-            <nav className="flex items-center gap-1 bg-[#050c0f] p-0.5 rounded-lg border border-studio-border/80">
+            {/* Isla Flotante de Pestañas Principales (Floating Double-Bezel Island) */}
+            <nav className="flex items-center gap-1 bg-black/60 p-0.5 rounded-xl ring-1 ring-white/[0.08] shadow-[inset_0_2px_4px_rgba(0,0,0,0.6)]">
               <button
                 type="button"
                 onClick={() => setActiveTab("editor")}
-                className={`px-3 py-1 rounded-md text-xs font-semibold flex items-center gap-1.5 transition ${
+                className={`px-3 py-1 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all duration-200 ${
                   activeTab === "editor"
-                    ? "bg-emerald-600 text-white shadow"
-                    : "text-slate-300 hover:text-white hover:bg-studio-card"
+                    ? "bg-gradient-to-b from-[#162e36] to-[#0d1c21] text-white ring-1 ring-emerald-500/50 shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_2px_8px_rgba(16,185,129,0.25)] font-semibold"
+                    : "text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]"
                 }`}
               >
-                <FileText className="w-3.5 h-3.5" />
+                <FileText className="w-3.5 h-3.5 text-emerald-400" />
                 <span>Editor</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setActiveTab("explorer")}
-                className={`px-3 py-1 rounded-md text-xs font-semibold flex items-center gap-1.5 transition ${
+                className={`px-3 py-1 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all duration-200 ${
                   activeTab === "explorer"
-                    ? "bg-emerald-600 text-white shadow"
-                    : "text-slate-300 hover:text-white hover:bg-studio-card"
+                    ? "bg-gradient-to-b from-[#162e36] to-[#0d1c21] text-white ring-1 ring-emerald-500/50 shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_2px_8px_rgba(16,185,129,0.25)] font-semibold"
+                    : "text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]"
                 }`}
               >
-                <Compass className="w-3.5 h-3.5" />
+                <Compass className="w-3.5 h-3.5 text-emerald-400" />
                 <span>Explorador</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setActiveTab("player")}
-                className={`px-3 py-1 rounded-md text-xs font-semibold flex items-center gap-1.5 transition ${
+                className={`px-3 py-1 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all duration-200 ${
                   activeTab === "player"
-                    ? "bg-emerald-600 text-white shadow"
-                    : "text-slate-300 hover:text-white hover:bg-studio-card"
+                    ? "bg-gradient-to-b from-[#162e36] to-[#0d1c21] text-white ring-1 ring-emerald-500/50 shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_2px_8px_rgba(16,185,129,0.25)] font-semibold"
+                    : "text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]"
                 }`}
               >
-                <Headphones className="w-3.5 h-3.5" />
+                <Headphones className="w-3.5 h-3.5 text-emerald-400" />
                 <span>Reproductor</span>
                 {isPlaying && (
-                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping ml-0.5" />
+                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_8px_#34d399] ml-0.5" />
                 )}
               </button>
             </nav>
           </div>
 
-          {/* Indicador de Tema en Reproducción & Contador Global de Selección */}
+          {/* Lado Derecho: Indicador de Reproducción Activa & Contador Global */}
           <div className="flex items-center gap-2.5">
             {currentTrack && (
               <button
                 type="button"
                 onClick={() => setActiveTab("player")}
-                className="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#0b1c24] border border-emerald-500/30 hover:border-emerald-500/60 text-xs transition max-w-xs text-left"
-                title="Clic para ir al Reproductor y ver carátula / letra"
+                className="hidden md:flex items-center gap-2 px-2.5 py-1 rounded-xl bg-gradient-to-b from-[#0f171c] to-[#090e12] ring-1 ring-emerald-500/30 hover:ring-emerald-500/60 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] text-xs transition max-w-xs text-left"
+                title="Clic para ir al Reproductor de Vinilo y Letras"
               >
                 <Volume2
                   className={`w-3.5 h-3.5 flex-shrink-0 ${
-                    isPlaying ? "text-emerald-400 animate-pulse" : "text-slate-400"
+                    isPlaying ? "text-emerald-400 animate-pulse drop-shadow-[0_0_6px_rgba(52,211,153,0.6)]" : "text-slate-400"
                   }`}
                 />
-                <span className="truncate text-slate-200">
+                <span className="truncate text-slate-200 font-sans">
                   <span className="font-semibold text-white">{currentTrack.title || currentTrack.filename}</span>
                   {currentTrack.artist && (
                     <span className="text-emerald-300/80 ml-1">· {currentTrack.artist}</span>
@@ -169,41 +169,43 @@ export const HeaderToolbar: React.FC = () => {
               </button>
             )}
 
-            {/* Total / Selección de Audios */}
-            <div className="flex items-center gap-1 text-[11px] font-mono bg-[#050c0f] border border-studio-border/80 px-2 py-0.5 rounded text-slate-300">
-              <CheckSquare className="w-3 h-3 text-emerald-400" />
+            {/* Ranura Maquinada: Contador Global de Selección */}
+            <div className="flex items-center gap-1.5 text-[11px] font-mono bg-black/70 ring-1 ring-white/[0.08] px-2.5 py-1 rounded-lg text-slate-300 shadow-[inset_0_2px_4px_rgba(0,0,0,0.6)]">
+              <CheckSquare className="w-3.5 h-3.5 text-emerald-400 drop-shadow-[0_0_6px_rgba(52,211,153,0.4)]" />
               <span>
-                <strong className="text-emerald-400">{selectedPaths.size}</strong> /{" "}
-                <span>{tracks.length} audios</span>
+                <strong className="text-emerald-400 font-bold">{selectedPaths.size}</strong>
+                <span className="text-slate-500 mx-1">/</span>
+                <span className="text-slate-300">{tracks.length}</span>
+                <span className="text-slate-500 ml-1 hidden sm:inline">audios</span>
               </span>
             </div>
           </div>
         </div>
 
         {/* =========================================================================
-            RENGLÓN 2 (INFERIOR): EXAMINAR CARPETAS, RUTA ACTUAL Y FILTROS DE AUDIO / FOTO
+            RENGLÓN 2: SUB-BARRA DE CHASIS MAQUINADO — BOTONES TÁCTILES Y FILTROS
             ========================================================================= */}
-        <div className="px-3 py-1.5 flex items-center justify-between gap-3 bg-studio-card">
-          {/* Lado Izquierdo: Examinar, Recargar, Detener, Ruta de carpeta */}
+        <div className="px-3.5 py-1.5 flex items-center justify-between gap-3 bg-gradient-to-b from-[#0a0e13] to-[#070a0d]">
+          {/* Lado Izquierdo: Examinar, Recargar, Detener y Ranura de Ruta */}
           <div className="flex items-center gap-2 flex-shrink-0">
-            {/* Open Folder Button */}
+            {/* Botón Principal "Examinar..." con Arquitectura Machined Button-in-Button */}
             <button
               type="button"
               onClick={pickFolder}
               disabled={isLoading}
-              className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs shadow transition active:scale-95 disabled:opacity-50"
+              className="group flex items-center gap-1.5 px-3 py-1 rounded-lg bg-gradient-to-b from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-slate-950 font-bold text-xs shadow-[0_2px_8px_rgba(16,185,129,0.35),inset_0_1px_0_rgba(255,255,255,0.4)] transition active:scale-[0.985] disabled:opacity-50"
               title="Examinar carpeta de música..."
             >
-              <FolderOpen className="w-3.5 h-3.5 text-emerald-100" />
+              <FolderOpen className="w-3.5 h-3.5 text-slate-950" />
               <span>Examinar...</span>
             </button>
 
-            {/* Reload Folder Button with Confirmation */}
+            {/* Botón Recargar Carpeta con Double-Bezel */}
             <button
               type="button"
               onClick={() => setIsReloadModalOpen(true)}
               disabled={!currentPath || isLoading}
-              className="p-1 text-slate-300 hover:text-white hover:bg-studio-hover rounded border border-studio-border/60 transition disabled:opacity-30"
+              className="p-1.5 text-slate-300 hover:text-white bg-[#0e1318] hover:bg-[#151c23] rounded-lg ring-1 ring-white/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] transition disabled:opacity-30 active:scale-[0.985]"
               title="Recargar carpeta actual"
             >
               <RefreshCw
@@ -211,12 +213,12 @@ export const HeaderToolbar: React.FC = () => {
               />
             </button>
 
-            {/* Abort / Stop Scanning Button (visible during scan) */}
+            {/* Botón Detener Escaneo (Visible únicamente durante carga) */}
             {isLoading && (
               <button
                 type="button"
                 onClick={() => setIsCancelModalOpen(true)}
-                className="flex items-center gap-1 px-2 py-1 rounded bg-rose-950/80 hover:bg-rose-900 border border-rose-500/40 text-rose-300 font-semibold text-xs transition active:scale-95 animate-pulse"
+                className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-gradient-to-b from-rose-900 to-rose-950 ring-1 ring-rose-500/50 text-rose-200 font-semibold text-xs shadow-[0_0_12px_rgba(244,63,94,0.3)] transition active:scale-[0.985] animate-pulse"
                 title="Detener el escaneo en curso"
               >
                 <Square className="w-3 h-3 fill-rose-400 text-rose-400" />
@@ -224,34 +226,34 @@ export const HeaderToolbar: React.FC = () => {
               </button>
             )}
 
-            {/* Toggle Manual Path Form */}
+            {/* Toggle de Introducción Manual de Ruta */}
             <button
               type="button"
               onClick={() => setShowPathInput(!showPathInput)}
-              className={`px-2 py-1 rounded border text-[11px] font-mono transition ${
+              className={`px-2.5 py-1 rounded-lg text-[11px] font-mono transition ring-1 active:scale-[0.985] ${
                 showPathInput
-                  ? "bg-studio-hover text-white border-studio-border"
-                  : "text-studio-textMuted border-transparent hover:text-white hover:bg-studio-hover"
+                  ? "bg-[#16212b] text-white ring-white/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.15)]"
+                  : "bg-[#0d1217] text-slate-400 hover:text-white ring-white/[0.08] hover:bg-[#121820]"
               }`}
               title="Introducir ruta manualmente"
             >
               Ruta
             </button>
 
-            {/* Current Working Path Badge / Manual Input */}
+            {/* Ranura de la Ruta Actual en Disco (Slot Recessed) */}
             {showPathInput ? (
-              <form onSubmit={handleManualSubmit} className="flex items-center gap-1">
+              <form onSubmit={handleManualSubmit} className="flex items-center gap-1.5">
                 <input
                   type="text"
                   value={manualPath}
                   onChange={(e) => setManualPath(e.target.value)}
                   placeholder="Ej. F:\Musica\Cumbia Peruana"
-                  className="bg-studio-bg border border-studio-border px-2 py-0.5 rounded text-xs text-studio-text font-mono w-60 focus:outline-none focus:border-emerald-500"
+                  className="bg-black/80 ring-1 ring-white/10 px-2.5 py-1 rounded-lg text-xs text-white font-mono w-64 shadow-[inset_0_2px_4px_rgba(0,0,0,0.8)] focus:outline-none focus:ring-emerald-500/60 transition"
                   autoFocus
                 />
                 <button
                   type="submit"
-                  className="px-2 py-0.5 bg-emerald-600 text-white font-semibold rounded text-xs"
+                  className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-lg text-xs shadow"
                 >
                   Ir
                 </button>
@@ -260,17 +262,17 @@ export const HeaderToolbar: React.FC = () => {
                   onClick={() => setShowPathInput(false)}
                   className="p-1 text-slate-400 hover:text-white"
                 >
-                  <X className="w-3 h-3" />
+                  <X className="w-3.5 h-3.5" />
                 </button>
               </form>
             ) : (
               <div
-                className="max-w-[240px] md:max-w-[360px] lg:max-w-[500px] truncate bg-studio-bg/70 border border-studio-border/60 px-2 py-0.5 rounded text-[11px] font-mono text-slate-300"
+                className="max-w-[240px] md:max-w-[360px] lg:max-w-[500px] truncate bg-black/70 ring-1 ring-white/[0.08] shadow-[inset_0_2px_4px_rgba(0,0,0,0.7)] px-2.5 py-1 rounded-lg text-[11px] font-mono text-slate-300"
                 title={currentPath || "Ninguna carpeta seleccionada"}
               >
                 {currentPath ? (
                   <span className="flex items-center gap-1.5">
-                    <span className="text-teal-400 font-bold">📁</span>
+                    <span className="text-emerald-400 font-bold">📁</span>
                     <span className="truncate">{currentPath}</span>
                   </span>
                 ) : (
@@ -280,28 +282,27 @@ export const HeaderToolbar: React.FC = () => {
             )}
           </div>
 
-          {/* Lado Derecho: Filtros Dinámicos de Formato de Audio y Portadas/Fotos */}
+          {/* Lado Derecho: Filtros Dinámicos en Bandejas Empotradas */}
           <div className="flex items-center gap-2 overflow-x-auto py-0.5">
-            {/* Dynamic Audio Format Filter */}
-            <div className="flex items-center gap-1 bg-studio-bg/70 border border-studio-border/70 p-0.5 rounded-md">
-              <div className="px-1.5 text-studio-textMuted flex items-center gap-1 text-[11px] font-mono">
-                <Filter className="w-3 h-3 text-teal-400" />
-                <span className="hidden xl:inline text-[10px] uppercase">Audio:</span>
+            {/* Bandeja de Formatos de Audio */}
+            <div className="flex items-center gap-1 bg-black/60 ring-1 ring-white/[0.08] p-0.5 rounded-lg shadow-[inset_0_1px_3px_rgba(0,0,0,0.5)]">
+              <div className="px-1.5 text-slate-500 flex items-center gap-1 text-[11px] font-mono">
+                <Filter className="w-3 h-3 text-emerald-400" />
+                <span className="hidden xl:inline text-[10px] uppercase font-semibold text-slate-400">Audio:</span>
               </div>
 
               <button
                 type="button"
                 onClick={() => setFormatFilter("TODOS")}
-                className={`px-2 py-0.5 rounded text-[11px] font-mono font-semibold transition ${
+                className={`px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold transition ${
                   formatFilter === "TODOS"
-                    ? "bg-emerald-500 text-slate-950 shadow-sm"
-                    : "text-slate-400 hover:text-white hover:bg-studio-hover"
+                    ? "bg-gradient-to-b from-emerald-500 to-emerald-600 text-slate-950 shadow-[0_1px_4px_rgba(16,185,129,0.3)]"
+                    : "text-slate-400 hover:text-white hover:bg-white/[0.04]"
                 }`}
               >
                 TODOS ({tracks.length})
               </button>
 
-              {/* Render ONLY audio formats that exist after scan */}
               {availableAudioFormats.map((fmt) => {
                 const count = formatCounts[fmt] || 0;
                 const isSelected = formatFilter.toUpperCase() === fmt;
@@ -310,10 +311,10 @@ export const HeaderToolbar: React.FC = () => {
                     key={fmt}
                     type="button"
                     onClick={() => setFormatFilter(fmt)}
-                    className={`px-2 py-0.5 rounded text-[11px] font-mono font-semibold transition flex items-center gap-1 ${
+                    className={`px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold transition flex items-center gap-1 ${
                       isSelected
-                        ? "bg-emerald-500 text-slate-950 shadow-sm"
-                        : "text-slate-400 hover:text-white hover:bg-studio-hover"
+                        ? "bg-gradient-to-b from-emerald-500 to-emerald-600 text-slate-950 shadow-[0_1px_4px_rgba(16,185,129,0.3)]"
+                        : "text-slate-400 hover:text-white hover:bg-white/[0.04]"
                     }`}
                   >
                     <span>{fmt}</span>
@@ -323,19 +324,19 @@ export const HeaderToolbar: React.FC = () => {
               })}
             </div>
 
-            {/* Second Filter: Media / Cover / Other Files Filter */}
-            <div className="flex items-center gap-1 bg-studio-bg/70 border border-studio-border/70 p-0.5 rounded-md">
-              <div className="px-1 text-studio-textMuted flex items-center gap-1 text-[11px] font-mono">
+            {/* Bandeja de Filtro de Portadas / Fotos */}
+            <div className="flex items-center gap-1 bg-black/60 ring-1 ring-white/[0.08] p-0.5 rounded-lg shadow-[inset_0_1px_3px_rgba(0,0,0,0.5)]">
+              <div className="px-1 text-slate-500 flex items-center gap-1 text-[11px] font-mono">
                 <ImageIcon className="w-3 h-3 text-sky-400" />
               </div>
 
               <button
                 type="button"
                 onClick={() => setMediaFilter("all")}
-                className={`px-1.5 py-0.5 rounded text-[11px] font-mono transition ${
+                className={`px-2 py-0.5 rounded-md text-[11px] font-mono transition ${
                   mediaFilter === "all"
-                    ? "bg-sky-500 text-slate-950 font-semibold"
-                    : "text-slate-400 hover:text-white"
+                    ? "bg-sky-500 text-slate-950 font-semibold shadow-[0_1px_4px_rgba(56,189,248,0.3)]"
+                    : "text-slate-400 hover:text-white hover:bg-white/[0.04]"
                 }`}
                 title="Mostrar todos los archivos"
               >
@@ -345,10 +346,10 @@ export const HeaderToolbar: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setMediaFilter("with_images")}
-                className={`px-1.5 py-0.5 rounded text-[11px] font-mono transition flex items-center gap-1 ${
+                className={`px-2 py-0.5 rounded-md text-[11px] font-mono transition flex items-center gap-1 ${
                   mediaFilter === "with_images"
-                    ? "bg-sky-500 text-slate-950 font-semibold"
-                    : "text-slate-400 hover:text-white"
+                    ? "bg-sky-500 text-slate-950 font-semibold shadow-[0_1px_4px_rgba(56,189,248,0.3)]"
+                    : "text-slate-400 hover:text-white hover:bg-white/[0.04]"
                 }`}
                 title="Archivos con imagen / carátula"
               >
@@ -358,10 +359,10 @@ export const HeaderToolbar: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setMediaFilter("no_cover")}
-                className={`px-1.5 py-0.5 rounded text-[11px] font-mono transition flex items-center gap-1 ${
+                className={`px-2 py-0.5 rounded-md text-[11px] font-mono transition flex items-center gap-1 ${
                   mediaFilter === "no_cover"
-                    ? "bg-amber-500 text-slate-950 font-semibold"
-                    : "text-slate-400 hover:text-white"
+                    ? "bg-amber-500 text-slate-950 font-semibold shadow-[0_1px_4px_rgba(245,158,11,0.3)]"
+                    : "text-slate-400 hover:text-white hover:bg-white/[0.04]"
                 }`}
                 title="Archivos sin carátula"
               >

@@ -80,28 +80,28 @@ export const PlayerView: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 flex overflow-hidden bg-[#0c1317] text-slate-100 select-none">
-      {/* 1. Left Column: Vinyl Record / Album Art & Track Header */}
-      <div className="w-80 md:w-96 flex flex-col items-center justify-between p-6 border-r border-studio-border/40 bg-gradient-to-b from-[#101b21] to-[#0a1115]">
-        {/* Vinyl Record Visualization */}
+    <div className="flex-1 flex overflow-hidden bg-[#050505] text-slate-100 select-none">
+      {/* 1. Left Column: Machined Vinyl Record Enclosure & Track Info */}
+      <div className="w-80 md:w-96 flex flex-col items-center justify-between p-6 border-r border-white/[0.08] bg-gradient-to-b from-[#0a0e13] via-[#080b0f] to-[#050505]">
+        {/* Vinyl Record Visualization with Double-Bezel Reflection */}
         <div className="flex-1 flex flex-col items-center justify-center">
           <div
-            className={`w-64 h-64 md:w-72 md:h-72 rounded-full bg-[#111111] border-4 border-[#222222] shadow-[0_20px_50px_rgba(0,0,0,0.8)] relative flex items-center justify-center p-3 transition-transform duration-700 ${
+            className={`w-64 h-64 md:w-72 md:h-72 rounded-full bg-[#0a0a0a] border-4 border-[#181818] shadow-[0_25px_60px_rgba(0,0,0,0.95),inset_0_0_15px_rgba(255,255,255,0.05)] relative flex items-center justify-center p-3 transition-transform duration-700 ${
               isPlaying ? "animate-[spin_20s_linear_infinite]" : ""
             }`}
             style={{
               backgroundImage:
-                "radial-gradient(circle, #252525 2px, transparent 3px), radial-gradient(circle, #1a1a1a 20%, #0d0d0d 70%)",
+                "radial-gradient(circle, #202020 2px, transparent 3px), radial-gradient(circle, #161616 20%, #0a0a0a 75%)",
             }}
           >
             {/* Vinyl Concentric Grooves */}
-            <div className="absolute inset-2 rounded-full border border-white/5 pointer-events-none" />
-            <div className="absolute inset-6 rounded-full border border-white/5 pointer-events-none" />
-            <div className="absolute inset-10 rounded-full border border-white/5 pointer-events-none" />
-            <div className="absolute inset-14 rounded-full border border-white/5 pointer-events-none" />
+            <div className="absolute inset-2 rounded-full border border-white/[0.04] pointer-events-none" />
+            <div className="absolute inset-6 rounded-full border border-white/[0.04] pointer-events-none" />
+            <div className="absolute inset-10 rounded-full border border-white/[0.04] pointer-events-none" />
+            <div className="absolute inset-14 rounded-full border border-white/[0.04] pointer-events-none" />
 
             {/* Center Album Cover Label (Disc Sticker) */}
-            <div className="w-32 h-32 md:w-36 md:h-36 rounded-full overflow-hidden border-2 border-amber-500/40 shadow-inner relative flex items-center justify-center bg-slate-800">
+            <div className="w-32 h-32 md:w-36 md:h-36 rounded-full overflow-hidden border-2 border-emerald-500/40 shadow-inner relative flex items-center justify-center bg-black">
               {coverBase64 ? (
                 <img
                   src={
@@ -113,16 +113,16 @@ export const PlayerView: React.FC = () => {
                   className="w-full h-full object-cover"
                 />
               ) : (
-                <div className="w-full h-full bg-[#1b2f38] flex flex-col items-center justify-center text-teal-300 p-2 text-center">
-                  <Disc className="w-8 h-8 mb-1 opacity-70" />
+                <div className="w-full h-full bg-[#0d161c] flex flex-col items-center justify-center text-emerald-400 p-2 text-center">
+                  <Disc className="w-8 h-8 mb-1 opacity-75 animate-spin-slow" />
                   <span className="text-[10px] font-bold tracking-widest font-mono">
                     DISCO 45 RPM
                   </span>
                 </div>
               )}
 
-              {/* Spindle Center Hole */}
-              <div className="absolute w-6 h-6 rounded-full bg-[#0a1115] border-2 border-white/20 shadow-inner" />
+              {/* Spindle Center Hole with Machined Chrome Rim */}
+              <div className="absolute w-6 h-6 rounded-full bg-[#050505] border-2 border-white/30 shadow-inner" />
             </div>
           </div>
         </div>
@@ -144,12 +144,17 @@ export const PlayerView: React.FC = () => {
             </p>
           )}
 
+          {/* Equalizer Visualizer under vinyl */}
+          <div className="w-full flex justify-center mt-3">
+            <SpectrumVisualizer className="w-48 h-4 opacity-90" barCount={32} barWidth={2} gap={1.5} />
+          </div>
+
           {/* Quick Play Trigger if queue is empty */}
           {!currentTrack && tracks.length > 0 && (
             <button
               type="button"
               onClick={handleStartPlayingFirst}
-              className="mt-4 px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-lg text-xs shadow-lg transition active:scale-95 flex items-center gap-2 mx-auto"
+              className="mt-4 px-4 py-2 bg-gradient-to-b from-emerald-400 to-emerald-600 hover:from-emerald-300 hover:to-emerald-500 text-slate-950 font-bold rounded-lg text-xs shadow-[0_2px_12px_rgba(52,211,153,0.4)] transition active:scale-[0.985] flex items-center gap-2 mx-auto"
             >
               <Play className="w-4 h-4 fill-slate-950" />
               Comenzar a Reproducir
@@ -159,12 +164,12 @@ export const PlayerView: React.FC = () => {
       </div>
 
       {/* 2. Center Column: Real-Time Synced Lyrics (Karaoke / Spotify Style) */}
-      <div className="flex-1 flex flex-col overflow-hidden bg-gradient-to-b from-[#091115] to-[#0d161c] relative">
+      <div className="flex-1 flex flex-col overflow-hidden bg-gradient-to-b from-[#080b0f] via-[#050505] to-[#07090c] relative">
         {/* Header Bar of Center Column */}
-        <div className="p-3 border-b border-studio-border/30 flex items-center justify-between text-xs font-mono text-slate-400 bg-studio-card/20">
-          <div className="flex items-center gap-2 text-teal-300 font-semibold">
+        <div className="p-3 border-b border-white/[0.08] flex items-center justify-between text-xs font-mono text-slate-400 bg-black/40 backdrop-blur-xl">
+          <div className="flex items-center gap-2 text-emerald-300 font-semibold">
             <Sparkles className="w-4 h-4 text-emerald-400" />
-            LETRAS SINCRONIZADAS (KARAOKE)
+            <span>LETRAS SINCRONIZADAS (KARAOKE)</span>
           </div>
 
           {currentTrack && (
@@ -172,11 +177,11 @@ export const PlayerView: React.FC = () => {
               type="button"
               onClick={fetchLyricsOnline}
               disabled={isLoadingLyrics}
-              className="px-2.5 py-1 bg-studio-card hover:bg-[#183642] text-teal-200 border border-teal-500/30 rounded text-xs flex items-center gap-1.5 transition disabled:opacity-50"
+              className="px-2.5 py-1 bg-[#0e141a] hover:bg-[#16212b] text-emerald-300 ring-1 ring-white/[0.08] rounded-lg text-xs flex items-center gap-1.5 transition active:scale-[0.985] disabled:opacity-50"
               title="Buscar o actualizar letra en LRCLIB"
             >
               <Search className="w-3.5 h-3.5 text-emerald-400" />
-              {isLoadingLyrics ? "Buscando..." : "Buscar Letra en Línea"}
+              <span>{isLoadingLyrics ? "Buscando..." : "Buscar Letra en Línea"}</span>
             </button>
           )}
         </div>
@@ -187,7 +192,7 @@ export const PlayerView: React.FC = () => {
           className="flex-1 overflow-y-auto px-6 py-12 flex flex-col items-center text-center space-y-6"
         >
           {isLoadingLyrics ? (
-            <div className="my-auto flex flex-col items-center justify-center text-teal-300 gap-3">
+            <div className="my-auto flex flex-col items-center justify-center text-emerald-300 gap-3">
               <div className="w-6 h-6 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin" />
               <p className="text-xs font-mono">Buscando letra en base de datos abierta LRCLIB...</p>
             </div>
@@ -203,9 +208,9 @@ export const PlayerView: React.FC = () => {
                   onClick={() => {
                     if (line.time >= 0) seek(line.time);
                   }}
-                  className={`cursor-pointer transition-all duration-300 max-w-2xl px-4 py-1.5 rounded-lg ${
+                  className={`cursor-pointer transition-all duration-300 max-w-2xl px-5 py-2 rounded-xl ${
                     isActive
-                      ? "text-2xl md:text-3xl font-extrabold text-emerald-300 drop-shadow-[0_0_15px_rgba(52,211,153,0.5)] scale-105 bg-emerald-950/30"
+                      ? "text-2xl md:text-3xl font-extrabold text-emerald-300 drop-shadow-[0_0_20px_rgba(52,211,153,0.5)] scale-105 bg-emerald-950/40 ring-1 ring-emerald-500/30"
                       : isPast
                       ? "text-lg md:text-xl font-medium text-slate-400 hover:text-slate-200"
                       : "text-lg md:text-xl font-medium text-slate-500 hover:text-slate-300 opacity-60"
@@ -228,39 +233,29 @@ export const PlayerView: React.FC = () => {
               <button
                 type="button"
                 onClick={fetchLyricsOnline}
-                className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-lg text-xs shadow-md flex items-center gap-2 transition active:scale-95"
+                disabled={isLoadingLyrics}
+                className="px-3 py-1.5 bg-gradient-to-b from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-slate-950 font-bold rounded-lg text-xs flex items-center gap-1.5 shadow-[0_2px_10px_rgba(52,211,153,0.3)] transition active:scale-[0.985]"
               >
-                <Search className="w-4 h-4" />
-                Buscar Letra Gratuita en Internet
+                <Search className="w-3.5 h-3.5" />
+                Buscar Letra en Internet
               </button>
             </div>
           ) : (
-            <div className="my-auto text-slate-500 text-xs italic">
-              Reproduce una canción para ver su letra en tiempo real.
+            <div className="my-auto flex flex-col items-center justify-center text-slate-500 text-xs">
+              <Disc className="w-10 h-10 mb-2 opacity-30" />
+              <p>Reproduce una canción para ver las letras sincronizadas</p>
             </div>
           )}
         </div>
-
-        {/* Real-Time Audio Visualizer at the bottom of the center panel (like in user photo) */}
-        <div className="h-14 border-t border-studio-border/30 bg-[#081014] px-6 flex items-center justify-center">
-          <SpectrumVisualizer
-            className="w-full h-8 max-w-2xl opacity-95"
-            barCount={64}
-            barWidth={3}
-            gap={2}
-            barColor="#34d399"
-          />
-        </div>
       </div>
 
-      {/* 3. Right Column: "Lista en curso" (Queue / Playlist) */}
-      <div className="w-72 md:w-80 flex flex-col border-l border-studio-border/40 bg-[#0a1216]">
+      {/* 3. Right Column: Playback Queue & Mini Spectrum Visualizer */}
+      <div className="w-72 md:w-80 border-l border-white/[0.08] flex flex-col bg-gradient-to-b from-[#0a0e13] via-[#080b0f] to-[#050505]">
         {/* Header of Queue */}
-        <div className="p-3 border-b border-studio-border/30 flex items-center justify-between text-xs font-mono bg-studio-card/20">
-          <div className="flex items-center gap-1.5 text-slate-200 font-bold">
+        <div className="p-3 border-b border-white/[0.08] flex items-center justify-between text-xs font-mono text-slate-400 bg-black/40">
+          <div className="flex items-center gap-1.5 text-slate-200 font-semibold">
             <ListMusic className="w-4 h-4 text-emerald-400" />
-            <span>Lista en curso</span>
-            <span className="text-emerald-400 text-[11px] font-normal">({queue.length})</span>
+            <span>COLA EN CURSO ({queue.length})</span>
           </div>
 
           {queue.length > 0 && (
@@ -276,7 +271,7 @@ export const PlayerView: React.FC = () => {
         </div>
 
         {/* Queue Items */}
-        <div className="flex-1 overflow-y-auto divide-y divide-studio-border/10">
+        <div className="flex-1 overflow-y-auto divide-y divide-white/[0.04]">
           {queue.length === 0 ? (
             <div className="p-8 text-center text-xs text-slate-500 italic">
               La lista en curso está vacía. Haz doble clic en una canción o añade álbumes desde el Explorador.
@@ -291,8 +286,8 @@ export const PlayerView: React.FC = () => {
                   onDoubleClick={() => playTrack(track, queue)}
                   className={`p-2.5 flex items-center justify-between gap-2.5 cursor-pointer text-xs transition-colors ${
                     isCurrent
-                      ? "bg-emerald-950/60 text-emerald-200 border-l-4 border-emerald-400"
-                      : "hover:bg-studio-card/40 text-slate-300"
+                      ? "bg-gradient-to-r from-emerald-950/70 to-transparent text-emerald-200 border-l-4 border-emerald-400 font-medium"
+                      : "hover:bg-white/[0.03] text-slate-300"
                   }`}
                 >
                   <div className="flex items-center gap-2 overflow-hidden">
@@ -314,7 +309,9 @@ export const PlayerView: React.FC = () => {
                   </div>
 
                   <span className="font-mono text-[10px] text-slate-500 flex-shrink-0">
-                    {track.format}
+                    <span className="px-1 py-0.5 rounded bg-black/60 ring-1 ring-white/[0.06]">
+                      {track.format}
+                    </span>
                   </span>
                 </div>
               );
