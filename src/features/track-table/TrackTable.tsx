@@ -238,7 +238,11 @@ export const TrackTable: React.FC = () => {
     }
   }, [renamingPath]);
 
-  const handleFilenameClick = (track: AudioMetadata, e: React.MouseEvent) => {
+  const handleFilenameClick = (
+    track: AudioMetadata,
+    e: React.MouseEvent,
+    orderedPaths?: string[]
+  ) => {
     e.stopPropagation();
     const isCurrentlySelected = selectedPaths.has(track.path);
     const now = Date.now();
@@ -256,7 +260,7 @@ export const TrackTable: React.FC = () => {
       setRenameError(null);
       lastFilenameClickRef.current = { path: "", time: 0 };
     } else {
-      toggleSelect(track.path, e.shiftKey, e.ctrlKey || e.metaKey);
+      toggleSelect(track.path, e.shiftKey, e.ctrlKey || e.metaKey, orderedPaths);
       lastFilenameClickRef.current = { path: track.path, time: now };
     }
   };
@@ -755,6 +759,17 @@ export const TrackTable: React.FC = () => {
     return items;
   }, [hierarchicalGroups, collapsedMothers, collapsedSubfolders, folderStats]);
 
+  // 5. Visual order of all currently visible track paths in the table
+  const visibleTrackPaths = useMemo(() => {
+    const paths: string[] = [];
+    for (const item of virtualItems) {
+      if (item.type === "track") {
+        paths.push(item.track.path);
+      }
+    }
+    return paths;
+  }, [virtualItems]);
+
   const toggleMother = (motherPath: string) => {
     setCollapsedMothers((prev) => {
       const next = new Set(prev);
@@ -1047,7 +1062,10 @@ export const TrackTable: React.FC = () => {
                                   if (checked) next.add(p);
                                   else next.delete(p);
                                 }
-                                useLibraryStore.setState({ selectedPaths: next });
+                                useLibraryStore.setState({
+                                  selectedPaths: next,
+                                  selectionAnchorPath: checked ? item.allTrackPaths[0] ?? null : null,
+                                });
                               }}
                               className="w-3.5 h-3.5 rounded bg-studio-bg border-studio-border accent-emerald-400 cursor-pointer"
                             />
@@ -1155,7 +1173,10 @@ export const TrackTable: React.FC = () => {
                                   if (checked) next.add(p);
                                   else next.delete(p);
                                 }
-                                useLibraryStore.setState({ selectedPaths: next });
+                                useLibraryStore.setState({
+                                  selectedPaths: next,
+                                  selectionAnchorPath: checked ? item.trackPaths[0] ?? null : null,
+                                });
                               }}
                               className="w-3.5 h-3.5 rounded bg-studio-bg border-studio-border accent-teal-400 cursor-pointer"
                             />
@@ -1217,7 +1238,9 @@ export const TrackTable: React.FC = () => {
                   return (
                     <div
                       key={track.path}
-                      onClick={(e) => toggleSelect(track.path, e.shiftKey, e.ctrlKey || e.metaKey)}
+                      onClick={(e) =>
+                        toggleSelect(track.path, e.shiftKey, e.ctrlKey || e.metaKey, visibleTrackPaths)
+                      }
                       style={{
                         position: "absolute",
                         top: 0,
@@ -1245,7 +1268,7 @@ export const TrackTable: React.FC = () => {
                         <input
                           type="checkbox"
                           checked={isSelected}
-                          onChange={() => toggleSelect(track.path, false, true)}
+                          onChange={() => toggleSelect(track.path, false, true, visibleTrackPaths)}
                           className="w-3.5 h-3.5 rounded bg-studio-bg border-studio-border accent-emerald-500 cursor-pointer"
                         />
                       </div>
@@ -1262,7 +1285,7 @@ export const TrackTable: React.FC = () => {
                               onRenameKeyDown: (e) => handleRenameKeyDown(e, track.path),
                               onRenameBlur: () => handleRenameBlur(track.path),
                               renameInputRef,
-                              onFilenameClick: (e) => handleFilenameClick(track, e),
+                              onFilenameClick: (e) => handleFilenameClick(track, e, visibleTrackPaths),
                             })}
                           </div>
                         );

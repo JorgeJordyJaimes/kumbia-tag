@@ -6,6 +6,7 @@ interface LibraryState {
   tracks: AudioMetadata[];
   folderStats: Record<string, FolderStats>;
   selectedPaths: Set<string>;
+  selectionAnchorPath: string | null;
   formatFilter: AudioFormatFilter;
   mediaFilter: MediaFilter;
   searchQuery: string;
@@ -23,7 +24,12 @@ interface LibraryState {
   setFormatFilter: (filter: AudioFormatFilter) => void;
   setMediaFilter: (filter: MediaFilter) => void;
   setSearchQuery: (query: string) => void;
-  toggleSelect: (path: string, isShift: boolean, isCtrl: boolean) => void;
+  toggleSelect: (
+    path: string,
+    isShift?: boolean,
+    isCtrl?: boolean,
+    orderedPaths?: string[]
+  ) => void;
   selectAll: (select: boolean) => void;
   clearSelection: () => void;
   updateTracksFromUpdates: (updates: MetadataUpdate[]) => void;
@@ -36,6 +42,7 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
   tracks: [],
   folderStats: {},
   selectedPaths: new Set<string>(),
+  selectionAnchorPath: null,
   formatFilter: "TODOS",
   mediaFilter: "all",
   searchQuery: "",
@@ -53,6 +60,7 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
       tracks: [],
       folderStats: {},
       selectedPaths: new Set(),
+      selectionAnchorPath: null,
       formatFilter: "TODOS",
       mediaFilter: "all",
       loadingProgress: { current: 0, total },
@@ -78,60 +86,87 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
   setMediaFilter: (mediaFilter) => set({ mediaFilter }),
   setSearchQuery: (searchQuery) => set({ searchQuery }),
 
-  toggleSelect: (path, isShift, isCtrl) => {
-    const { tracks, selectedPaths, formatFilter, mediaFilter, searchQuery } = get();
+  toggleSelect: (path, isShift = false, isCtrl = false, orderedPaths) => {
+    const { tracks, selectedPaths, selectionAnchorPath, formatFilter, mediaFilter, searchQuery } = get();
 
-    const visibleTracks = tracks.filter((t) => {
-      const matchFormat =
-        formatFilter === "TODOS" || t.format.toUpperCase() === formatFilter.toUpperCase();
-      if (!matchFormat) return false;
+    // 1. Shift range selection
+    if (isShift) {
+      const anchor =
+        selectionAnchorPath ?? (selectedPaths.size > 0 ? Array.from(selectedPaths)[0] : path);
 
-      if (mediaFilter === "with_images" && !t.has_cover) return false;
-      if (mediaFilter === "no_cover" && t.has_cover) return false;
+      const pathsToUse =
+        orderedPaths && orderedPaths.length > 0
+          ? orderedPaths
+          : tracks
+              .filter((t) => {
+                const matchFormat =
+                  formatFilter === "TODOS" || t.format.toUpperCase() === formatFilter.toUpperCase();
+                if (!matchFormat) return false;
 
-      if (!searchQuery.trim()) return true;
-      const q = searchQuery.toLowerCase();
-      return (
-        (t.title && t.title.toLowerCase().includes(q)) ||
-        (t.artist && t.artist.toLowerCase().includes(q)) ||
-        (t.album && t.album.toLowerCase().includes(q)) ||
-        (t.filename && t.filename.toLowerCase().includes(q)) ||
-        (t.initial_key && t.initial_key.toLowerCase().includes(q)) ||
-        (t.genre && t.genre.toLowerCase().includes(q)) ||
-        (t.catalog_number && t.catalog_number.toLowerCase().includes(q)) ||
-        (t.comment && t.comment.toLowerCase().includes(q))
-      );
-    });
+                if (mediaFilter === "with_images" && !t.has_cover) return false;
+                if (mediaFilter === "no_cover" && t.has_cover) return false;
 
-    const next = new Set(selectedPaths);
+                if (!searchQuery.trim()) return true;
+                const q = searchQuery.toLowerCase();
+                return (
+                  (t.title && t.title.toLowerCase().includes(q)) ||
+                  (t.artist && t.artist.toLowerCase().includes(q)) ||
+                  (t.album && t.album.toLowerCase().includes(q)) ||
+                  (t.filename && t.filename.toLowerCase().includes(q)) ||
+                  (t.initial_key && t.initial_key.toLowerCase().includes(q)) ||
+                  (t.genre && t.genre.toLowerCase().includes(q)) ||
+                  (t.catalog_number && t.catalog_number.toLowerCase().includes(q)) ||
+                  (t.comment && t.comment.toLowerCase().includes(q)) ||
+                  (t.bpm && t.bpm.toString().includes(q))
+                );
+              })
+              .map((t) => t.path);
 
-    if (isShift && next.size > 0) {
-      const lastSelected = Array.from(next).pop();
-      const startIdx = visibleTracks.findIndex((t) => t.path === lastSelected);
-      const endIdx = visibleTracks.findIndex((t) => t.path === path);
+      const startIdx = pathsToUse.indexOf(anchor);
+      const endIdx = pathsToUse.indexOf(path);
+
       if (startIdx !== -1 && endIdx !== -1) {
         const [low, high] = startIdx < endIdx ? [startIdx, endIdx] : [endIdx, startIdx];
-        for (let i = low; i <= high; i++) {
-          next.add(visibleTracks[i].path);
+        const range = pathsToUse.slice(low, high + 1);
+
+        if (isCtrl) {
+          const next = new Set(selectedPaths);
+          for (const p of range) next.add(p);
+          set({ selectedPaths: next });
+        } else {
+          set({ selectedPaths: new Set(range) });
         }
+      } else {
+        const next = isCtrl ? new Set(selectedPaths) : new Set<string>();
+        next.add(path);
+        set({ selectedPaths: next, selectionAnchorPath: path });
+      }
+      return;
+    }
+
+    // 2. Ctrl toggle selection
+    if (isCtrl) {
+      const next = new Set(selectedPaths);
+      if (next.has(path)) {
+        next.delete(path);
       } else {
         next.add(path);
       }
-    } else if (isCtrl) {
-      if (next.has(path)) next.delete(path);
-      else next.add(path);
-    } else {
-      next.clear();
-      next.add(path);
+      set({ selectedPaths: next, selectionAnchorPath: path });
+      return;
     }
 
-    set({ selectedPaths: next });
+    // 3. Normal single click selection
+    set({
+      selectedPaths: new Set([path]),
+      selectionAnchorPath: path,
+    });
   },
 
   selectAll: (select) => {
     const { tracks, formatFilter, mediaFilter, searchQuery } = get();
     if (!select) {
-      set({ selectedPaths: new Set() });
+      set({ selectedPaths: new Set(), selectionAnchorPath: null });
       return;
     }
 
@@ -159,7 +194,7 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
     set({ selectedPaths: new Set(visiblePaths) });
   },
 
-  clearSelection: () => set({ selectedPaths: new Set() }),
+  clearSelection: () => set({ selectedPaths: new Set(), selectionAnchorPath: null }),
 
   updateTracksFromUpdates: (updates) => {
     set((state) => ({
@@ -222,6 +257,8 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
       }
       return {
         selectedPaths: selected,
+        selectionAnchorPath:
+          state.selectionAnchorPath === oldPath ? newPath : state.selectionAnchorPath,
         tracks: state.tracks.map((t) => {
           if (t.path === oldPath) {
             return {
