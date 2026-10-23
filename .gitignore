@@ -6,6 +6,7 @@ dist-ssr/
 
 # Rust & Tauri
 /src-tauri/target/
+/src-tauri/target*/
 /target/
 **/*.rs.bk
 

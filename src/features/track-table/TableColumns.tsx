@@ -15,10 +15,12 @@ export interface ColumnDef {
     extra?: {
       isRenaming?: boolean;
       renameValue?: string;
+      renameError?: string | null;
       onRenameChange?: (val: string) => void;
       onRenameKeyDown?: (e: React.KeyboardEvent<HTMLInputElement>) => void;
       onRenameBlur?: () => void;
       renameInputRef?: React.RefObject<HTMLInputElement>;
+      onFilenameClick?: (e: React.MouseEvent) => void;
     }
   ) => React.ReactNode;
 }
@@ -40,14 +42,23 @@ export const columns: ColumnDef[] = [
               onChange={(e) => extra.onRenameChange?.(e.target.value)}
               onKeyDown={extra.onRenameKeyDown}
               onBlur={extra.onRenameBlur}
-              className="w-full bg-[#0a151b] text-teal-200 border border-emerald-400 rounded px-1.5 py-0.5 text-xs font-mono outline-none shadow-md shadow-emerald-500/20"
+              className={`w-full ${
+                extra.renameError
+                  ? "bg-red-950/70 text-red-200 border-red-500 shadow-red-500/30"
+                  : "bg-[#09161d] text-emerald-200 border-emerald-400 shadow-emerald-500/20"
+              } border rounded px-1.5 py-0.5 text-xs font-mono outline-none shadow-md`}
+              title={extra.renameError ?? "Presiona Enter para renombrar o Escape para cancelar"}
               autoFocus
             />
           </div>
         );
       }
       return (
-        <div className="truncate text-slate-300 font-mono text-[11px] pr-2 select-text" title={track.filename}>
+        <div
+          onClick={(e) => extra?.onFilenameClick?.(e)}
+          className="truncate text-slate-300 font-mono text-[11px] pr-2 select-text hover:text-white cursor-text"
+          title={`${track.filename} (Clic pausado para renombrar)`}
+        >
           {track.filename}
         </div>
       );

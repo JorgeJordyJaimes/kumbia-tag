@@ -1,5 +1,6 @@
-import React, { useState, useRef, useMemo } from "react";
+import React, { useState, useRef, useMemo, useEffect } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
+import { invoke } from "@tauri-apps/api/core";
 import {
   ChevronDown,
   ChevronRight,
@@ -141,6 +142,7 @@ export const TrackTable: React.FC = () => {
     selectedPaths,
     toggleSelect,
     selectAll,
+    renameTrack,
     formatFilter,
     mediaFilter,
     searchQuery,
@@ -211,7 +213,100 @@ export const TrackTable: React.FC = () => {
   // Right-click context menu state
   const [contextMenuPos, setContextMenuPos] = useState<{ x: number; y: number } | null>(null);
 
+  // --- Inline Filename Renaming State (Doble clic espaciado) ---
+  const [renamingPath, setRenamingPath] = useState<string | null>(null);
+  const [renameValue, setRenameValue] = useState<string>("");
+  const [renameError, setRenameError] = useState<string | null>(null);
+  const renameInputRef = useRef<HTMLInputElement>(null);
+  const lastFilenameClickRef = useRef<{ path: string; time: number }>({ path: "", time: 0 });
+
   useTableHotkeys();
+
+  // Focus & select basename when entering rename mode
+  useEffect(() => {
+    if (renamingPath && renameInputRef.current) {
+      renameInputRef.current.focus();
+      const val = renameInputRef.current.value;
+      const lastDot = val.lastIndexOf(".");
+      if (lastDot > 0) {
+        renameInputRef.current.setSelectionRange(0, lastDot);
+      } else {
+        renameInputRef.current.select();
+      }
+    }
+  }, [renamingPath]);
+
+  const handleFilenameClick = (track: AudioMetadata, e: React.MouseEvent) => {
+    e.stopPropagation();
+    const isCurrentlySelected = selectedPaths.has(track.path);
+    const now = Date.now();
+    const last = lastFilenameClickRef.current;
+
+    // Slow double click: track is already selected, clicked the same track between 350ms and 2000ms
+    if (
+      isCurrentlySelected &&
+      last.path === track.path &&
+      now - last.time >= 350 &&
+      now - last.time <= 2000
+    ) {
+      setRenamingPath(track.path);
+      setRenameValue(track.filename);
+      setRenameError(null);
+      lastFilenameClickRef.current = { path: "", time: 0 };
+    } else {
+      toggleSelect(track.path, e.shiftKey, e.ctrlKey || e.metaKey);
+      lastFilenameClickRef.current = { path: track.path, time: now };
+    }
+  };
+
+  const commitRename = async (oldPath: string, targetName: string) => {
+    const trimmed = targetName.trim();
+    if (!trimmed) {
+      setRenamingPath(null);
+      setRenameError(null);
+      return;
+    }
+
+    const currentTrack = tracks.find((t) => t.path === oldPath);
+    if (currentTrack && currentTrack.filename === trimmed) {
+      setRenamingPath(null);
+      setRenameError(null);
+      return;
+    }
+
+    try {
+      const res = await invoke<{ new_path: string; new_filename: string }>(
+        "rename_single_file",
+        {
+          oldPath,
+          newName: trimmed,
+        }
+      );
+      renameTrack(oldPath, res.new_path, res.new_filename);
+      setRenamingPath(null);
+      setRenameError(null);
+    } catch (err: any) {
+      console.error("Error al renombrar archivo:", err);
+      const errMsg = typeof err === "string" ? err : err?.message || "Error al renombrar archivo";
+      setRenameError(errMsg);
+      renameInputRef.current?.focus();
+    }
+  };
+
+  const handleRenameKeyDown = (e: React.KeyboardEvent<HTMLInputElement>, oldPath: string) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      commitRename(oldPath, renameValue);
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      setRenamingPath(null);
+      setRenameError(null);
+    }
+  };
+
+  const handleRenameBlur = (oldPath: string) => {
+    commitRename(oldPath, renameValue);
+  };
 
   // Active ordered columns that are visible
   const activeColumns = useMemo(() => {
@@ -700,7 +795,7 @@ export const TrackTable: React.FC = () => {
               return (
                 <div
                   key={colKeyStr}
-                  draggable={!resizingColKey}
+                  draggable={!resizingColKey && renamingPath === null}
                   onDragStart={(e) => handleDragStart(e, colKeyStr)}
                   onDragOver={(e) => handleDragOver(e, colKeyStr)}
                   onDragLeave={() => {
@@ -1019,11 +1114,24 @@ export const TrackTable: React.FC = () => {
                           className="w-3.5 h-3.5 rounded bg-studio-bg border-studio-border accent-emerald-500 cursor-pointer"
                         />
                       </div>
-                      {activeColumns.map((col) => (
-                        <div key={String(col.key)} className="overflow-hidden">
-                          {col.renderCell(track, item.index, isAnalyzing)}
-                        </div>
-                      ))}
+                      {activeColumns.map((col) => {
+                        const isRenaming = col.key === "filename" && renamingPath === track.path;
+
+                        return (
+                          <div key={String(col.key)} className="overflow-hidden">
+                            {col.renderCell(track, item.index, isAnalyzing, {
+                              isRenaming,
+                              renameValue,
+                              renameError,
+                              onRenameChange: setRenameValue,
+                              onRenameKeyDown: (e) => handleRenameKeyDown(e, track.path),
+                              onRenameBlur: () => handleRenameBlur(track.path),
+                              renameInputRef,
+                              onFilenameClick: (e) => handleFilenameClick(track, e),
+                            })}
+                          </div>
+                        );
+                      })}
                     </div>
                   );
                 })}

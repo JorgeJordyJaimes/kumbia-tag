@@ -28,6 +28,7 @@ interface LibraryState {
   clearSelection: () => void;
   updateTracksFromUpdates: (updates: MetadataUpdate[]) => void;
   updateSingleTrackFeatures: (path: string, bpm?: number, keyCamelot?: string) => void;
+  renameTrack: (oldPath: string, newPath: string, newFilename: string) => void;
 }
 
 export const useLibraryStore = create<LibraryState>((set, get) => ({
@@ -210,5 +211,28 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
         return t;
       }),
     }));
+  },
+
+  renameTrack: (oldPath, newPath, newFilename) => {
+    set((state) => {
+      const selected = new Set(state.selectedPaths);
+      if (selected.has(oldPath)) {
+        selected.delete(oldPath);
+        selected.add(newPath);
+      }
+      return {
+        selectedPaths: selected,
+        tracks: state.tracks.map((t) => {
+          if (t.path === oldPath) {
+            return {
+              ...t,
+              path: newPath,
+              filename: newFilename,
+            };
+          }
+          return t;
+        }),
+      };
+    });
   },
 }));
