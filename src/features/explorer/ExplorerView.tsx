@@ -1,22 +1,25 @@
 import React, { useState, useMemo } from "react";
 import {
-  Users,
   Mic,
+  Users,
   Disc,
   Music,
   Calendar,
   Building2,
-  Tag,
-  Hash,
   Search,
   Play,
   ListPlus,
   Edit3,
   SlidersHorizontal,
+  Sparkles,
+  Activity,
+  ChevronRight,
 } from "lucide-react";
 import { useLibraryStore } from "../../stores/useLibraryStore";
 import { usePlayerStore } from "../../stores/usePlayerStore";
 import { useNavigationStore } from "../../stores/useNavigationStore";
+import { useStatsStore } from "../../stores/useStatsStore";
+import { calculateSimilarArtists } from "./similarityService";
 import { AudioMetadata } from "../../types";
 
 type GroupByField =
@@ -29,23 +32,42 @@ type GroupByField =
   | "catalog_number"
   | "initial_key";
 
-interface GroupItem {
-  key: string;
-  count: number;
+interface ReleaseContainer {
+  id: string;
+  isSingle: boolean;
+  displayTitle: string;
+  originalAlbumName?: string;
+  year?: number;
+  publisher?: string;
+  badgeText: string;
   tracks: AudioMetadata[];
+  totalPlays: number;
 }
 
 export const ExplorerView: React.FC = () => {
   const { tracks } = useLibraryStore();
   const { playTrack, addToQueue, currentTrack, isPlaying } = usePlayerStore();
   const { setActiveTab } = useNavigationStore();
+  const { trackStats, getTrackPlayCount, getArtistPlayCount } = useStatsStore();
 
   const [groupBy, setGroupBy] = useState<GroupByField>("artist");
-  const [groupSearchQuery, setGroupSearchQuery] = useState("");
-  const [selectedGroupKey, setSelectedGroupKey] = useState<string | null>(null);
+  const [artistSearchQuery, setArtistSearchQuery] = useState("");
+  const [selectedArtistKey, setSelectedArtistKey] = useState<string | null>(null);
 
-  // 1. Group all library tracks by the chosen metadata field
-  const groups = useMemo(() => {
+  // 3 Tabs: 'disco' (Discografía) | 'similares' (Voces Similares) | 'metricas' (Telemetría & Más Reproducidas)
+  const [activeArtistTab, setActiveArtistTab] = useState<"disco" | "similares" | "metricas">("disco");
+  const [selectedReleaseId, setSelectedReleaseId] = useState<string | null>(null);
+
+  // Context Menu State (100% Local Audio)
+  const [contextMenu, setContextMenu] = useState<{
+    visible: boolean;
+    x: number;
+    y: number;
+    track: AudioMetadata | null;
+  }>({ visible: false, x: 0, y: 0, track: null });
+
+  // 1. Group Library by Selected Entity (Artist / Album Artist / etc.)
+  const artistGroups = useMemo(() => {
     const map = new Map<string, AudioMetadata[]>();
 
     for (const track of tracks) {
@@ -67,11 +89,16 @@ export const ExplorerView: React.FC = () => {
       map.get(groupName)!.push(track);
     }
 
-    const items: GroupItem[] = Array.from(map.entries()).map(([key, groupTracks]) => ({
-      key,
-      count: groupTracks.length,
-      tracks: groupTracks,
-    }));
+    const items = Array.from(map.entries()).map(([key, groupTracks]) => {
+      // Calculate total accumulated plays for this artist
+      const totalPlays = groupTracks.reduce((acc, t) => acc + (trackStats[t.path]?.playCount || 0), 0);
+      return {
+        key,
+        count: groupTracks.length,
+        totalPlays,
+        tracks: groupTracks,
+      };
+    });
 
     // Sort alphabetically, putting "(Sin especificar)" at the end
     items.sort((a, b) => {
@@ -81,36 +108,120 @@ export const ExplorerView: React.FC = () => {
     });
 
     return items;
-  }, [tracks, groupBy]);
+  }, [tracks, groupBy, trackStats]);
 
-  // 2. Filter groups with the search bar (as requested by user)
-  const filteredGroups = useMemo(() => {
-    const q = groupSearchQuery.trim().toLowerCase();
-    if (!q) return groups;
-    return groups.filter((g) => g.key.toLowerCase().includes(q));
-  }, [groups, groupSearchQuery]);
+  // Filter with instant search
+  const filteredArtistGroups = useMemo(() => {
+    const q = artistSearchQuery.trim().toLowerCase();
+    if (!q) return artistGroups;
+    return artistGroups.filter((g) => g.key.toLowerCase().includes(q));
+  }, [artistGroups, artistSearchQuery]);
 
-  // Keep selected group or default to first
-  const activeGroup = useMemo(() => {
-    if (selectedGroupKey) {
-      const found = groups.find((g) => g.key === selectedGroupKey);
+  // Active Artist
+  const activeArtist = useMemo(() => {
+    if (selectedArtistKey) {
+      const found = artistGroups.find((g) => g.key === selectedArtistKey);
       if (found) return found;
     }
-    return filteredGroups[0] || null;
-  }, [groups, selectedGroupKey, filteredGroups]);
+    return filteredArtistGroups[0] || null;
+  }, [artistGroups, selectedArtistKey, filteredArtistGroups]);
 
-  const handlePlayGroup = (groupTracks: AudioMetadata[]) => {
-    if (groupTracks.length > 0) {
-      playTrack(groupTracks[0], groupTracks);
+  // 2. Classify Artist's Tracks into Releases (LPs vs Singles 45 RPM)
+  const artistReleases = useMemo(() => {
+    if (!activeArtist) return [];
+
+    const albumMap = new Map<string, AudioMetadata[]>();
+    for (const t of activeArtist.tracks) {
+      const alb = t.album && t.album.trim() ? t.album.trim() : "__SINGLE__";
+      if (!albumMap.has(alb)) {
+        albumMap.set(alb, []);
+      }
+      albumMap.get(alb)!.push(t);
     }
-  };
 
-  const handleSendToEditor = (groupTracks: AudioMetadata[]) => {
-    const paths = new Set(groupTracks.map((t) => t.path));
-    useLibraryStore.setState({ selectedPaths: paths });
-    setActiveTab("editor");
-  };
+    const releases: ReleaseContainer[] = [];
 
+    albumMap.forEach((albumTracks, albKey) => {
+      const isExplicitSingle =
+        albKey === "__SINGLE__" ||
+        albumTracks.length <= 2 ||
+        /single|45\s*rpm|lado\s*[ab]|promo|inédito|desconocido/i.test(albKey);
+
+      if (isExplicitSingle) {
+        // Individual single handling: EACH track or pair becomes a dedicated Single Release with its OWN TITLE
+        albumTracks.forEach((singleTrack, sIdx) => {
+          const trackTitle = singleTrack.title || singleTrack.filename;
+          const plays = trackStats[singleTrack.path]?.playCount || 0;
+          releases.push({
+            id: `single-${singleTrack.path}-${sIdx}`,
+            isSingle: true,
+            displayTitle: `🎵 "${trackTitle}"`,
+            originalAlbumName: albKey !== "__SINGLE__" ? albKey : undefined,
+            year: singleTrack.year,
+            publisher: singleTrack.publisher,
+            badgeText: "SINGLE 45",
+            tracks: [singleTrack],
+            totalPlays: plays,
+          });
+        });
+      } else {
+        // Full LP / Album handling
+        const totalAlbumPlays = albumTracks.reduce(
+          (acc, t) => acc + (trackStats[t.path]?.playCount || 0),
+          0
+        );
+        const repTrack = albumTracks[0];
+        releases.push({
+          id: `album-${albKey}`,
+          isSingle: false,
+          displayTitle: albKey,
+          originalAlbumName: albKey,
+          year: repTrack.year,
+          publisher: repTrack.publisher,
+          badgeText: `LP (${albumTracks.length} temas)`,
+          tracks: albumTracks.sort((a, b) => (a.track_number || 0) - (b.track_number || 0)),
+          totalPlays: totalAlbumPlays,
+        });
+      }
+    });
+
+    // Sort: LPs first, then Singles by year descending
+    releases.sort((a, b) => {
+      if (a.isSingle !== b.isSingle) return a.isSingle ? 1 : -1;
+      return (b.year || 0) - (a.year || 0);
+    });
+
+    return releases;
+  }, [activeArtist, trackStats]);
+
+  // Active Release or default to first
+  const currentRelease = useMemo(() => {
+    if (selectedReleaseId) {
+      const found = artistReleases.find((r) => r.id === selectedReleaseId);
+      if (found) return found;
+    }
+    return artistReleases[0] || null;
+  }, [artistReleases, selectedReleaseId]);
+
+  // 3. Similar Artists calculation (100% Offline via similarityService)
+  const similarArtists = useMemo(() => {
+    if (!activeArtist) return [];
+    return calculateSimilarArtists(activeArtist.key, tracks, 8);
+  }, [activeArtist, tracks]);
+
+  // 4. Top Played Tracks for this Artist (for Right Panel and Tab 3)
+  const topTracksForArtist = useMemo(() => {
+    if (!activeArtist) return [];
+    return [...activeArtist.tracks]
+      .map((t) => ({
+        track: t,
+        playCount: trackStats[t.path]?.playCount || 0,
+      }))
+      .sort((a, b) => b.playCount - a.playCount)
+      .slice(0, 10);
+  }, [activeArtist, trackStats]);
+
+  // Category Selector Tabs
   const categories: { key: GroupByField; label: string; icon: React.ReactNode }[] = [
     { key: "artist", label: "Cantantes", icon: <Mic className="w-3.5 h-3.5" /> },
     { key: "album_artist", label: "Grupos / Bandas", icon: <Users className="w-3.5 h-3.5" /> },
@@ -118,20 +229,55 @@ export const ExplorerView: React.FC = () => {
     { key: "genre", label: "Géneros", icon: <Music className="w-3.5 h-3.5" /> },
     { key: "year", label: "Años", icon: <Calendar className="w-3.5 h-3.5" /> },
     { key: "publisher", label: "Disqueras", icon: <Building2 className="w-3.5 h-3.5" /> },
-    { key: "catalog_number", label: "Catálogos", icon: <Tag className="w-3.5 h-3.5" /> },
-    { key: "initial_key", label: "Tonalidad (Key)", icon: <Hash className="w-3.5 h-3.5" /> },
   ];
 
+  // Helper: Play Artist Tracks
+  const handlePlayAllArtist = () => {
+    if (activeArtist && activeArtist.tracks.length > 0) {
+      playTrack(activeArtist.tracks[0], activeArtist.tracks);
+    }
+  };
+
+  const handlePlayRelease = (rel: ReleaseContainer) => {
+    if (rel.tracks.length > 0) {
+      playTrack(rel.tracks[0], rel.tracks);
+    }
+  };
+
+  const handleSendToEditor = (artistTracks: AudioMetadata[]) => {
+    const paths = new Set(artistTracks.map((t) => t.path));
+    useLibraryStore.setState({ selectedPaths: paths });
+    setActiveTab("editor");
+  };
+
+  // Close context menu on global click
+  React.useEffect(() => {
+    const handleClickOutside = () => {
+      if (contextMenu.visible) {
+        setContextMenu({ visible: false, x: 0, y: 0, track: null });
+      }
+    };
+    window.addEventListener("click", handleClickOutside);
+    return () => window.removeEventListener("click", handleClickOutside);
+  }, [contextMenu.visible]);
+
   return (
-    <div className="flex-1 flex overflow-hidden bg-[#050505] text-slate-100">
-      {/* Left Column: Category Selector, Group Search Bar, and Group List */}
-      <div className="w-80 md:w-96 flex flex-col border-r border-white/[0.08] bg-gradient-to-b from-[#080c10] to-[#050505]">
-        {/* Category Selector Tabs */}
+    <div className="flex-1 flex overflow-hidden bg-[#050505] text-slate-100 font-sans select-none">
+      
+      {/* ========================================================================= */}
+      {/* COLUMNA 1: DIRECTORIO DE ARTISTAS / CANTANTES (Left Panel) */}
+      {/* ========================================================================= */}
+      <aside className="w-64 md:w-72 flex-shrink-0 border-r border-white/[0.08] bg-gradient-to-b from-[#080c10] to-[#050505] flex flex-col">
+        {/* Category Pills Header */}
         <div className="p-2.5 border-b border-white/[0.08] bg-[#090d12]">
-          <div className="text-[10px] font-mono text-emerald-400 font-bold mb-2 flex items-center gap-1.5 uppercase tracking-wider">
-            <SlidersHorizontal className="w-3 h-3" />
-            <span>Agrupar Biblioteca Por:</span>
+          <div className="text-[10px] font-mono text-emerald-400 font-bold mb-1.5 flex items-center justify-between uppercase tracking-wider">
+            <span className="flex items-center gap-1">
+              <SlidersHorizontal className="w-3 h-3" />
+              <span>Navegar Biblioteca Por:</span>
+            </span>
+            <span className="text-slate-400 font-normal">{filteredArtistGroups.length}</span>
           </div>
+
           <div className="flex flex-wrap gap-1">
             {categories.map((cat) => (
               <button
@@ -139,13 +285,13 @@ export const ExplorerView: React.FC = () => {
                 type="button"
                 onClick={() => {
                   setGroupBy(cat.key);
-                  setGroupSearchQuery("");
-                  setSelectedGroupKey(null);
+                  setArtistSearchQuery("");
+                  setSelectedArtistKey(null);
                 }}
-                className={`px-2 py-1 rounded-lg text-xs flex items-center gap-1 transition-all active:scale-95 ${
+                className={`px-2 py-0.5 rounded text-xs flex items-center gap-1 transition-all active:scale-95 ${
                   groupBy === cat.key
                     ? "bg-gradient-to-b from-emerald-500 to-emerald-600 text-slate-950 font-bold shadow-[0_2px_8px_rgba(52,211,153,0.35)]"
-                    : "bg-black/60 text-slate-400 hover:text-white ring-1 ring-white/[0.06] hover:bg-white/[0.04]"
+                    : "bg-black/60 text-slate-400 hover:text-white ring-1 ring-white/[0.06]"
                 }`}
               >
                 {cat.icon}
@@ -155,225 +301,776 @@ export const ExplorerView: React.FC = () => {
           </div>
         </div>
 
-        {/* Group Instant Search Bar (Prevents infinite scrolling) */}
+        {/* Search Bar */}
         <div className="p-2.5 border-b border-white/[0.08] bg-black/40">
           <div className="relative">
             <Search className="w-3.5 h-3.5 absolute left-2.5 top-2 text-slate-500" />
             <input
               type="text"
-              value={groupSearchQuery}
-              onChange={(e) => setGroupSearchQuery(e.target.value)}
-              placeholder={`Filtrar ${categories.find((c) => c.key === groupBy)?.label.toLowerCase()}...`}
-              className="w-full bg-black/80 ring-1 ring-white/[0.08] shadow-[inset_0_2px_4px_rgba(0,0,0,0.8)] pl-8 pr-7 py-1 rounded-lg text-xs text-white focus:outline-none focus:ring-emerald-500/60 font-mono transition"
+              value={artistSearchQuery}
+              onChange={(e) => setArtistSearchQuery(e.target.value)}
+              placeholder="Buscar cantante o grupo..."
+              className="w-full bg-black/80 ring-1 ring-white/[0.08] shadow-[inset_0_2px_4px_rgba(0,0,0,0.8)] pl-8 pr-7 py-1 rounded-lg text-xs text-white focus:outline-none focus:ring-emerald-500/60 font-mono transition placeholder-slate-500"
             />
-            {groupSearchQuery && (
+            {artistSearchQuery && (
               <button
                 type="button"
-                onClick={() => setGroupSearchQuery("")}
+                onClick={() => setArtistSearchQuery("")}
                 className="absolute right-2 top-1.5 text-xs text-slate-400 hover:text-white"
               >
                 ✕
               </button>
             )}
           </div>
-          <div className="text-[10px] font-mono text-emerald-400/80 mt-1.5 px-0.5 flex justify-between">
-            <span>{filteredGroups.length} agrupaciones</span>
-            <span>Total: {tracks.length} audios</span>
-          </div>
         </div>
 
-        {/* Groups Scroll List */}
-        <div className="flex-1 overflow-y-auto divide-y divide-white/[0.04]">
-          {filteredGroups.length === 0 ? (
+        {/* Artists Scroll List */}
+        <div className="flex-1 overflow-y-auto divide-y divide-white/[0.03]">
+          {filteredArtistGroups.length === 0 ? (
             <div className="p-6 text-center text-xs text-slate-500 italic">
-              No se encontraron coincidencias para "{groupSearchQuery}".
+              No se encontraron artistas con "{artistSearchQuery}".
             </div>
           ) : (
-            filteredGroups.map((g) => {
-              const isSelected = activeGroup?.key === g.key;
+            filteredArtistGroups.map((g) => {
+              const isSelected = activeArtist?.key === g.key;
+              const artistPlays = getArtistPlayCount(g.key) || g.totalPlays;
+
+              // Generate initials for avatar
+              const initials = g.key
+                .split(" ")
+                .map((w) => w[0])
+                .filter(Boolean)
+                .slice(0, 2)
+                .join("")
+                .toUpperCase() || "♪";
+
               return (
                 <div
                   key={g.key}
-                  onClick={() => setSelectedGroupKey(g.key)}
-                  className={`px-3 py-2 text-xs flex items-center justify-between cursor-pointer transition-colors ${
+                  onClick={() => {
+                    setSelectedArtistKey(g.key);
+                    setSelectedReleaseId(null);
+                  }}
+                  className={`p-2.5 text-xs flex items-center gap-3 cursor-pointer transition-colors ${
                     isSelected
                       ? "bg-gradient-to-r from-emerald-950/70 to-transparent text-emerald-200 border-l-4 border-emerald-400 font-semibold"
                       : "hover:bg-white/[0.03] text-slate-300"
                   }`}
                 >
-                  <span className="truncate font-medium pr-2">{g.key}</span>
-                  <span className="text-[11px] font-mono px-1.5 py-0.5 rounded-md bg-black/70 text-emerald-300 ring-1 ring-white/[0.06] flex-shrink-0">
-                    {g.count}
-                  </span>
+                  {/* Vinyl Avatar */}
+                  <div
+                    className={`w-9 h-9 rounded-full flex-shrink-0 flex items-center justify-center font-bold text-xs shadow-md border ${
+                      isSelected
+                        ? "bg-gradient-to-br from-emerald-950 to-black text-emerald-300 border-emerald-400/50 shadow-[0_0_10px_rgba(52,211,153,0.3)]"
+                        : "bg-[#0d1217] text-slate-400 border-white/[0.08]"
+                    }`}
+                  >
+                    <span>{initials}</span>
+                  </div>
+
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate font-medium">{g.key}</div>
+                    <div className="text-[10px] text-slate-400 font-mono mt-0.5 flex items-center gap-1.5">
+                      <span>{g.count} {g.count === 1 ? "tema" : "temas"}</span>
+                      {artistPlays > 0 && (
+                        <>
+                          <span>·</span>
+                          <span className="text-emerald-400 font-bold">▶ {artistPlays}</span>
+                        </>
+                      )}
+                    </div>
+                  </div>
                 </div>
               );
             })
           )}
         </div>
-      </div>
+      </aside>
 
-      {/* Right Column: Tracks of the Active Selected Group */}
-      <div className="flex-1 flex flex-col overflow-hidden bg-[#050505]">
-        {activeGroup ? (
+      {/* ========================================================================= */}
+      {/* COLUMNA 2: ÁREA CENTRAL DEL ARTISTA & 3 PESTAÑAS (Center Panel) */}
+      {/* ========================================================================= */}
+      <main className="flex-1 flex flex-col overflow-hidden bg-[#050505]">
+        {activeArtist ? (
           <>
-            {/* Header of Active Group */}
-            <div className="p-4 border-b border-white/[0.08] bg-gradient-to-b from-[#0a0e13] to-[#070a0e] flex items-center justify-between gap-4">
-              <div>
-                <div className="text-xs font-mono text-emerald-400 uppercase tracking-wider font-semibold">
-                  {categories.find((c) => c.key === groupBy)?.label}
+            {/* Banner Superior del Artista */}
+            <section className="p-4 border-b border-white/[0.08] bg-gradient-to-b from-[#0a0f16] via-[#070b10] to-[#050505] flex items-center justify-between gap-4">
+              <div className="flex items-center gap-4">
+                <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#16212d] to-[#090d13] border border-white/[0.12] flex items-center justify-center text-xl font-black text-emerald-400 shadow-[0_8px_20px_rgba(0,0,0,0.8),inset_0_1px_0_rgba(255,255,255,0.2)]">
+                  {activeArtist.key
+                    .split(" ")
+                    .map((w) => w[0])
+                    .filter(Boolean)
+                    .slice(0, 2)
+                    .join("")
+                    .toUpperCase() || "♪"}
                 </div>
-                <h2 className="text-xl font-bold text-white tracking-tight mt-0.5 truncate max-w-xl">
-                  {activeGroup.key}
-                </h2>
-                <div className="text-xs text-slate-400 font-mono mt-1">
-                  {activeGroup.count} {activeGroup.count === 1 ? "canción" : "canciones"} disponibles
+                <div>
+                  <div className="flex items-center gap-2.5">
+                    <h2 className="text-xl font-black text-white tracking-tight truncate max-w-lg">
+                      {activeArtist.key}
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={handlePlayAllArtist}
+                      className="w-7 h-7 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 flex items-center justify-center text-xs shadow-[0_0_12px_rgba(52,211,153,0.4)] transition active:scale-95"
+                      title="Reproducir todo este artista"
+                    >
+                      <Play className="w-3.5 h-3.5 fill-slate-950 text-slate-950" />
+                    </button>
+                  </div>
+
+                  <div className="flex items-center gap-2.5 text-xs text-slate-400 font-mono mt-0.5">
+                    <span className="text-emerald-400 font-bold">
+                      {getArtistPlayCount(activeArtist.key) || activeArtist.totalPlays} reproducciones
+                    </span>
+                    <span>·</span>
+                    <span>{artistReleases.length} producciones</span>
+                    <span>·</span>
+                    <span>{activeArtist.count} temas locales</span>
+                  </div>
+
+                  {/* Dynamic Tags: Decades, Genres, Labels */}
+                  <div className="flex items-center gap-1.5 mt-2 flex-wrap">
+                    {/* Years / Decades */}
+                    {Array.from(
+                      new Set(
+                        activeArtist.tracks
+                          .map((t) => t.year && t.year > 1900 ? `${Math.floor(t.year / 10) * 10}s` : null)
+                          .filter(Boolean)
+                      )
+                    )
+                      .slice(0, 2)
+                      .map((decade) => (
+                        <span
+                          key={decade}
+                          className="px-2 py-0.5 rounded bg-white/[0.05] border border-white/[0.08] text-[10px] font-mono text-slate-300"
+                        >
+                          {decade}
+                        </span>
+                      ))}
+
+                    {/* Genres */}
+                    {Array.from(
+                      new Set(activeArtist.tracks.map((t) => t.genre && t.genre.trim()).filter(Boolean))
+                    )
+                      .slice(0, 2)
+                      .map((genre) => (
+                        <span
+                          key={genre}
+                          className="px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/30 text-[10px] font-mono text-emerald-400 font-medium"
+                        >
+                          {genre}
+                        </span>
+                      ))}
+
+                    {/* Publisher / Record Label */}
+                    {Array.from(
+                      new Set(activeArtist.tracks.map((t) => t.publisher && t.publisher.trim()).filter(Boolean))
+                    )
+                      .slice(0, 2)
+                      .map((pub) => (
+                        <span
+                          key={pub}
+                          className="px-2 py-0.5 rounded bg-sky-500/10 border border-sky-500/30 text-[10px] font-mono text-sky-400 font-medium"
+                        >
+                          {pub}
+                        </span>
+                      ))}
+                  </div>
                 </div>
               </div>
 
-              {/* Action Buttons for this group */}
+              {/* Action: Send to Editor */}
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => handlePlayGroup(activeGroup.tracks)}
-                  className="px-3.5 py-1.5 bg-gradient-to-b from-emerald-400 to-emerald-600 hover:from-emerald-300 hover:to-emerald-500 text-slate-950 rounded-lg font-bold text-xs flex items-center gap-1.5 shadow-[0_2px_10px_rgba(52,211,153,0.35)] transition active:scale-[0.985]"
-                >
-                  <Play className="w-3.5 h-3.5 fill-slate-950 text-slate-950" />
-                  <span>Reproducir Grupo</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => addToQueue(activeGroup.tracks)}
-                  className="px-3 py-1.5 bg-[#0f151c] hover:bg-[#161f28] text-slate-200 ring-1 ring-white/[0.08] rounded-lg text-xs flex items-center gap-1.5 transition active:scale-[0.985]"
-                  title="Añadir estas canciones a la cola en curso"
-                >
-                  <ListPlus className="w-3.5 h-3.5 text-teal-400" />
-                  <span>Añadir a Cola</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleSendToEditor(activeGroup.tracks)}
-                  className="px-3 py-1.5 bg-[#0f151c] hover:bg-[#161f28] text-slate-200 ring-1 ring-white/[0.08] rounded-lg text-xs flex items-center gap-1.5 transition active:scale-[0.985]"
-                  title="Seleccionar estas canciones y editarlas en el Editor"
+                  onClick={() => handleSendToEditor(activeArtist.tracks)}
+                  className="px-3 py-1.5 rounded-lg bg-[#0e141c] hover:bg-[#151e2a] border border-white/[0.08] text-xs font-medium text-slate-200 transition active:scale-95 flex items-center gap-1.5"
+                  title="Editar metadatos de este artista en el Editor"
                 >
                   <Edit3 className="w-3.5 h-3.5 text-sky-400" />
-                  <span>Editar Metadatos</span>
+                  <span>Editar Tags</span>
                 </button>
               </div>
-            </div>
+            </section>
 
-            {/* Track List of the Group */}
-            <div className="flex-1 overflow-y-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="sticky top-0 bg-[#080b0f] border-b border-white/[0.08] text-slate-400 font-mono text-[11px] z-10 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
-                  <tr>
-                    <th className="py-2 px-3 w-10 text-center">#</th>
-                    <th className="py-2 px-3">Título</th>
-                    <th className="py-2 px-3">Cantante</th>
-                    <th className="py-2 px-3">Grupo / Banda</th>
-                    <th className="py-2 px-3">Álbum</th>
-                    <th className="py-2 px-2 w-16 text-center">Año</th>
-                    <th className="py-2 px-3">Género</th>
-                    <th className="py-2 px-2 w-16 text-center">BPM</th>
-                    <th className="py-2 px-2 w-14 text-center">Key</th>
-                    <th className="py-2 px-3 w-16 text-right">Formato</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-white/[0.03]">
-                  {activeGroup.tracks.map((track, idx) => {
-                    const isThisTrackPlaying =
-                      currentTrack?.path === track.path && isPlaying;
-                    const isThisTrackCurrent = currentTrack?.path === track.path;
+            {/* BARRA DE LAS 3 PESTAÑAS MANDATORIAS */}
+            <nav className="px-4 border-b border-white/[0.08] bg-[#070a0e] flex items-center justify-between">
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => setActiveArtistTab("disco")}
+                  className={`py-2.5 px-3 border-b-2 text-xs font-bold flex items-center gap-1.5 transition ${
+                    activeArtistTab === "disco"
+                      ? "border-emerald-400 text-emerald-400"
+                      : "border-transparent text-slate-400 hover:text-white font-medium"
+                  }`}
+                >
+                  <Disc className="w-3.5 h-3.5" />
+                  <span>Discografía</span>
+                  <span className="px-1.5 py-0.2 rounded bg-white/[0.06] text-[10px] font-mono text-slate-300">
+                    {artistReleases.length}
+                  </span>
+                </button>
 
-                    return (
-                      <tr
-                        key={track.path}
-                        onDoubleClick={() => playTrack(track, activeGroup.tracks)}
-                        className={`group cursor-pointer transition-colors ${
-                          isThisTrackCurrent
-                            ? "bg-emerald-950/40 text-emerald-200 ring-1 ring-inset ring-emerald-500/30"
-                            : idx % 2 === 0
-                            ? "bg-[#050505] hover:bg-[#0e141a]"
-                            : "bg-[#080b0f] hover:bg-[#0e141a]"
-                        }`}
-                      >
-                        <td className="py-2 px-3 text-center text-slate-500 font-mono text-[11px]">
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              playTrack(track, activeGroup.tracks);
-                            }}
-                            className="hover:text-emerald-400 transition-colors"
-                            title="Reproducir pista"
-                          >
-                            {isThisTrackPlaying ? (
-                              <span className="text-emerald-400 animate-pulse font-bold">▶</span>
+                <button
+                  type="button"
+                  onClick={() => setActiveArtistTab("similares")}
+                  className={`py-2.5 px-3 border-b-2 text-xs font-bold flex items-center gap-1.5 transition ${
+                    activeArtistTab === "similares"
+                      ? "border-emerald-400 text-emerald-400"
+                      : "border-transparent text-slate-400 hover:text-white font-medium"
+                  }`}
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>Voces Similares / Artistas Afines</span>
+                  <span className="px-1.5 py-0.2 rounded bg-white/[0.06] text-[10px] font-mono text-slate-300">
+                    {similarArtists.length}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveArtistTab("metricas")}
+                  className={`py-2.5 px-3 border-b-2 text-xs font-bold flex items-center gap-1.5 transition ${
+                    activeArtistTab === "metricas"
+                      ? "border-emerald-400 text-emerald-400"
+                      : "border-transparent text-slate-400 hover:text-white font-medium"
+                  }`}
+                >
+                  <Activity className="w-3.5 h-3.5" />
+                  <span>Telemetría & Más Reproducidas</span>
+                </button>
+              </div>
+
+              <span className="text-[10px] font-mono text-emerald-400/80 bg-black/60 px-2 py-0.5 rounded border border-white/[0.06]">
+                100% Local Audio
+              </span>
+            </nav>
+
+            {/* =================================================================== */}
+            {/* PESTAÑA 1: DISCOGRAFÍA (LPs vs Singles 45 RPM) */}
+            {/* =================================================================== */}
+            {activeArtistTab === "disco" && (
+              <div className="flex-1 overflow-y-auto p-4 space-y-4">
+                {/* Carrusel / Vitrina de Portadas */}
+                <div>
+                  <div className="text-[11px] font-mono uppercase text-slate-400 mb-2.5 flex justify-between">
+                    <span>Producciones Discográficas</span>
+                    <span className="text-emerald-400">
+                      Regla 45 RPM: Nombre del tema como cabecera directa
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+                    {artistReleases.map((rel) => {
+                      const isSelectedRel = currentRelease?.id === rel.id;
+                      return (
+                        <div
+                          key={rel.id}
+                          onClick={() => setSelectedReleaseId(rel.id)}
+                          className={`bg-[#0b1016] border rounded-xl p-2.5 transition group cursor-pointer shadow-md ${
+                            isSelectedRel
+                              ? "border-emerald-400/80 bg-emerald-950/20 ring-1 ring-emerald-500/30"
+                              : "border-white/[0.08] hover:border-emerald-500/40"
+                          }`}
+                        >
+                          {/* Visual Thumbnail */}
+                          <div className="aspect-square rounded-lg bg-gradient-to-br from-[#121822] via-[#090d13] to-black border border-white/[0.08] relative overflow-hidden flex flex-col items-center justify-center text-center p-2 mb-2 group-hover:scale-[1.02] transition-transform">
+                            {rel.isSingle ? (
+                              <>
+                                {/* 45 RPM Vinyl Center Label */}
+                                <div className="w-10 h-10 rounded-full border border-red-500/80 bg-red-950 flex flex-col items-center justify-center text-center">
+                                  <span className="text-[7px] font-bold text-white leading-tight">45</span>
+                                  <span className="text-[5px] font-mono text-red-200">RPM</span>
+                                </div>
+                                <span className="absolute top-1.5 left-1.5 px-1 rounded bg-black/80 text-[8px] font-mono text-red-400 border border-red-500/30">
+                                  SINGLE
+                                </span>
+                              </>
                             ) : (
-                              <span className="group-hover:hidden">{track.track_number || idx + 1}</span>
+                              <>
+                                {/* LP 33 RPM Cover */}
+                                <span className="text-2xl">💽</span>
+                                <span className="absolute top-1.5 left-1.5 px-1 rounded bg-black/80 text-[8px] font-mono text-amber-300 border border-amber-500/30">
+                                  LP 33 RPM
+                                </span>
+                              </>
                             )}
-                            <Play className="w-3.5 h-3.5 hidden group-hover:inline fill-emerald-400 text-emerald-400" />
-                          </button>
-                        </td>
-                        <td className="py-2 px-3 font-semibold text-white">
-                          {track.title || track.filename}
-                        </td>
-                        <td className="py-2 px-3 text-emerald-300 font-medium">
-                          {track.artist || "Desconocido"}
-                        </td>
-                        <td className="py-2 px-3 text-slate-300">
-                          {track.album_artist || "-"}
-                        </td>
-                        <td className="py-2 px-3 text-slate-400">
-                          {track.album || "-"}
-                        </td>
-                        <td className="py-2 px-2 text-center text-slate-400 font-mono">
-                          {track.year || "-"}
-                        </td>
-                        <td className="py-2 px-3 text-slate-400">
-                          {track.genre || "-"}
-                        </td>
-                        <td className="py-2 px-2 text-center font-mono">
-                          {track.bpm ? (
-                            <span className="px-1.5 py-0.5 rounded-md bg-emerald-500/10 text-emerald-400 ring-1 ring-emerald-500/30 text-[11px] font-semibold">
-                              {track.bpm.toFixed(1)}
+                            <span className="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded bg-black/80 text-[8px] font-mono text-slate-300">
+                              {rel.tracks.length} {rel.tracks.length === 1 ? "tema" : "temas"}
                             </span>
-                          ) : (
-                            "-"
-                          )}
-                        </td>
-                        <td className="py-2 px-2 text-center font-mono">
-                          {track.initial_key ? (
-                            <span className="px-1.5 py-0.5 rounded-md bg-sky-500/10 text-sky-400 ring-1 ring-sky-500/30 text-[11px] font-semibold">
-                              {track.initial_key}
+                          </div>
+
+                          <h5
+                            className="text-xs font-bold text-white truncate group-hover:text-emerald-300"
+                            title={rel.displayTitle}
+                          >
+                            {rel.displayTitle}
+                          </h5>
+                          <div className="text-[10px] text-slate-400 font-mono mt-0.5 flex justify-between">
+                            <span>{rel.year || "S/A"} {rel.publisher ? `· ${rel.publisher}` : ""}</span>
+                            {rel.totalPlays > 0 && (
+                              <span className="text-emerald-400 font-semibold">▶ {rel.totalPlays}</span>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Tabla Desplegada del Álbum / Single Seleccionado */}
+                {currentRelease && (
+                  <div className="bg-gradient-to-b from-[#0b1016] to-[#06080b] border border-white/[0.08] rounded-2xl overflow-hidden shadow-2xl">
+                    <div className="p-3.5 bg-black/40 border-b border-white/[0.08] flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <span className="text-xl">{currentRelease.isSingle ? "🎵" : "💽"}</span>
+                        <div>
+                          <h4 className="text-xs font-bold text-white flex items-center gap-2">
+                            <span>{currentRelease.displayTitle}</span>
+                            <span className="px-1.5 py-0.5 rounded bg-white/[0.06] text-[9px] font-mono text-slate-300">
+                              {currentRelease.badgeText}
                             </span>
-                          ) : (
-                            "-"
-                          )}
-                        </td>
-                        <td className="py-2 px-3 text-right font-mono text-[10px] text-slate-500">
-                          <span className="px-1 py-0.5 bg-black/60 rounded ring-1 ring-white/[0.06]">
-                            {track.format}
+                          </h4>
+                          <div className="text-[10px] text-slate-400 font-mono mt-0.5">
+                            {currentRelease.year ? `Año: ${currentRelease.year}` : ""} 
+                            {currentRelease.publisher ? ` · Sello: ${currentRelease.publisher}` : ""} 
+                            {currentRelease.originalAlbumName ? ` · Álbum: ${currentRelease.originalAlbumName}` : ""}
+                          </div>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => handlePlayRelease(currentRelease)}
+                        className="px-3 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 text-xs font-mono flex items-center gap-1.5 transition active:scale-95"
+                      >
+                        <Play className="w-3 h-3 fill-emerald-300 text-emerald-300" />
+                        <span>Reproducir Producción</span>
+                      </button>
+                    </div>
+
+                    {/* Tracklist Table */}
+                    <table className="w-full text-left text-xs">
+                      <thead className="bg-[#070a0e] text-slate-400 font-mono text-[10px] uppercase border-b border-white/[0.06]">
+                        <tr>
+                          <th className="py-2 px-3 w-8 text-center">#</th>
+                          <th className="py-2 px-3">Título</th>
+                          <th className="py-2 px-3">Acompañamiento / Grupo</th>
+                          <th className="py-2 px-2 text-center w-14">BPM</th>
+                          <th className="py-2 px-2 text-center w-12">Key</th>
+                          <th className="py-2 px-2 text-center w-16">Duración</th>
+                          <th className="py-2 px-3 text-right w-20">Plays</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-white/[0.03]">
+                        {currentRelease.tracks.map((track, idx) => {
+                          const isThisTrackPlaying = currentTrack?.path === track.path && isPlaying;
+                          const isThisTrackCurrent = currentTrack?.path === track.path;
+                          const playCount = getTrackPlayCount(track.path);
+
+                          return (
+                            <tr
+                              key={track.path}
+                              onDoubleClick={() => playTrack(track, currentRelease.tracks)}
+                              onContextMenu={(e) => {
+                                e.preventDefault();
+                                setContextMenu({
+                                  visible: true,
+                                  x: e.clientX,
+                                  y: e.clientY,
+                                  track,
+                                });
+                              }}
+                              className={`group cursor-pointer transition-colors ${
+                                isThisTrackCurrent
+                                  ? "bg-emerald-950/40 text-emerald-200 border-l-2 border-emerald-400"
+                                  : "hover:bg-white/[0.03] text-slate-300"
+                              }`}
+                            >
+                              <td className="py-2 px-3 text-center text-slate-500 font-mono text-[11px]">
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    playTrack(track, currentRelease.tracks);
+                                  }}
+                                  className="hover:text-emerald-400 transition"
+                                >
+                                  {isThisTrackPlaying ? (
+                                    <span className="text-emerald-400 font-bold animate-pulse">▶</span>
+                                  ) : (
+                                    <span className="group-hover:hidden">
+                                      {track.track_number || idx + 1}
+                                    </span>
+                                  )}
+                                  <Play className="w-3.5 h-3.5 hidden group-hover:inline fill-emerald-400 text-emerald-400" />
+                                </button>
+                              </td>
+
+                              <td className="py-2 px-3 font-semibold text-white">
+                                {track.title || track.filename}
+                              </td>
+
+                              <td className="py-2 px-3 text-slate-400">
+                                {track.album_artist ? `[${track.album_artist}]` : "-"}
+                              </td>
+
+                              <td className="py-2 px-2 text-center font-mono">
+                                {track.bpm ? (
+                                  <span className="px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 text-[10px] font-bold">
+                                    {track.bpm.toFixed(1)}
+                                  </span>
+                                ) : (
+                                  "-"
+                                )}
+                              </td>
+
+                              <td className="py-2 px-2 text-center font-mono">
+                                {track.initial_key ? (
+                                  <span className="px-1.5 py-0.5 rounded bg-sky-500/10 text-sky-400 text-[10px] font-bold">
+                                    {track.initial_key}
+                                  </span>
+                                ) : (
+                                  "-"
+                                )}
+                              </td>
+
+                              <td className="py-2 px-2 text-center font-mono text-slate-400">
+                                {track.duration_secs
+                                  ? `${Math.floor(track.duration_secs / 60)}:${String(
+                                      Math.floor(track.duration_secs % 60)
+                                    ).padStart(2, "0")}`
+                                  : "-"}
+                              </td>
+
+                              <td className="py-2 px-3 text-right font-mono text-emerald-300 font-bold">
+                                {playCount > 0 ? playCount : "0"}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* =================================================================== */}
+            {/* PESTAÑA 2: VOCES SIMILARES / ARTISTAS AFINES */}
+            {/* =================================================================== */}
+            {activeArtistTab === "similares" && (
+              <div className="flex-1 overflow-y-auto p-5 space-y-4">
+                <div className="bg-[#0b1016] border border-white/[0.08] p-4 rounded-xl flex items-center justify-between">
+                  <div>
+                    <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                      <Sparkles className="w-4 h-4 text-emerald-400" />
+                      <span>Motor de Afinidad y Similaridad Sonora Local</span>
+                    </h3>
+                    <p className="text-xs text-slate-400 mt-1">
+                      Calculado en tu PC analizando coincidencia de época, géneros compartidos, sello discográfico y tempo (100% offline sin streaming ni podcasts).
+                    </p>
+                  </div>
+                  <span className="px-2.5 py-1 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 text-xs font-mono">
+                    ● Offline Engine
+                  </span>
+                </div>
+
+                {similarArtists.length === 0 ? (
+                  <div className="p-8 text-center text-xs text-slate-500 italic">
+                    No se encontraron artistas afines en la biblioteca cargada actualmente.
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {similarArtists.map((sim) => (
+                      <div
+                        key={sim.artistName}
+                        className="bg-gradient-to-b from-[#0e141c] to-[#070a0e] border border-white/[0.08] hover:border-emerald-500/40 p-3.5 rounded-xl flex items-center justify-between transition group"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#1c2633] to-[#090d12] border border-white/[0.1] flex items-center justify-center font-bold text-emerald-400 text-sm flex-shrink-0">
+                            {sim.artistName
+                              .split(" ")
+                              .map((w) => w[0])
+                              .filter(Boolean)
+                              .slice(0, 2)
+                              .join("")
+                              .toUpperCase()}
+                          </div>
+                          <div className="min-w-0">
+                            <h4 className="text-xs font-bold text-white truncate group-hover:text-emerald-300">
+                              {sim.artistName}
+                            </h4>
+                            <div className="text-[10px] text-slate-400 font-mono mt-0.5 truncate">
+                              {sim.eraRange ? `Época: ${sim.eraRange}` : ""} 
+                              {sim.sharedPublishers.length > 0 ? ` · Sello: ${sim.sharedPublishers[0]}` : ""}
+                            </div>
+                            <div className="text-[10px] text-emerald-400 font-mono mt-1 flex items-center gap-1.5">
+                              <span className="font-bold">{sim.affinityScore}% Afinidad</span>
+                              <span>·</span>
+                              <span className="text-slate-500">{sim.trackCount} pistas locales</span>
+                            </div>
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedArtistKey(sim.artistName);
+                            setActiveArtistTab("disco");
+                            setSelectedReleaseId(null);
+                          }}
+                          className="px-2.5 py-1.5 rounded bg-[#131b24] hover:bg-[#1a2533] text-slate-200 border border-white/[0.08] text-xs font-mono flex items-center gap-1 transition flex-shrink-0 active:scale-95 ml-2"
+                        >
+                          <span>Ver</span>
+                          <ChevronRight className="w-3 h-3 text-emerald-400" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* =================================================================== */}
+            {/* PESTAÑA 3: TELEMETRÍA & MÁS REPRODUCIDAS */}
+            {/* =================================================================== */}
+            {activeArtistTab === "metricas" && (
+              <div className="flex-1 overflow-y-auto p-5 space-y-4">
+                {/* 3 Metric Summary Cards */}
+                <div className="grid grid-cols-3 gap-3">
+                  <div className="bg-[#0b1016] border border-white/[0.08] p-3.5 rounded-xl font-mono">
+                    <span className="text-[10px] text-slate-400 uppercase">Total Reproducciones</span>
+                    <div className="text-2xl font-black text-emerald-400 mt-1">
+                      {getArtistPlayCount(activeArtist.key) || activeArtist.totalPlays}
+                    </div>
+                    <span className="text-[10px] text-slate-500">Historial persistido en PC</span>
+                  </div>
+
+                  <div className="bg-[#0b1016] border border-white/[0.08] p-3.5 rounded-xl font-mono">
+                    <span className="text-[10px] text-slate-400 uppercase">Tempo Promedio (BPM)</span>
+                    <div className="text-2xl font-black text-sky-400 mt-1">
+                      {(() => {
+                        const bpms = activeArtist.tracks.map((t) => t.bpm).filter(Boolean) as number[];
+                        if (bpms.length === 0) return "—";
+                        return (bpms.reduce((a, b) => a + b, 0) / bpms.length).toFixed(1);
+                      })()}
+                    </div>
+                    <span className="text-[10px] text-slate-500">Velocidad habitual de interpretación</span>
+                  </div>
+
+                  <div className="bg-[#0b1016] border border-white/[0.08] p-3.5 rounded-xl font-mono">
+                    <span className="text-[10px] text-slate-400 uppercase">Tonalidad Predilecta</span>
+                    <div className="text-2xl font-black text-amber-400 mt-1">
+                      {(() => {
+                        const keys = activeArtist.tracks
+                          .map((t) => t.initial_key)
+                          .filter(Boolean) as string[];
+                        if (keys.length === 0) return "—";
+                        const modeMap: Record<string, number> = {};
+                        keys.forEach((k) => (modeMap[k] = (modeMap[k] || 0) + 1));
+                        return Object.entries(modeMap).sort((a, b) => b[1] - a[1])[0][0];
+                      })()}
+                    </div>
+                    <span className="text-[10px] text-slate-500">Clave armónica Camelot</span>
+                  </div>
+                </div>
+
+                {/* Top 10 Canciones Más Reproducidas de este Artista */}
+                <div className="bg-gradient-to-b from-[#0e141c] to-[#070a0e] border border-white/[0.08] rounded-xl overflow-hidden shadow-lg">
+                  <div className="p-3 bg-black/40 border-b border-white/[0.08] flex justify-between items-center text-xs">
+                    <span className="font-bold text-white">Top Canciones Más Escuchadas de {activeArtist.key}</span>
+                    <span className="text-[10px] font-mono text-emerald-400">Contabilizado automáticamente</span>
+                  </div>
+
+                  <div className="divide-y divide-white/[0.03] text-xs">
+                    {topTracksForArtist.map(({ track, playCount }, idx) => (
+                      <div
+                        key={track.path}
+                        onDoubleClick={() => playTrack(track, activeArtist.tracks)}
+                        className="p-2.5 flex items-center justify-between hover:bg-white/[0.03] cursor-pointer transition"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <span className={`w-5 text-center font-mono font-bold ${idx === 0 ? "text-amber-400" : "text-slate-400"}`}>
+                            {idx + 1}
                           </span>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                          <div className="min-w-0">
+                            <div className="font-semibold text-white truncate">{track.title || track.filename}</div>
+                            <div className="text-[10px] text-slate-400 font-mono truncate">
+                              {track.album || "Single"} {track.year ? `(${track.year})` : ""}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-3 font-mono flex-shrink-0">
+                          <span className="text-emerald-400 font-bold">{playCount} plays</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
           </>
         ) : (
           <div className="flex-1 flex flex-col items-center justify-center text-slate-500 text-xs p-8 text-center">
             <Disc className="w-12 h-12 text-slate-700 mb-3" />
-            <p className="font-semibold text-slate-400 text-sm">No hay canciones cargadas</p>
-            <p className="mt-1">
-              Selecciona una carpeta en la barra superior para explorar por artistas, sellos y géneros.
-            </p>
+            <p className="font-semibold text-slate-400 text-sm">No hay pistas cargadas</p>
+            <p className="mt-1">Selecciona una carpeta o biblioteca en la barra superior para explorar.</p>
           </div>
         )}
-      </div>
+      </main>
+
+      {/* ========================================================================= */}
+      {/* COLUMNA 3: MÁS REPRODUCIDAS & AHORA SUENA (Right Panel) */}
+      {/* ========================================================================= */}
+      <aside className="w-64 md:w-72 flex-shrink-0 border-l border-white/[0.08] bg-[#07090c] flex flex-col">
+        {/* Top Played Header */}
+        <div className="p-3 border-b border-white/[0.08] bg-[#090d12] flex items-center justify-between">
+          <span className="text-[10px] font-mono uppercase text-emerald-400 font-bold tracking-wider">
+            Top Más Reproducidas
+          </span>
+          <span className="text-[10px] font-mono text-slate-500">Del Artista</span>
+        </div>
+
+        {/* Top Scroll List */}
+        <div className="p-2 flex-1 overflow-y-auto space-y-1 text-xs">
+          {topTracksForArtist.length === 0 ? (
+            <div className="p-4 text-center text-slate-500 text-[11px] italic">
+              No hay reproducciones registradas aún.
+            </div>
+          ) : (
+            topTracksForArtist.map(({ track, playCount }) => (
+              <div
+                key={track.path}
+                onDoubleClick={() => playTrack(track, activeArtist?.tracks || [track])}
+                className="p-2 rounded-lg bg-black/40 hover:bg-white/[0.03] border border-white/[0.04] flex items-center justify-between cursor-pointer transition group"
+                title="Doble clic para reproducir"
+              >
+                <div className="truncate pr-2">
+                  <div className="font-medium text-white truncate group-hover:text-emerald-300">
+                    {track.title || track.filename}
+                  </div>
+                  <div className="text-[10px] text-slate-400 font-mono truncate">
+                    {track.album || "Single"}
+                  </div>
+                </div>
+                <span className="text-xs font-mono font-bold text-emerald-400 flex-shrink-0">
+                  {playCount}
+                </span>
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* Bottom Card: Ahora Suena / Información de Pista */}
+        <div className="p-3 border-t border-white/[0.08] bg-[#090d12]">
+          <div className="text-[10px] font-mono text-emerald-400 font-bold mb-2 flex items-center justify-between">
+            <span>Información de Pista Local</span>
+            {isPlaying && <span className="text-[9px] text-emerald-400 animate-pulse font-bold">● EN VIVO</span>}
+          </div>
+
+          {currentTrack ? (
+            <div className="flex gap-3 items-center">
+              <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-red-950 to-black border border-white/[0.1] flex items-center justify-center text-xs font-bold text-red-200 flex-shrink-0 shadow-lg">
+                45 RPM
+              </div>
+              <div className="min-w-0">
+                <h5 className="text-xs font-bold text-white truncate">{currentTrack.title || currentTrack.filename}</h5>
+                <p className="text-[11px] text-emerald-300 truncate">{currentTrack.artist || "Desconocido"}</p>
+                <p className="text-[10px] text-slate-400 font-mono truncate">
+                  {currentTrack.format?.toUpperCase() || "AUDIO"} {currentTrack.bpm ? `· ${currentTrack.bpm.toFixed(0)} BPM` : ""}
+                </p>
+              </div>
+            </div>
+          ) : (
+            <div className="text-slate-500 text-xs italic text-center py-2">
+              Ninguna pista en reproducción
+            </div>
+          )}
+        </div>
+      </aside>
+
+      {/* ========================================================================= */}
+      {/* MENÚ CONTEXTUAL QUIRÚRGICO (100% Local Audio) */}
+      {/* ========================================================================= */}
+      {contextMenu.visible && contextMenu.track && (
+        <div
+          style={{ top: contextMenu.y, left: contextMenu.x }}
+          className="fixed z-50 w-56 bg-[#0c1218] border border-white/[0.12] rounded-xl shadow-[0_15px_35px_rgba(0,0,0,0.95)] py-1.5 text-xs text-slate-200 font-sans divide-y divide-white/[0.06] animate-fade-in"
+          onClick={(e) => e.stopPropagation()}
+        >
+          {/* Grupo 1: Reproducción */}
+          <div className="py-1">
+            <button
+              type="button"
+              onClick={() => {
+                if (contextMenu.track) playTrack(contextMenu.track);
+                setContextMenu({ visible: false, x: 0, y: 0, track: null });
+              }}
+              className="w-full px-3 py-1.5 text-left hover:bg-emerald-500/20 hover:text-emerald-300 flex items-center gap-2 transition"
+            >
+              <Play className="w-3.5 h-3.5 text-emerald-400" />
+              <span>Reproducir ahora</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (contextMenu.track) addToQueue(contextMenu.track);
+                setContextMenu({ visible: false, x: 0, y: 0, track: null });
+              }}
+              className="w-full px-3 py-1.5 text-left hover:bg-white/[0.06] flex items-center gap-2 transition"
+            >
+              <ListPlus className="w-3.5 h-3.5 text-teal-400" />
+              <span>Añadir a la cola</span>
+            </button>
+          </div>
+
+          {/* Grupo 2: Metadatos y Archivo Local */}
+          <div className="py-1">
+            <button
+              type="button"
+              onClick={() => {
+                if (contextMenu.track) {
+                  useLibraryStore.setState({ selectedPaths: new Set([contextMenu.track.path]) });
+                  setActiveTab("editor");
+                }
+                setContextMenu({ visible: false, x: 0, y: 0, track: null });
+              }}
+              className="w-full px-3 py-1.5 text-left hover:bg-white/[0.06] flex items-center gap-2 transition"
+            >
+              <Edit3 className="w-3.5 h-3.5 text-sky-400" />
+              <span>Editar en pestaña Editor</span>
+            </button>
+          </div>
+
+          {/* Grupo 3: Calificación */}
+          <div className="py-1 px-3 flex items-center justify-between text-[11px] text-slate-400">
+            <span>Calificar:</span>
+            <div className="flex gap-1 text-amber-400">
+              {[1, 2, 3, 4, 5].map((star) => (
+                <button
+                  key={star}
+                  type="button"
+                  onClick={() => {
+                    if (contextMenu.track) {
+                      useStatsStore.getState().setTrackRating(contextMenu.track.path, star);
+                    }
+                    setContextMenu({ visible: false, x: 0, y: 0, track: null });
+                  }}
+                  className="hover:scale-125 transition"
+                >
+                  ★
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
     </div>
   );
 };
