@@ -66,6 +66,23 @@ impl TagRepository for Id3Adapter {
             cover_mime = Some(pic.mime_type.clone());
         }
 
+        let mut lyrics = None;
+        if let Some(l) = tag.lyrics().next() {
+            lyrics = Some(l.text.clone());
+        } else if let Some(frame) = tag.get("USLT") {
+            if let Some(txt) = frame.content().text() {
+                lyrics = Some(txt.to_string());
+            }
+        }
+        if lyrics.is_none() {
+            let lrc_path = path.with_extension("lrc");
+            if lrc_path.exists() {
+                if let Ok(content) = std::fs::read_to_string(&lrc_path) {
+                    lyrics = Some(content);
+                }
+            }
+        }
+
         // If title or artist are missing (especially common in WAV files with RIFF INFO chunks instead of ID3),
         // fallback to reading container metadata with Symphonia
         if (title.is_none() || artist.is_none()) && (ext == "WAV" || ext == "WAVE") {
@@ -110,6 +127,7 @@ impl TagRepository for Id3Adapter {
             has_cover,
             cover_mime,
             cover_base64: None,
+            lyrics,
         })
     }
 
@@ -186,6 +204,15 @@ impl TagRepository for Id3Adapter {
                     data,
                 });
             }
+        }
+
+        if let Some(ref l) = update.lyrics {
+            tag.remove("USLT");
+            tag.add_frame(id3::frame::Lyrics {
+                lang: "XXX".to_string(),
+                description: String::new(),
+                text: l.clone(),
+            });
         }
 
         tag.write_to_path(path, Version::Id3v24).map_err(|e| e.to_string())

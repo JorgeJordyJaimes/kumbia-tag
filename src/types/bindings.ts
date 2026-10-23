@@ -47,6 +47,9 @@ export interface AudioMetadata {
   has_cover: boolean;
   cover_mime?: string;
   cover_base64?: string;
+
+  // Lyrics
+  lyrics?: string;
 }
 
 export interface MetadataUpdate {
@@ -69,6 +72,7 @@ export interface MetadataUpdate {
   bpm?: number;
   initial_key?: string;
   cover_bytes_base64?: string;
+  lyrics?: string;
 }
 
 export interface BatchOperationReport {

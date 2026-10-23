@@ -74,6 +74,16 @@ impl TagRepository for Mp4Adapter {
             });
         }
 
+        let mut lyrics = tag.lyrics().map(|s| s.to_string());
+        if lyrics.is_none() {
+            let lrc_path = path.with_extension("lrc");
+            if lrc_path.exists() {
+                if let Ok(content) = std::fs::read_to_string(&lrc_path) {
+                    lyrics = Some(content);
+                }
+            }
+        }
+
         Ok(AudioMetadata {
             path: path.to_string_lossy().to_string(),
             filename,
@@ -102,6 +112,7 @@ impl TagRepository for Mp4Adapter {
             has_cover,
             cover_mime,
             cover_base64: None,
+            lyrics,
         })
     }
 
@@ -174,6 +185,9 @@ impl TagRepository for Mp4Adapter {
                 tag.remove_artworks();
                 tag.add_artwork(Img::jpeg(data));
             }
+        }
+        if let Some(ref l) = update.lyrics {
+            tag.set_lyrics(l);
         }
 
         tag.write_to_path(path).map_err(|e| e.to_string())

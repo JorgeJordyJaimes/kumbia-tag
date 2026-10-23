@@ -44,6 +44,9 @@ pub struct AudioMetadata {
     pub has_cover: bool,
     pub cover_mime: Option<String>,
     pub cover_base64: Option<String>,
+
+    // Lyrics (LRC synced or plain text)
+    pub lyrics: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -67,6 +70,7 @@ pub struct MetadataUpdate {
     pub bpm: Option<f32>,
     pub initial_key: Option<String>,
     pub cover_bytes_base64: Option<String>,
+    pub lyrics: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

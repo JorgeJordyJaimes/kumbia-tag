@@ -69,6 +69,19 @@ impl TagRepository for FlacAdapter {
             cover_mime = Some(pic.mime_type.clone());
         }
 
+        let mut lyrics = vorbis
+            .and_then(|v| v.get("LYRICS").or_else(|| v.get("UNSYNCEDLYRICS")))
+            .and_then(|v| v.first().cloned());
+
+        if lyrics.is_none() {
+            let lrc_path = path.with_extension("lrc");
+            if lrc_path.exists() {
+                if let Ok(content) = std::fs::read_to_string(&lrc_path) {
+                    lyrics = Some(content);
+                }
+            }
+        }
+
         Ok(AudioMetadata {
             path: path.to_string_lossy().to_string(),
             filename,
@@ -97,6 +110,7 @@ impl TagRepository for FlacAdapter {
             has_cover,
             cover_mime,
             cover_base64: None,
+            lyrics,
         })
     }
 
@@ -155,6 +169,9 @@ impl TagRepository for FlacAdapter {
             }
             if let Some(ref key) = update.initial_key {
                 vorbis.set("INITIALKEY", vec![key.clone()]);
+            }
+            if let Some(ref l) = update.lyrics {
+                vorbis.set("LYRICS", vec![l.clone()]);
             }
         }
 
