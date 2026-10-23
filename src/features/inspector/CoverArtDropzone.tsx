@@ -49,7 +49,7 @@ export const CoverArtDropzone: React.FC<CoverArtDropzoneProps> = ({
         {coverBase64 ? (
           <>
             <img
-              src={`data:image/jpeg;base64,${coverBase64}`}
+              src={coverBase64.startsWith("data:") ? coverBase64 : `data:image/jpeg;base64,${coverBase64}`}
               alt="Carátula Frontal"
               className="w-full h-full object-cover"
             />

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { HeaderToolbar } from "./components/HeaderToolbar";
 import { TrackTable } from "./features/track-table/TrackTable";
 import { MetadataEditor } from "./features/inspector/MetadataEditor";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 import { FooterBar } from "./components/FooterBar";
 import { AnalyzerModal } from "./features/dsp-analyzer/AnalyzerModal";
 import { BatchRenamerModal } from "./features/batch-renamer/BatchRenamerModal";
@@ -66,10 +67,14 @@ export function App() {
       {/* Main Workspace Body: Full Width Virtualized Track Grid + Inspector */}
       <div className="flex flex-1 overflow-hidden">
         {/* Center / Main Track Data Grid */}
-        <TrackTable />
+        <ErrorBoundary fallbackMessage="Error en la tabla de pistas.">
+          <TrackTable />
+        </ErrorBoundary>
 
         {/* Right Inspector & Tag Editor */}
-        <MetadataEditor />
+        <ErrorBoundary fallbackMessage="Error en el editor de metadatos.">
+          <MetadataEditor />
+        </ErrorBoundary>
       </div>
 
       {/* Bottom Batch Actions & DSP Progress Bar */}

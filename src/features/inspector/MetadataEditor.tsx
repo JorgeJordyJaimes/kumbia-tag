@@ -18,7 +18,7 @@ function getCommonValue<T>(
 }
 
 export const MetadataEditor: React.FC = () => {
-  const { tracks, selectedPaths, updateTracksFromUpdates } = useLibraryStore();
+  const { tracks, selectedPaths, updateTracksFromUpdates, updateSingleTrackCover } = useLibraryStore();
   const [isSaving, setIsSaving] = useState(false);
   const [showExtended, setShowExtended] = useState(true);
 
@@ -62,7 +62,27 @@ export const MetadataEditor: React.FC = () => {
       setComposer(current.composer || "");
       setConductor(current.conductor || "");
       setPublisher(current.publisher || "");
-      setCoverBase64(current.cover_base64 || null);
+      if (current.cover_base64) {
+        setCoverBase64(current.cover_base64);
+      } else if (current.has_cover) {
+        setCoverBase64(null);
+        let cancelled = false;
+        (async () => {
+          try {
+            const { invoke } = await import("@tauri-apps/api/core");
+            const b64 = await invoke<string | null>("read_track_cover", { path: current.path });
+            if (!cancelled && b64) {
+              setCoverBase64(b64);
+              updateSingleTrackCover(current.path, b64);
+            }
+          } catch {}
+        })();
+        return () => {
+          cancelled = true;
+        };
+      } else {
+        setCoverBase64(null);
+      }
     } else if (isMultiple) {
       // In batch editing, pre-fill common values across all selected files!
       setTitle(""); // Title is inherently track-specific
@@ -81,12 +101,35 @@ export const MetadataEditor: React.FC = () => {
       setConductor(getCommonValue(selectedTracks, (t) => t.conductor));
       setPublisher(getCommonValue(selectedTracks, (t) => t.publisher));
 
-      // Cover: only show if all have the identical cover
-      const firstCover = selectedTracks[0]?.cover_base64;
-      const allSameCover = selectedTracks.every((t) => t.cover_base64 === firstCover);
-      setCoverBase64(allSameCover ? firstCover || null : null);
+      // In multiple selection, preview first track's cover if present
+      const first = selectedTracks[0];
+      if (first?.has_cover) {
+        if (first.cover_base64) {
+          setCoverBase64(first.cover_base64);
+        } else {
+          setCoverBase64(null);
+          let cancelled = false;
+          (async () => {
+            try {
+              const { invoke } = await import("@tauri-apps/api/core");
+              const b64 = await invoke<string | null>("read_track_cover", { path: first.path });
+              if (!cancelled && b64) {
+                setCoverBase64(b64);
+                updateSingleTrackCover(first.path, b64);
+              }
+            } catch {}
+          })();
+          return () => {
+            cancelled = true;
+          };
+        }
+      } else {
+        setCoverBase64(null);
+      }
+    } else {
+      setCoverBase64(null);
     }
-  }, [selectedTracks.length, current?.path]);
+  }, [selectedTracks.length, current?.path, current?.has_cover, current?.cover_base64]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

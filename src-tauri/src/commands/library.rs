@@ -52,7 +52,7 @@ pub async fn load_library_stream(path: String, window: tauri::Window) -> Result<
         }
 
         let registry = TagRepositoryRegistry::new();
-        let chunk_size = 100; // Increased chunk size to reduce IPC flooding
+        let chunk_size = 200; // Optimal chunk size: fast streaming without flooding React render loop
         let mut loaded = 0;
 
         for chunk in scan_res.tracks.chunks(chunk_size) {

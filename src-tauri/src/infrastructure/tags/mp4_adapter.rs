@@ -64,7 +64,6 @@ impl TagRepository for Mp4Adapter {
 
         let mut has_cover = false;
         let mut cover_mime = None;
-        let mut cover_base64 = None;
 
         if let Some((_ident, img)) = tag.images().next() {
             has_cover = true;
@@ -73,7 +72,6 @@ impl TagRepository for Mp4Adapter {
                 mp4ameta::ImgFmt::Png => "image/png".to_string(),
                 _ => "image/jpeg".to_string(),
             });
-            cover_base64 = Some(BASE64.encode(img.data));
         }
 
         Ok(AudioMetadata {
@@ -103,7 +101,7 @@ impl TagRepository for Mp4Adapter {
             channels: None,
             has_cover,
             cover_mime,
-            cover_base64,
+            cover_base64: None,
         })
     }
 
@@ -179,5 +177,13 @@ impl TagRepository for Mp4Adapter {
         }
 
         tag.write_to_path(path).map_err(|e| e.to_string())
+    }
+
+    fn read_cover_base64(&self, path: &Path) -> Result<Option<String>, String> {
+        let tag = Tag::read_from_path(path).map_err(|e| e.to_string())?;
+        if let Some((_ident, img)) = tag.images().next() {
+            return Ok(Some(BASE64.encode(img.data)));
+        }
+        Ok(None)
     }
 }

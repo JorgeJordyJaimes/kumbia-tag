@@ -60,12 +60,10 @@ impl TagRepository for Id3Adapter {
 
         let mut has_cover = false;
         let mut cover_mime = None;
-        let mut cover_base64 = None;
 
         if let Some(pic) = tag.pictures().next() {
             has_cover = true;
             cover_mime = Some(pic.mime_type.clone());
-            cover_base64 = Some(BASE64.encode(&pic.data));
         }
 
         // If title or artist are missing (especially common in WAV files with RIFF INFO chunks instead of ID3),
@@ -111,7 +109,7 @@ impl TagRepository for Id3Adapter {
             channels: None,
             has_cover,
             cover_mime,
-            cover_base64,
+            cover_base64: None,
         })
     }
 
@@ -191,6 +189,14 @@ impl TagRepository for Id3Adapter {
         }
 
         tag.write_to_path(path, Version::Id3v24).map_err(|e| e.to_string())
+    }
+
+    fn read_cover_base64(&self, path: &Path) -> Result<Option<String>, String> {
+        let tag = Tag::read_from_path(path).map_err(|e| e.to_string())?;
+        if let Some(pic) = tag.pictures().next() {
+            return Ok(Some(BASE64.encode(&pic.data)));
+        }
+        Ok(None)
     }
 }
 

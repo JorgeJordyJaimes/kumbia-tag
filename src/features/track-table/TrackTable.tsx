@@ -24,6 +24,11 @@ import { FolderQuickScrubber } from "./FolderQuickScrubber";
 import { useTableHotkeys } from "./useTableHotkeys";
 import { AudioMetadata } from "../../types";
 
+const tableCollator = new Intl.Collator(undefined, {
+  numeric: true,
+  sensitivity: "base",
+});
+
 function extractFolderHierarchy(
   trackPath: string,
   rootPath: string
@@ -33,8 +38,8 @@ function extractFolderHierarchy(
   subPath: string;
   subName: string;
 } {
-  const normTrack = trackPath.replace(/\\/g, "/");
-  const normRoot = rootPath.replace(/\\/g, "/").replace(/\/+$/, "");
+  const normTrack = (trackPath || "").replace(/\\/g, "/");
+  const normRoot = (rootPath || "").replace(/\\/g, "/").replace(/\/+$/, "");
 
   const lastSlash = normTrack.lastIndexOf("/");
   const dirPath = lastSlash > -1 ? normTrack.substring(0, lastSlash) : normTrack;
@@ -610,12 +615,7 @@ export const TrackTable: React.FC = () => {
         return (valA - valB) * multiplier;
       }
 
-      return (
-        String(valA).localeCompare(String(valB), undefined, {
-          numeric: true,
-          sensitivity: "base",
-        }) * multiplier
-      );
+      return tableCollator.compare(String(valA), String(valB)) * multiplier;
     });
   }, [filteredTracks, sortConfig]);
 
@@ -658,10 +658,7 @@ export const TrackTable: React.FC = () => {
 
     // Sort Mother Folders ALPHABETICALLY (A-Z)
     const sortedMothers = Array.from(mothersMap.values()).sort((a, b) =>
-      a.motherName.localeCompare(b.motherName, undefined, {
-        numeric: true,
-        sensitivity: "base",
-      })
+      tableCollator.compare(a.motherName, b.motherName)
     );
 
     return sortedMothers;
@@ -674,10 +671,7 @@ export const TrackTable: React.FC = () => {
     for (const mother of hierarchicalGroups) {
       const isMotherCollapsed = collapsedMothers.has(mother.motherPath);
       const subfolderList = Array.from(mother.subfolders.values()).sort((a, b) =>
-        a.subName.localeCompare(b.subName, undefined, {
-          numeric: true,
-          sensitivity: "base",
-        })
+        tableCollator.compare(a.subName, b.subName)
       );
 
       const subfolderCount = subfolderList.length;
@@ -1021,6 +1015,7 @@ export const TrackTable: React.FC = () => {
               >
                 {virtualizer.getVirtualItems().map((virtualRow) => {
                   const item = virtualItems[virtualRow.index];
+                  if (!item) return null;
 
                   // 1. Render Mother Folder Header (Nivel 1: Grupo / Artista Madre)
                   if (item.type === "mother_header") {

@@ -58,4 +58,13 @@ impl TagRepositoryRegistry {
             Err(format!("No tag adapter found for extension: .{}", ext))
         }
     }
+
+    pub fn read_cover_base64(&self, path: &Path) -> Result<Option<String>, String> {
+        let ext = path.extension().and_then(|e| e.to_str()).unwrap_or_default();
+        if let Some(repo) = self.get_repository_for(ext) {
+            repo.read_cover_base64(path)
+        } else {
+            Ok(None)
+        }
+    }
 }

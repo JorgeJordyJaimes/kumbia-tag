@@ -34,6 +34,7 @@ interface LibraryState {
   clearSelection: () => void;
   updateTracksFromUpdates: (updates: MetadataUpdate[]) => void;
   updateSingleTrackFeatures: (path: string, bpm?: number, keyCamelot?: string) => void;
+  updateSingleTrackCover: (path: string, coverBase64: string | null) => void;
   renameTrack: (oldPath: string, newPath: string, newFilename: string) => void;
 }
 
@@ -67,14 +68,10 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
     }),
 
   appendTracksBatch: (batch, current, total) =>
-    set((state) => {
-      const existing = new Set(state.tracks.map((t) => t.path));
-      const filtered = batch.filter((t) => !existing.has(t.path));
-      return {
-        tracks: [...state.tracks, ...filtered],
-        loadingProgress: { current, total },
-      };
-    }),
+    set((state) => ({
+      tracks: state.tracks.length === 0 ? batch : state.tracks.concat(batch),
+      loadingProgress: { current, total },
+    })),
 
   finishLoading: () =>
     set({
@@ -245,6 +242,20 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
         }
         return t;
       }),
+    }));
+  },
+
+  updateSingleTrackCover: (path, coverBase64) => {
+    set((state) => ({
+      tracks: state.tracks.map((t) =>
+        t.path === path
+          ? {
+              ...t,
+              cover_base64: coverBase64 ?? undefined,
+              has_cover: !!coverBase64,
+            }
+          : t
+      ),
     }));
   },
 

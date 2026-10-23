@@ -37,3 +37,13 @@ pub async fn save_tracks_metadata(updates: Vec<MetadataUpdate>) -> Result<BatchO
     .await
     .map_err(|e| e.to_string())?
 }
+
+#[tauri::command]
+pub async fn read_track_cover(path: String) -> Result<Option<String>, String> {
+    tokio::task::spawn_blocking(move || {
+        let registry = TagRepositoryRegistry::new();
+        registry.read_cover_base64(Path::new(&path))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
