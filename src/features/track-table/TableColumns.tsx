@@ -124,12 +124,12 @@ export const columns: ColumnDef[] = [
     defaultWidth: 65,
     minWidth: 50,
     headerAlign: "center",
-    renderCell: (track, index) => (
+    renderCell: (track) => (
       <div className="text-center font-mono text-slate-400 text-[11px]">
         {track.track_number ? (
           track.total_tracks ? `${track.track_number}/${track.total_tracks}` : track.track_number
         ) : (
-          index + 1
+          <span className="text-slate-600">-</span>
         )}
       </div>
     ),
