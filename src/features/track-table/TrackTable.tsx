@@ -5,6 +5,7 @@ import {
   ChevronRight,
   Folder,
   FolderOpen,
+  Disc,
   Image as ImageIcon,
   Music,
   Loader2,
@@ -20,41 +21,102 @@ import { AudioMetadata } from "../../types";
 const GRID_COLS_CLASS =
   "grid grid-cols-[38px_1.5fr_1.2fr_1.3fr_1.2fr_90px_1.1fr_55px_55px_105px_105px_65px_60px_65px_1.2fr] min-w-[1400px] items-center";
 
-function getDirectoryPath(filePath: string): string {
-  const lastSlash = Math.max(filePath.lastIndexOf("/"), filePath.lastIndexOf("\\"));
-  return lastSlash > -1 ? filePath.substring(0, lastSlash) : filePath;
+function extractFolderHierarchy(
+  trackPath: string,
+  rootPath: string
+): {
+  motherPath: string;
+  motherName: string;
+  subPath: string;
+  subName: string;
+} {
+  const normTrack = trackPath.replace(/\\/g, "/");
+  const normRoot = rootPath.replace(/\\/g, "/").replace(/\/+$/, "");
+
+  const lastSlash = normTrack.lastIndexOf("/");
+  const dirPath = lastSlash > -1 ? normTrack.substring(0, lastSlash) : normTrack;
+
+  if (normRoot && dirPath.toLowerCase().startsWith(normRoot.toLowerCase())) {
+    const rel = dirPath.substring(normRoot.length).replace(/^\/+/, "");
+    const parts = rel.split("/").filter(Boolean);
+
+    if (parts.length === 0) {
+      const rootName = normRoot.split("/").filter(Boolean).pop() || "Biblioteca";
+      return {
+        motherPath: normRoot,
+        motherName: rootName,
+        subPath: "",
+        subName: "",
+      };
+    } else if (parts.length === 1) {
+      return {
+        motherPath: `${normRoot}/${parts[0]}`,
+        motherName: parts[0],
+        subPath: "",
+        subName: "",
+      };
+    } else {
+      const subRel = parts.slice(1).join("\\");
+      return {
+        motherPath: `${normRoot}/${parts[0]}`,
+        motherName: parts[0],
+        subPath: dirPath,
+        subName: subRel,
+      };
+    }
+  }
+
+  // Fallback when outside root or root not set
+  const parts = dirPath.split("/").filter(Boolean);
+  if (parts.length >= 2) {
+    return {
+      motherPath: parts.slice(0, parts.length - 1).join("/"),
+      motherName: parts[parts.length - 2],
+      subPath: dirPath,
+      subName: parts[parts.length - 1],
+    };
+  }
+
+  return {
+    motherPath: dirPath,
+    motherName: parts[parts.length - 1] || "Música",
+    subPath: "",
+    subName: "",
+  };
 }
 
-function getRelativeFolderName(dirPath: string, currentPath: string): string {
-  if (!currentPath) {
-    const parts = dirPath.split(/[/\\]/);
-    return `${parts[parts.length - 1] || dirPath}\\`;
-  }
+interface SubfolderGroup {
+  subPath: string;
+  subName: string;
+  tracks: AudioMetadata[];
+}
 
-  const normDir = dirPath.replace(/[/\\]+/g, "/").toLowerCase();
-  const normCurrent = currentPath.replace(/[/\\]+/g, "/").toLowerCase();
-
-  if (normDir === normCurrent) {
-    const name = dirPath.split(/[/\\]/).filter(Boolean).pop() || dirPath;
-    return `${name}\\`;
-  }
-
-  if (normDir.startsWith(normCurrent)) {
-    const rel = dirPath.substring(currentPath.length).replace(/^[/\\]+/, "");
-    return rel ? `${rel.replace(/\//g, "\\")}\\` : `${dirPath.split(/[/\\]/).pop()}\\`;
-  }
-
-  const parts = dirPath.split(/[/\\]/).filter(Boolean);
-  return `${parts[parts.length - 1] || dirPath}\\`;
+interface MotherGroup {
+  motherPath: string;
+  motherName: string;
+  directTracks: AudioMetadata[];
+  subfolders: Map<string, SubfolderGroup>;
+  allTracks: AudioMetadata[];
 }
 
 type VirtualTableItem =
   | {
-      type: "header";
+      type: "mother_header";
       id: string;
-      folderPath: string;
+      motherPath: string;
       displayName: string;
-      folderCount: number;
+      subfolderCount: number;
+      audioCount: number;
+      imageCount: number;
+      isCollapsed: boolean;
+      allTrackPaths: string[];
+    }
+  | {
+      type: "sub_header";
+      id: string;
+      motherPath: string;
+      subPath: string;
+      displayName: string;
       audioCount: number;
       imageCount: number;
       isCollapsed: boolean;
@@ -65,7 +127,7 @@ type VirtualTableItem =
       id: string;
       track: AudioMetadata;
       index: number;
-      folderPath: string;
+      isIndented: boolean;
     };
 
 export const TrackTable: React.FC = () => {
@@ -90,7 +152,8 @@ export const TrackTable: React.FC = () => {
     direction: "asc" | "desc";
   }>({ column: null, direction: "asc" });
 
-  const [collapsedFolders, setCollapsedFolders] = useState<Set<string>>(new Set());
+  const [collapsedMothers, setCollapsedMothers] = useState<Set<string>>(new Set());
+  const [collapsedSubfolders, setCollapsedSubfolders] = useState<Set<string>>(new Set());
 
   useTableHotkeys();
 
@@ -110,17 +173,19 @@ export const TrackTable: React.FC = () => {
         (t.title && t.title.toLowerCase().includes(q)) ||
         (t.artist && t.artist.toLowerCase().includes(q)) ||
         (t.album && t.album.toLowerCase().includes(q)) ||
+        (t.album_artist && t.album_artist.toLowerCase().includes(q)) ||
         (t.filename && t.filename.toLowerCase().includes(q)) ||
         (t.initial_key && t.initial_key.toLowerCase().includes(q)) ||
         (t.genre && t.genre.toLowerCase().includes(q)) ||
         (t.catalog_number && t.catalog_number.toLowerCase().includes(q)) ||
+        (t.publisher && t.publisher.toLowerCase().includes(q)) ||
         (t.comment && t.comment.toLowerCase().includes(q)) ||
         (t.bpm && t.bpm.toString().includes(q))
       );
     });
   }, [tracks, formatFilter, mediaFilter, searchQuery]);
 
-  // 2. Sort tracks
+  // 2. Sort tracks according to column selection or default
   const sortedTracks = useMemo(() => {
     if (!sortConfig.column) return filteredTracks;
     const { column, direction } = sortConfig;
@@ -152,83 +217,175 @@ export const TrackTable: React.FC = () => {
     });
   }, [filteredTracks, sortConfig]);
 
-  // 3. Group tracks by folder path
-  const folderGroups = useMemo(() => {
-    const groups: Map<string, AudioMetadata[]> = new Map();
-    for (const track of sortedTracks) {
-      const dir = getDirectoryPath(track.path);
-      if (!groups.has(dir)) {
-        groups.set(dir, []);
-      }
-      groups.get(dir)!.push(track);
-    }
-    return groups;
-  }, [sortedTracks]);
+  // 3. Hierarchical Grouping: Mother Folders (Alphabetically) -> Subfolders (Alphabetically)
+  const hierarchicalGroups = useMemo(() => {
+    const mothersMap: Map<string, MotherGroup> = new Map();
 
-  // 4. Flatten into virtual items (folder header + tracks if not collapsed)
+    for (const track of sortedTracks) {
+      const { motherPath, motherName, subPath, subName } = extractFolderHierarchy(
+        track.path,
+        currentPath
+      );
+
+      if (!mothersMap.has(motherPath)) {
+        mothersMap.set(motherPath, {
+          motherPath,
+          motherName,
+          directTracks: [],
+          subfolders: new Map(),
+          allTracks: [],
+        });
+      }
+
+      const group = mothersMap.get(motherPath)!;
+      group.allTracks.push(track);
+
+      if (subPath) {
+        if (!group.subfolders.has(subPath)) {
+          group.subfolders.set(subPath, {
+            subPath,
+            subName,
+            tracks: [],
+          });
+        }
+        group.subfolders.get(subPath)!.tracks.push(track);
+      } else {
+        group.directTracks.push(track);
+      }
+    }
+
+    // Sort Mother Folders ALPHABETICALLY (A-Z)
+    const sortedMothers = Array.from(mothersMap.values()).sort((a, b) =>
+      a.motherName.localeCompare(b.motherName, undefined, {
+        numeric: true,
+        sensitivity: "base",
+      })
+    );
+
+    return sortedMothers;
+  }, [sortedTracks, currentPath]);
+
+  // 4. Flatten into Virtual Items with Hierarchical Nesting
   const virtualItems: VirtualTableItem[] = useMemo(() => {
     const items: VirtualTableItem[] = [];
 
-    for (const [folderPath, groupTracks] of folderGroups.entries()) {
-      const isCollapsed = collapsedFolders.has(folderPath);
-      const stat = folderStats[folderPath];
-      const displayName = getRelativeFolderName(folderPath, currentPath);
+    for (const mother of hierarchicalGroups) {
+      const isMotherCollapsed = collapsedMothers.has(mother.motherPath);
+      const subfolderList = Array.from(mother.subfolders.values()).sort((a, b) =>
+        a.subName.localeCompare(b.subName, undefined, {
+          numeric: true,
+          sensitivity: "base",
+        })
+      );
 
-      const folderCount = stat?.folder_count ?? 0;
-      const audioCount = stat?.audio_count ?? groupTracks.length;
-      const imageCount =
-        stat?.image_count ?? groupTracks.filter((t) => t.has_cover).length;
+      const subfolderCount = subfolderList.length;
+      const audioCount = mother.allTracks.length;
 
+      // Count images across mother and its subfolders
+      let imageCount = 0;
+      const motherStat = folderStats[mother.motherPath];
+      if (motherStat) imageCount += motherStat.image_count;
+      for (const sub of subfolderList) {
+        const subStat = folderStats[sub.subPath];
+        if (subStat) imageCount += subStat.image_count;
+      }
+      if (imageCount === 0) {
+        imageCount = mother.allTracks.filter((t) => t.has_cover).length;
+      }
+
+      // Add Mother Header
       items.push({
-        type: "header",
-        id: `header-${folderPath}`,
-        folderPath,
-        displayName,
-        folderCount,
+        type: "mother_header",
+        id: `mother-${mother.motherPath}`,
+        motherPath: mother.motherPath,
+        displayName: `${mother.motherName}\\`,
+        subfolderCount,
         audioCount,
         imageCount,
-        isCollapsed,
-        trackPaths: groupTracks.map((t) => t.path),
+        isCollapsed: isMotherCollapsed,
+        allTrackPaths: mother.allTracks.map((t) => t.path),
       });
 
-      if (!isCollapsed) {
-        groupTracks.forEach((track, idx) => {
+      // If Mother is NOT collapsed, render its direct tracks and nested subfolders
+      if (!isMotherCollapsed) {
+        // Direct tracks in mother folder
+        mother.directTracks.forEach((track, idx) => {
           items.push({
             type: "track",
             id: track.path,
             track,
             index: idx,
-            folderPath,
+            isIndented: false,
           });
         });
+
+        // Nested Subfolders (Albums / Singles)
+        for (const sub of subfolderList) {
+          const isSubCollapsed = collapsedSubfolders.has(sub.subPath);
+          const subStat = folderStats[sub.subPath];
+          const subAudioCount = sub.tracks.length;
+          const subImageCount =
+            subStat?.image_count ?? sub.tracks.filter((t) => t.has_cover).length;
+
+          items.push({
+            type: "sub_header",
+            id: `sub-${sub.subPath}`,
+            motherPath: mother.motherPath,
+            subPath: sub.subPath,
+            displayName: `${sub.subName}\\`,
+            audioCount: subAudioCount,
+            imageCount: subImageCount,
+            isCollapsed: isSubCollapsed,
+            trackPaths: sub.tracks.map((t) => t.path),
+          });
+
+          if (!isSubCollapsed) {
+            sub.tracks.forEach((track, idx) => {
+              items.push({
+                type: "track",
+                id: track.path,
+                track,
+                index: idx,
+                isIndented: true,
+              });
+            });
+          }
+        }
       }
     }
 
     return items;
-  }, [folderGroups, collapsedFolders, folderStats, currentPath]);
+  }, [hierarchicalGroups, collapsedMothers, collapsedSubfolders, folderStats]);
 
-  const toggleFolder = (folderPath: string) => {
-    setCollapsedFolders((prev) => {
+  const toggleMother = (motherPath: string) => {
+    setCollapsedMothers((prev) => {
       const next = new Set(prev);
-      if (next.has(folderPath)) {
-        next.delete(folderPath);
-      } else {
-        next.add(folderPath);
-      }
+      if (next.has(motherPath)) next.delete(motherPath);
+      else next.add(motherPath);
+      return next;
+    });
+  };
+
+  const toggleSubfolder = (subPath: string) => {
+    setCollapsedSubfolders((prev) => {
+      const next = new Set(prev);
+      if (next.has(subPath)) next.delete(subPath);
+      else next.add(subPath);
       return next;
     });
   };
 
   const collapseAll = () => {
-    const all = new Set<string>();
-    for (const dir of folderGroups.keys()) {
-      all.add(dir);
+    const allMothers = new Set<string>();
+    for (const m of hierarchicalGroups) {
+      allMothers.add(m.motherPath);
     }
-    setCollapsedFolders(all);
+    setCollapsedMothers(allMothers);
   };
 
   const expandAll = () => {
-    setCollapsedFolders(new Set());
+    setCollapsedMothers(new Set());
+    setCollapsedSubfolders(new Set());
   };
 
   const handleSort = (key: keyof AudioMetadata | "selection" | "index" | "actions") => {
@@ -245,7 +402,13 @@ export const TrackTable: React.FC = () => {
   const virtualizer = useVirtualizer({
     count: virtualItems.length,
     getScrollElement: () => parentRef.current,
-    estimateSize: (index) => (virtualItems[index]?.type === "header" ? 34 : 36),
+    estimateSize: (index) => {
+      const item = virtualItems[index];
+      if (!item) return 36;
+      if (item.type === "mother_header") return 38;
+      if (item.type === "sub_header") return 32;
+      return 36;
+    },
     overscan: 25,
   });
 
@@ -297,15 +460,15 @@ export const TrackTable: React.FC = () => {
             />
             <button
               type="button"
-              onClick={collapsedFolders.size > 0 ? expandAll : collapseAll}
+              onClick={collapsedMothers.size > 0 ? expandAll : collapseAll}
               className="p-0.5 hover:text-teal-300 text-slate-400 transition-colors"
               title={
-                collapsedFolders.size > 0
+                collapsedMothers.size > 0
                   ? "Expandir todas las carpetas"
                   : "Minimizar todas las carpetas"
               }
             >
-              {collapsedFolders.size > 0 ? (
+              {collapsedMothers.size > 0 ? (
                 <ChevronsUpDown className="w-3 h-3 text-teal-400" />
               ) : (
                 <ChevronsDownUp className="w-3 h-3 text-slate-400" />
@@ -369,13 +532,120 @@ export const TrackTable: React.FC = () => {
               {virtualizer.getVirtualItems().map((virtualRow) => {
                 const item = virtualItems[virtualRow.index];
 
-                // 1. Render Folder Group Header (TagScanner style)
-                if (item.type === "header") {
-                  const allFolderTracksSelected =
+                // 1. Render Mother Folder Header (Nivel 1: Grupo / Artista Madre)
+                if (item.type === "mother_header") {
+                  const allMotherTracksSelected =
+                    item.allTrackPaths.length > 0 &&
+                    item.allTrackPaths.every((p) => selectedPaths.has(p));
+                  const someMotherTracksSelected =
+                    !allMotherTracksSelected &&
+                    item.allTrackPaths.some((p) => selectedPaths.has(p));
+
+                  return (
+                    <div
+                      key={item.id}
+                      style={{
+                        position: "absolute",
+                        top: 0,
+                        left: 0,
+                        width: "100%",
+                        height: `${virtualRow.size}px`,
+                        transform: `translateY(${virtualRow.start}px)`,
+                      }}
+                      onClick={() => toggleMother(item.motherPath)}
+                      className="min-w-[1400px] flex items-center justify-between px-3 text-xs bg-[#0b272f] hover:bg-[#0f343e] text-teal-100 border-y border-teal-500/40 cursor-pointer transition-colors shadow-sm"
+                    >
+                      <div className="flex items-center gap-2 overflow-hidden">
+                        {/* Checkbox for selecting entire mother folder */}
+                        <div onClick={(e) => e.stopPropagation()} className="flex items-center">
+                          <input
+                            type="checkbox"
+                            checked={allMotherTracksSelected}
+                            ref={(input) => {
+                              if (input) input.indeterminate = someMotherTracksSelected;
+                            }}
+                            onChange={(e) => {
+                              const checked = e.target.checked;
+                              const next = new Set(selectedPaths);
+                              for (const p of item.allTrackPaths) {
+                                if (checked) next.add(p);
+                                else next.delete(p);
+                              }
+                              useLibraryStore.setState({ selectedPaths: next });
+                            }}
+                            className="w-3.5 h-3.5 rounded bg-studio-bg border-studio-border accent-emerald-400 cursor-pointer"
+                          />
+                        </div>
+
+                        {/* Expand/Collapse Chevron */}
+                        <button
+                          type="button"
+                          className="p-0.5 text-teal-300 hover:text-white transition-colors"
+                          title={item.isCollapsed ? "Expandir grupo" : "Minimizar grupo"}
+                        >
+                          {item.isCollapsed ? (
+                            <ChevronRight className="w-4 h-4 text-emerald-400" />
+                          ) : (
+                            <ChevronDown className="w-4 h-4 text-emerald-400" />
+                          )}
+                        </button>
+
+                        {/* Mother Folder Icon */}
+                        {item.isCollapsed ? (
+                          <Folder className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+                        ) : (
+                          <FolderOpen className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+                        )}
+
+                        {/* Mother Folder Name */}
+                        <span className="font-bold text-white font-mono truncate text-[13px] tracking-wide">
+                          {item.displayName}
+                        </span>
+
+                        <span className="text-teal-400/50 font-mono">•</span>
+
+                        {/* Content Counts (Carpetas contenidas, audios, fotos) */}
+                        <div className="flex items-center gap-2 text-[11px] font-mono text-teal-200/90">
+                          {item.subfolderCount > 0 && (
+                            <span className="bg-teal-950/80 border border-teal-500/40 px-2 py-0.5 rounded text-teal-300 flex items-center gap-1 font-semibold">
+                              <Folder className="w-3 h-3 text-teal-300" />
+                              {item.subfolderCount}{" "}
+                              {item.subfolderCount === 1 ? "carpeta" : "carpetas"}
+                            </span>
+                          )}
+
+                          <span className="bg-emerald-950/80 border border-emerald-500/40 px-2 py-0.5 rounded text-emerald-300 flex items-center gap-1 font-bold">
+                            <Music className="w-3 h-3 text-emerald-400" />
+                            {item.audioCount}{" "}
+                            {item.audioCount === 1 ? "audio" : "audios"}
+                          </span>
+
+                          {item.imageCount > 0 && (
+                            <span className="bg-sky-950/80 border border-sky-500/40 px-2 py-0.5 rounded text-sky-300 flex items-center gap-1">
+                              <ImageIcon className="w-3 h-3 text-sky-400" />
+                              {item.imageCount}{" "}
+                              {item.imageCount === 1 ? "imagen" : "imágenes"}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="text-[11px] text-teal-300/70 font-mono pr-2">
+                        {item.isCollapsed
+                          ? "(clic para expandir grupo)"
+                          : `(${item.audioCount} temas en total)`}
+                      </div>
+                    </div>
+                  );
+                }
+
+                // 2. Render Subfolder / Album Header (Nivel 2: Álbumes / Singles contenidos)
+                if (item.type === "sub_header") {
+                  const allSubTracksSelected =
                     item.trackPaths.length > 0 &&
                     item.trackPaths.every((p) => selectedPaths.has(p));
-                  const someFolderTracksSelected =
-                    !allFolderTracksSelected &&
+                  const someSubTracksSelected =
+                    !allSubTracksSelected &&
                     item.trackPaths.some((p) => selectedPaths.has(p));
 
                   return (
@@ -389,17 +659,17 @@ export const TrackTable: React.FC = () => {
                         height: `${virtualRow.size}px`,
                         transform: `translateY(${virtualRow.start}px)`,
                       }}
-                      onClick={() => toggleFolder(item.folderPath)}
-                      className="min-w-[1200px] flex items-center justify-between px-3 text-xs bg-[#12363e] hover:bg-[#16444e] text-teal-100 border-y border-[#1a4f5b] cursor-pointer transition-colors shadow-inner"
+                      onClick={() => toggleSubfolder(item.subPath)}
+                      className="min-w-[1400px] flex items-center justify-between pl-8 pr-3 text-xs bg-[#11313a] hover:bg-[#153e49] text-teal-100 border-y border-[#184854] cursor-pointer transition-colors"
                     >
                       <div className="flex items-center gap-2 overflow-hidden">
-                        {/* Checkbox for selecting whole folder */}
+                        {/* Checkbox for selecting this album's tracks */}
                         <div onClick={(e) => e.stopPropagation()} className="flex items-center">
                           <input
                             type="checkbox"
-                            checked={allFolderTracksSelected}
+                            checked={allSubTracksSelected}
                             ref={(input) => {
-                              if (input) input.indeterminate = someFolderTracksSelected;
+                              if (input) input.indeterminate = someSubTracksSelected;
                             }}
                             onChange={(e) => {
                               const checked = e.target.checked;
@@ -418,48 +688,36 @@ export const TrackTable: React.FC = () => {
                         <button
                           type="button"
                           className="p-0.5 text-teal-300 hover:text-white transition-colors"
-                          title={item.isCollapsed ? "Expandir carpeta" : "Minimizar carpeta"}
+                          title={item.isCollapsed ? "Expandir álbum" : "Minimizar álbum"}
                         >
                           {item.isCollapsed ? (
-                            <ChevronRight className="w-4 h-4" />
+                            <ChevronRight className="w-3.5 h-3.5 text-sky-400" />
                           ) : (
-                            <ChevronDown className="w-4 h-4" />
+                            <ChevronDown className="w-3.5 h-3.5 text-sky-400" />
                           )}
                         </button>
 
-                        {/* Folder Icon */}
-                        {item.isCollapsed ? (
-                          <Folder className="w-3.5 h-3.5 text-teal-300 flex-shrink-0" />
-                        ) : (
-                          <FolderOpen className="w-3.5 h-3.5 text-teal-300 flex-shrink-0" />
-                        )}
+                        {/* Album Disc Icon */}
+                        <Disc className="w-3.5 h-3.5 text-sky-400 flex-shrink-0" />
 
-                        {/* Folder Name */}
-                        <span className="font-bold text-slate-100 font-mono truncate text-[12px] tracking-wide">
+                        {/* Subfolder Name */}
+                        <span className="font-semibold text-slate-100 font-mono truncate text-[12px]">
                           {item.displayName}
                         </span>
 
-                        <span className="text-teal-400/60 font-mono">•</span>
+                        <span className="text-teal-400/50 font-mono">•</span>
 
-                        {/* Content Counts / Summary Badge (Carpetas, Audios, Fotos) */}
+                        {/* Counts for this album */}
                         <div className="flex items-center gap-2 text-[11px] font-mono text-teal-200/90">
-                          {item.folderCount > 0 && (
-                            <span className="bg-teal-950/70 border border-teal-500/30 px-1.5 py-0.5 rounded text-teal-300 flex items-center gap-1">
-                              <Folder className="w-3 h-3" />
-                              {item.folderCount}{" "}
-                              {item.folderCount === 1 ? "carpeta" : "carpetas"}
-                            </span>
-                          )}
-
-                          <span className="bg-emerald-950/70 border border-emerald-500/30 px-1.5 py-0.5 rounded text-emerald-300 flex items-center gap-1 font-semibold">
-                            <Music className="w-3 h-3" />
+                          <span className="bg-teal-950/60 border border-teal-500/30 px-1.5 py-0.5 rounded text-teal-300 flex items-center gap-1">
+                            <Music className="w-3 h-3 text-teal-300" />
                             {item.audioCount}{" "}
                             {item.audioCount === 1 ? "audio" : "audios"}
                           </span>
 
                           {item.imageCount > 0 && (
-                            <span className="bg-sky-950/70 border border-sky-500/30 px-1.5 py-0.5 rounded text-sky-300 flex items-center gap-1">
-                              <ImageIcon className="w-3 h-3" />
+                            <span className="bg-sky-950/60 border border-sky-500/30 px-1.5 py-0.5 rounded text-sky-300 flex items-center gap-1">
+                              <ImageIcon className="w-3 h-3 text-sky-300" />
                               {item.imageCount}{" "}
                               {item.imageCount === 1 ? "imagen" : "imágenes"}
                             </span>
@@ -467,14 +725,14 @@ export const TrackTable: React.FC = () => {
                         </div>
                       </div>
 
-                      <div className="text-[11px] text-teal-300/70 font-mono pr-2">
-                        {item.isCollapsed ? "(clic para expandir)" : `(${item.audioCount} temas)`}
+                      <div className="text-[11px] text-teal-300/60 font-mono pr-2">
+                        {item.isCollapsed ? "(minimizado)" : `(${item.audioCount} temas)`}
                       </div>
                     </div>
                   );
                 }
 
-                // 2. Render Track Row
+                // 3. Render Track Row
                 const track = item.track;
                 const isSelected = selectedPaths.has(track.path);
                 const isAnalyzing = analyzingPaths.has(track.path);
@@ -492,6 +750,8 @@ export const TrackTable: React.FC = () => {
                       transform: `translateY(${virtualRow.start}px)`,
                     }}
                     className={`${GRID_COLS_CLASS} px-2 text-xs border-b border-studio-border/30 cursor-pointer transition-colors ${
+                      item.isIndented ? "pl-6" : ""
+                    } ${
                       isSelected
                         ? "bg-emerald-950/40 text-emerald-200 border-emerald-500/30"
                         : item.index % 2 === 0
