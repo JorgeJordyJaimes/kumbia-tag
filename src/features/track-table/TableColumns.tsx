@@ -30,11 +30,21 @@ export const columns: ColumnDef[] = [
     key: "filename",
     label: "Archivo",
     defaultWidth: 220,
-    minWidth: 100,
+    minWidth: 110,
     renderCell: (track, _idx, _analyzing, extra) => {
+      // Cover icon: vibrant contrasting amber when present, blank space when absent
+      const coverIcon = track.has_cover ? (
+        <span title="Contiene carátula incrustada" className="flex-shrink-0 flex items-center">
+          <ImageIcon className="w-3.5 h-3.5 text-amber-400 fill-amber-400/25" />
+        </span>
+      ) : (
+        <span className="w-3.5 h-3.5 flex-shrink-0" />
+      );
+
       if (extra?.isRenaming) {
         return (
-          <div className="pr-2 w-full flex items-center" onClick={(e) => e.stopPropagation()}>
+          <div className="pr-2 w-full flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+            {coverIcon}
             <input
               ref={extra.renameInputRef}
               type="text"
@@ -56,17 +66,18 @@ export const columns: ColumnDef[] = [
       return (
         <div
           onClick={(e) => extra?.onFilenameClick?.(e)}
-          className="truncate text-slate-300 font-mono text-[11px] pr-2 select-text hover:text-white cursor-text"
+          className="truncate text-slate-300 font-mono text-[11px] pr-2 select-text hover:text-white cursor-text flex items-center gap-1.5"
           title={`${track.filename} (Clic pausado para renombrar)`}
         >
-          {track.filename}
+          {coverIcon}
+          <span className="truncate">{track.filename}</span>
         </div>
       );
     },
   },
   {
     key: "artist",
-    label: "Artista",
+    label: "Grupo",
     defaultWidth: 170,
     minWidth: 80,
     renderCell: (track) => (
@@ -78,33 +89,12 @@ export const columns: ColumnDef[] = [
   {
     key: "title",
     label: "Título",
-    defaultWidth: 210,
+    defaultWidth: 200,
     minWidth: 90,
     renderCell: (track) => (
-      <div className="truncate pr-2 font-medium flex items-center gap-1.5 text-slate-200">
-        {track.has_cover && <ImageIcon className="w-3 h-3 text-studio-textMuted flex-shrink-0" />}
-        <span className="truncate">{track.title || <span className="text-slate-600 italic">Sin título</span>}</span>
+      <div className="truncate pr-2 font-medium text-slate-200">
+        {track.title || <span className="text-slate-600 italic">Sin título</span>}
       </div>
-    ),
-  },
-  {
-    key: "album_artist",
-    label: "Cantante",
-    defaultWidth: 150,
-    minWidth: 80,
-    renderCell: (track) => (
-      <div className="truncate pr-2 text-slate-300 text-[11px]" title={track.album_artist}>
-        {track.album_artist || <span className="text-slate-600 italic">-</span>}
-      </div>
-    ),
-  },
-  {
-    key: "genre",
-    label: "Género",
-    defaultWidth: 110,
-    minWidth: 60,
-    renderCell: (track) => (
-      <div className="truncate pr-2 text-slate-400 text-[11px]">{track.genre || "-"}</div>
     ),
   },
   {
@@ -135,6 +125,17 @@ export const columns: ColumnDef[] = [
     ),
   },
   {
+    key: "album_artist",
+    label: "Cantante",
+    defaultWidth: 140,
+    minWidth: 80,
+    renderCell: (track) => (
+      <div className="truncate pr-2 text-slate-300 text-[11px]" title={track.album_artist}>
+        {track.album_artist || <span className="text-slate-600 italic">-</span>}
+      </div>
+    ),
+  },
+  {
     key: "year",
     label: "Año",
     defaultWidth: 65,
@@ -145,8 +146,28 @@ export const columns: ColumnDef[] = [
     ),
   },
   {
+    key: "genre",
+    label: "Género",
+    defaultWidth: 110,
+    minWidth: 60,
+    renderCell: (track) => (
+      <div className="truncate pr-2 text-slate-400 text-[11px]">{track.genre || "-"}</div>
+    ),
+  },
+  {
+    key: "composer",
+    label: "Compositor",
+    defaultWidth: 140,
+    minWidth: 70,
+    renderCell: (track) => (
+      <div className="truncate pr-2 text-slate-400 text-[11px]" title={track.composer}>
+        {track.composer || <span className="text-slate-600 italic">-</span>}
+      </div>
+    ),
+  },
+  {
     key: "catalog_number",
-    label: "# Catálogo",
+    label: "Catálogo",
     defaultWidth: 110,
     minWidth: 70,
     renderCell: (track) => (

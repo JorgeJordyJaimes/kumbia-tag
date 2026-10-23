@@ -7,7 +7,6 @@ import {
   Folder,
   FolderOpen,
   Disc,
-  Image as ImageIcon,
   Music,
   Loader2,
   ChevronsDownUp,
@@ -21,6 +20,7 @@ import {
   DEFAULT_COLUMN_WIDTHS,
 } from "./TableColumns";
 import { ColumnHeaderMenu } from "./ColumnHeaderMenu";
+import { FolderQuickScrubber } from "./FolderQuickScrubber";
 import { useTableHotkeys } from "./useTableHotkeys";
 import { AudioMetadata } from "../../types";
 
@@ -135,6 +135,8 @@ type VirtualTableItem =
 
 export const TrackTable: React.FC = () => {
   const parentRef = useRef<HTMLDivElement>(null);
+  const headerContainerRef = useRef<HTMLDivElement>(null);
+
   const {
     currentPath,
     tracks,
@@ -164,7 +166,7 @@ export const TrackTable: React.FC = () => {
 
   const [columnOrder, setColumnOrder] = useState<string[]>(() => {
     try {
-      const saved = localStorage.getItem("kumbia_tag_column_order");
+      const saved = localStorage.getItem("kumbia_tag_column_order_v4");
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
@@ -365,7 +367,7 @@ export const TrackTable: React.FC = () => {
     window.addEventListener("mouseup", onMouseUp);
   };
 
-  // Drag and drop handlers
+  // Drag and drop handlers with strict HTML5 standard compliance
   const handleDragStart = (e: React.DragEvent, colKey: string) => {
     if (resizingColKey) {
       e.preventDefault();
@@ -373,21 +375,44 @@ export const TrackTable: React.FC = () => {
     }
     setDraggingColKey(colKey);
     e.dataTransfer.setData("text/plain", colKey);
+    e.dataTransfer.setData("application/x-col-key", colKey);
     e.dataTransfer.effectAllowed = "move";
+  };
+
+  const handleDragEnter = (e: React.DragEvent, colKey: string) => {
+    e.preventDefault();
+    e.stopPropagation();
+    e.dataTransfer.dropEffect = "move";
+    if (draggingColKey && draggingColKey !== colKey) {
+      setDragOverColKey(colKey);
+    }
   };
 
   const handleDragOver = (e: React.DragEvent, colKey: string) => {
     e.preventDefault();
+    e.stopPropagation();
     e.dataTransfer.dropEffect = "move";
-    if (dragOverColKey !== colKey) {
+    if (draggingColKey && dragOverColKey !== colKey) {
       setDragOverColKey(colKey);
+    }
+  };
+
+  const handleDragLeave = (e: React.DragEvent, colKey: string) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.currentTarget === e.target && dragOverColKey === colKey) {
+      setDragOverColKey(null);
     }
   };
 
   const handleDrop = (e: React.DragEvent, targetColKey: string) => {
     e.preventDefault();
+    e.stopPropagation();
     setDragOverColKey(null);
-    const sourceKey = draggingColKey || e.dataTransfer.getData("text/plain");
+    const sourceKey =
+      draggingColKey ||
+      e.dataTransfer.getData("application/x-col-key") ||
+      e.dataTransfer.getData("text/plain");
     setDraggingColKey(null);
 
     if (!sourceKey || sourceKey === targetColKey) return;
@@ -400,7 +425,7 @@ export const TrackTable: React.FC = () => {
       next.splice(sourceIdx, 1);
       next.splice(targetIdx, 0, sourceKey);
       try {
-        localStorage.setItem("kumbia_tag_column_order", JSON.stringify(next));
+        localStorage.setItem("kumbia_tag_column_order_v4", JSON.stringify(next));
       } catch {}
       return next;
     });
@@ -442,7 +467,7 @@ export const TrackTable: React.FC = () => {
     setColumnWidths(DEFAULT_COLUMN_WIDTHS);
     setVisibleColumns(new Set(DEFAULT_COLUMN_KEYS));
     try {
-      localStorage.removeItem("kumbia_tag_column_order");
+      localStorage.removeItem("kumbia_tag_column_order_v4");
       localStorage.removeItem("kumbia_tag_column_widths");
       localStorage.removeItem("kumbia_tag_visible_columns");
     } catch {}
@@ -469,6 +494,7 @@ export const TrackTable: React.FC = () => {
         (t.filename && t.filename.toLowerCase().includes(q)) ||
         (t.initial_key && t.initial_key.toLowerCase().includes(q)) ||
         (t.genre && t.genre.toLowerCase().includes(q)) ||
+        (t.composer && t.composer.toLowerCase().includes(q)) ||
         (t.catalog_number && t.catalog_number.toLowerCase().includes(q)) ||
         (t.publisher && t.publisher.toLowerCase().includes(q)) ||
         (t.comment && t.comment.toLowerCase().includes(q)) ||
@@ -745,104 +771,125 @@ export const TrackTable: React.FC = () => {
         onResetDefaults={handleResetDefaults}
       />
 
-      {/* Horizontal Scroll Wrapper */}
-      <div className="flex-1 overflow-x-auto overflow-y-hidden flex flex-col">
-        <div
-          style={{ minWidth: `${totalTableWidth}px` }}
-          className="flex-1 flex flex-col min-h-0"
-        >
-          {/* Table Header Controls / Columns */}
+      {/* Main Table Area: Always-visible scrollbars + synced horizontal scroll + folder quick slide */}
+      <div className="flex-1 flex min-h-0 relative overflow-hidden">
+        {/* Table Column (Header + Body) */}
+        <div className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
+          {/* Synced Table Header Container */}
           <div
-            onContextMenu={handleHeaderContextMenu}
-            style={{ gridTemplateColumns }}
-            className="grid items-center bg-studio-card border-b border-studio-border text-xs text-studio-textMuted font-mono px-2 py-1 sticky top-0 z-10 shadow-sm"
+            ref={headerContainerRef}
+            className="overflow-hidden w-full flex-shrink-0 z-10 bg-studio-card border-b border-studio-border"
           >
-            <div className="flex items-center justify-center gap-1">
-              <input
-                type="checkbox"
-                checked={allSelected}
-                ref={(input) => {
-                  if (input) input.indeterminate = someSelected;
-                }}
-                onChange={(e) => selectAll(e.target.checked)}
-                className="w-3.5 h-3.5 rounded bg-studio-bg border-studio-border accent-emerald-500 cursor-pointer"
-                title="Seleccionar todo"
-              />
-              <button
-                type="button"
-                onClick={collapsedMothers.size > 0 ? expandAll : collapseAll}
-                className="p-0.5 hover:text-teal-300 text-slate-400 transition-colors"
-                title={
-                  collapsedMothers.size > 0
-                    ? "Expandir todas las carpetas"
-                    : "Minimizar todas las carpetas"
-                }
-              >
-                {collapsedMothers.size > 0 ? (
-                  <ChevronsUpDown className="w-3 h-3 text-teal-400" />
-                ) : (
-                  <ChevronsDownUp className="w-3 h-3 text-slate-400" />
-                )}
-              </button>
-            </div>
-
-            {activeColumns.map((col) => {
-              const isSorted = sortConfig.column === col.key;
-              const colKeyStr = String(col.key);
-              const isOver = dragOverColKey === colKeyStr;
-              const isDragging = draggingColKey === colKeyStr;
-
-              return (
-                <div
-                  key={colKeyStr}
-                  draggable={!resizingColKey && renamingPath === null}
-                  onDragStart={(e) => handleDragStart(e, colKeyStr)}
-                  onDragOver={(e) => handleDragOver(e, colKeyStr)}
-                  onDragLeave={() => {
-                    if (dragOverColKey === colKeyStr) setDragOverColKey(null);
+            <div
+              onContextMenu={handleHeaderContextMenu}
+              onDragOver={(e) => {
+                e.preventDefault();
+                e.dataTransfer.dropEffect = "move";
+              }}
+              onDragEnter={(e) => {
+                e.preventDefault();
+                e.dataTransfer.dropEffect = "move";
+              }}
+              style={{
+                gridTemplateColumns,
+                minWidth: `${totalTableWidth}px`,
+              }}
+              className="grid items-center text-xs text-studio-textMuted font-mono px-2 py-1 shadow-sm"
+            >
+              <div className="flex items-center justify-center gap-1">
+                <input
+                  type="checkbox"
+                  checked={allSelected}
+                  ref={(input) => {
+                    if (input) input.indeterminate = someSelected;
                   }}
-                  onDragEnd={() => {
-                    setDraggingColKey(null);
-                    setDragOverColKey(null);
-                  }}
-                  onDrop={(e) => handleDrop(e, colKeyStr)}
-                  onClick={() => handleSort(col.key)}
-                  className={`relative group font-sans font-semibold text-slate-300 truncate cursor-pointer hover:text-white transition-colors flex items-center justify-between select-none px-2 h-7 ${
-                    isOver
-                      ? "bg-emerald-950/80 border-l-2 border-emerald-400"
-                      : isDragging
-                      ? "opacity-40"
-                      : ""
-                  }`}
-                  title={`Clic: ordenar | Arrastrar: reordenar | Clic derecho: columnas`}
+                  onChange={(e) => selectAll(e.target.checked)}
+                  className="w-3.5 h-3.5 rounded bg-studio-bg border-studio-border accent-emerald-500 cursor-pointer"
+                  title="Seleccionar todo"
+                />
+                <button
+                  type="button"
+                  onClick={collapsedMothers.size > 0 ? expandAll : collapseAll}
+                  className="p-0.5 hover:text-teal-300 text-slate-400 transition-colors"
+                  title={
+                    collapsedMothers.size > 0
+                      ? "Expandir todas las carpetas"
+                      : "Minimizar todas las carpetas"
+                  }
                 >
-                  <div
-                    className={`flex items-center gap-1 overflow-hidden w-full ${
-                      col.headerAlign === "center" ? "justify-center text-center" : ""
-                    }`}
-                  >
-                    <span className="truncate">{col.label}</span>
-                    {isSorted && (
-                      <span className="text-[10px] text-emerald-400 font-mono flex-shrink-0">
-                        {sortConfig.direction === "asc" ? "▲" : "▼"}
-                      </span>
-                    )}
-                  </div>
+                  {collapsedMothers.size > 0 ? (
+                    <ChevronsUpDown className="w-3 h-3 text-teal-400" />
+                  ) : (
+                    <ChevronsDownUp className="w-3 h-3 text-slate-400" />
+                  )}
+                </button>
+              </div>
 
-                  {/* Resizer Divider */}
+              {activeColumns.map((col) => {
+                const isSorted = sortConfig.column === col.key;
+                const colKeyStr = String(col.key);
+                const isOver = dragOverColKey === colKeyStr;
+                const isDragging = draggingColKey === colKeyStr;
+
+                return (
                   <div
-                    onMouseDown={(e) => startResizing(colKeyStr, e)}
-                    onClick={(e) => e.stopPropagation()}
-                    className="absolute right-0 top-0 bottom-0 w-1.5 cursor-col-resize hover:bg-emerald-400 active:bg-emerald-400 transition-colors z-20"
-                    title="Arrastrar para cambiar ancho"
-                  />
-                </div>
-              );
-            })}
+                    key={colKeyStr}
+                    draggable={!resizingColKey && renamingPath === null}
+                    onDragStart={(e) => handleDragStart(e, colKeyStr)}
+                    onDragEnter={(e) => handleDragEnter(e, colKeyStr)}
+                    onDragOver={(e) => handleDragOver(e, colKeyStr)}
+                    onDragLeave={(e) => handleDragLeave(e, colKeyStr)}
+                    onDragEnd={() => {
+                      setDraggingColKey(null);
+                      setDragOverColKey(null);
+                    }}
+                    onDrop={(e) => handleDrop(e, colKeyStr)}
+                    onClick={() => handleSort(col.key)}
+                    className={`relative group font-sans font-semibold text-slate-300 truncate cursor-pointer hover:text-white transition-colors flex items-center justify-between select-none px-2 h-7 ${
+                      isOver
+                        ? "bg-emerald-950/90 border-l-4 border-emerald-400 shadow-md shadow-emerald-500/20"
+                        : isDragging
+                        ? "opacity-30 bg-studio-bg"
+                        : ""
+                    }`}
+                    title={`Clic: ordenar | Arrastrar: reordenar | Clic derecho: columnas`}
+                  >
+                    <div
+                      className={`pointer-events-none select-none flex items-center gap-1 overflow-hidden w-full ${
+                        col.headerAlign === "center" ? "justify-center text-center" : ""
+                      }`}
+                    >
+                      <span className="truncate">{col.label}</span>
+                      {isSorted && (
+                        <span className="text-[10px] text-emerald-400 font-mono flex-shrink-0">
+                          {sortConfig.direction === "asc" ? "▲" : "▼"}
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Resizer Divider */}
+                    <div
+                      onMouseDown={(e) => startResizing(colKeyStr, e)}
+                      onClick={(e) => e.stopPropagation()}
+                      className="absolute right-0 top-0 bottom-0 w-1.5 cursor-col-resize hover:bg-emerald-400 active:bg-emerald-400 transition-colors z-20"
+                      title="Arrastrar para cambiar ancho"
+                    />
+                  </div>
+                );
+              })}
+            </div>
           </div>
 
-          {/* Body Grid with Virtualization */}
-          <div ref={parentRef} className="flex-1 overflow-y-auto overflow-x-hidden relative">
+          {/* Body Grid with Virtualization: Both overflow-y-auto and overflow-x-auto */}
+          <div
+            ref={parentRef}
+            onScroll={(e) => {
+              if (headerContainerRef.current) {
+                headerContainerRef.current.scrollLeft = e.currentTarget.scrollLeft;
+              }
+            }}
+            className="flex-1 overflow-y-auto overflow-x-auto relative"
+          >
             {virtualItems.length === 0 ? (
               <div className="h-full flex flex-col items-center justify-center text-studio-textMuted text-xs gap-2 py-12">
                 {isLoading ? (
@@ -868,7 +915,7 @@ export const TrackTable: React.FC = () => {
               <div
                 style={{
                   height: `${virtualizer.getTotalSize()}px`,
-                  width: "100%",
+                  minWidth: `${totalTableWidth}px`,
                   position: "relative",
                 }}
               >
@@ -892,6 +939,7 @@ export const TrackTable: React.FC = () => {
                           top: 0,
                           left: 0,
                           width: "100%",
+                          minWidth: `${totalTableWidth}px`,
                           height: `${virtualRow.size}px`,
                           transform: `translateY(${virtualRow.start}px)`,
                         }}
@@ -964,10 +1012,10 @@ export const TrackTable: React.FC = () => {
                             </span>
 
                             {item.imageCount > 0 && (
-                              <span className="bg-sky-950/80 border border-sky-500/40 px-2 py-0.5 rounded text-sky-300 flex items-center gap-1">
-                                <ImageIcon className="w-3 h-3 text-sky-400" />
+                              <span className="bg-amber-950/80 border border-amber-500/40 px-2 py-0.5 rounded text-amber-300 flex items-center gap-1">
+                                <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
                                 {item.imageCount}{" "}
-                                {item.imageCount === 1 ? "imagen" : "imágenes"}
+                                {item.imageCount === 1 ? "con imagen" : "con imágenes"}
                               </span>
                             )}
                           </div>
@@ -999,6 +1047,7 @@ export const TrackTable: React.FC = () => {
                           top: 0,
                           left: 0,
                           width: "100%",
+                          minWidth: `${totalTableWidth}px`,
                           height: `${virtualRow.size}px`,
                           transform: `translateY(${virtualRow.start}px)`,
                         }}
@@ -1059,10 +1108,10 @@ export const TrackTable: React.FC = () => {
                             </span>
 
                             {item.imageCount > 0 && (
-                              <span className="bg-sky-950/60 border border-sky-500/30 px-1.5 py-0.5 rounded text-sky-300 flex items-center gap-1">
-                                <ImageIcon className="w-3 h-3 text-sky-300" />
+                              <span className="bg-amber-950/60 border border-amber-500/30 px-1.5 py-0.5 rounded text-amber-300 flex items-center gap-1">
+                                <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
                                 {item.imageCount}{" "}
-                                {item.imageCount === 1 ? "imagen" : "imágenes"}
+                                {item.imageCount === 1 ? "con imagen" : "con imágenes"}
                               </span>
                             )}
                           </div>
@@ -1089,6 +1138,7 @@ export const TrackTable: React.FC = () => {
                         top: 0,
                         left: 0,
                         width: "100%",
+                        minWidth: `${totalTableWidth}px`,
                         gridTemplateColumns,
                         height: `${virtualRow.size}px`,
                         transform: `translateY(${virtualRow.start}px)`,
@@ -1139,6 +1189,15 @@ export const TrackTable: React.FC = () => {
             )}
           </div>
         </div>
+
+        {/* Quick Vertical Slide Rail (Deslizador vertical para cientos de carpetas) */}
+        <FolderQuickScrubber
+          virtualItems={virtualItems}
+          onScrollToIndex={(idx) => {
+            virtualizer.scrollToIndex(idx, { align: "start" });
+          }}
+          scrollElement={parentRef.current}
+        />
       </div>
     </div>
   );
