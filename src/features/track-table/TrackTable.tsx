@@ -18,7 +18,7 @@ import { useTableHotkeys } from "./useTableHotkeys";
 import { AudioMetadata } from "../../types";
 
 const GRID_COLS_CLASS =
-  "grid grid-cols-[38px_44px_1.5fr_1.2fr_1.1fr_65px_60px_90px_55px_110px_1.1fr_65px_1.3fr] min-w-[1200px] items-center";
+  "grid grid-cols-[38px_1.5fr_1.2fr_1.3fr_1.2fr_90px_1.1fr_55px_55px_105px_105px_65px_60px_65px_1.2fr] min-w-[1400px] items-center";
 
 function getDirectoryPath(filePath: string): string {
   const lastSlash = Math.max(filePath.lastIndexOf("/"), filePath.lastIndexOf("\\"));
@@ -284,7 +284,7 @@ export const TrackTable: React.FC = () => {
         <div
           className={`${GRID_COLS_CLASS} bg-studio-card border-b border-studio-border text-xs text-studio-textMuted font-mono px-2 py-2 sticky top-0 z-10 shadow-sm`}
         >
-          <div className="flex items-center justify-center">
+          <div className="flex items-center justify-center gap-1">
             <input
               type="checkbox"
               checked={allSelected}
@@ -295,36 +295,26 @@ export const TrackTable: React.FC = () => {
               className="w-3.5 h-3.5 rounded bg-studio-bg border-studio-border accent-emerald-500 cursor-pointer"
               title="Seleccionar todo"
             />
+            <button
+              type="button"
+              onClick={collapsedFolders.size > 0 ? expandAll : collapseAll}
+              className="p-0.5 hover:text-teal-300 text-slate-400 transition-colors"
+              title={
+                collapsedFolders.size > 0
+                  ? "Expandir todas las carpetas"
+                  : "Minimizar todas las carpetas"
+              }
+            >
+              {collapsedFolders.size > 0 ? (
+                <ChevronsUpDown className="w-3 h-3 text-teal-400" />
+              ) : (
+                <ChevronsDownUp className="w-3 h-3 text-slate-400" />
+              )}
+            </button>
           </div>
 
           {columns.map((col) => {
             const isSorted = sortConfig.column === col.key;
-            if (col.key === "index") {
-              return (
-                <div
-                  key="col-index"
-                  className="flex items-center justify-center gap-1 font-sans font-semibold text-slate-300"
-                >
-                  <button
-                    type="button"
-                    onClick={collapsedFolders.size > 0 ? expandAll : collapseAll}
-                    className="p-0.5 hover:text-teal-300 text-slate-400 transition-colors"
-                    title={
-                      collapsedFolders.size > 0
-                        ? "Expandir todas las carpetas"
-                        : "Minimizar todas las carpetas"
-                    }
-                  >
-                    {collapsedFolders.size > 0 ? (
-                      <ChevronsUpDown className="w-3.5 h-3.5 text-teal-400" />
-                    ) : (
-                      <ChevronsDownUp className="w-3.5 h-3.5 text-slate-400" />
-                    )}
-                  </button>
-                </div>
-              );
-            }
-
             return (
               <div
                 key={String(col.key)}

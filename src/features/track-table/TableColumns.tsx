@@ -12,16 +12,6 @@ export interface ColumnDef {
 
 export const columns: ColumnDef[] = [
   {
-    key: "index",
-    label: "#",
-    headerAlign: "center",
-    renderCell: (track, index) => (
-      <span className="text-center font-mono text-studio-textMuted text-[11px] block">
-        {track.track_number || index + 1}
-      </span>
-    ),
-  },
-  {
     key: "title",
     label: "Título",
     renderCell: (track) => (
@@ -41,11 +31,76 @@ export const columns: ColumnDef[] = [
     ),
   },
   {
+    key: "filename",
+    label: "Archivo",
+    renderCell: (track) => (
+      <div className="truncate text-slate-400 font-mono text-[11px]" title={track.filename}>
+        {track.filename}
+      </div>
+    ),
+  },
+  {
+    key: "album_artist",
+    label: "Cantante",
+    renderCell: (track) => (
+      <div className="truncate pr-2 text-slate-300 text-[11px]" title={track.album_artist}>
+        {track.album_artist || <span className="text-slate-600 italic">-</span>}
+      </div>
+    ),
+  },
+  {
+    key: "genre",
+    label: "Género",
+    renderCell: (track) => (
+      <div className="truncate pr-2 text-slate-400 text-[11px]">{track.genre || "-"}</div>
+    ),
+  },
+  {
     key: "album",
     label: "Álbum",
     renderCell: (track) => (
       <div className="truncate pr-2 text-slate-400">
         {track.album || <span className="text-slate-600 italic">-</span>}
+      </div>
+    ),
+  },
+  {
+    key: "track_number",
+    label: "Pista",
+    headerAlign: "center",
+    renderCell: (track, index) => (
+      <div className="text-center font-mono text-slate-400 text-[11px]">
+        {track.track_number ? (
+          track.total_tracks ? `${track.track_number}/${track.total_tracks}` : track.track_number
+        ) : (
+          index + 1
+        )}
+      </div>
+    ),
+  },
+  {
+    key: "year",
+    label: "Año",
+    headerAlign: "center",
+    renderCell: (track) => (
+      <div className="text-center font-mono text-slate-400 text-[11px]">{track.year || "-"}</div>
+    ),
+  },
+  {
+    key: "catalog_number",
+    label: "# Catálogo",
+    renderCell: (track) => (
+      <div className="truncate pr-2 font-mono text-amber-400/90 text-[11px]">
+        {track.catalog_number || <span className="text-slate-600 italic">-</span>}
+      </div>
+    ),
+  },
+  {
+    key: "publisher",
+    label: "Sello",
+    renderCell: (track) => (
+      <div className="truncate pr-2 text-slate-400 text-[11px]" title={track.publisher}>
+        {track.publisher || <span className="text-slate-600 italic">-</span>}
       </div>
     ),
   },
@@ -86,39 +141,6 @@ export const columns: ColumnDef[] = [
     ),
   },
   {
-    key: "genre",
-    label: "Género",
-    renderCell: (track) => (
-      <div className="truncate pr-2 text-slate-400 text-[11px]">{track.genre || "-"}</div>
-    ),
-  },
-  {
-    key: "year",
-    label: "Año",
-    headerAlign: "center",
-    renderCell: (track) => (
-      <div className="text-center font-mono text-slate-400 text-[11px]">{track.year || "-"}</div>
-    ),
-  },
-  {
-    key: "catalog_number",
-    label: "Nº Catálogo",
-    renderCell: (track) => (
-      <div className="truncate pr-2 font-mono text-amber-400/90 text-[11px]">
-        {track.catalog_number || <span className="text-slate-600 italic">-</span>}
-      </div>
-    ),
-  },
-  {
-    key: "comment",
-    label: "Comentario",
-    renderCell: (track) => (
-      <div className="truncate pr-2 text-slate-500 text-[11px]" title={track.comment}>
-        {track.comment || "-"}
-      </div>
-    ),
-  },
-  {
     key: "format",
     label: "Formato",
     headerAlign: "center",
@@ -131,11 +153,11 @@ export const columns: ColumnDef[] = [
     ),
   },
   {
-    key: "filename",
-    label: "Archivo",
+    key: "comment",
+    label: "Comentario",
     renderCell: (track) => (
-      <div className="truncate text-slate-500 font-mono text-[11px]" title={track.filename}>
-        {track.filename}
+      <div className="truncate pr-2 text-slate-500 text-[11px]" title={track.comment}>
+        {track.comment || "-"}
       </div>
     ),
   },
