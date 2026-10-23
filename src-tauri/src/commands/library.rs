@@ -1,4 +1,5 @@
 use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
 use rayon::prelude::*;
 use serde::Serialize;
 use tauri::Emitter;
@@ -7,11 +8,19 @@ use crate::domain::metadata::AudioMetadata;
 use crate::domain::track::TrackSummary;
 use crate::infrastructure::tags::TagRepositoryRegistry;
 
+static CANCEL_SCAN: AtomicBool = AtomicBool::new(false);
+
 #[derive(Debug, Clone, Serialize)]
 pub struct LibraryBatchPayload {
     pub tracks: Vec<AudioMetadata>,
     pub current: usize,
     pub total: usize,
+}
+
+#[tauri::command]
+pub async fn cancel_library_scan() -> Result<(), String> {
+    CANCEL_SCAN.store(true, Ordering::SeqCst);
+    Ok(())
 }
 
 #[tauri::command]
@@ -27,6 +36,8 @@ pub async fn scan_directory(path: String) -> Result<Vec<TrackSummary>, String> {
 /// Progressive streaming loader with live track count updates and folder stats
 #[tauri::command]
 pub async fn load_library_stream(path: String, window: tauri::Window) -> Result<(), String> {
+    CANCEL_SCAN.store(false, Ordering::SeqCst);
+
     tokio::task::spawn_blocking(move || {
         let scan_res = LibraryScanner::scan(Path::new(&path))?;
         let total = scan_res.tracks.len();
@@ -41,10 +52,16 @@ pub async fn load_library_stream(path: String, window: tauri::Window) -> Result<
         }
 
         let registry = TagRepositoryRegistry::new();
-        let chunk_size = 30; // Emit in small batches so UI updates smoothly
+        let chunk_size = 100; // Increased chunk size to reduce IPC flooding
         let mut loaded = 0;
 
         for chunk in scan_res.tracks.chunks(chunk_size) {
+            // Check for user-initiated abort/cancel
+            if CANCEL_SCAN.load(Ordering::SeqCst) {
+                let _ = window.emit("library-load-finished", ());
+                return Ok(());
+            }
+
             let chunk_paths: Vec<String> = chunk.iter().map(|s| s.path.clone()).collect();
             let metas: Vec<AudioMetadata> = chunk_paths
                 .par_iter()

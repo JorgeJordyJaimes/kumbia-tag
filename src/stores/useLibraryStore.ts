@@ -58,10 +58,14 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
     }),
 
   appendTracksBatch: (batch, current, total) =>
-    set((state) => ({
-      tracks: [...state.tracks, ...batch],
-      loadingProgress: { current, total },
-    })),
+    set((state) => {
+      const existing = new Set(state.tracks.map((t) => t.path));
+      const filtered = batch.filter((t) => !existing.has(t.path));
+      return {
+        tracks: [...state.tracks, ...filtered],
+        loadingProgress: { current, total },
+      };
+    }),
 
   finishLoading: () =>
     set({

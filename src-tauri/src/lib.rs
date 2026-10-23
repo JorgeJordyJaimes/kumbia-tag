@@ -6,6 +6,7 @@ pub mod commands;
 use commands::{
     scan_directory,
     load_library_stream,
+    cancel_library_scan,
     read_tracks_metadata,
     save_tracks_metadata,
     analyze_batch,
@@ -22,6 +23,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             scan_directory,
             load_library_stream,
+            cancel_library_scan,
             read_tracks_metadata,
             save_tracks_metadata,
             analyze_batch,

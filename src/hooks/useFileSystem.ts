@@ -80,6 +80,17 @@ export function useFileSystem() {
     }
   };
 
+  const cancelScan = async () => {
+    try {
+      const { invoke } = await import("@tauri-apps/api/core");
+      await invoke("cancel_library_scan");
+    } catch {
+      // Browser or error fallback
+    } finally {
+      finishLoading();
+    }
+  };
+
   const pickFolder = async () => {
     try {
       const { open } = await import("@tauri-apps/plugin-dialog");
@@ -100,5 +111,6 @@ export function useFileSystem() {
   return {
     loadFolder,
     pickFolder,
+    cancelScan,
   };
 }
