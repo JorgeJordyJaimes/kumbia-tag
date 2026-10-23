@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "KumbiaTag",
+  "productName": "kumbia-tag",
   "version": "0.1.0",
   "identifier": "com.kumbiatag.app",
   "build": {
@@ -29,20 +29,12 @@
         "enable": true,
         "scope": [
           "**",
-          "*:**",
-          "*:\\**",
-          "\\\\?\\**",
-          "**/*",
-          "C:**",
-          "C:\\**",
-          "D:**",
-          "D:\\**",
-          "E:**",
-          "E:\\**",
-          "F:**",
-          "F:\\**",
-          "G:**",
-          "G:\\**"
+          "C:/**",
+          "D:/**",
+          "E:/**",
+          "F:/**",
+          "G:/**",
+          "H:/**"
         ]
       }
     }
