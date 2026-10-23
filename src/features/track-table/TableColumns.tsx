@@ -5,15 +5,70 @@ import { AudioMetadata } from "../../types";
 export interface ColumnDef {
   key: keyof AudioMetadata | "selection" | "index" | "actions";
   label: string;
-  width?: string;
+  defaultWidth: number;
+  minWidth?: number;
   headerAlign?: "left" | "center" | "right";
-  renderCell: (track: AudioMetadata, index: number, isAnalyzing?: boolean) => React.ReactNode;
+  renderCell: (
+    track: AudioMetadata,
+    index: number,
+    isAnalyzing?: boolean,
+    extra?: {
+      isRenaming?: boolean;
+      renameValue?: string;
+      onRenameChange?: (val: string) => void;
+      onRenameKeyDown?: (e: React.KeyboardEvent<HTMLInputElement>) => void;
+      onRenameBlur?: () => void;
+      renameInputRef?: React.RefObject<HTMLInputElement>;
+    }
+  ) => React.ReactNode;
 }
 
 export const columns: ColumnDef[] = [
   {
+    key: "filename",
+    label: "Archivo",
+    defaultWidth: 220,
+    minWidth: 100,
+    renderCell: (track, _idx, _analyzing, extra) => {
+      if (extra?.isRenaming) {
+        return (
+          <div className="pr-2 w-full flex items-center" onClick={(e) => e.stopPropagation()}>
+            <input
+              ref={extra.renameInputRef}
+              type="text"
+              value={extra.renameValue ?? track.filename}
+              onChange={(e) => extra.onRenameChange?.(e.target.value)}
+              onKeyDown={extra.onRenameKeyDown}
+              onBlur={extra.onRenameBlur}
+              className="w-full bg-[#0a151b] text-teal-200 border border-emerald-400 rounded px-1.5 py-0.5 text-xs font-mono outline-none shadow-md shadow-emerald-500/20"
+              autoFocus
+            />
+          </div>
+        );
+      }
+      return (
+        <div className="truncate text-slate-300 font-mono text-[11px] pr-2 select-text" title={track.filename}>
+          {track.filename}
+        </div>
+      );
+    },
+  },
+  {
+    key: "artist",
+    label: "Artista",
+    defaultWidth: 170,
+    minWidth: 80,
+    renderCell: (track) => (
+      <div className="truncate pr-2 text-slate-300">
+        {track.artist || <span className="text-slate-600 italic">Desconocido</span>}
+      </div>
+    ),
+  },
+  {
     key: "title",
     label: "Título",
+    defaultWidth: 210,
+    minWidth: 90,
     renderCell: (track) => (
       <div className="truncate pr-2 font-medium flex items-center gap-1.5 text-slate-200">
         {track.has_cover && <ImageIcon className="w-3 h-3 text-studio-textMuted flex-shrink-0" />}
@@ -22,26 +77,10 @@ export const columns: ColumnDef[] = [
     ),
   },
   {
-    key: "artist",
-    label: "Artista",
-    renderCell: (track) => (
-      <div className="truncate pr-2 text-slate-300">
-        {track.artist || <span className="text-slate-600 italic">Desconocido</span>}
-      </div>
-    ),
-  },
-  {
-    key: "filename",
-    label: "Archivo",
-    renderCell: (track) => (
-      <div className="truncate text-slate-400 font-mono text-[11px]" title={track.filename}>
-        {track.filename}
-      </div>
-    ),
-  },
-  {
     key: "album_artist",
     label: "Cantante",
+    defaultWidth: 150,
+    minWidth: 80,
     renderCell: (track) => (
       <div className="truncate pr-2 text-slate-300 text-[11px]" title={track.album_artist}>
         {track.album_artist || <span className="text-slate-600 italic">-</span>}
@@ -51,6 +90,8 @@ export const columns: ColumnDef[] = [
   {
     key: "genre",
     label: "Género",
+    defaultWidth: 110,
+    minWidth: 60,
     renderCell: (track) => (
       <div className="truncate pr-2 text-slate-400 text-[11px]">{track.genre || "-"}</div>
     ),
@@ -58,6 +99,8 @@ export const columns: ColumnDef[] = [
   {
     key: "album",
     label: "Álbum",
+    defaultWidth: 170,
+    minWidth: 80,
     renderCell: (track) => (
       <div className="truncate pr-2 text-slate-400">
         {track.album || <span className="text-slate-600 italic">-</span>}
@@ -67,6 +110,8 @@ export const columns: ColumnDef[] = [
   {
     key: "track_number",
     label: "Pista",
+    defaultWidth: 65,
+    minWidth: 50,
     headerAlign: "center",
     renderCell: (track, index) => (
       <div className="text-center font-mono text-slate-400 text-[11px]">
@@ -81,6 +126,8 @@ export const columns: ColumnDef[] = [
   {
     key: "year",
     label: "Año",
+    defaultWidth: 65,
+    minWidth: 50,
     headerAlign: "center",
     renderCell: (track) => (
       <div className="text-center font-mono text-slate-400 text-[11px]">{track.year || "-"}</div>
@@ -89,6 +136,8 @@ export const columns: ColumnDef[] = [
   {
     key: "catalog_number",
     label: "# Catálogo",
+    defaultWidth: 110,
+    minWidth: 70,
     renderCell: (track) => (
       <div className="truncate pr-2 font-mono text-amber-400/90 text-[11px]">
         {track.catalog_number || <span className="text-slate-600 italic">-</span>}
@@ -98,6 +147,8 @@ export const columns: ColumnDef[] = [
   {
     key: "publisher",
     label: "Sello",
+    defaultWidth: 130,
+    minWidth: 70,
     renderCell: (track) => (
       <div className="truncate pr-2 text-slate-400 text-[11px]" title={track.publisher}>
         {track.publisher || <span className="text-slate-600 italic">-</span>}
@@ -107,6 +158,8 @@ export const columns: ColumnDef[] = [
   {
     key: "bpm",
     label: "BPM",
+    defaultWidth: 75,
+    minWidth: 55,
     headerAlign: "center",
     renderCell: (track, _idx, isAnalyzing) => (
       <div className="text-center font-mono">
@@ -125,6 +178,8 @@ export const columns: ColumnDef[] = [
   {
     key: "initial_key",
     label: "Key",
+    defaultWidth: 70,
+    minWidth: 55,
     headerAlign: "center",
     renderCell: (track, _idx, isAnalyzing) => (
       <div className="text-center font-mono">
@@ -143,6 +198,8 @@ export const columns: ColumnDef[] = [
   {
     key: "format",
     label: "Formato",
+    defaultWidth: 75,
+    minWidth: 55,
     headerAlign: "center",
     renderCell: (track) => (
       <div className="text-center font-mono">
@@ -155,6 +212,8 @@ export const columns: ColumnDef[] = [
   {
     key: "comment",
     label: "Comentario",
+    defaultWidth: 180,
+    minWidth: 80,
     renderCell: (track) => (
       <div className="truncate pr-2 text-slate-500 text-[11px]" title={track.comment}>
         {track.comment || "-"}
@@ -162,3 +221,13 @@ export const columns: ColumnDef[] = [
     ),
   },
 ];
+
+export const DEFAULT_COLUMN_KEYS = columns.map((c) => String(c.key));
+
+export const DEFAULT_COLUMN_WIDTHS: Record<string, number> = columns.reduce(
+  (acc, col) => {
+    acc[String(col.key)] = col.defaultWidth;
+    return acc;
+  },
+  {} as Record<string, number>
+);
