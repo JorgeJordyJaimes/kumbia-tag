@@ -194,10 +194,12 @@ export const MetadataEditor: React.FC = () => {
 
   if (selectedTracks.length === 0) {
     return (
-      <aside className="w-80 min-w-[320px] max-w-[320px] flex-shrink-0 bg-studio-card border-l border-studio-border p-6 flex flex-col items-center justify-center text-center text-studio-textMuted text-xs select-none">
-        <Music2 className="w-10 h-10 mb-3 text-studio-border" />
-        <p className="font-semibold text-slate-400">Sin Selección</p>
-        <p className="text-[11px] mt-1 text-slate-500">
+      <aside className="w-80 min-w-[320px] max-w-[320px] flex-shrink-0 bg-gradient-to-b from-[#0a0e13] to-[#06080b] border-l border-white/[0.08] p-6 flex flex-col items-center justify-center text-center text-slate-500 text-xs select-none">
+        <div className="w-12 h-12 rounded-2xl bg-black/60 ring-1 ring-white/10 flex items-center justify-center mb-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]">
+          <Music2 className="w-6 h-6 text-slate-600" />
+        </div>
+        <p className="font-semibold text-slate-300 text-sm">Sin Selección</p>
+        <p className="text-[11px] mt-1 text-slate-500 max-w-[200px]">
           Selecciona una o más pistas en la tabla para inspeccionar y editar sus metadatos.
         </p>
       </aside>
@@ -205,9 +207,9 @@ export const MetadataEditor: React.FC = () => {
   }
 
   return (
-    <aside className="w-80 min-w-[320px] max-w-[320px] flex-shrink-0 bg-studio-card border-l border-studio-border flex flex-col h-full text-xs select-none">
+    <aside className="w-80 min-w-[320px] max-w-[320px] flex-shrink-0 bg-gradient-to-b from-[#0a0e13] via-[#080b0f] to-[#050505] border-l border-white/[0.08] flex flex-col h-full text-xs select-none shadow-[-10px_0_30px_rgba(0,0,0,0.5)]">
       {/* Header */}
-      <div className="p-3 border-b border-studio-border flex items-center justify-between bg-studio-card/90">
+      <div className="p-3 border-b border-white/[0.08] flex items-center justify-between bg-black/40 backdrop-blur-xl">
         <div className="flex items-center gap-2 overflow-hidden">
           {isMultiple ? (
             <div className="flex items-center gap-1.5 text-amber-400 font-semibold truncate">
@@ -215,7 +217,7 @@ export const MetadataEditor: React.FC = () => {
               <span className="truncate">Edición en Lote ({selectedTracks.length} pistas)</span>
             </div>
           ) : (
-            <div className="font-semibold text-slate-200 truncate flex items-center gap-1.5">
+            <div className="font-semibold text-slate-100 truncate flex items-center gap-1.5">
               <Tag className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
               <span className="truncate">
                 {current?.title || current?.filename || "Detalles de la Pista"}
@@ -399,14 +401,14 @@ export const MetadataEditor: React.FC = () => {
           )}
         </div>
 
-        {/* Botón de Guardado */}
-        <div className="pt-2 sticky bottom-0 bg-studio-card pb-1">
+        {/* Botón de Guardado con efecto Obsidian Glass */}
+        <div className="pt-2 sticky bottom-0 bg-gradient-to-t from-[#050505] via-[#070a0e] to-transparent pb-1.5">
           <Button
             type="submit"
             variant="primary"
             isLoading={isSaving}
             icon={<Save className="w-4 h-4" />}
-            className="w-full font-bold shadow-md shadow-emerald-950/50"
+            className="w-full font-bold shadow-[0_4px_15px_rgba(52,211,153,0.35)]"
           >
             {isMultiple ? "Guardar en Lote" : "Guardar Etiquetas"}
           </Button>

@@ -18,13 +18,17 @@ export const Button: React.FC<ButtonProps> = ({
   ...props
 }) => {
   const baseClasses =
-    "inline-flex items-center justify-center font-medium rounded-md transition select-none disabled:opacity-40 disabled:cursor-not-allowed active:scale-[0.98]";
+    "inline-flex items-center justify-center font-medium rounded-lg transition-all duration-200 select-none disabled:opacity-35 disabled:cursor-not-allowed active:scale-[0.982]";
 
   const variantClasses = {
-    primary: "bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm shadow-emerald-950/40",
-    secondary: "bg-studio-hover hover:bg-studio-border border border-studio-border text-slate-200",
-    danger: "bg-rose-600 hover:bg-rose-500 text-white shadow-sm shadow-rose-950/40",
-    ghost: "bg-transparent hover:bg-studio-hover text-studio-textMuted hover:text-white",
+    primary:
+      "bg-gradient-to-b from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-slate-950 font-bold shadow-[0_2px_10px_rgba(16,185,129,0.35),inset_0_1px_0_rgba(255,255,255,0.45)] ring-1 ring-emerald-400/50",
+    secondary:
+      "bg-gradient-to-b from-[#131920] to-[#0a0e13] hover:from-[#1a232d] hover:to-[#0f151c] text-slate-200 ring-1 ring-white/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]",
+    danger:
+      "bg-gradient-to-b from-rose-600 to-rose-700 hover:from-rose-500 hover:to-rose-600 text-white font-semibold shadow-[0_2px_10px_rgba(244,63,94,0.3),inset_0_1px_0_rgba(255,255,255,0.35)] ring-1 ring-rose-500/50",
+    ghost:
+      "bg-transparent hover:bg-white/[0.05] text-slate-400 hover:text-white",
   }[variant];
 
   const sizeClasses = {

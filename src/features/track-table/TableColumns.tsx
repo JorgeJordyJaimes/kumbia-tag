@@ -32,10 +32,10 @@ export const columns: ColumnDef[] = [
     defaultWidth: 220,
     minWidth: 110,
     renderCell: (track, _idx, _analyzing, extra) => {
-      // Cover icon: vibrant contrasting amber when present, blank space when absent
+      // Cover icon: jewel amber when present with glow, blank space when absent
       const coverIcon = track.has_cover ? (
         <span title="Contiene carátula incrustada" className="flex-shrink-0 flex items-center">
-          <ImageIcon className="w-3.5 h-3.5 text-amber-400 fill-amber-400/25" />
+          <ImageIcon className="w-3.5 h-3.5 text-amber-400 fill-amber-400/20 drop-shadow-[0_0_4px_rgba(245,158,11,0.5)]" />
         </span>
       ) : (
         <span className="w-3.5 h-3.5 flex-shrink-0" />
@@ -54,9 +54,9 @@ export const columns: ColumnDef[] = [
               onBlur={extra.onRenameBlur}
               className={`w-full ${
                 extra.renameError
-                  ? "bg-red-950/70 text-red-200 border-red-500 shadow-red-500/30"
-                  : "bg-[#09161d] text-emerald-200 border-emerald-400 shadow-emerald-500/20"
-              } border rounded px-1.5 py-0.5 text-xs font-mono outline-none shadow-md`}
+                  ? "bg-red-950/80 text-red-200 ring-1 ring-red-500 shadow-red-500/30"
+                  : "bg-black/90 text-emerald-200 ring-1 ring-emerald-500 shadow-[0_0_12px_rgba(52,211,153,0.3)]"
+              } rounded-md px-2 py-0.5 text-xs font-mono outline-none`}
               title={extra.renameError ?? "Presiona Enter para renombrar o Escape para cancelar"}
               autoFocus
             />
@@ -77,12 +77,23 @@ export const columns: ColumnDef[] = [
   },
   {
     key: "artist",
-    label: "Grupo",
+    label: "Cantante",
     defaultWidth: 170,
     minWidth: 80,
     renderCell: (track) => (
-      <div className="truncate pr-2 text-slate-300">
+      <div className="truncate pr-2 text-slate-200 font-medium">
         {track.artist || <span className="text-slate-600 italic">Desconocido</span>}
+      </div>
+    ),
+  },
+  {
+    key: "album_artist",
+    label: "Grupo / Banda",
+    defaultWidth: 150,
+    minWidth: 80,
+    renderCell: (track) => (
+      <div className="truncate pr-2 text-slate-300 text-[11px]" title={track.album_artist}>
+        {track.album_artist || <span className="text-slate-600 italic">-</span>}
       </div>
     ),
   },
@@ -92,7 +103,7 @@ export const columns: ColumnDef[] = [
     defaultWidth: 200,
     minWidth: 90,
     renderCell: (track) => (
-      <div className="truncate pr-2 font-medium text-slate-200">
+      <div className="truncate pr-2 font-medium text-white">
         {track.title || <span className="text-slate-600 italic">Sin título</span>}
       </div>
     ),
@@ -121,17 +132,6 @@ export const columns: ColumnDef[] = [
         ) : (
           <span className="text-slate-600">-</span>
         )}
-      </div>
-    ),
-  },
-  {
-    key: "album_artist",
-    label: "Cantante",
-    defaultWidth: 140,
-    minWidth: 80,
-    renderCell: (track) => (
-      <div className="truncate pr-2 text-slate-300 text-[11px]" title={track.album_artist}>
-        {track.album_artist || <span className="text-slate-600 italic">-</span>}
       </div>
     ),
   },
@@ -196,9 +196,9 @@ export const columns: ColumnDef[] = [
     renderCell: (track, _idx, isAnalyzing) => (
       <div className="text-center font-mono">
         {isAnalyzing ? (
-          <Activity className="w-3.5 h-3.5 mx-auto text-emerald-400 animate-pulse" />
+          <Activity className="w-3.5 h-3.5 mx-auto text-emerald-400 animate-pulse drop-shadow-[0_0_8px_#34d399]" />
         ) : track.bpm ? (
-          <span className="inline-block px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 text-[11px] font-semibold">
+          <span className="inline-block px-1.5 py-0.5 rounded-md bg-emerald-500/10 text-emerald-400 ring-1 ring-emerald-500/30 text-[11px] font-semibold shadow-[0_0_8px_rgba(52,211,153,0.2)]">
             {track.bpm.toFixed(1)}
           </span>
         ) : (
@@ -216,9 +216,9 @@ export const columns: ColumnDef[] = [
     renderCell: (track, _idx, isAnalyzing) => (
       <div className="text-center font-mono">
         {isAnalyzing ? (
-          <Activity className="w-3.5 h-3.5 mx-auto text-sky-400 animate-pulse" />
+          <Activity className="w-3.5 h-3.5 mx-auto text-sky-400 animate-pulse drop-shadow-[0_0_8px_#38bdf8]" />
         ) : track.initial_key ? (
-          <span className="inline-block px-1.5 py-0.5 rounded bg-sky-500/10 text-sky-400 border border-sky-500/30 text-[11px] font-semibold">
+          <span className="inline-block px-1.5 py-0.5 rounded-md bg-sky-500/10 text-sky-400 ring-1 ring-sky-500/30 text-[11px] font-semibold shadow-[0_0_8px_rgba(56,189,248,0.2)]">
             {track.initial_key}
           </span>
         ) : (
@@ -235,7 +235,7 @@ export const columns: ColumnDef[] = [
     headerAlign: "center",
     renderCell: (track) => (
       <div className="text-center font-mono">
-        <span className="text-[10px] uppercase px-1 py-0.5 bg-studio-card rounded text-studio-textMuted border border-studio-border">
+        <span className="text-[10px] uppercase px-1.5 py-0.5 bg-black/60 rounded-md text-slate-300 ring-1 ring-white/[0.08]">
           {track.format}
         </span>
       </div>
