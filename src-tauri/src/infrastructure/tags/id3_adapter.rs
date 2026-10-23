@@ -8,26 +8,31 @@ pub struct Id3Adapter;
 
 impl TagRepository for Id3Adapter {
     fn can_handle(&self, extension: &str) -> bool {
-        extension.eq_ignore_ascii_case("mp3")
+        matches!(
+            extension.to_ascii_lowercase().as_str(),
+            "mp3" | "wav" | "wave" | "aiff" | "aif"
+        )
     }
 
     fn read(&self, path: &Path) -> Result<AudioMetadata, String> {
-        let tag = Tag::read_from_path(path).unwrap_or_else(|_| Tag::new());
+        let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("MP3").to_uppercase();
         let filename = path.file_name().map(|f| f.to_string_lossy().to_string()).unwrap_or_default();
 
-        let title = tag.title().map(|s| s.to_string());
-        let artist = tag.artist().map(|s| s.to_string());
-        let album = tag.album().map(|s| s.to_string());
-        let album_artist = tag.album_artist().map(|s| s.to_string());
-        let year = tag.year().map(|y| y as u32).or_else(|| {
+        let tag = Tag::read_from_path(path).unwrap_or_else(|_| Tag::new());
+
+        let mut title = tag.title().map(|s| s.to_string());
+        let mut artist = tag.artist().map(|s| s.to_string());
+        let mut album = tag.album().map(|s| s.to_string());
+        let mut album_artist = tag.album_artist().map(|s| s.to_string());
+        let mut year = tag.year().map(|y| y as u32).or_else(|| {
             tag.date_recorded().map(|d| d.year as u32)
         });
-        let genre = tag.genre().map(|s| s.to_string());
-        let track_number = tag.track();
+        let mut genre = tag.genre().map(|s| s.to_string());
+        let mut track_number = tag.track();
         let total_tracks = tag.total_tracks();
         let disc_number = tag.disc();
         let total_discs = tag.total_discs();
-        let comment = tag.comments().next().map(|c| c.text.to_string());
+        let mut comment = tag.comments().next().map(|c| c.text.to_string());
 
         // Catalog Number from TXXX extended texts (common in TagScanner / Discogs / MusicBrainz)
         let catalog_number = tag.extended_texts().find_map(|t| {
@@ -40,7 +45,7 @@ impl TagRepository for Id3Adapter {
         });
 
         // Extended fields: Composer (TCOM), Conductor (TPE3), Publisher (TPUB)
-        let composer = tag.get("TCOM").and_then(|f| f.content().text()).map(|s| s.to_string());
+        let mut composer = tag.get("TCOM").and_then(|f| f.content().text()).map(|s| s.to_string());
         let conductor = tag.get("TPE3").and_then(|f| f.content().text()).map(|s| s.to_string());
         let publisher = tag.get("TPUB").and_then(|f| f.content().text()).map(|s| s.to_string());
 
@@ -63,10 +68,26 @@ impl TagRepository for Id3Adapter {
             cover_base64 = Some(BASE64.encode(&pic.data));
         }
 
+        // If title or artist are missing (especially common in WAV files with RIFF INFO chunks instead of ID3),
+        // fallback to reading container metadata with Symphonia
+        if (title.is_none() || artist.is_none()) && (ext == "WAV" || ext == "WAVE") {
+            if let Some(riff) = read_riff_fallback(path) {
+                if title.is_none() { title = riff.title; }
+                if artist.is_none() { artist = riff.artist; }
+                if album.is_none() { album = riff.album; }
+                if album_artist.is_none() { album_artist = riff.album_artist; }
+                if genre.is_none() { genre = riff.genre; }
+                if year.is_none() { year = riff.year; }
+                if comment.is_none() { comment = riff.comment; }
+                if track_number.is_none() { track_number = riff.track_number; }
+                if composer.is_none() { composer = riff.composer; }
+            }
+        }
+
         Ok(AudioMetadata {
             path: path.to_string_lossy().to_string(),
             filename,
-            format: "MP3".to_string(),
+            format: ext,
             title,
             artist,
             album,
@@ -170,5 +191,102 @@ impl TagRepository for Id3Adapter {
         }
 
         tag.write_to_path(path, Version::Id3v24).map_err(|e| e.to_string())
+    }
+}
+
+struct RiffFallback {
+    title: Option<String>,
+    artist: Option<String>,
+    album: Option<String>,
+    album_artist: Option<String>,
+    genre: Option<String>,
+    year: Option<u32>,
+    comment: Option<String>,
+    track_number: Option<u32>,
+    composer: Option<String>,
+}
+
+fn read_riff_fallback(path: &Path) -> Option<RiffFallback> {
+    let src = std::fs::File::open(path).ok()?;
+    let mss = symphonia::core::io::MediaSourceStream::new(Box::new(src), Default::default());
+    let mut hint = symphonia::core::probe::Hint::new();
+    hint.with_extension("wav");
+    let mut probed = symphonia::default::get_probe()
+        .format(&hint, mss, &Default::default(), &Default::default())
+        .ok()?;
+
+    let mut title = None;
+    let mut artist = None;
+    let mut album = None;
+    let mut album_artist = None;
+    let mut genre = None;
+    let mut year = None;
+    let mut comment = None;
+    let mut track_number = None;
+    let mut composer = None;
+    let mut found_any = false;
+
+    if let Some(rev) = probed.format.metadata().current() {
+        for tag in rev.tags() {
+            let val = tag.value.to_string();
+            if val.trim().is_empty() {
+                continue;
+            }
+            found_any = true;
+
+            match tag.std_key {
+                Some(symphonia::core::meta::StandardTagKey::TrackTitle) => title = Some(val),
+                Some(symphonia::core::meta::StandardTagKey::Artist) => artist = Some(val),
+                Some(symphonia::core::meta::StandardTagKey::Album) => album = Some(val),
+                Some(symphonia::core::meta::StandardTagKey::AlbumArtist) => album_artist = Some(val),
+                Some(symphonia::core::meta::StandardTagKey::Genre) => genre = Some(val),
+                Some(symphonia::core::meta::StandardTagKey::Composer) => composer = Some(val),
+                Some(symphonia::core::meta::StandardTagKey::Comment) => comment = Some(val),
+                Some(symphonia::core::meta::StandardTagKey::TrackNumber) => {
+                    if let Ok(num) = val.parse::<u32>() {
+                        track_number = Some(num);
+                    }
+                }
+                Some(symphonia::core::meta::StandardTagKey::ReleaseDate) => {
+                    if let Ok(y) = val.chars().take(4).collect::<String>().parse::<u32>() {
+                        year = Some(y);
+                    }
+                }
+                _ => {
+                    let k = tag.key.to_lowercase();
+                    if (k == "inam" || k == "title") && title.is_none() {
+                        title = Some(val);
+                    } else if (k == "iart" || k == "artist") && artist.is_none() {
+                        artist = Some(val);
+                    } else if (k == "iprd" || k == "album") && album.is_none() {
+                        album = Some(val);
+                    } else if (k == "icmt" || k == "comment") && comment.is_none() {
+                        comment = Some(val);
+                    } else if (k == "ignr" || k == "genre") && genre.is_none() {
+                        genre = Some(val);
+                    } else if (k == "icrd" || k == "year" || k == "date") && year.is_none() {
+                        if let Ok(y) = val.chars().take(4).collect::<String>().parse::<u32>() {
+                            year = Some(y);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if found_any {
+        Some(RiffFallback {
+            title,
+            artist,
+            album,
+            album_artist,
+            genre,
+            year,
+            comment,
+            track_number,
+            composer,
+        })
+    } else {
+        None
     }
 }
