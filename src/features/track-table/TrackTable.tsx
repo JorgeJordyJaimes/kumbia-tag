@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { useLibraryStore } from "../../stores/useLibraryStore";
 import { useTaskQueueStore } from "../../stores/useTaskQueueStore";
+import { usePlayerStore } from "../../stores/usePlayerStore";
 import {
   columns,
   DEFAULT_COLUMN_KEYS,
@@ -1236,6 +1237,7 @@ export const TrackTable: React.FC = () => {
                       onClick={(e) =>
                         toggleSelect(track.path, e.shiftKey, e.ctrlKey || e.metaKey, visibleTrackPaths)
                       }
+                      onDoubleClick={() => usePlayerStore.getState().playTrack(track, sortedTracks)}
                       style={{
                         position: "absolute",
                         top: 0,

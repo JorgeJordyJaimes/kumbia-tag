@@ -8,12 +8,20 @@ import {
   CheckSquare,
   X,
   Square,
+  FileText,
+  Compass,
+  Headphones,
 } from "lucide-react";
 import { useLibraryStore } from "../stores/useLibraryStore";
+import { useNavigationStore } from "../stores/useNavigationStore";
+import { usePlayerStore } from "../stores/usePlayerStore";
 import { useFileSystem } from "../hooks/useFileSystem";
 import { ConfirmModal } from "./ConfirmModal";
 
 export const HeaderToolbar: React.FC = () => {
+  const { activeTab, setActiveTab } = useNavigationStore();
+  const isPlaying = usePlayerStore((s) => s.isPlaying);
+
   const {
     currentPath,
     tracks,
@@ -139,6 +147,51 @@ export const HeaderToolbar: React.FC = () => {
               title="Introducir ruta manualmente"
             >
               Ruta
+            </button>
+          </div>
+
+          {/* Main App Navigation Tabs (Editor, Explorador, Reproductor) */}
+          <div className="flex items-center gap-1 bg-[#09151b] p-1 rounded-lg border border-studio-border ml-2">
+            <button
+              type="button"
+              onClick={() => setActiveTab("editor")}
+              className={`px-3 py-1 rounded text-xs font-semibold flex items-center gap-1.5 transition ${
+                activeTab === "editor"
+                  ? "bg-emerald-600 text-white shadow-sm"
+                  : "text-slate-300 hover:text-white hover:bg-studio-card"
+              }`}
+            >
+              <FileText className="w-3.5 h-3.5" />
+              <span>Editor</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab("explorer")}
+              className={`px-3 py-1 rounded text-xs font-semibold flex items-center gap-1.5 transition ${
+                activeTab === "explorer"
+                  ? "bg-emerald-600 text-white shadow-sm"
+                  : "text-slate-300 hover:text-white hover:bg-studio-card"
+              }`}
+            >
+              <Compass className="w-3.5 h-3.5" />
+              <span>Explorador</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab("player")}
+              className={`px-3 py-1 rounded text-xs font-semibold flex items-center gap-1.5 transition ${
+                activeTab === "player"
+                  ? "bg-emerald-600 text-white shadow-sm"
+                  : "text-slate-300 hover:text-white hover:bg-studio-card"
+              }`}
+            >
+              <Headphones className="w-3.5 h-3.5" />
+              <span>Reproductor</span>
+              {isPlaying && (
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping ml-0.5" />
+              )}
             </button>
           </div>
 
