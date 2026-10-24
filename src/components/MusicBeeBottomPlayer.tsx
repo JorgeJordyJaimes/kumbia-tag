@@ -231,7 +231,7 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = ({
               gap={1.5}
             />
 
-            <span className="font-mono text-[11px] text-emerald-300/80 font-medium tracking-wider">
+            <span className="font-mono text-[11px] text-emerald-300/80 font-medium tracking-wider tabular-nums">
               {formatTime(currentTime)} / {formatTime(duration)}
             </span>
           </div>

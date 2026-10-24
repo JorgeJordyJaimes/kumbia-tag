@@ -494,7 +494,7 @@ export const ExplorerView: React.FC = () => {
                     setSelectedArtistKey(null);
                     setSelectedReleaseId(null);
                   }}
-                  className="w-full bg-black/90 border border-white/[0.12] rounded-lg px-2.5 py-1.5 text-xs text-white font-medium focus:outline-none focus:border-emerald-400 transition cursor-pointer"
+                  className="w-full bg-[#0c1015] border border-white/[0.12] hover:border-white/25 rounded-lg px-2.5 py-1.5 text-xs text-white font-medium focus:outline-none focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400/40 transition shadow-inner cursor-pointer"
                 >
                   <option value="album_artist">🎤 Cantantes</option>
                   <option value="artist">👥 Grupos / Bandas</option>
@@ -534,7 +534,7 @@ export const ExplorerView: React.FC = () => {
                   setSelectedArtistKey(null);
                   setSelectedReleaseId(null);
                 }}
-                className="w-full bg-black/90 border border-white/[0.12] rounded-lg px-2.5 py-1.5 text-xs text-slate-200 font-medium focus:outline-none focus:border-emerald-400 transition cursor-pointer"
+                className="w-full bg-[#0c1015] border border-white/[0.12] hover:border-white/25 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 font-medium focus:outline-none focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400/40 transition shadow-inner cursor-pointer"
               >
                 <option value="ALL">Todos los géneros ({availableGenres.length})</option>
                 {availableGenres.map((g) => (
@@ -876,7 +876,11 @@ export const ExplorerView: React.FC = () => {
                       <div className="relative flex items-center justify-start w-full max-w-[280px] sm:max-w-[320px] h-44 sm:h-48 md:h-52 select-none">
                         
                         {/* Disco de Vinilo Físico (Sale por detrás hacia la derecha) */}
-                        <div className="w-40 h-40 sm:w-44 sm:h-44 md:w-48 md:h-48 rounded-full bg-[#0b0c0e] border-[3px] border-[#1c1d22] shadow-[0_15px_35px_rgba(0,0,0,0.95)] flex items-center justify-center absolute left-14 sm:left-18 md:left-22 transition-transform duration-500 hover:translate-x-3">
+                        <div className="w-40 h-40 sm:w-44 sm:h-44 md:w-48 md:h-48 rounded-full bg-[#090b0e] border-[3px] border-[#1c1f26] shadow-[0_15px_35px_rgba(0,0,0,0.95)] flex items-center justify-center absolute left-14 sm:left-18 md:left-22 transition-transform duration-500 hover:translate-x-3 overflow-hidden">
+                          {/* Reflejo especular de acetato / surcos con gradiente cónico */}
+                          <div className="absolute inset-0 rounded-full bg-[conic-gradient(from_45deg,transparent_0deg,rgba(255,255,255,0.06)_45deg,transparent_90deg,transparent_180deg,rgba(255,255,255,0.06)_225deg,transparent_270deg)] pointer-events-none z-10" />
+                          <div className="absolute inset-0 rounded-full bg-gradient-to-tr from-white/[0.04] via-transparent to-white/[0.03] pointer-events-none z-10" />
+
                           {/* Surcos del Vinilo concéntricos */}
                           <div className="w-34 h-34 sm:w-38 sm:h-38 md:w-40 md:h-40 rounded-full border border-white/[0.06] flex items-center justify-center">
                             <div className="w-26 h-26 sm:w-30 sm:h-30 md:w-32 md:h-32 rounded-full border border-white/[0.04] flex items-center justify-center">
@@ -888,7 +892,7 @@ export const ExplorerView: React.FC = () => {
                                     currentRelease.isSingle
                                       ? "border-red-500 bg-red-950 text-red-200"
                                       : "border-amber-500 bg-gradient-to-br from-amber-950 to-black text-amber-200"
-                                  } flex flex-col items-center justify-center text-center p-1 shadow-lg`}
+                                  } flex flex-col items-center justify-center text-center p-1 shadow-lg relative z-20`}
                                 >
                                   <span className="text-[7px] font-bold tracking-wider uppercase truncate max-w-[55px]">
                                     {currentRelease.publisher || (currentRelease.isSingle ? "45 RPM" : "STEREO")}
@@ -905,8 +909,8 @@ export const ExplorerView: React.FC = () => {
                           </div>
                         </div>
 
-                        {/* Funda Cuadrada de Portada al Frente */}
-                        <div className="w-40 h-40 sm:w-44 sm:h-44 md:w-48 md:h-48 rounded-xl overflow-hidden shadow-[0_20px_45px_rgba(0,0,0,0.95)] ring-1 ring-white/[0.12] bg-[#0c1016] relative z-10 flex-shrink-0 group">
+                        {/* Funda Cuadrada de Portada al Frente con Doble Bisel */}
+                        <div className="w-40 h-40 sm:w-44 sm:h-44 md:w-48 md:h-48 rounded-xl overflow-hidden shadow-[0_20px_45px_rgba(0,0,0,0.95)] ring-1 ring-white/[0.14] border border-white/[0.05] bg-[#0c1016] relative z-10 flex-shrink-0 group">
                           <CoverArtImage
                             key={currentRelease.repTrack?.path || currentRelease.id}
                             track={currentRelease.repTrack}
@@ -1024,7 +1028,7 @@ export const ExplorerView: React.FC = () => {
                                       : "hover:bg-white/[0.03] text-slate-300"
                                   }`}
                                 >
-                                  <td className="py-1.5 px-2.5 text-center text-slate-500 font-mono text-[11px]">
+                                  <td className="py-1.5 px-2.5 text-center text-slate-500 font-mono tabular-nums text-[11px]">
                                     <button
                                       type="button"
                                       onClick={(e) => {
@@ -1054,7 +1058,7 @@ export const ExplorerView: React.FC = () => {
                                         </>
                                       ) : (
                                         <>
-                                          <span className="group-hover:hidden">
+                                          <span className="group-hover:hidden tabular-nums">
                                             {track.track_number || idx + 1}
                                           </span>
                                           <Play className="w-3.5 h-3.5 hidden group-hover:inline fill-emerald-400 text-emerald-400" />
@@ -1075,7 +1079,7 @@ export const ExplorerView: React.FC = () => {
 
                                   <td className="py-1.5 px-2 text-center font-mono">
                                     {track.bpm ? (
-                                      <span className="px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 text-[10px] font-bold">
+                                      <span className="px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 text-[10px] font-bold tabular-nums">
                                         {track.bpm.toFixed(1)}
                                       </span>
                                     ) : (
@@ -1093,7 +1097,7 @@ export const ExplorerView: React.FC = () => {
                                     )}
                                   </td>
 
-                                  <td className="py-1.5 px-2 text-center font-mono text-slate-300">
+                                  <td className="py-1.5 px-2 text-center font-mono tabular-nums text-slate-300">
                                     {track.duration_secs && track.duration_secs > 0
                                       ? `${Math.floor(track.duration_secs / 60)}:${String(
                                           Math.floor(track.duration_secs % 60)
@@ -1101,7 +1105,7 @@ export const ExplorerView: React.FC = () => {
                                       : "-"}
                                   </td>
 
-                                  <td className="py-1.5 px-2.5 text-right font-mono text-emerald-300 font-bold">
+                                  <td className="py-1.5 px-2.5 text-right font-mono tabular-nums text-emerald-300 font-bold">
                                     {playCount > 0 ? playCount : "0"}
                                   </td>
                                 </tr>
@@ -1157,7 +1161,7 @@ export const ExplorerView: React.FC = () => {
                           key={rel.id}
                           onClick={() => setSelectedReleaseId(rel.id)}
                           onDoubleClick={() => handlePlayRelease(rel)}
-                          className={`flex-shrink-0 w-24 sm:w-28 bg-[#0b1016] border rounded-xl p-1.5 transition-all group cursor-pointer shadow-md ${
+                          className={`flex-shrink-0 w-24 sm:w-28 bg-[#0b1016] border rounded-xl p-1.5 transition-all group cursor-pointer shadow-md active:scale-[0.98] ${
                             isSelectedRel
                               ? "border-emerald-400 ring-2 ring-emerald-500/40 bg-emerald-950/20 scale-[1.02]"
                               : "border-white/[0.08] hover:border-emerald-500/40 hover:scale-[1.01]"
@@ -1198,10 +1202,10 @@ export const ExplorerView: React.FC = () => {
                             {rel.displayTitle}
                           </h5>
 
-                          <div className="flex items-center justify-between text-[9px] text-slate-400 font-mono mt-0.5">
+                          <div className="flex items-center justify-between text-[9px] text-slate-400 font-mono tabular-nums mt-0.5">
                             <span>{rel.year || "—"}</span>
                             {rel.totalPlays > 0 && (
-                              <span className="text-emerald-400 font-bold">
+                              <span className="text-emerald-400 font-bold tabular-nums">
                                 ▶ {rel.totalPlays}
                               </span>
                             )}
@@ -1302,11 +1306,11 @@ export const ExplorerView: React.FC = () => {
               <div className="flex-1 overflow-y-auto p-5 space-y-4">
                 {/* 3 Metric Summary Cards */}
                 <div className="grid grid-cols-3 gap-3">
-                  <div className="bg-[#0b1016] border border-white/[0.08] p-3.5 rounded-xl font-mono">
-                    <span className="text-[10px] text-slate-400 uppercase">
+                  <div className="bg-[#0b1016] border border-white/[0.08] p-3.5 rounded-xl font-mono shadow-sm">
+                    <span className="text-[10px] text-slate-400 uppercase tracking-wider">
                       Total Reproducciones
                     </span>
-                    <div className="text-2xl font-black text-emerald-400 mt-1">
+                    <div className="text-2xl font-black text-emerald-400 mt-1 tabular-nums">
                       {getArtistPlayCount(activeArtist.key) ||
                         activeArtist.totalPlays}
                     </div>
@@ -1315,11 +1319,11 @@ export const ExplorerView: React.FC = () => {
                     </span>
                   </div>
 
-                  <div className="bg-[#0b1016] border border-white/[0.08] p-3.5 rounded-xl font-mono">
-                    <span className="text-[10px] text-slate-400 uppercase">
+                  <div className="bg-[#0b1016] border border-white/[0.08] p-3.5 rounded-xl font-mono shadow-sm">
+                    <span className="text-[10px] text-slate-400 uppercase tracking-wider">
                       Tempo Promedio (BPM)
                     </span>
-                    <div className="text-2xl font-black text-sky-400 mt-1">
+                    <div className="text-2xl font-black text-sky-400 mt-1 tabular-nums">
                       {(() => {
                         const bpms = activeArtist.tracks
                           .map((t) => t.bpm)
@@ -1335,8 +1339,8 @@ export const ExplorerView: React.FC = () => {
                     </span>
                   </div>
 
-                  <div className="bg-[#0b1016] border border-white/[0.08] p-3.5 rounded-xl font-mono">
-                    <span className="text-[10px] text-slate-400 uppercase">
+                  <div className="bg-[#0b1016] border border-white/[0.08] p-3.5 rounded-xl font-mono shadow-sm">
+                    <span className="text-[10px] text-slate-400 uppercase tracking-wider">
                       Tonalidad Predilecta
                     </span>
                     <div className="text-2xl font-black text-amber-400 mt-1">
@@ -1378,11 +1382,11 @@ export const ExplorerView: React.FC = () => {
                         onDoubleClick={() =>
                           playTrack(track, activeArtist.tracks)
                         }
-                        className="p-2.5 flex items-center justify-between hover:bg-white/[0.03] cursor-pointer transition"
+                        className="p-2.5 flex items-center justify-between hover:bg-white/[0.03] cursor-pointer transition active:scale-[0.99]"
                       >
                         <div className="flex items-center gap-3 min-w-0">
                           <span
-                            className={`w-5 text-center font-mono font-bold ${
+                            className={`w-5 text-center font-mono font-bold tabular-nums ${
                               idx === 0 ? "text-amber-400" : "text-slate-400"
                             }`}
                           >
@@ -1399,8 +1403,8 @@ export const ExplorerView: React.FC = () => {
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-3 font-mono flex-shrink-0">
-                          <span className="text-emerald-400 font-bold">
+                        <div className="flex items-center gap-3 font-mono tabular-nums flex-shrink-0">
+                          <span className="text-emerald-400 font-bold tabular-nums">
                             {playCount} plays
                           </span>
                         </div>
@@ -1450,7 +1454,7 @@ export const ExplorerView: React.FC = () => {
                   onDoubleClick={() =>
                     playTrack(track, activeArtist?.tracks || [track])
                   }
-                  className="p-2 rounded-lg bg-black/40 hover:bg-white/[0.03] border border-white/[0.04] flex items-center justify-between cursor-pointer transition group"
+                  className="p-2 rounded-lg bg-black/40 hover:bg-white/[0.03] border border-white/[0.04] flex items-center justify-between cursor-pointer transition active:scale-[0.98] group"
                   title="Doble clic para reproducir"
                 >
                   <div className="truncate pr-2">
@@ -1461,7 +1465,7 @@ export const ExplorerView: React.FC = () => {
                       {track.album || "Single"}
                     </div>
                   </div>
-                  <span className="text-xs font-mono font-bold text-emerald-400 flex-shrink-0">
+                  <span className="text-xs font-mono font-bold text-emerald-400 tabular-nums flex-shrink-0">
                     {playCount}
                   </span>
                 </div>
