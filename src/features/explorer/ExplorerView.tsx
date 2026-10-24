@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo, useEffect, useRef } from "react";
 import {
   Mic,
   Users,
@@ -14,7 +14,7 @@ import {
   Sparkles,
   Activity,
   ChevronRight,
-  X,
+  ChevronLeft,
   Volume2,
 } from "lucide-react";
 import { useLibraryStore } from "../../stores/useLibraryStore";
@@ -99,12 +99,12 @@ const CoverArtImage: React.FC<{
   // Fallback Graphic when no embedded image exists
   if (isSingle) {
     return (
-      <div className="w-full h-full rounded-lg bg-gradient-to-br from-red-950/80 via-[#100505] to-black border border-white/[0.08] flex flex-col items-center justify-center p-2 relative overflow-hidden group shadow-inner">
+      <div className="w-full h-full rounded-lg bg-gradient-to-br from-red-950/90 via-[#120505] to-black border border-white/[0.08] flex flex-col items-center justify-center p-2 relative overflow-hidden group shadow-inner">
         <div className="w-10 h-10 rounded-full border border-red-500/80 bg-red-900 flex flex-col items-center justify-center text-center shadow-md">
           <span className="text-[7px] font-bold text-white leading-tight">45</span>
           <span className="text-[5px] font-mono text-red-200">RPM</span>
         </div>
-        <div className="w-2.5 h-2.5 rounded-full bg-[#050505] border border-white/20 absolute" />
+        <div className="w-2 h-2 rounded-full bg-[#050505] border border-white/20 absolute" />
       </div>
     );
   }
@@ -114,7 +114,7 @@ const CoverArtImage: React.FC<{
       <div className="w-10 h-10 rounded-full border border-amber-500/40 bg-black/60 flex items-center justify-center text-lg shadow-md">
         💽
       </div>
-      <div className="w-2.5 h-2.5 rounded-full bg-[#050505] border border-white/20 absolute" />
+      <div className="w-2 h-2 rounded-full bg-[#050505] border border-white/20 absolute" />
     </div>
   );
 };
@@ -140,8 +140,15 @@ export const ExplorerView: React.FC = () => {
   // 3 Tabs: 'disco' (Discografía) | 'similares' (Voces Similares) | 'metricas' (Telemetría & Más Reproducidas)
   const [activeArtistTab, setActiveArtistTab] = useState<"disco" | "similares" | "metricas">("disco");
 
-  // Selected Release for MusicBee Inline Drawer
+  // Selected Release for Vinyl Hero Stage & Tracklist
   const [selectedReleaseId, setSelectedReleaseId] = useState<string | null>(null);
+
+  // Collapsible Sidebars (Left Directory and Right Panel)
+  const [showLeftSidebar, setShowLeftSidebar] = useState<boolean>(true);
+  const [showRightSidebar, setShowRightSidebar] = useState<boolean>(true);
+
+  // Horizontal Carousel scroll ref
+  const carouselRef = useRef<HTMLDivElement>(null);
 
   // Context Menu State
   const [contextMenu, setContextMenu] = useState<{
@@ -300,7 +307,7 @@ export const ExplorerView: React.FC = () => {
     return releases;
   }, [activeArtist, trackStats]);
 
-  // Active Release for MusicBee Drawer
+  // Active Release for Vinyl Hero Stage
   const currentRelease = useMemo(() => {
     if (selectedReleaseId) {
       const found = artistReleases.find((r) => r.id === selectedReleaseId);
@@ -361,6 +368,13 @@ export const ExplorerView: React.FC = () => {
     setActiveTab("editor");
   };
 
+  const scrollCarousel = (direction: "left" | "right") => {
+    if (carouselRef.current) {
+      const scrollAmount = direction === "left" ? -400 : 400;
+      carouselRef.current.scrollBy({ left: scrollAmount, behavior: "smooth" });
+    }
+  };
+
   // Close context menu on global click
   useEffect(() => {
     const handleClickOutside = () => {
@@ -373,211 +387,227 @@ export const ExplorerView: React.FC = () => {
   }, [contextMenu.visible]);
 
   return (
-    <div className="flex-1 flex overflow-hidden bg-[#050505] text-slate-100 font-sans select-none">
+    <div className="flex-1 flex overflow-hidden bg-[#050505] text-slate-100 font-sans select-none relative">
       
       {/* ========================================================================= */}
-      {/* COLUMNA 1: DIRECTORIO DE ARTISTAS / CANTANTES (Left Panel) */}
+      {/* COLUMNA 1: DIRECTORIO DE ARTISTAS / CANTANTES (Left Panel Colapsable) */}
       {/* ========================================================================= */}
-      <aside className="w-64 md:w-72 flex-shrink-0 border-r border-white/[0.08] bg-gradient-to-b from-[#080c10] to-[#050505] flex flex-col">
-        {/* Category Pills Header */}
-        <div className="p-2.5 border-b border-white/[0.08] bg-[#090d12]">
-          <div className="text-[10px] font-mono text-emerald-400 font-bold mb-1.5 flex items-center justify-between uppercase tracking-wider">
-            <span className="flex items-center gap-1">
-              <SlidersHorizontal className="w-3 h-3" />
-              <span>Navegar Por:</span>
-            </span>
-            <span className="text-slate-400 font-normal">{sortedArtistGroups.length}</span>
-          </div>
-
-          <div className="flex flex-wrap gap-1">
-            {categories.map((cat) => (
-              <button
-                key={cat.key}
-                type="button"
-                onClick={() => {
-                  setGroupBy(cat.key);
-                  setArtistSearchQuery("");
-                  setSelectedArtistKey(null);
-                  setSelectedReleaseId(null);
-                }}
-                className={`px-2 py-0.5 rounded text-xs flex items-center gap-1 transition-all active:scale-95 ${
-                  groupBy === cat.key
-                    ? "bg-gradient-to-b from-emerald-500 to-emerald-600 text-slate-950 font-bold shadow-[0_2px_8px_rgba(52,211,153,0.35)]"
-                    : "bg-black/60 text-slate-400 hover:text-white ring-1 ring-white/[0.06]"
-                }`}
-              >
-                {cat.icon}
-                <span>{cat.label}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Search Bar */}
-        <div className="p-2.5 border-b border-white/[0.08] bg-black/40">
-          <div className="relative">
-            <Search className="w-3.5 h-3.5 absolute left-2.5 top-2 text-slate-500" />
-            <input
-              type="text"
-              value={artistSearchQuery}
-              onChange={(e) => setArtistSearchQuery(e.target.value)}
-              placeholder={`Buscar ${categories.find((c) => c.key === groupBy)?.label.toLowerCase()}...`}
-              className="w-full bg-black/80 ring-1 ring-white/[0.08] shadow-[inset_0_2px_4px_rgba(0,0,0,0.8)] pl-8 pr-7 py-1 rounded-lg text-xs text-white focus:outline-none focus:ring-emerald-500/60 font-mono transition placeholder-slate-500"
-            />
-            {artistSearchQuery && (
-              <button
-                type="button"
-                onClick={() => setArtistSearchQuery("")}
-                className="absolute right-2 top-1.5 text-xs text-slate-400 hover:text-white"
-              >
-                ✕
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* Sorting Bar: Ordenar por Mayor/Menor (Nombre, Temas, Plays) */}
-        <div className="px-2.5 py-1.5 border-b border-white/[0.08] bg-black/30 flex items-center justify-between text-[11px] font-mono">
-          <span className="text-slate-500 text-[10px] uppercase">Ordenar:</span>
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => {
-                if (sortCriteria === "name") {
-                  setSortAscending(!sortAscending);
-                } else {
-                  setSortCriteria("name");
-                  setSortAscending(true);
-                }
-              }}
-              className={`px-1.5 py-0.5 rounded text-[10px] transition ${
-                sortCriteria === "name"
-                  ? "bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-500/40"
-                  : "text-slate-400 hover:text-white"
-              }`}
-              title="Ordenar por nombre alfabéticamente"
-            >
-              A-Z {sortCriteria === "name" ? (sortAscending ? "▲" : "▼") : ""}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                if (sortCriteria === "count") {
-                  setSortAscending(!sortAscending);
-                } else {
-                  setSortCriteria("count");
-                  setSortAscending(false); // Default to most tracks first
-                }
-              }}
-              className={`px-1.5 py-0.5 rounded text-[10px] transition ${
-                sortCriteria === "count"
-                  ? "bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-500/40"
-                  : "text-slate-400 hover:text-white"
-              }`}
-              title="Ordenar por número de temas o canciones"
-            >
-              N° Temas {sortCriteria === "count" ? (sortAscending ? "▲" : "▼") : ""}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                if (sortCriteria === "plays") {
-                  setSortAscending(!sortAscending);
-                } else {
-                  setSortCriteria("plays");
-                  setSortAscending(false); // Default to most plays first
-                }
-              }}
-              className={`px-1.5 py-0.5 rounded text-[10px] transition ${
-                sortCriteria === "plays"
-                  ? "bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-500/40"
-                  : "text-slate-400 hover:text-white"
-              }`}
-              title="Ordenar por reproducciones acumuladas"
-            >
-              Plays {sortCriteria === "plays" ? (sortAscending ? "▲" : "▼") : ""}
-            </button>
-          </div>
-        </div>
-
-        {/* Artists Scroll List */}
-        <div className="flex-1 overflow-y-auto divide-y divide-white/[0.03]">
-          {sortedArtistGroups.length === 0 ? (
-            <div className="p-6 text-center text-xs text-slate-500 italic">
-              No se encontraron resultados para "{artistSearchQuery}".
+      {showLeftSidebar && (
+        <aside className="w-64 md:w-72 flex-shrink-0 border-r border-white/[0.08] bg-gradient-to-b from-[#080c10] to-[#050505] flex flex-col transition-all duration-300 animate-fade-in z-20">
+          {/* Category Pills Header */}
+          <div className="p-2.5 border-b border-white/[0.08] bg-[#090d12]">
+            <div className="text-[10px] font-mono text-emerald-400 font-bold mb-1.5 flex items-center justify-between uppercase tracking-wider">
+              <span className="flex items-center gap-1">
+                <SlidersHorizontal className="w-3 h-3" />
+                <span>Navegar Por:</span>
+              </span>
+              <span className="text-slate-400 font-normal">{sortedArtistGroups.length}</span>
             </div>
-          ) : (
-            sortedArtistGroups.map((g) => {
-              const isSelected = activeArtist?.key === g.key;
-              const artistPlays = getArtistPlayCount(g.key) || g.totalPlays;
 
-              // Extract initials for avatar
-              const initials =
-                g.key
-                  .split(" ")
-                  .map((w) => w[0])
-                  .filter(Boolean)
-                  .slice(0, 2)
-                  .join("")
-                  .toUpperCase() || "♪";
-
-              return (
-                <div
-                  key={g.key}
+            <div className="flex flex-wrap gap-1">
+              {categories.map((cat) => (
+                <button
+                  key={cat.key}
+                  type="button"
                   onClick={() => {
-                    setSelectedArtistKey(g.key);
+                    setGroupBy(cat.key);
+                    setArtistSearchQuery("");
+                    setSelectedArtistKey(null);
                     setSelectedReleaseId(null);
                   }}
-                  className={`p-2.5 text-xs flex items-center gap-3 cursor-pointer transition-colors ${
-                    isSelected
-                      ? "bg-gradient-to-r from-emerald-950/70 to-transparent text-emerald-200 border-l-4 border-emerald-400 font-semibold"
-                      : "hover:bg-white/[0.03] text-slate-300"
+                  className={`px-2 py-0.5 rounded text-xs flex items-center gap-1 transition-all active:scale-95 ${
+                    groupBy === cat.key
+                      ? "bg-gradient-to-b from-emerald-500 to-emerald-600 text-slate-950 font-bold shadow-[0_2px_8px_rgba(52,211,153,0.35)]"
+                      : "bg-black/60 text-slate-400 hover:text-white ring-1 ring-white/[0.06]"
                   }`}
                 >
-                  {/* Vinyl Avatar */}
+                  {cat.icon}
+                  <span>{cat.label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Search Bar */}
+          <div className="p-2.5 border-b border-white/[0.08] bg-black/40">
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 absolute left-2.5 top-2 text-slate-500" />
+              <input
+                type="text"
+                value={artistSearchQuery}
+                onChange={(e) => setArtistSearchQuery(e.target.value)}
+                placeholder={`Buscar ${categories.find((c) => c.key === groupBy)?.label.toLowerCase()}...`}
+                className="w-full bg-black/80 ring-1 ring-white/[0.08] shadow-[inset_0_2px_4px_rgba(0,0,0,0.8)] pl-8 pr-7 py-1 rounded-lg text-xs text-white focus:outline-none focus:ring-emerald-500/60 font-mono transition placeholder-slate-500"
+              />
+              {artistSearchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setArtistSearchQuery("")}
+                  className="absolute right-2 top-1.5 text-xs text-slate-400 hover:text-white"
+                >
+                  ✕
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Sorting Bar: Ordenar por Mayor/Menor (Nombre, Temas, Plays) */}
+          <div className="px-2.5 py-1.5 border-b border-white/[0.08] bg-black/30 flex items-center justify-between text-[11px] font-mono">
+            <span className="text-slate-500 text-[10px] uppercase">Ordenar:</span>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => {
+                  if (sortCriteria === "name") {
+                    setSortAscending(!sortAscending);
+                  } else {
+                    setSortCriteria("name");
+                    setSortAscending(true);
+                  }
+                }}
+                className={`px-1.5 py-0.5 rounded text-[10px] transition ${
+                  sortCriteria === "name"
+                    ? "bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-500/40"
+                    : "text-slate-400 hover:text-white"
+                }`}
+                title="Ordenar por nombre alfabéticamente"
+              >
+                A-Z {sortCriteria === "name" ? (sortAscending ? "▲" : "▼") : ""}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  if (sortCriteria === "count") {
+                    setSortAscending(!sortAscending);
+                  } else {
+                    setSortCriteria("count");
+                    setSortAscending(false); // Default to most tracks first
+                  }
+                }}
+                className={`px-1.5 py-0.5 rounded text-[10px] transition ${
+                  sortCriteria === "count"
+                    ? "bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-500/40"
+                    : "text-slate-400 hover:text-white"
+                }`}
+                title="Ordenar por número de temas o canciones"
+              >
+                N° Temas {sortCriteria === "count" ? (sortAscending ? "▲" : "▼") : ""}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  if (sortCriteria === "plays") {
+                    setSortAscending(!sortAscending);
+                  } else {
+                    setSortCriteria("plays");
+                    setSortAscending(false); // Default to most plays first
+                  }
+                }}
+                className={`px-1.5 py-0.5 rounded text-[10px] transition ${
+                  sortCriteria === "plays"
+                    ? "bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-500/40"
+                    : "text-slate-400 hover:text-white"
+                }`}
+                title="Ordenar por reproducciones acumuladas"
+              >
+                Plays {sortCriteria === "plays" ? (sortAscending ? "▲" : "▼") : ""}
+              </button>
+            </div>
+          </div>
+
+          {/* Artists Scroll List */}
+          <div className="flex-1 overflow-y-auto divide-y divide-white/[0.03]">
+            {sortedArtistGroups.length === 0 ? (
+              <div className="p-6 text-center text-xs text-slate-500 italic">
+                No se encontraron resultados para "{artistSearchQuery}".
+              </div>
+            ) : (
+              sortedArtistGroups.map((g) => {
+                const isSelected = activeArtist?.key === g.key;
+                const artistPlays = getArtistPlayCount(g.key) || g.totalPlays;
+
+                // Extract initials for avatar
+                const initials =
+                  g.key
+                    .split(" ")
+                    .map((w) => w[0])
+                    .filter(Boolean)
+                    .slice(0, 2)
+                    .join("")
+                    .toUpperCase() || "♪";
+
+                return (
                   <div
-                    className={`w-9 h-9 rounded-full flex-shrink-0 flex items-center justify-center font-bold text-xs shadow-md border ${
+                    key={g.key}
+                    onClick={() => {
+                      setSelectedArtistKey(g.key);
+                      setSelectedReleaseId(null);
+                    }}
+                    className={`p-2.5 text-xs flex items-center gap-3 cursor-pointer transition-colors ${
                       isSelected
-                        ? "bg-gradient-to-br from-emerald-950 to-black text-emerald-300 border-emerald-400/50 shadow-[0_0_10px_rgba(52,211,153,0.3)]"
-                        : "bg-[#0d1217] text-slate-400 border-white/[0.08]"
+                        ? "bg-gradient-to-r from-emerald-950/70 to-transparent text-emerald-200 border-l-4 border-emerald-400 font-semibold"
+                        : "hover:bg-white/[0.03] text-slate-300"
                     }`}
                   >
-                    <span>{initials}</span>
-                  </div>
+                    {/* Vinyl Avatar */}
+                    <div
+                      className={`w-9 h-9 rounded-full flex-shrink-0 flex items-center justify-center font-bold text-xs shadow-md border ${
+                        isSelected
+                          ? "bg-gradient-to-br from-emerald-950 to-black text-emerald-300 border-emerald-400/50 shadow-[0_0_10px_rgba(52,211,153,0.3)]"
+                          : "bg-[#0d1217] text-slate-400 border-white/[0.08]"
+                      }`}
+                    >
+                      <span>{initials}</span>
+                    </div>
 
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate font-medium">{g.key}</div>
-                    <div className="text-[10px] text-slate-400 font-mono mt-0.5 flex items-center gap-1.5">
-                      <span>
-                        {g.count} {g.count === 1 ? "tema" : "temas"}
-                      </span>
-                      {artistPlays > 0 && (
-                        <>
-                          <span>·</span>
-                          <span className="text-emerald-400 font-bold">▶ {artistPlays}</span>
-                        </>
-                      )}
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate font-medium">{g.key}</div>
+                      <div className="text-[10px] text-slate-400 font-mono mt-0.5 flex items-center gap-1.5">
+                        <span>
+                          {g.count} {g.count === 1 ? "tema" : "temas"}
+                        </span>
+                        {artistPlays > 0 && (
+                          <>
+                            <span>·</span>
+                            <span className="text-emerald-400 font-bold">▶ {artistPlays}</span>
+                          </>
+                        )}
+                      </div>
                     </div>
                   </div>
-                </div>
-              );
-            })
-          )}
-        </div>
-      </aside>
+                );
+              })
+            )}
+          </div>
+        </aside>
+      )}
 
       {/* ========================================================================= */}
-      {/* COLUMNA 2: ÁREA CENTRAL DEL ARTISTA & 3 PESTAÑAS (Center Panel) */}
+      {/* COLUMNA 2: ÁREA CENTRAL DEL ARTISTA & ESTILO VINILO SHOWCASE */}
       {/* ========================================================================= */}
       <main className="flex-1 flex flex-col overflow-hidden bg-[#050505]">
         {activeArtist ? (
           <>
-            {/* Banner Superior del Artista */}
-            <section className="p-4 border-b border-white/[0.08] bg-gradient-to-b from-[#0a0f16] via-[#070b10] to-[#050505] flex items-center justify-between gap-4 flex-shrink-0">
-              <div className="flex items-center gap-4">
-                <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#16212d] to-[#090d13] border border-white/[0.12] flex items-center justify-center text-xl font-black text-emerald-400 shadow-[0_8px_20px_rgba(0,0,0,0.8),inset_0_1px_0_rgba(255,255,255,0.2)]">
+            {/* Banner Superior del Artista con Botones de Expandir/Ocultar Columnas */}
+            <section className="p-3.5 border-b border-white/[0.08] bg-gradient-to-b from-[#0a0f16] via-[#070b10] to-[#050505] flex items-center justify-between gap-4 flex-shrink-0">
+              <div className="flex items-center gap-3.5 min-w-0">
+                {/* Botón para alternar Columna Izquierda (Directorio) */}
+                <button
+                  type="button"
+                  onClick={() => setShowLeftSidebar(!showLeftSidebar)}
+                  className="p-1.5 rounded-lg bg-black/60 hover:bg-white/[0.08] border border-white/[0.1] text-slate-300 hover:text-white transition flex-shrink-0"
+                  title={showLeftSidebar ? "Ocultar panel de directorio" : "Mostrar panel de directorio"}
+                >
+                  {showLeftSidebar ? (
+                    <ChevronLeft className="w-4 h-4 text-emerald-400" />
+                  ) : (
+                    <ChevronRight className="w-4 h-4 text-emerald-400" />
+                  )}
+                </button>
+
+                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#16212d] to-[#090d13] border border-white/[0.12] flex items-center justify-center text-lg font-black text-emerald-400 shadow-[0_8px_20px_rgba(0,0,0,0.8),inset_0_1px_0_rgba(255,255,255,0.2)] flex-shrink-0">
                   {activeArtist.key
                     .split(" ")
                     .map((w) => w[0])
@@ -586,22 +616,23 @@ export const ExplorerView: React.FC = () => {
                     .join("")
                     .toUpperCase() || "♪"}
                 </div>
-                <div>
+
+                <div className="min-w-0">
                   <div className="flex items-center gap-2.5">
-                    <h2 className="text-xl font-black text-white tracking-tight truncate max-w-lg">
+                    <h2 className="text-lg font-black text-white tracking-tight truncate max-w-md lg:max-w-xl">
                       {activeArtist.key}
                     </h2>
                     <button
                       type="button"
                       onClick={handlePlayAllArtist}
-                      className="w-7 h-7 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 flex items-center justify-center text-xs shadow-[0_0_12px_rgba(52,211,153,0.4)] transition active:scale-95"
+                      className="w-6 h-6 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 flex items-center justify-center text-xs shadow-[0_0_12px_rgba(52,211,153,0.4)] transition active:scale-95 flex-shrink-0"
                       title="Reproducir todo este artista"
                     >
-                      <Play className="w-3.5 h-3.5 fill-slate-950 text-slate-950" />
+                      <Play className="w-3 h-3 fill-slate-950 text-slate-950" />
                     </button>
                   </div>
 
-                  <div className="flex items-center gap-2.5 text-xs text-slate-400 font-mono mt-0.5">
+                  <div className="flex items-center gap-2 text-xs text-slate-400 font-mono mt-0.5 truncate">
                     <span className="text-emerald-400 font-bold">
                       {getArtistPlayCount(activeArtist.key) || activeArtist.totalPlays} reproducciones
                     </span>
@@ -610,80 +641,33 @@ export const ExplorerView: React.FC = () => {
                     <span>·</span>
                     <span>{activeArtist.count} temas locales</span>
                   </div>
-
-                  {/* Dynamic Tags: Decades, Genres, Labels */}
-                  <div className="flex items-center gap-1.5 mt-2 flex-wrap">
-                    {/* Years / Decades */}
-                    {Array.from(
-                      new Set(
-                        activeArtist.tracks
-                          .map((t) =>
-                            t.year && t.year > 1900
-                              ? `${Math.floor(t.year / 10) * 10}s`
-                              : null
-                          )
-                          .filter(Boolean)
-                      )
-                    )
-                      .slice(0, 2)
-                      .map((decade) => (
-                        <span
-                          key={decade}
-                          className="px-2 py-0.5 rounded bg-white/[0.05] border border-white/[0.08] text-[10px] font-mono text-slate-300"
-                        >
-                          {decade}
-                        </span>
-                      ))}
-
-                    {/* Genres */}
-                    {Array.from(
-                      new Set(
-                        activeArtist.tracks
-                          .map((t) => t.genre && t.genre.trim())
-                          .filter(Boolean)
-                      )
-                    )
-                      .slice(0, 2)
-                      .map((genre) => (
-                        <span
-                          key={genre}
-                          className="px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/30 text-[10px] font-mono text-emerald-400 font-medium"
-                        >
-                          {genre}
-                        </span>
-                      ))}
-
-                    {/* Publisher / Record Label */}
-                    {Array.from(
-                      new Set(
-                        activeArtist.tracks
-                          .map((t) => t.publisher && t.publisher.trim())
-                          .filter(Boolean)
-                      )
-                    )
-                      .slice(0, 2)
-                      .map((pub) => (
-                        <span
-                          key={pub}
-                          className="px-2 py-0.5 rounded bg-sky-500/10 border border-sky-500/30 text-[10px] font-mono text-sky-400 font-medium"
-                        >
-                          {pub}
-                        </span>
-                      ))}
-                  </div>
                 </div>
               </div>
 
-              {/* Action: Send to Editor */}
-              <div className="flex items-center gap-2">
+              {/* Botones de acción derecha y toggle de columna derecha */}
+              <div className="flex items-center gap-2 flex-shrink-0">
                 <button
                   type="button"
                   onClick={() => handleSendToEditor(activeArtist.tracks)}
-                  className="px-3 py-1.5 rounded-lg bg-[#0e141c] hover:bg-[#151e2a] border border-white/[0.08] text-xs font-medium text-slate-200 transition active:scale-95 flex items-center gap-1.5"
+                  className="px-2.5 py-1.5 rounded-lg bg-[#0e141c] hover:bg-[#151e2a] border border-white/[0.08] text-xs font-medium text-slate-200 transition active:scale-95 flex items-center gap-1.5"
                   title="Editar metadatos de este artista en el Editor"
                 >
                   <Edit3 className="w-3.5 h-3.5 text-sky-400" />
-                  <span>Editar Tags</span>
+                  <span className="hidden sm:inline">Editar Tags</span>
+                </button>
+
+                {/* Botón para alternar Columna Derecha (Top Plays) */}
+                <button
+                  type="button"
+                  onClick={() => setShowRightSidebar(!showRightSidebar)}
+                  className="p-1.5 rounded-lg bg-black/60 hover:bg-white/[0.08] border border-white/[0.1] text-slate-300 hover:text-white transition"
+                  title={showRightSidebar ? "Ocultar panel de reproducciones" : "Mostrar panel de reproducciones"}
+                >
+                  {showRightSidebar ? (
+                    <ChevronRight className="w-4 h-4 text-emerald-400" />
+                  ) : (
+                    <ChevronLeft className="w-4 h-4 text-emerald-400" />
+                  )}
                 </button>
               </div>
             </section>
@@ -739,82 +723,337 @@ export const ExplorerView: React.FC = () => {
             </nav>
 
             {/* =================================================================== */}
-            {/* PESTAÑA 1: DISCOGRAFÍA CON DESPLIEGUE INLINE ESTILO MUSICBEE */}
+            {/* PESTAÑA 1: DISCOGRAFÍA ESTILO SHOWCASE VINILO + TRACKLIST + CARRUSEL */}
             {/* =================================================================== */}
             {activeArtistTab === "disco" && (
-              <div className="flex-1 overflow-y-auto p-4 space-y-4">
+              <div className="flex-1 flex flex-col overflow-hidden">
                 
-                {/* 1. SECCIÓN DE ÁLBUMES Y SINGLES (Cuadrícula / Vitrina) */}
-                <div>
-                  <div className="text-[11px] font-mono uppercase text-slate-400 mb-2.5 flex items-center justify-between">
-                    <span>Producciones Discográficas ({artistReleases.length})</span>
-                    <span className="text-[10px] text-slate-500 font-normal">
-                      Clic: desplegar temas · Doble clic en Single: reproducir
+                {/* ÁREA CENTRAL SUPERIOR: VINILO DESLIZADO (IZQ) + LISTA DE TEMAS DIRECTA (DER) */}
+                {currentRelease ? (
+                  <div className="flex-1 min-h-0 flex flex-col md:flex-row items-stretch gap-6 p-5 overflow-hidden">
+                    
+                    {/* IZQUIERDA: PORTADA DE ÁLBUM CON VINILO SALIENDO */}
+                    <div className="flex-shrink-0 flex flex-col items-center justify-center relative py-2 px-4 max-w-sm mx-auto md:mx-0">
+                      
+                      {/* Envoltorio con el vinilo asomándose a la derecha de la funda */}
+                      <div className="relative flex items-center justify-center select-none">
+                        
+                        {/* Disco de Vinilo (Sale por detrás hacia la derecha) */}
+                        <div className="w-48 h-48 sm:w-56 sm:h-56 rounded-full bg-[#0b0c0e] border-4 border-[#1c1d22] shadow-[0_15px_40px_rgba(0,0,0,0.95)] flex items-center justify-center absolute left-14 sm:left-20 transition-transform duration-500 hover:translate-x-3">
+                          {/* Surcos del Vinilo concéntricos */}
+                          <div className="w-40 h-40 sm:w-48 sm:h-48 rounded-full border border-white/[0.06] flex items-center justify-center">
+                            <div className="w-32 h-32 sm:w-40 sm:h-40 rounded-full border border-white/[0.04] flex items-center justify-center">
+                              <div className="w-24 h-24 sm:w-30 sm:h-30 rounded-full border border-white/[0.06] flex items-center justify-center">
+                                
+                                {/* Galleta Central del Vinilo */}
+                                <div
+                                  className={`w-18 h-18 sm:w-22 sm:h-22 rounded-full border-2 ${
+                                    currentRelease.isSingle
+                                      ? "border-red-500 bg-red-950 text-red-200"
+                                      : "border-amber-500 bg-gradient-to-br from-amber-950 to-black text-amber-200"
+                                  } flex flex-col items-center justify-center text-center p-1 shadow-lg`}
+                                >
+                                  <span className="text-[8px] font-bold tracking-wider uppercase truncate max-w-[65px]">
+                                    {currentRelease.publisher || (currentRelease.isSingle ? "45 RPM" : "STEREO")}
+                                  </span>
+                                  <span className="text-[7px] font-mono mt-0.5">
+                                    {currentRelease.isSingle ? "SINGLE" : "33 RPM"}
+                                  </span>
+                                  {/* Agujero del eje del tocadiscos */}
+                                  <div className="w-2.5 h-2.5 rounded-full bg-[#050505] border border-white/20 mt-0.5" />
+                                </div>
+
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Funda Cuadrada de Portada al Frente */}
+                        <div className="w-48 h-48 sm:w-56 sm:h-56 rounded-xl overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.95)] ring-1 ring-white/[0.12] bg-[#0c1016] relative z-10 flex-shrink-0 group">
+                          <CoverArtImage
+                            track={currentRelease.repTrack}
+                            isSingle={currentRelease.isSingle}
+                            title={currentRelease.displayTitle}
+                            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                          />
+
+                          {/* Badge de Formato en la esquina */}
+                          <div className="absolute top-2 left-2 z-20">
+                            <span
+                              className={`px-2 py-0.5 rounded-md text-[9px] font-mono font-bold backdrop-blur-md border ${
+                                currentRelease.isSingle
+                                  ? "bg-red-950/80 text-red-300 border-red-500/40"
+                                  : "bg-black/80 text-amber-300 border-amber-500/30"
+                              }`}
+                            >
+                              {currentRelease.badgeText}
+                            </span>
+                          </div>
+
+                          {/* Botón flotante Play al hacer hover */}
+                          <button
+                            type="button"
+                            onClick={() => handlePlayRelease(currentRelease)}
+                            className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center justify-center z-20 cursor-pointer"
+                            title="Reproducir desde el inicio"
+                          >
+                            <div className="w-12 h-12 rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center shadow-[0_0_20px_rgba(52,211,153,0.5)] active:scale-95 transition-transform">
+                              <Play className="w-5 h-5 fill-slate-950" />
+                            </div>
+                          </button>
+                        </div>
+
+                      </div>
+
+                      {/* Información bajo la carátula */}
+                      <div className="mt-4 text-center z-10 max-w-xs">
+                        <h3 className="text-sm font-bold text-white tracking-tight truncate">
+                          {currentRelease.displayTitle}
+                        </h3>
+                        <p className="text-[11px] text-slate-400 font-mono mt-0.5 truncate">
+                          {activeArtist.key}
+                          {currentRelease.year ? ` (${currentRelease.year})` : ""}
+                          {currentRelease.publisher ? ` · ${currentRelease.publisher}` : ""}
+                        </p>
+                        
+                        <div className="flex items-center justify-center gap-2 mt-2">
+                          <button
+                            type="button"
+                            onClick={() => handlePlayRelease(currentRelease)}
+                            className="px-3.5 py-1.5 rounded-lg bg-gradient-to-b from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-slate-950 font-bold text-xs flex items-center gap-1.5 shadow-[0_2px_10px_rgba(52,211,153,0.35)] transition active:scale-95"
+                          >
+                            <Play className="w-3.5 h-3.5 fill-slate-950" />
+                            <span>Reproducir {currentRelease.isSingle ? "Single" : "Álbum"}</span>
+                          </button>
+                        </div>
+                      </div>
+
+                    </div>
+
+                    {/* DERECHA: LISTADO DIRECTO DE TEMAS (Sin el bloque X del medio) */}
+                    <div className="flex-1 min-w-0 flex flex-col bg-[#070b10] border border-white/[0.08] rounded-2xl overflow-hidden shadow-2xl">
+                      
+                      {/* Cabecera del Listado */}
+                      <div className="p-3 bg-black/40 border-b border-white/[0.08] flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-bold text-white">Listado de Canciones</span>
+                          <span className="text-[10px] font-mono text-slate-400">
+                            ({currentRelease.tracks.length} {currentRelease.tracks.length === 1 ? "tema" : "temas"})
+                          </span>
+                        </div>
+                        <span className="text-[10px] font-mono text-emerald-400">
+                          Doble clic en pista para reproducir
+                        </span>
+                      </div>
+
+                      {/* Tabla scrolleable de Canciones */}
+                      <div className="flex-1 overflow-y-auto">
+                        <table className="w-full text-left text-xs">
+                          <thead className="sticky top-0 bg-[#090d13] text-slate-400 font-mono text-[10px] uppercase border-b border-white/[0.06] z-10 shadow-sm">
+                            <tr>
+                              <th className="py-2 px-3 w-8 text-center">#</th>
+                              <th className="py-2 px-3">Título</th>
+                              <th className="py-2 px-3">
+                                {groupBy === "artist" ? "Cantante" : "Acompañamiento / Grupo"}
+                              </th>
+                              <th className="py-2 px-2 text-center w-14">BPM</th>
+                              <th className="py-2 px-2 text-center w-12">Key</th>
+                              <th className="py-2 px-2 text-center w-16">Duración</th>
+                              <th className="py-2 px-3 text-right w-16">Plays</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-white/[0.03]">
+                            {currentRelease.tracks.map((track, idx) => {
+                              const isThisTrackPlaying =
+                                currentTrack?.path === track.path && isPlaying;
+                              const isThisTrackCurrent =
+                                currentTrack?.path === track.path;
+                              const playCount = getTrackPlayCount(track.path);
+
+                              return (
+                                <tr
+                                  key={track.path}
+                                  onDoubleClick={() =>
+                                    playTrack(track, currentRelease.tracks)
+                                  }
+                                  onContextMenu={(e) => {
+                                    e.preventDefault();
+                                    setContextMenu({
+                                      visible: true,
+                                      x: e.clientX,
+                                      y: e.clientY,
+                                      track,
+                                    });
+                                  }}
+                                  className={`group cursor-pointer transition-colors ${
+                                    isThisTrackCurrent
+                                      ? "bg-emerald-950/40 text-emerald-200 border-l-2 border-emerald-400"
+                                      : "hover:bg-white/[0.03] text-slate-300"
+                                  }`}
+                                >
+                                  <td className="py-2 px-3 text-center text-slate-500 font-mono text-[11px]">
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        playTrack(track, currentRelease.tracks);
+                                      }}
+                                      className="hover:text-emerald-400 transition"
+                                    >
+                                      {isThisTrackPlaying ? (
+                                        <span className="text-emerald-400 font-bold animate-pulse">
+                                          ▶
+                                        </span>
+                                      ) : (
+                                        <span className="group-hover:hidden">
+                                          {track.track_number || idx + 1}
+                                        </span>
+                                      )}
+                                      <Play className="w-3.5 h-3.5 hidden group-hover:inline fill-emerald-400 text-emerald-400" />
+                                    </button>
+                                  </td>
+
+                                  <td className="py-2 px-3 font-semibold text-white">
+                                    {track.title || track.filename}
+                                  </td>
+
+                                  <td className="py-2 px-3 text-slate-400">
+                                    {groupBy === "artist"
+                                      ? track.album_artist || "-"
+                                      : track.artist
+                                      ? `[${track.artist}]`
+                                      : "-"}
+                                  </td>
+
+                                  <td className="py-2 px-2 text-center font-mono">
+                                    {track.bpm ? (
+                                      <span className="px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 text-[10px] font-bold">
+                                        {track.bpm.toFixed(1)}
+                                      </span>
+                                    ) : (
+                                      "-"
+                                    )}
+                                  </td>
+
+                                  <td className="py-2 px-2 text-center font-mono">
+                                    {track.initial_key ? (
+                                      <span className="px-1.5 py-0.5 rounded bg-sky-500/10 text-sky-400 text-[10px] font-bold">
+                                        {track.initial_key}
+                                      </span>
+                                    ) : (
+                                      "-"
+                                    )}
+                                  </td>
+
+                                  <td className="py-2 px-2 text-center font-mono text-slate-400">
+                                    {track.duration_secs
+                                      ? `${Math.floor(track.duration_secs / 60)}:${String(
+                                          Math.floor(track.duration_secs % 60)
+                                        ).padStart(2, "0")}`
+                                      : "-"}
+                                  </td>
+
+                                  <td className="py-2 px-3 text-right font-mono text-emerald-300 font-bold">
+                                    {playCount > 0 ? playCount : "0"}
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+
+                    </div>
+
+                  </div>
+                ) : null}
+
+                {/* CARRUSEL INFERIOR DE ÁLBUMES Y SINGLES (Fila Horizontal con Scroll como en la Imagen de Referencia) */}
+                <div className="border-t border-white/[0.08] bg-[#07090c] p-3 flex-shrink-0 relative">
+                  
+                  {/* Encabezado del Carrusel con Controles de Desplazamiento */}
+                  <div className="flex items-center justify-between mb-2 px-1">
+                    <span className="text-[10px] font-mono uppercase text-slate-400 font-bold tracking-wider">
+                      Producciones Discográficas ({artistReleases.length})
                     </span>
+                    
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[10px] text-slate-500 font-mono hidden sm:inline mr-2">
+                        Clic: ver temas · Doble clic: reproducir
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => scrollCarousel("left")}
+                        className="p-1 rounded bg-black/60 hover:bg-white/[0.08] border border-white/[0.08] text-slate-300 hover:text-white transition"
+                        title="Desplazar a la izquierda"
+                      >
+                        <ChevronLeft className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => scrollCarousel("right")}
+                        className="p-1 rounded bg-black/60 hover:bg-white/[0.08] border border-white/[0.08] text-slate-300 hover:text-white transition"
+                        title="Desplazar a la derecha"
+                      >
+                        <ChevronRight className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </div>
 
-                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+                  {/* Fila Horizontal Scrolleable */}
+                  <div
+                    ref={carouselRef}
+                    className="flex items-center gap-3 overflow-x-auto pb-1.5 scrollbar-thin scroll-smooth select-none"
+                    style={{ scrollbarWidth: "thin" }}
+                  >
                     {artistReleases.map((rel) => {
                       const isSelectedRel = currentRelease?.id === rel.id;
                       return (
                         <div
                           key={rel.id}
-                          onClick={() => {
-                            // Clic simple: selecciona y despliega el cajón inline de temas
-                            setSelectedReleaseId(rel.id);
-                          }}
-                          onDoubleClick={() => {
-                            // Doble clic: si es single, reproduce directamente la pista; si es LP, reproduce el álbum
-                            handlePlayRelease(rel);
-                          }}
-                          className={`bg-[#0b1016] border rounded-xl p-2.5 transition group cursor-pointer shadow-md relative ${
+                          onClick={() => setSelectedReleaseId(rel.id)}
+                          onDoubleClick={() => handlePlayRelease(rel)}
+                          className={`flex-shrink-0 w-28 sm:w-32 bg-[#0b1016] border rounded-xl p-2 transition-all group cursor-pointer shadow-md ${
                             isSelectedRel
-                              ? "border-emerald-400/80 bg-emerald-950/20 ring-1 ring-emerald-500/30"
-                              : "border-white/[0.08] hover:border-emerald-500/40"
+                              ? "border-emerald-400 ring-2 ring-emerald-500/40 bg-emerald-950/20 scale-[1.02]"
+                              : "border-white/[0.08] hover:border-emerald-500/40 hover:scale-[1.01]"
                           }`}
                         >
-                          {/* Visual Thumbnail con carga asíncrona de carátula incrustada */}
-                          <div className="aspect-square rounded-lg bg-black border border-white/[0.08] relative overflow-hidden flex flex-col items-center justify-center text-center mb-2 group-hover:scale-[1.02] transition-transform">
+                          {/* Cuadrado de Portada con Badge */}
+                          <div className="aspect-square rounded-lg bg-black border border-white/[0.08] relative overflow-hidden flex flex-col items-center justify-center text-center mb-1.5">
                             <CoverArtImage
                               track={rel.repTrack}
                               isSingle={rel.isSingle}
                               title={rel.displayTitle}
                             />
 
-                            {/* Badge de formato */}
+                            {/* Badge */}
                             <span
-                              className={`absolute top-1.5 left-1.5 px-1 rounded text-[8px] font-mono backdrop-blur-md ${
+                              className={`absolute top-1 left-1 px-1 rounded text-[7px] font-mono font-bold backdrop-blur-md border ${
                                 rel.isSingle
-                                  ? "bg-red-950/80 text-red-300 border border-red-500/40"
-                                  : "bg-black/80 text-amber-300 border border-amber-500/30"
+                                  ? "bg-red-950/90 text-red-300 border-red-500/40"
+                                  : "bg-black/80 text-amber-300 border-amber-500/30"
                               }`}
                             >
-                              {rel.isSingle ? "SINGLE" : "LP 33"}
+                              {rel.isSingle ? "45" : "LP"}
                             </span>
 
-                            {/* Hover Play Icon */}
+                            {/* Overlay Play Icon on Hover */}
                             <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                              <div className="w-8 h-8 rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center shadow-lg transform active:scale-95">
-                                <Play className="w-4 h-4 fill-slate-950" />
+                              <div className="w-7 h-7 rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center shadow-md">
+                                <Play className="w-3.5 h-3.5 fill-slate-950" />
                               </div>
                             </div>
-
-                            <span className="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded bg-black/80 text-[8px] font-mono text-slate-300">
-                              {rel.tracks.length} {rel.tracks.length === 1 ? "tema" : "temas"}
-                            </span>
                           </div>
 
                           <h5
-                            className="text-xs font-bold text-white truncate group-hover:text-emerald-300"
+                            className="text-[11px] font-bold text-white truncate group-hover:text-emerald-300"
                             title={rel.displayTitle}
                           >
                             {rel.displayTitle}
                           </h5>
-                          <div className="text-[10px] text-slate-400 font-mono mt-0.5 flex justify-between">
-                            <span>
-                              {rel.year || "S/A"}{" "}
-                              {rel.publisher ? `· ${rel.publisher}` : ""}
-                            </span>
+                          <div className="text-[9px] text-slate-400 font-mono mt-0.5 flex justify-between">
+                            <span>{rel.year || "S/A"}</span>
                             {rel.totalPlays > 0 && (
                               <span className="text-emerald-400 font-semibold">
                                 ▶ {rel.totalPlays}
@@ -825,189 +1064,9 @@ export const ExplorerView: React.FC = () => {
                       );
                     })}
                   </div>
+
                 </div>
 
-                {/* 2. CAJÓN DESPLEGABLE INLINE ESTILO MUSICBEE (Aparece al hacer clic a cualquier álbum o single) */}
-                {currentRelease && (
-                  <div className="mt-2 bg-gradient-to-b from-[#0f151e] via-[#0a0f16] to-[#070a0e] border border-white/[0.12] rounded-2xl overflow-hidden shadow-[0_20px_45px_rgba(0,0,0,0.85)] animate-fade-in">
-                    
-                    {/* Header del Cajón MusicBee */}
-                    <div className="p-3.5 bg-black/50 border-b border-white/[0.08] flex items-center justify-between">
-                      <div className="flex items-center gap-3.5">
-                        <div className="w-12 h-12 rounded-lg overflow-hidden border border-white/[0.1] shadow-md flex-shrink-0">
-                          <CoverArtImage
-                            track={currentRelease.repTrack}
-                            isSingle={currentRelease.isSingle}
-                            title={currentRelease.displayTitle}
-                          />
-                        </div>
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <h4 className="text-sm font-bold text-white tracking-tight">
-                              {currentRelease.displayTitle}
-                            </h4>
-                            <button
-                              type="button"
-                              onClick={() => handlePlayRelease(currentRelease)}
-                              className="w-6 h-6 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 flex items-center justify-center shadow-md transition active:scale-95"
-                              title="Reproducir desde el inicio"
-                            >
-                              <Play className="w-3 h-3 fill-slate-950" />
-                            </button>
-                            <span className="px-1.5 py-0.5 rounded bg-white/[0.06] text-[9px] font-mono text-slate-300">
-                              {currentRelease.badgeText}
-                            </span>
-                          </div>
-                          <div className="text-[11px] text-slate-400 font-mono mt-0.5">
-                            <span className="text-slate-300 font-medium">
-                              {activeArtist.key}
-                            </span>
-                            {currentRelease.year ? ` (${currentRelease.year})` : ""}
-                            {currentRelease.publisher
-                              ? ` · Sello: ${currentRelease.publisher}`
-                              : ""}
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => handlePlayRelease(currentRelease)}
-                          className="px-3 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 text-xs font-mono flex items-center gap-1.5 transition active:scale-95"
-                        >
-                          <Play className="w-3 h-3 fill-emerald-300 text-emerald-300" />
-                          <span>Reproducir</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setSelectedReleaseId(null)}
-                          className="p-1.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] text-slate-400 hover:text-white transition"
-                          title="Cerrar vista de temas"
-                        >
-                          <X className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Tabla de Canciones del Álbum / Single */}
-                    <table className="w-full text-left text-xs">
-                      <thead className="bg-[#070a0e] text-slate-400 font-mono text-[10px] uppercase border-b border-white/[0.06]">
-                        <tr>
-                          <th className="py-2 px-3 w-8 text-center">#</th>
-                          <th className="py-2 px-3">Título</th>
-                          <th className="py-2 px-3">
-                            {groupBy === "artist"
-                              ? "Cantante"
-                              : "Acompañamiento / Grupo"}
-                          </th>
-                          <th className="py-2 px-2 text-center w-14">BPM</th>
-                          <th className="py-2 px-2 text-center w-12">Key</th>
-                          <th className="py-2 px-2 text-center w-16">Duración</th>
-                          <th className="py-2 px-3 text-right w-20">Plays</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-white/[0.03]">
-                        {currentRelease.tracks.map((track, idx) => {
-                          const isThisTrackPlaying =
-                            currentTrack?.path === track.path && isPlaying;
-                          const isThisTrackCurrent =
-                            currentTrack?.path === track.path;
-                          const playCount = getTrackPlayCount(track.path);
-
-                          return (
-                            <tr
-                              key={track.path}
-                              onDoubleClick={() =>
-                                playTrack(track, currentRelease.tracks)
-                              }
-                              onContextMenu={(e) => {
-                                e.preventDefault();
-                                setContextMenu({
-                                  visible: true,
-                                  x: e.clientX,
-                                  y: e.clientY,
-                                  track,
-                                });
-                              }}
-                              className={`group cursor-pointer transition-colors ${
-                                isThisTrackCurrent
-                                  ? "bg-emerald-950/40 text-emerald-200 border-l-2 border-emerald-400"
-                                  : "hover:bg-white/[0.03] text-slate-300"
-                              }`}
-                            >
-                              <td className="py-2 px-3 text-center text-slate-500 font-mono text-[11px]">
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    playTrack(track, currentRelease.tracks);
-                                  }}
-                                  className="hover:text-emerald-400 transition"
-                                >
-                                  {isThisTrackPlaying ? (
-                                    <span className="text-emerald-400 font-bold animate-pulse">
-                                      ▶
-                                    </span>
-                                  ) : (
-                                    <span className="group-hover:hidden">
-                                      {track.track_number || idx + 1}
-                                    </span>
-                                  )}
-                                  <Play className="w-3.5 h-3.5 hidden group-hover:inline fill-emerald-400 text-emerald-400" />
-                                </button>
-                              </td>
-
-                              <td className="py-2 px-3 font-semibold text-white">
-                                {track.title || track.filename}
-                              </td>
-
-                              <td className="py-2 px-3 text-slate-400">
-                                {groupBy === "artist"
-                                  ? track.album_artist || "-"
-                                  : track.artist
-                                  ? `[${track.artist}]`
-                                  : "-"}
-                              </td>
-
-                              <td className="py-2 px-2 text-center font-mono">
-                                {track.bpm ? (
-                                  <span className="px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 text-[10px] font-bold">
-                                    {track.bpm.toFixed(1)}
-                                  </span>
-                                ) : (
-                                  "-"
-                                )}
-                              </td>
-
-                              <td className="py-2 px-2 text-center font-mono">
-                                {track.initial_key ? (
-                                  <span className="px-1.5 py-0.5 rounded bg-sky-500/10 text-sky-400 text-[10px] font-bold">
-                                    {track.initial_key}
-                                  </span>
-                                ) : (
-                                  "-"
-                                )}
-                              </td>
-
-                              <td className="py-2 px-2 text-center font-mono text-slate-400">
-                                {track.duration_secs
-                                  ? `${Math.floor(track.duration_secs / 60)}:${String(
-                                      Math.floor(track.duration_secs % 60)
-                                    ).padStart(2, "0")}`
-                                  : "-"}
-                              </td>
-
-                              <td className="py-2 px-3 text-right font-mono text-emerald-300 font-bold">
-                                {playCount > 0 ? playCount : "0"}
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
               </div>
             )}
 
@@ -1220,94 +1279,96 @@ export const ExplorerView: React.FC = () => {
       </main>
 
       {/* ========================================================================= */}
-      {/* COLUMNA 3: MÁS REPRODUCIDAS & AHORA SUENA (Right Panel) */}
+      {/* COLUMNA 3: MÁS REPRODUCIDAS & AHORA SUENA (Right Panel Colapsable) */}
       {/* ========================================================================= */}
-      <aside className="w-64 md:w-72 flex-shrink-0 border-l border-white/[0.08] bg-[#07090c] flex flex-col">
-        {/* Top Played Header */}
-        <div className="p-3 border-b border-white/[0.08] bg-[#090d12] flex items-center justify-between flex-shrink-0">
-          <span className="text-[10px] font-mono uppercase text-emerald-400 font-bold tracking-wider">
-            Top Más Reproducidas
-          </span>
-          <span className="text-[10px] font-mono text-slate-500">Del Artista</span>
-        </div>
+      {showRightSidebar && (
+        <aside className="w-64 md:w-72 flex-shrink-0 border-l border-white/[0.08] bg-[#07090c] flex flex-col transition-all duration-300 animate-fade-in z-20">
+          {/* Top Played Header */}
+          <div className="p-3 border-b border-white/[0.08] bg-[#090d12] flex items-center justify-between flex-shrink-0">
+            <span className="text-[10px] font-mono uppercase text-emerald-400 font-bold tracking-wider">
+              Top Más Reproducidas
+            </span>
+            <span className="text-[10px] font-mono text-slate-500">Del Artista</span>
+          </div>
 
-        {/* Top Scroll List */}
-        <div className="p-2 flex-1 overflow-y-auto space-y-1 text-xs">
-          {topTracksForArtist.length === 0 ? (
-            <div className="p-4 text-center text-slate-500 text-[11px] italic">
-              No hay reproducciones registradas aún.
-            </div>
-          ) : (
-            topTracksForArtist.map(({ track, playCount }) => (
-              <div
-                key={track.path}
-                onDoubleClick={() =>
-                  playTrack(track, activeArtist?.tracks || [track])
-                }
-                className="p-2 rounded-lg bg-black/40 hover:bg-white/[0.03] border border-white/[0.04] flex items-center justify-between cursor-pointer transition group"
-                title="Doble clic para reproducir"
-              >
-                <div className="truncate pr-2">
-                  <div className="font-medium text-white truncate group-hover:text-emerald-300">
-                    {track.title || track.filename}
-                  </div>
-                  <div className="text-[10px] text-slate-400 font-mono truncate">
-                    {track.album || "Single"}
-                  </div>
-                </div>
-                <span className="text-xs font-mono font-bold text-emerald-400 flex-shrink-0">
-                  {playCount}
-                </span>
+          {/* Top Scroll List */}
+          <div className="p-2 flex-1 overflow-y-auto space-y-1 text-xs">
+            {topTracksForArtist.length === 0 ? (
+              <div className="p-4 text-center text-slate-500 text-[11px] italic">
+                No hay reproducciones registradas aún.
               </div>
-            ))
-          )}
-        </div>
-
-        {/* Bottom Card: Ahora Suena / Información de Pista con Carátula Real */}
-        <div className="p-3 border-t border-white/[0.08] bg-[#090d12] flex-shrink-0">
-          <div className="text-[10px] font-mono text-emerald-400 font-bold mb-2 flex items-center justify-between">
-            <span>Información de Pista</span>
-            {isPlaying && (
-              <span className="text-[9px] text-emerald-400 animate-pulse font-bold flex items-center gap-1">
-                <Volume2 className="w-3 h-3" /> EN VIVO
-              </span>
+            ) : (
+              topTracksForArtist.map(({ track, playCount }) => (
+                <div
+                  key={track.path}
+                  onDoubleClick={() =>
+                    playTrack(track, activeArtist?.tracks || [track])
+                  }
+                  className="p-2 rounded-lg bg-black/40 hover:bg-white/[0.03] border border-white/[0.04] flex items-center justify-between cursor-pointer transition group"
+                  title="Doble clic para reproducir"
+                >
+                  <div className="truncate pr-2">
+                    <div className="font-medium text-white truncate group-hover:text-emerald-300">
+                      {track.title || track.filename}
+                    </div>
+                    <div className="text-[10px] text-slate-400 font-mono truncate">
+                      {track.album || "Single"}
+                    </div>
+                  </div>
+                  <span className="text-xs font-mono font-bold text-emerald-400 flex-shrink-0">
+                    {playCount}
+                  </span>
+                </div>
+              ))
             )}
           </div>
 
-          {currentTrack ? (
-            <div className="flex gap-3 items-center">
-              <div className="w-12 h-12 rounded-lg overflow-hidden border border-white/[0.1] shadow-lg flex-shrink-0">
-                <CoverArtImage
-                  track={currentTrack}
-                  isSingle={!currentTrack.album || currentTrack.album === "Single"}
-                  title={currentTrack.title || ""}
-                />
-              </div>
-              <div className="min-w-0">
-                <h5 className="text-xs font-bold text-white truncate">
-                  {currentTrack.title || currentTrack.filename}
-                </h5>
-                <p className="text-[11px] text-emerald-300 truncate">
-                  {currentTrack.album_artist || currentTrack.artist || "Desconocido"}
-                  {currentTrack.album_artist &&
-                  currentTrack.artist &&
-                  currentTrack.album_artist !== currentTrack.artist
-                    ? ` · ${currentTrack.artist}`
-                    : ""}
-                </p>
-                <p className="text-[10px] text-slate-400 font-mono truncate">
-                  {currentTrack.format?.toUpperCase() || "AUDIO"}{" "}
-                  {currentTrack.bpm ? `· ${currentTrack.bpm.toFixed(0)} BPM` : ""}
-                </p>
-              </div>
+          {/* Bottom Card: Ahora Suena / Información de Pista con Carátula Real */}
+          <div className="p-3 border-t border-white/[0.08] bg-[#090d12] flex-shrink-0">
+            <div className="text-[10px] font-mono text-emerald-400 font-bold mb-2 flex items-center justify-between">
+              <span>Información de Pista</span>
+              {isPlaying && (
+                <span className="text-[9px] text-emerald-400 animate-pulse font-bold flex items-center gap-1">
+                  <Volume2 className="w-3 h-3" /> EN VIVO
+                </span>
+              )}
             </div>
-          ) : (
-            <div className="text-slate-500 text-xs italic text-center py-2">
-              Ninguna pista en reproducción
-            </div>
-          )}
-        </div>
-      </aside>
+
+            {currentTrack ? (
+              <div className="flex gap-3 items-center">
+                <div className="w-12 h-12 rounded-lg overflow-hidden border border-white/[0.1] shadow-lg flex-shrink-0">
+                  <CoverArtImage
+                    track={currentTrack}
+                    isSingle={!currentTrack.album || currentTrack.album === "Single"}
+                    title={currentTrack.title || ""}
+                  />
+                </div>
+                <div className="min-w-0">
+                  <h5 className="text-xs font-bold text-white truncate">
+                    {currentTrack.title || currentTrack.filename}
+                  </h5>
+                  <p className="text-[11px] text-emerald-300 truncate">
+                    {currentTrack.album_artist || currentTrack.artist || "Desconocido"}
+                    {currentTrack.album_artist &&
+                    currentTrack.artist &&
+                    currentTrack.album_artist !== currentTrack.artist
+                      ? ` · ${currentTrack.artist}`
+                      : ""}
+                  </p>
+                  <p className="text-[10px] text-slate-400 font-mono truncate">
+                    {currentTrack.format?.toUpperCase() || "AUDIO"}{" "}
+                    {currentTrack.bpm ? `· ${currentTrack.bpm.toFixed(0)} BPM` : ""}
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <div className="text-slate-500 text-xs italic text-center py-2">
+                Ninguna pista en reproducción
+              </div>
+            )}
+          </div>
+        </aside>
+      )}
 
       {/* ========================================================================= */}
       {/* MENÚ CONTEXTUAL */}
