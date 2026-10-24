@@ -8,6 +8,7 @@ import {
   Building2,
   Search,
   Play,
+  Pause,
   ListPlus,
   Edit3,
   SlidersHorizontal,
@@ -916,20 +917,37 @@ export const ExplorerView: React.FC = () => {
                                       type="button"
                                       onClick={(e) => {
                                         e.stopPropagation();
-                                        playTrack(track, currentRelease.tracks);
+                                        if (isThisTrackPlaying) {
+                                          usePlayerStore.getState().pause();
+                                        } else {
+                                          playTrack(track, currentRelease.tracks);
+                                        }
                                       }}
-                                      className="hover:text-emerald-400 transition"
+                                      className="w-5 h-5 flex items-center justify-center mx-auto hover:text-emerald-400 transition"
+                                      title={isThisTrackPlaying ? "Pausar pista" : "Reproducir pista"}
                                     >
                                       {isThisTrackPlaying ? (
-                                        <span className="text-emerald-400 font-bold animate-pulse">
-                                          ▶
-                                        </span>
+                                        <>
+                                          <span className="text-emerald-400 font-bold animate-pulse group-hover:hidden">
+                                            ▶
+                                          </span>
+                                          <Pause className="w-3.5 h-3.5 hidden group-hover:inline fill-emerald-400 text-emerald-400" />
+                                        </>
+                                      ) : isThisTrackCurrent ? (
+                                        <>
+                                          <span className="text-emerald-400 font-bold group-hover:hidden">
+                                            ❚❚
+                                          </span>
+                                          <Play className="w-3.5 h-3.5 hidden group-hover:inline fill-emerald-400 text-emerald-400" />
+                                        </>
                                       ) : (
-                                        <span className="group-hover:hidden">
-                                          {track.track_number || idx + 1}
-                                        </span>
+                                        <>
+                                          <span className="group-hover:hidden">
+                                            {track.track_number || idx + 1}
+                                          </span>
+                                          <Play className="w-3.5 h-3.5 hidden group-hover:inline fill-emerald-400 text-emerald-400" />
+                                        </>
                                       )}
-                                      <Play className="w-3.5 h-3.5 hidden group-hover:inline fill-emerald-400 text-emerald-400" />
                                     </button>
                                   </td>
 
@@ -1023,7 +1041,7 @@ export const ExplorerView: React.FC = () => {
                   {/* Fila Horizontal Scrolleable */}
                   <div
                     ref={carouselRef}
-                    className="flex items-center gap-2.5 overflow-x-auto pb-1 scroll-smooth select-none [&::-webkit-scrollbar]:h-1 [&::-webkit-scrollbar-track]:bg-black/30 [&::-webkit-scrollbar-thumb]:bg-white/10 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb:hover]:bg-emerald-500/40"
+                    className="flex items-center gap-2.5 overflow-x-auto pb-2.5 scroll-smooth select-none [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar-track]:bg-white/[0.06] [&::-webkit-scrollbar-track]:rounded-full [&::-webkit-scrollbar-track]:border [&::-webkit-scrollbar-track]:border-white/[0.08] [&::-webkit-scrollbar-thumb]:bg-gradient-to-r [&::-webkit-scrollbar-thumb]:from-emerald-500 [&::-webkit-scrollbar-thumb]:via-teal-400 [&::-webkit-scrollbar-thumb]:to-emerald-400 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:shadow-[0_0_12px_rgba(52,211,153,0.7)] [&::-webkit-scrollbar-thumb:hover]:from-emerald-400 [&::-webkit-scrollbar-thumb:hover]:to-teal-300"
                   >
                     {artistReleases.map((rel) => {
                       const isSelectedRel = currentRelease?.id === rel.id;

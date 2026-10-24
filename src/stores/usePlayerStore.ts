@@ -82,6 +82,7 @@ interface PlayerState {
   togglePlay: () => void;
   pause: () => void;
   resume: () => void;
+  stopTrack: () => void;
   seek: (time: number) => void;
   setVolume: (volume: number) => void;
   toggleMute: () => void;
@@ -299,6 +300,12 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
     pause: () => {
       audio.pause();
       set({ isPlaying: false });
+    },
+
+    stopTrack: () => {
+      audio.pause();
+      audio.currentTime = 0;
+      set({ isPlaying: false, currentTime: 0 });
     },
 
     resume: () => {

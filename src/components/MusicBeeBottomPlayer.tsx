@@ -2,6 +2,7 @@ import React, { useRef } from "react";
 import {
   Play,
   Pause,
+  Square,
   SkipBack,
   SkipForward,
   Volume2,
@@ -47,6 +48,7 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = ({
     isShuffle,
     repeatMode,
     togglePlay,
+    stopTrack,
     playNext,
     playPrevious,
     seek,
@@ -75,19 +77,32 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = ({
 
   return (
     <footer className="h-16 bg-[#070a0e]/95 backdrop-blur-2xl border-t border-white/[0.08] px-4 flex flex-col justify-between select-none text-xs z-30 shadow-[0_-15px_35px_rgba(0,0,0,0.9)]">
-      {/* Top Scrubbable Progress Line with Inset Specular Groove */}
+      {/* Top Scrubbable Progress Line with Delimited Colored Bounds */}
       <div
         ref={progressBarRef}
         onClick={handleSeekClick}
-        className="w-full h-1 bg-black/80 hover:h-2 transition-all cursor-pointer relative group -mt-0.5 shadow-[inset_0_1px_2px_rgba(0,0,0,0.9)]"
+        className="w-full h-2 bg-[#0a1017] border-y border-emerald-500/30 hover:h-2.5 transition-all cursor-pointer relative group -mt-0.5 shadow-inner"
         title={`${formatTime(currentTime)} / ${formatTime(duration)}`}
       >
+        {/* Delimitador de inicio (0:00) */}
+        <div
+          className="absolute left-0 top-0 bottom-0 w-1 bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)] z-10 pointer-events-none"
+          title="Inicio (0:00)"
+        />
+
+        {/* Delimitador de final de pista (100%) */}
+        <div
+          className="absolute right-0 top-0 bottom-0 w-1 bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)] z-10 pointer-events-none"
+          title={`Final (${formatTime(duration)})`}
+        />
+
+        {/* Barra de progreso de audio con gradiente vivo */}
         <div
           style={{ width: `${progressPercent}%` }}
-          className="h-full bg-gradient-to-r from-emerald-600 via-emerald-400 to-teal-300 relative shadow-[0_0_10px_rgba(52,211,153,0.5)]"
+          className="h-full bg-gradient-to-r from-emerald-600 via-emerald-400 to-teal-300 relative shadow-[0_0_12px_rgba(52,211,153,0.6)]"
         >
-          {/* Luminous Head on hover */}
-          <div className="absolute right-0 top-1/2 -translate-y-1/2 w-2.5 h-2.5 bg-white rounded-full shadow-[0_0_8px_#ffffff] opacity-0 group-hover:opacity-100 transition-opacity" />
+          {/* Cabezal de reproducción (Scrubber Dot) */}
+          <div className="absolute right-0 top-1/2 -translate-y-1/2 w-3 h-3 bg-white rounded-full shadow-[0_0_10px_#34d399] border-2 border-slate-950 transition-transform group-hover:scale-125" />
         </div>
       </div>
 
@@ -117,6 +132,16 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = ({
             ) : (
               <Play className="w-4 h-4 fill-slate-950 text-slate-950 ml-0.5" />
             )}
+          </button>
+
+          {/* Stop Button */}
+          <button
+            type="button"
+            onClick={stopTrack}
+            className="p-1.5 text-slate-400 hover:text-rose-400 rounded-lg hover:bg-rose-500/10 transition-all active:scale-[0.92]"
+            title="Detener (Stop)"
+          >
+            <Square className="w-3.5 h-3.5 fill-current" />
           </button>
 
           {/* Skip Next */}
