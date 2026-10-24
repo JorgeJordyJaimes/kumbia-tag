@@ -12,6 +12,9 @@ import {
   ChevronRight,
   ChevronLeft,
   Filter,
+  User,
+  Users,
+  Calendar,
 } from "lucide-react";
 import { useLibraryStore } from "../../stores/useLibraryStore";
 import { usePlayerStore } from "../../stores/usePlayerStore";
@@ -445,14 +448,14 @@ export const ExplorerView: React.FC = () => {
       // Sello / Publisher común
       const unifiedPublisher = discTracks.find((t) => t.publisher && t.publisher.trim())?.publisher?.trim();
 
-      // Es un Single/45 RPM si:
-      // - El álbum era genérico ("Single", "45 RPM", etc.)
-      // - O tiene <= 2 temas
-      // - O el nombre del álbum/título/comentario contiene 'single', '45 rpm', 'lado a', etc.
+      // Es un Single/45 RPM únicamente si:
+      // - El álbum es genérico o vacío ("Single", "45 RPM", "Sencillo", "Desconocido", etc.)
+      // - O el nombre del álbum/título indica explícitamente formato Single / 45 RPM
+      // Si el álbum tiene un título real (como "Invasión Musical"), es siempre un LP completo
+      // y nunca debe separarse en lados sueltos aunque tenga 1 o 2 temas.
       const isExplicitSingle =
         entry.isExplicitGenericSingle ||
-        discTracks.length <= 2 ||
-        /single|45\s*rpm|lado\s*[ab]|promo|inédito|desconocido/i.test(rawAlbum);
+        /\b(single|singles|45\s*rpm|45rpm|sencillo|sencillos|disco\s*de\s*45)\b/i.test(rawAlbum);
 
       if (isExplicitSingle) {
         // Ordenar internamente los lados del 45 (Lado A antes que Lado B, o por track_number)
@@ -1039,39 +1042,39 @@ export const ExplorerView: React.FC = () => {
                 {currentRelease ? (
                   <div className="flex-1 min-h-0 flex flex-col md:flex-row items-stretch gap-4 p-4 overflow-hidden">
                     
-                    {/* IZQUIERDA: PORTADA DE ÁLBUM CON VINILO SALIENDO (GRANDE Y DESTACADO) */}
-                    <div className="flex-shrink-0 flex flex-col items-center justify-center relative py-2 px-3 w-[340px] sm:w-[400px] md:w-[450px] lg:w-[480px] mx-auto md:mx-0">
+                    {/* IZQUIERDA: PORTADA DE ÁLBUM CON VINILO SALIENDO (ELEGANTE, CONSERVADOR Y SIN SOLAPAMIENTO) */}
+                    <div className="flex-shrink-0 flex flex-col items-center justify-start relative py-1 px-2 w-[280px] sm:w-[320px] md:w-[340px] mx-auto md:mx-0">
                       
-                      {/* Envoltorio con el vinilo asomándose a la derecha de la funda */}
-                      <div className="relative flex items-center justify-start w-full max-w-[340px] sm:max-w-[400px] md:max-w-[440px] h-60 sm:h-68 md:h-76 select-none">
+                      {/* Envoltorio de la Funda y Vinilo con altura estricta */}
+                      <div className="relative flex items-center justify-start w-full max-w-[280px] sm:max-w-[320px] h-56 sm:h-60 select-none">
                         
-                        {/* Disco de Vinilo Físico (Sale por detrás hacia la derecha) */}
-                        <div className="w-56 h-56 sm:w-64 sm:h-64 md:w-72 md:h-72 rounded-full bg-[#090b0e] border-[3px] border-[#1c1f26] shadow-[0_20px_45px_rgba(0,0,0,0.95)] flex items-center justify-center absolute left-16 sm:left-24 md:left-32 transition-transform duration-500 hover:translate-x-4 overflow-hidden z-0">
+                        {/* Disco de Vinilo Físico (Asomado de forma conservadora a la derecha) */}
+                        <div className="w-52 h-52 sm:w-56 sm:h-56 rounded-full bg-[#090b0e] border-[3px] border-[#1c1f26] shadow-[0_15px_35px_rgba(0,0,0,0.95)] flex items-center justify-center absolute left-6 sm:left-8 transition-transform duration-500 ease-out hover:translate-x-2 overflow-hidden z-0">
                           {/* Reflejo especular de acetato / surcos con gradiente cónico */}
                           <div className="absolute inset-0 rounded-full bg-[conic-gradient(from_45deg,transparent_0deg,rgba(255,255,255,0.06)_45deg,transparent_90deg,transparent_180deg,rgba(255,255,255,0.06)_225deg,transparent_270deg)] pointer-events-none z-[1]" />
                           <div className="absolute inset-0 rounded-full bg-gradient-to-tr from-white/[0.04] via-transparent to-white/[0.03] pointer-events-none z-[1]" />
 
                           {/* Surcos del Vinilo concéntricos */}
-                          <div className="w-48 h-48 sm:w-56 sm:h-56 md:w-62 md:h-62 rounded-full border border-white/[0.06] flex items-center justify-center">
-                            <div className="w-38 h-38 sm:w-44 sm:h-44 md:w-50 md:h-50 rounded-full border border-white/[0.04] flex items-center justify-center">
-                              <div className="w-28 h-28 sm:w-32 sm:h-32 md:w-38 md:h-38 rounded-full border border-white/[0.06] flex items-center justify-center">
+                          <div className="w-44 h-44 sm:w-48 sm:h-48 rounded-full border border-white/[0.06] flex items-center justify-center">
+                            <div className="w-34 h-34 sm:w-38 sm:h-38 rounded-full border border-white/[0.04] flex items-center justify-center">
+                              <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full border border-white/[0.06] flex items-center justify-center">
                                 
                                 {/* Galleta Central del Vinilo */}
                                 <div
-                                  className={`w-18 h-18 sm:w-22 sm:h-22 md:w-24 md:h-24 rounded-full border-2 ${
+                                  className={`w-16 h-16 sm:w-18 sm:h-18 rounded-full border-2 ${
                                     currentRelease.isSingle
                                       ? "border-red-500 bg-red-950 text-red-200"
                                       : "border-amber-500 bg-gradient-to-br from-amber-950 to-black text-amber-200"
-                                  } flex flex-col items-center justify-center text-center p-1.5 shadow-xl relative z-[2]`}
+                                  } flex flex-col items-center justify-center text-center p-1 shadow-lg relative z-[2]`}
                                 >
-                                  <span className="text-[8px] sm:text-[9px] font-bold tracking-wider uppercase truncate max-w-[65px] sm:max-w-[75px]">
+                                  <span className="text-[7.5px] font-bold tracking-wider uppercase truncate max-w-[55px]">
                                     {currentRelease.publisher || (currentRelease.isSingle ? "45 RPM" : "STEREO")}
                                   </span>
-                                  <span className="text-[7px] sm:text-[8px] font-mono mt-0.5">
+                                  <span className="text-[6.5px] font-mono mt-0.5">
                                     {currentRelease.isSingle ? "SINGLE" : "33 RPM"}
                                   </span>
                                   {/* Agujero del eje del tocadiscos */}
-                                  <div className="w-2.5 h-2.5 rounded-full bg-[#050505] border border-white/25 mt-0.5" />
+                                  <div className="w-2 h-2 rounded-full bg-[#050505] border border-white/20 mt-0.5" />
                                 </div>
 
                               </div>
@@ -1080,7 +1083,7 @@ export const ExplorerView: React.FC = () => {
                         </div>
 
                         {/* Funda Cuadrada de Portada al Frente con Doble Bisel */}
-                        <div className="w-56 h-56 sm:w-64 sm:h-64 md:w-72 md:h-72 rounded-2xl overflow-hidden shadow-[0_25px_50px_rgba(0,0,0,0.95)] ring-1 ring-white/[0.14] border border-white/[0.05] bg-[#0c1016] relative z-10 flex-shrink-0 group">
+                        <div className="w-56 h-56 sm:w-60 sm:h-60 rounded-2xl overflow-hidden shadow-[0_20px_45px_rgba(0,0,0,0.95)] ring-1 ring-white/[0.14] border border-white/[0.05] bg-[#0c1016] relative z-10 flex-shrink-0 group">
                           <CoverArtImage
                             key={currentRelease.repTrack?.path || currentRelease.id}
                             track={currentRelease.repTrack}
@@ -1089,10 +1092,10 @@ export const ExplorerView: React.FC = () => {
                             className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                           />
 
-                          {/* Badge de Formato en la esquina */}
-                          <div className="absolute top-2.5 left-2.5 z-20">
+                          {/* Badge de Formato en la esquina superior izquierda */}
+                          <div className="absolute top-2 left-2 z-20">
                             <span
-                              className={`px-2.5 py-1 rounded-md text-[10px] font-mono font-bold backdrop-blur-md border ${
+                              className={`px-2 py-0.5 rounded-md text-[9px] font-mono font-bold backdrop-blur-md border ${
                                 currentRelease.isSingle
                                   ? "bg-red-950/80 text-red-300 border-red-500/40"
                                   : "bg-black/80 text-amber-300 border-amber-500/30"
@@ -1109,27 +1112,67 @@ export const ExplorerView: React.FC = () => {
                             className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center justify-center z-20 cursor-pointer"
                             title="Reproducir desde el inicio"
                           >
-                            <div className="w-14 h-14 rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center shadow-[0_0_24px_rgba(52,211,153,0.6)] active:scale-95 transition-transform">
-                              <Play className="w-6 h-6 fill-slate-950 ml-0.5" />
+                            <div className="w-12 h-12 rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center shadow-[0_0_20px_rgba(52,211,153,0.5)] active:scale-95 transition-transform">
+                              <Play className="w-5 h-5 fill-slate-950 ml-0.5" />
                             </div>
                           </button>
                         </div>
 
                       </div>
 
-                      {/* Información bajo la carátula: Título, Artista, Año, Sello */}
-                      <div className="mt-3 text-center z-10 w-full max-w-[340px] sm:max-w-[420px]">
-                        <h3 className="text-base sm:text-lg font-bold text-white tracking-tight truncate">
-                          {currentRelease.displayTitle}
-                        </h3>
-                        <p className="text-xs text-slate-400 font-mono mt-0.5 truncate">
-                          {currentRelease.groupName && currentRelease.groupName.toLowerCase() !== activeArtist.key.toLowerCase()
-                            ? `${currentRelease.groupName} · `
-                            : ""}
-                          {activeArtist.key}
-                          {currentRelease.year ? ` (${currentRelease.year})` : ""}
-                          {currentRelease.publisher ? ` · ${currentRelease.publisher}` : ""}
-                        </p>
+                      {/* Información bajo la carátula en Cascada Visual Estilizada */}
+                      <div className="mt-3.5 text-center z-10 w-full max-w-[280px] sm:max-w-[320px] flex flex-col items-center gap-1">
+                        {/* 1. Título de la Producción (Álbum / Single) */}
+                        <div className="w-full">
+                          <HoverMarqueeText
+                            text={currentRelease.displayTitle}
+                            className="text-base sm:text-lg font-black text-white tracking-tight leading-tight text-center"
+                          />
+                        </div>
+
+                        {/* 2. Cantante / Artista Principal */}
+                        <div className="flex items-center justify-center gap-1.5 text-xs text-emerald-300 font-medium mt-0.5">
+                          <User className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
+                          <span className="truncate">{activeArtist.key}</span>
+                        </div>
+
+                        {/* 3. Grupo / Banda (si difiere del cantante) */}
+                        {currentRelease.groupName && currentRelease.groupName.toLowerCase() !== activeArtist.key.toLowerCase() && (
+                          <div className="flex items-center justify-center gap-1.5 text-xs text-slate-300 font-semibold">
+                            <Users className="w-3.5 h-3.5 text-teal-400 flex-shrink-0" />
+                            <span className="truncate">{currentRelease.groupName}</span>
+                          </div>
+                        )}
+
+                        {/* 4. Cascada de Metadatos de Producción: Año, Sello y Formato */}
+                        <div className="flex flex-wrap items-center justify-center gap-1.5 mt-1 pt-1.5 border-t border-white/[0.08] w-full text-[11px] font-mono">
+                          {currentRelease.year && (
+                            <span className="px-2 py-0.5 rounded-md bg-white/[0.06] text-slate-300 border border-white/[0.08] flex items-center gap-1 shadow-sm">
+                              <Calendar className="w-3 h-3 text-amber-400" />
+                              <span>{currentRelease.year}</span>
+                            </span>
+                          )}
+
+                          {currentRelease.publisher && (
+                            <span
+                              className="px-2 py-0.5 rounded-md bg-white/[0.06] text-slate-300 border border-white/[0.08] flex items-center gap-1 max-w-[150px] truncate shadow-sm"
+                              title={`Sello discográfico: ${currentRelease.publisher}`}
+                            >
+                              <Disc className="w-3 h-3 text-sky-400 flex-shrink-0" />
+                              <span className="truncate">{currentRelease.publisher}</span>
+                            </span>
+                          )}
+
+                          <span
+                            className={`px-2 py-0.5 rounded-md border font-semibold shadow-sm ${
+                              currentRelease.isSingle
+                                ? "bg-rose-950/40 text-rose-300 border-rose-500/30"
+                                : "bg-emerald-950/40 text-emerald-300 border-emerald-500/30"
+                            }`}
+                          >
+                            {currentRelease.badgeText}
+                          </span>
+                        </div>
                       </div>
 
                     </div>
