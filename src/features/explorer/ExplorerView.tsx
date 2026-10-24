@@ -36,9 +36,33 @@ type GroupByField =
 
 type SortCriteria = "name" | "count" | "plays";
 
+type ReleaseFormat = "LP" | "Single" | "EP" | "Cassette" | "CD";
+
+const FORMAT_PRIORITY_ORDER: Record<ReleaseFormat, number> = {
+  LP: 1,
+  Single: 2,
+  EP: 3,
+  Cassette: 4,
+  CD: 5,
+};
+
+function detectFormatType(
+  rawAlbum: string,
+  isSingle: boolean,
+  badgeText: string
+): ReleaseFormat {
+  const text = `${rawAlbum} ${badgeText}`.toLowerCase();
+  if (/\b(cassette|casete|k7)\b/i.test(text)) return "Cassette";
+  if (/\b(cd|compact\s*disc)\b/i.test(text)) return "CD";
+  if (/\bep\b/i.test(text)) return "EP";
+  if (isSingle || /\b(single|45\s*rpm|sencillo|lado\s*[ab])\b/i.test(text)) return "Single";
+  return "LP";
+}
+
 interface ReleaseContainer {
   id: string;
   isSingle: boolean;
+  formatType?: ReleaseFormat;
   displayTitle: string;
   originalAlbumName?: string;
   groupName?: string;
@@ -487,6 +511,7 @@ export const ExplorerView: React.FC = () => {
           releases.push({
             id: `single-${singleTrack.path}-${sIdx}`,
             isSingle: true,
+            formatType: detectFormatType(rawAlbum, true, badgeText),
             displayTitle: trackTitle,
             originalAlbumName: rawAlbum && !entry.isExplicitGenericSingle ? rawAlbum : undefined,
             groupName: group,
@@ -501,22 +526,24 @@ export const ExplorerView: React.FC = () => {
           });
         });
       } else {
-        // Es un LP completo (3 o más temas y álbum no genérico)
+        // Es un LP completo (o EP / Cassette / CD según tags)
         const totalAlbumPlays = discTracks.reduce(
           (acc, t) => acc + (trackStats[t.path]?.playCount || 0),
           0
         );
         const rep = discTracks.find((t) => t.has_cover) || discTracks[0];
+        const badgeText = `LP (${discTracks.length} ${discTracks.length === 1 ? "tema" : "temas"})`;
 
         releases.push({
           id: `album-${discKey}`,
           isSingle: false,
+          formatType: detectFormatType(rawAlbum, false, badgeText),
           displayTitle: rawAlbum,
           originalAlbumName: rawAlbum,
           groupName: group,
           year: unifiedYear,
           publisher: unifiedPublisher || rep.publisher,
-          badgeText: `LP (${discTracks.length} temas)`,
+          badgeText,
           tracks: discTracks.sort(
             (a, b) => (a.track_number || 0) - (b.track_number || 0)
           ),
@@ -528,40 +555,51 @@ export const ExplorerView: React.FC = () => {
       }
     });
 
-    // Ordenamiento maestro de Producciones:
-    // 1. LPs primero, Singles (45s) después
-    // 2. Por año descendente
-    // 3. CRÍTICO: Los dos lados de un mismo 45 se mantienen estrictamente contiguos (uno tras otro)
+    // Determinar la cronología de los grupos con este cantante:
+    // Identificar el año más antiguo en que grabó con cada grupo para ordenar grupos cronológicamente
+    const groupEarliestYear = new Map<string, number>();
+    releases.forEach((r) => {
+      const g = (r.groupName || "").trim().toLowerCase();
+      const yr = r.year && r.year > 0 ? r.year : 9999;
+      const currentMin = groupEarliestYear.get(g) ?? 9999;
+      if (yr < currentMin) {
+        groupEarliestYear.set(g, yr);
+      }
+    });
+
+    // Ordenamiento maestro solicitado:
+    // 1. Grupos ordenados por el año más antiguo en que el cantante grabó con ellos (primer grupo primero)
+    // 2. Para cada grupo, orden por Formato: LP -> Single (45 RPM) -> EP -> Cassette -> CD
+    // 3. Para cada formato del mismo grupo, orden cronológico ascendente (el LP más antiguo primero: 1980, 1981...; el Single más antiguo primero)
+    // 4. Para singles físicos del mismo disco (mismo discKey), Lado A antes de Lado B
     releases.sort((a, b) => {
-      if (a.isSingle !== b.isSingle) return a.isSingle ? 1 : -1;
+      const groupA = (a.groupName || "").trim().toLowerCase();
+      const groupB = (b.groupName || "").trim().toLowerCase();
 
-      // Para LPs:
-      if (!a.isSingle && !b.isSingle) {
-        const yDiff = (b.year || 0) - (a.year || 0);
-        if (yDiff !== 0) return yDiff;
-        const gDiff = (a.groupName || "").localeCompare(b.groupName || "");
-        if (gDiff !== 0) return gDiff;
-        return a.displayTitle.localeCompare(b.displayTitle);
+      // Regla 1: Orden cronológico de los grupos
+      if (groupA !== groupB) {
+        const earliestA = groupEarliestYear.get(groupA) ?? 9999;
+        const earliestB = groupEarliestYear.get(groupB) ?? 9999;
+        if (earliestA !== earliestB) return earliestA - earliestB;
+        return groupA.localeCompare(groupB);
       }
 
-      // Para Singles (45 RPM):
-      // Primero ordenar por año descendente
-      const yDiff = (b.year || 0) - (a.year || 0);
-      if (yDiff !== 0) return yDiff;
+      // Regla 2: Formato (LP -> Single -> EP -> Cassette -> CD)
+      const rankA = FORMAT_PRIORITY_ORDER[a.formatType || (a.isSingle ? "Single" : "LP")] ?? 9;
+      const rankB = FORMAT_PRIORITY_ORDER[b.formatType || (b.isSingle ? "Single" : "LP")] ?? 9;
+      if (rankA !== rankB) return rankA - rankB;
 
-      // Si pertenecen al mismo disco físico (mismo discKey), Lado A va inmediatamente antes de Lado B
-      if (a.discKey && b.discKey) {
-        if (a.discKey === b.discKey) {
-          return (a.discTrackIndex ?? 0) - (b.discTrackIndex ?? 0);
-        }
-        // Si son de discos diferentes del mismo año, agrupar por disco físico para no intercalar
-        const discDiff = a.discKey.localeCompare(b.discKey);
-        if (discDiff !== 0) return discDiff;
+      // Regla 3: Año ascendente dentro del formato (más viejo primero)
+      const yearA = a.year && a.year > 0 ? a.year : 9999;
+      const yearB = b.year && b.year > 0 ? b.year : 9999;
+      if (yearA !== yearB) return yearA - yearB;
+
+      // Regla 4: Singles de un mismo 45 físico (Lado A antes que Lado B)
+      if (a.discKey && b.discKey && a.discKey === b.discKey) {
+        return (a.discTrackIndex ?? 0) - (b.discTrackIndex ?? 0);
       }
 
-      const gDiff = (a.groupName || "").localeCompare(b.groupName || "");
-      if (gDiff !== 0) return gDiff;
-
+      // Desempate por título
       return a.displayTitle.localeCompare(b.displayTitle);
     });
 
@@ -1042,14 +1080,14 @@ export const ExplorerView: React.FC = () => {
                 {currentRelease ? (
                   <div className="flex-1 min-h-0 flex flex-col md:flex-row items-stretch gap-4 p-4 overflow-hidden">
                     
-                    {/* IZQUIERDA: PORTADA DE ÁLBUM CON VINILO SALIENDO (ELEGANTE, CONSERVADOR Y SIN SOLAPAMIENTO) */}
+                    {/* IZQUIERDA: PORTADA DE ÁLBUM CON VINILO SALIENDO (PERFECTAMENTE CENTRADO Y SIN SOLAPAMIENTO) */}
                     <div className="flex-shrink-0 flex flex-col items-center justify-start relative py-1 px-2 w-[280px] sm:w-[320px] md:w-[340px] mx-auto md:mx-0">
                       
-                      {/* Envoltorio de la Funda y Vinilo con altura estricta */}
-                      <div className="relative flex items-center justify-start w-full max-w-[280px] sm:max-w-[320px] h-56 sm:h-60 select-none">
+                      {/* Envoltorio de la Funda y Vinilo centrado simétricamente */}
+                      <div className="relative flex items-center justify-center w-full h-56 sm:h-60 select-none group">
                         
-                        {/* Disco de Vinilo Físico (Asomado de forma conservadora a la derecha) */}
-                        <div className="w-52 h-52 sm:w-56 sm:h-56 rounded-full bg-[#090b0e] border-[3px] border-[#1c1f26] shadow-[0_15px_35px_rgba(0,0,0,0.95)] flex items-center justify-center absolute left-6 sm:left-8 transition-transform duration-500 ease-out hover:translate-x-2 overflow-hidden z-0">
+                        {/* Disco de Vinilo Físico (Asomado de forma conservadora a la derecha de la portada centrada) */}
+                        <div className="w-52 h-52 sm:w-56 sm:h-56 rounded-full bg-[#090b0e] border-[3px] border-[#1c1f26] shadow-[0_15px_35px_rgba(0,0,0,0.95)] flex items-center justify-center absolute left-1/2 -translate-x-1/2 translate-x-5 sm:translate-x-7 transition-transform duration-500 ease-out group-hover:translate-x-7 sm:group-hover:translate-x-9 overflow-hidden z-0">
                           {/* Reflejo especular de acetato / surcos con gradiente cónico */}
                           <div className="absolute inset-0 rounded-full bg-[conic-gradient(from_45deg,transparent_0deg,rgba(255,255,255,0.06)_45deg,transparent_90deg,transparent_180deg,rgba(255,255,255,0.06)_225deg,transparent_270deg)] pointer-events-none z-[1]" />
                           <div className="absolute inset-0 rounded-full bg-gradient-to-tr from-white/[0.04] via-transparent to-white/[0.03] pointer-events-none z-[1]" />

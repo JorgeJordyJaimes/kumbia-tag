@@ -92,6 +92,7 @@ interface PlayerState {
   toggleShuffle: () => void;
   toggleRepeat: () => void;
   addToQueue: (tracks: AudioMetadata | AudioMetadata[]) => void;
+  removeFromQueue: (index: number) => void;
   clearQueue: () => void;
   fetchLyricsOnline: () => Promise<void>;
   getFrequencyData: () => Uint8Array | null;
@@ -412,6 +413,24 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
         const existingPaths = new Set(state.queue.map((t) => t.path));
         const filtered = newTracks.filter((t) => !existingPaths.has(t.path));
         return { queue: [...state.queue, ...filtered] };
+      });
+    },
+
+    removeFromQueue: (index: number) => {
+      set((state) => {
+        const newQueue = state.queue.filter((_, i) => i !== index);
+        let newIndex = state.queueIndex;
+        if (index < state.queueIndex) {
+          newIndex = Math.max(0, state.queueIndex - 1);
+        } else if (index === state.queueIndex) {
+          if (newIndex >= newQueue.length) {
+            newIndex = newQueue.length - 1;
+          }
+        }
+        return {
+          queue: newQueue,
+          queueIndex: newIndex,
+        };
       });
     },
 
