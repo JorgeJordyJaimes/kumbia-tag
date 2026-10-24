@@ -10,19 +10,20 @@ export interface LyricsResult {
 }
 
 /**
- * Parses LRC format text into an array of timed lyric lines.
- * Example LRC input:
- * [00:12.45] En la colina verde
- * [00:16.80] Busco un consuelo para mi dolor
+ * Parses LRC format or plain text lyrics into an array of timed lyric lines.
+ * Supports standard and non-standard timestamps:
+ * [00:12.45], [00:12,45], [00:12:45], [00:12], [01:00:12.45]
+ * If no timestamps are present (plain text lyrics), interpolates times along trackDuration.
  */
-export function parseLrc(content: string): LyricsResult {
+export function parseLrc(content: string, trackDuration?: number): LyricsResult {
   if (!content || !content.trim()) {
     return { synced: false, lines: [], raw: "" };
   }
 
   const rawLines = content.split(/\r?\n/);
   const timedLines: LyricLine[] = [];
-  const timeRegex = /\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?\]/g;
+  const plainLines: string[] = [];
+  const timeRegex = /\[(?:(\d{1,2}):)?(\d{1,2}):(\d{2})(?:[.:,](\d{1,3}))?\]/g;
   let hasValidTimestamps = false;
 
   for (const rawLine of rawLines) {
@@ -36,11 +37,12 @@ export function parseLrc(content: string): LyricsResult {
       const text = trimmed.replace(timeRegex, "").trim();
 
       for (const m of matches) {
-        const minutes = parseInt(m[1], 10);
-        const seconds = parseInt(m[2], 10);
-        const millisStr = m[3] || "0";
+        const hours = m[1] ? parseInt(m[1], 10) : 0;
+        const minutes = parseInt(m[2], 10);
+        const seconds = parseInt(m[3], 10);
+        const millisStr = m[4] || "0";
         const millis = parseFloat(`0.${millisStr}`);
-        const totalSeconds = minutes * 60 + seconds + millis;
+        const totalSeconds = hours * 3600 + minutes * 60 + seconds + millis;
 
         timedLines.push({
           time: totalSeconds,
@@ -48,27 +50,38 @@ export function parseLrc(content: string): LyricsResult {
         });
       }
     } else {
-      // Line without timestamp (e.g. metadata tags like [ti:Title] or plain text)
-      if (!trimmed.startsWith("[")) {
-        timedLines.push({
-          time: -1,
-          text: trimmed,
-        });
+      // Line without timestamp (ignore metadata headers like [ar:Artist], [ti:Title])
+      if (!/^\[[a-zA-Z]{2,8}:/i.test(trimmed)) {
+        plainLines.push(trimmed);
       }
     }
   }
 
-  // Sort timed lines chronologically
-  timedLines.sort((a, b) => {
-    if (a.time === -1 && b.time === -1) return 0;
-    if (a.time === -1) return 1;
-    if (b.time === -1) return -1;
-    return a.time - b.time;
-  });
+  if (hasValidTimestamps && timedLines.length > 0) {
+    // Sort timed lines chronologically
+    timedLines.sort((a, b) => a.time - b.time);
+    return {
+      synced: true,
+      lines: timedLines,
+      raw: content,
+    };
+  }
+
+  // Fallback for plain unsynced lyrics: generate interpolated timestamps
+  const dur = trackDuration && trackDuration > 0 ? trackDuration : 180;
+  const intro = Math.min(8, dur * 0.05);
+  const outro = Math.min(8, dur * 0.05);
+  const vocalDuration = Math.max(1, dur - intro - outro);
+  const step = plainLines.length > 0 ? vocalDuration / plainLines.length : 1;
+
+  const fallbackLines: LyricLine[] = plainLines.map((text, i) => ({
+    time: intro + i * step,
+    text,
+  }));
 
   return {
-    synced: hasValidTimestamps,
-    lines: timedLines,
+    synced: false,
+    lines: fallbackLines,
     raw: content,
   };
 }
@@ -79,7 +92,8 @@ export function parseLrc(content: string): LyricsResult {
 export async function fetchLyricsFromLrclib(
   artist: string,
   title: string,
-  album?: string
+  album?: string,
+  trackDuration?: number
 ): Promise<LyricsResult | null> {
   const cleanTitle = (title || "").trim();
   const cleanArtist = (artist || "").trim();
@@ -100,7 +114,7 @@ export async function fetchLyricsFromLrclib(
       const data = await directRes.json();
       const lrcContent = data.syncedLyrics || data.plainLyrics;
       if (lrcContent) {
-        return parseLrc(lrcContent);
+        return parseLrc(lrcContent, trackDuration);
       }
     }
 
@@ -116,7 +130,7 @@ export async function fetchLyricsFromLrclib(
         const best = results.find((r: any) => r.syncedLyrics) || results[0];
         const lrcContent = best.syncedLyrics || best.plainLyrics;
         if (lrcContent) {
-          return parseLrc(lrcContent);
+          return parseLrc(lrcContent, trackDuration);
         }
       }
     }

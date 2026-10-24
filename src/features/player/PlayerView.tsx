@@ -1,38 +1,62 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
-  Disc,
+  ArrowLeft,
+  Menu,
+  X,
+  Play,
+  Pause,
+  ListMusic,
   Music2,
   Sparkles,
   Search,
-  ListMusic,
   Trash2,
-  Play,
+  Eye,
+  EyeOff,
+  Disc,
 } from "lucide-react";
 import { usePlayerStore } from "../../stores/usePlayerStore";
 import { useLibraryStore } from "../../stores/useLibraryStore";
+import { useNavigationStore } from "../../stores/useNavigationStore";
 import { SpectrumVisualizer } from "../../components/SpectrumVisualizer";
+
+function formatDuration(seconds?: number): string {
+  if (!seconds || isNaN(seconds) || seconds <= 0) return "--:--";
+  const mins = Math.floor(seconds / 60);
+  const secs = Math.floor(seconds % 60);
+  return `${mins}:${secs.toString().padStart(2, "0")}`;
+}
 
 export const PlayerView: React.FC = () => {
   const {
     currentTrack,
     isPlaying,
+    duration,
     lyrics,
     isLoadingLyrics,
     activeLyricIndex,
     queue,
     queueIndex,
     playTrack,
+    togglePlay,
     seek,
     fetchLyricsOnline,
     clearQueue,
   } = usePlayerStore();
 
   const { tracks } = useLibraryStore();
+  const { setActiveTab } = useNavigationStore();
+
+  // State
   const [coverBase64, setCoverBase64] = useState<string | null>(null);
+  const [showQueueDrawer, setShowQueueDrawer] = useState<boolean>(false);
+  const [showMiniSummary, setShowMiniSummary] = useState<boolean>(true);
+  const [viewMode, setViewMode] = useState<"info" | "lyrics">("info");
+  const [queueSearch, setQueueSearch] = useState<string>("");
+
   const activeLyricRef = useRef<HTMLDivElement | null>(null);
   const lyricsContainerRef = useRef<HTMLDivElement | null>(null);
 
-  // Fetch cover art on demand for current track
+  // Load cover art on demand
   useEffect(() => {
     let cancelled = false;
     if (currentTrack) {
@@ -48,7 +72,9 @@ export const PlayerView: React.FC = () => {
             if (!cancelled && b64) {
               setCoverBase64(b64);
             }
-          } catch {}
+          } catch {
+            if (!cancelled) setCoverBase64(null);
+          }
         })();
       } else {
         setCoverBase64(null);
@@ -62,263 +88,651 @@ export const PlayerView: React.FC = () => {
     };
   }, [currentTrack?.path, currentTrack?.cover_base64, currentTrack?.has_cover]);
 
-  // Smooth auto-scroll for active lyric verse
+  // Smooth, precise auto-scroll for active lyric line
   useEffect(() => {
-    if (activeLyricRef.current && lyricsContainerRef.current) {
-      activeLyricRef.current.scrollIntoView({
+    const container = lyricsContainerRef.current;
+    const activeEl = activeLyricRef.current;
+    if (container && activeEl) {
+      const containerRect = container.getBoundingClientRect();
+      const activeRect = activeEl.getBoundingClientRect();
+      const relativeTop = activeRect.top - containerRect.top + container.scrollTop;
+      const targetScroll = relativeTop - container.clientHeight / 2 + activeRect.height / 2;
+
+      container.scrollTo({
+        top: Math.max(0, targetScroll),
         behavior: "smooth",
-        block: "center",
       });
     }
-  }, [activeLyricIndex]);
+  }, [activeLyricIndex, viewMode]);
 
-  // If no track is playing but there are tracks in library, load first
+  // Context tracks in queue (previous, current, next)
+  const prevTrack = queueIndex > 0 ? queue[queueIndex - 1] : null;
+  const nextTrack =
+    queueIndex >= 0 && queueIndex < queue.length - 1 ? queue[queueIndex + 1] : null;
+
+  // Filtered queue items for slide-out drawer
+  const filteredQueue = queue.filter((t) => {
+    if (!queueSearch.trim()) return true;
+    const q = queueSearch.toLowerCase();
+    return (
+      (t.title && t.title.toLowerCase().includes(q)) ||
+      (t.artist && t.artist.toLowerCase().includes(q)) ||
+      (t.filename && t.filename.toLowerCase().includes(q))
+    );
+  });
+
   const handleStartPlayingFirst = () => {
     if (tracks.length > 0) {
       playTrack(tracks[0], tracks);
     }
   };
 
+  const currentTrackNumber = currentTrack?.track_number
+    ? String(currentTrack.track_number).padStart(2, "0")
+    : queueIndex >= 0
+    ? String(queueIndex + 1).padStart(2, "0")
+    : "01";
+
+  const nextTrackNumber = nextTrack?.track_number
+    ? String(nextTrack.track_number).padStart(2, "0")
+    : queueIndex >= 0 && nextTrack
+    ? String(queueIndex + 2).padStart(2, "0")
+    : "02";
+
+  const prevTrackNumber = prevTrack?.track_number
+    ? String(prevTrack.track_number).padStart(2, "0")
+    : queueIndex > 0
+    ? String(queueIndex).padStart(2, "0")
+    : "00";
+
   return (
-    <div className="flex-1 flex overflow-hidden bg-[#050505] text-slate-100 select-none">
-      {/* 1. Left Column: Machined Vinyl Record Enclosure & Track Info */}
-      <div className="w-80 md:w-96 flex flex-col items-center justify-between p-6 border-r border-white/[0.08] bg-gradient-to-b from-[#0a0e13] via-[#080b0f] to-[#050505]">
-        {/* Vinyl Record Visualization with Double-Bezel Reflection */}
-        <div className="flex-1 flex flex-col items-center justify-center">
-          <div
-            className={`w-64 h-64 md:w-72 md:h-72 rounded-full bg-[#0a0a0a] border-4 border-[#181818] shadow-[0_25px_60px_rgba(0,0,0,0.95),inset_0_0_15px_rgba(255,255,255,0.05)] relative flex items-center justify-center p-3 transition-transform duration-700 ${
-              isPlaying ? "animate-[spin_20s_linear_infinite]" : ""
-            }`}
-            style={{
-              backgroundImage:
-                "radial-gradient(circle, #202020 2px, transparent 3px), radial-gradient(circle, #161616 20%, #0a0a0a 75%)",
-            }}
-          >
-            {/* Vinyl Concentric Grooves */}
-            <div className="absolute inset-2 rounded-full border border-white/[0.04] pointer-events-none" />
-            <div className="absolute inset-6 rounded-full border border-white/[0.04] pointer-events-none" />
-            <div className="absolute inset-10 rounded-full border border-white/[0.04] pointer-events-none" />
-            <div className="absolute inset-14 rounded-full border border-white/[0.04] pointer-events-none" />
-
-            {/* Center Album Cover Label (Disc Sticker) */}
-            <div className="w-32 h-32 md:w-36 md:h-36 rounded-full overflow-hidden border-2 border-emerald-500/40 shadow-inner relative flex items-center justify-center bg-black">
-              {coverBase64 ? (
-                <img
-                  src={
-                    coverBase64.startsWith("data:")
-                      ? coverBase64
-                      : `data:image/jpeg;base64,${coverBase64}`
-                  }
-                  alt="Carátula de Disco"
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <div className="w-full h-full bg-[#0d161c] flex flex-col items-center justify-center text-emerald-400 p-2 text-center">
-                  <Disc className="w-8 h-8 mb-1 opacity-75 animate-spin-slow" />
-                  <span className="text-[10px] font-bold tracking-widest font-mono">
-                    DISCO 45 RPM
-                  </span>
-                </div>
-              )}
-
-              {/* Spindle Center Hole with Machined Chrome Rim */}
-              <div className="absolute w-6 h-6 rounded-full bg-[#050505] border-2 border-white/30 shadow-inner" />
+    <div className="relative flex-1 w-full h-full flex overflow-hidden bg-[#050505] text-slate-100 select-none">
+      {/* ========================================================================= */}
+      {/* 1. LEFT HALF: LARGE STATIC COVER IMAGE (Inspirado en maqueta editorial) */}
+      {/* ========================================================================= */}
+      <div className="relative w-full md:w-1/2 h-full flex-shrink-0 overflow-hidden bg-black flex items-center justify-center border-r border-white/[0.08]">
+        {coverBase64 ? (
+          <img
+            src={
+              coverBase64.startsWith("data:")
+                ? coverBase64
+                : `data:image/jpeg;base64,${coverBase64}`
+            }
+            alt={currentTrack?.title || "Carátula de Álbum"}
+            className="w-full h-full object-cover select-none pointer-events-none"
+          />
+        ) : (
+          <div className="w-full h-full flex flex-col items-center justify-center p-8 bg-gradient-to-br from-[#1c080e] via-[#0d0714] to-[#040810] relative overflow-hidden">
+            <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_30%,rgba(244,63,94,0.18),transparent_60%)] pointer-events-none" />
+            <div className="w-36 h-36 rounded-full border border-white/10 flex items-center justify-center shadow-2xl bg-black/40 backdrop-blur-sm relative z-10">
+              <Disc className="w-16 h-16 text-rose-500/70" />
             </div>
+            <p className="mt-4 text-xs font-mono tracking-widest text-slate-400 uppercase relative z-10">
+              {currentTrack?.album || "KUMBIA TAG PRO"}
+            </p>
           </div>
+        )}
+
+        {/* Gradiente sutil en bordes para contraste tipográfico */}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/60 pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-transparent to-black/70 pointer-events-none" />
+
+        {/* Overlay Superior Izquierdo: Botón Volver y Marca */}
+        <div className="absolute top-6 left-6 z-20 flex items-center gap-4">
+          <button
+            type="button"
+            onClick={() => setActiveTab("explorer")}
+            className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/50 hover:bg-black/70 border border-white/20 text-white hover:text-emerald-300 transition-all active:scale-95 text-xs font-bold tracking-wider uppercase backdrop-blur-md shadow-lg group"
+            title="Volver a la vista del Explorador"
+          >
+            <ArrowLeft className="w-4 h-4 text-white group-hover:-translate-x-0.5 transition-transform" />
+            <span>Volver</span>
+          </button>
+
+          <span className="text-[11px] font-mono font-bold tracking-widest uppercase text-white/70 drop-shadow">
+            KumbiaTag
+          </span>
         </div>
 
-        {/* Track Title & Metadata Card */}
-        <div className="w-full text-center mt-4">
-          <h1 className="text-xl font-bold text-white tracking-tight truncate drop-shadow">
-            {currentTrack?.title || currentTrack?.filename || "Sin reproducción"}
-          </h1>
-          <p className="text-sm text-emerald-400 font-semibold mt-0.5 truncate">
-            {currentTrack?.artist || "Selecciona una canción"}
-          </p>
-          <p className="text-xs text-slate-400 font-mono mt-1 truncate">
-            {currentTrack?.album || ""} {currentTrack?.year ? `• ${currentTrack.year}` : ""}
-          </p>
-          {currentTrack?.publisher && (
-            <p className="text-[11px] text-teal-300/80 font-mono mt-0.5">
-              Sello: {currentTrack.publisher}
-            </p>
-          )}
-
-          {/* Equalizer Visualizer under vinyl */}
-          <div className="w-full flex justify-center mt-3">
-            <SpectrumVisualizer className="w-48 h-4 opacity-90" barCount={32} barWidth={2} gap={1.5} />
-          </div>
-
-          {/* Quick Play Trigger if queue is empty */}
-          {!currentTrack && tracks.length > 0 && (
+        {/* Overlay Inferior Izquierdo: Botón Reproducir Todo / Formato */}
+        <div className="absolute bottom-6 left-6 z-20 flex items-center gap-3">
+          {queue.length > 0 ? (
+            <button
+              type="button"
+              onClick={togglePlay}
+              className="flex items-center gap-2 px-4 py-2 rounded-full bg-black/60 hover:bg-black/80 border border-white/25 text-white text-xs font-semibold uppercase tracking-wider backdrop-blur-md transition active:scale-95 shadow-xl hover:border-emerald-400"
+            >
+              {isPlaying ? (
+                <>
+                  <Pause className="w-3.5 h-3.5 fill-white" />
+                  <span>Pausar</span>
+                </>
+              ) : (
+                <>
+                  <Play className="w-3.5 h-3.5 fill-white ml-0.5" />
+                  <span>Reproducir</span>
+                </>
+              )}
+            </button>
+          ) : (
             <button
               type="button"
               onClick={handleStartPlayingFirst}
-              className="mt-4 px-4 py-2 bg-gradient-to-b from-emerald-400 to-emerald-600 hover:from-emerald-300 hover:to-emerald-500 text-slate-950 font-bold rounded-lg text-xs shadow-[0_2px_12px_rgba(52,211,153,0.4)] transition active:scale-[0.985] flex items-center gap-2 mx-auto"
+              className="flex items-center gap-2 px-4 py-2 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold uppercase tracking-wider shadow-xl transition active:scale-95"
             >
-              <Play className="w-4 h-4 fill-slate-950" />
-              Comenzar a Reproducir
+              <Play className="w-3.5 h-3.5 fill-slate-950 ml-0.5" />
+              <span>Reproducir Primer Tema</span>
             </button>
           )}
+
+          {currentTrack?.format && (
+            <span className="px-2.5 py-1 rounded-full bg-black/50 border border-white/10 text-[10px] font-mono text-slate-300 backdrop-blur-md uppercase">
+              {currentTrack.format} {currentTrack.bitrate_kbps ? `· ${currentTrack.bitrate_kbps} kbps` : ""}
+            </span>
+          )}
+        </div>
+
+        {/* Overlay Inferior Derecho: Número de pista estilizado (#42 estilo referencia) */}
+        <div className="absolute bottom-5 right-6 z-20 pointer-events-none select-none">
+          <span className="font-serif italic font-black text-4xl sm:text-5xl md:text-6xl text-rose-500/80 drop-shadow-[0_4px_12px_rgba(0,0,0,0.9)] tracking-tighter">
+            #{currentTrackNumber}
+          </span>
         </div>
       </div>
 
-      {/* 2. Center Column: Real-Time Synced Lyrics (Karaoke / Spotify Style) */}
-      <div className="flex-1 flex flex-col overflow-hidden bg-gradient-to-b from-[#080b0f] via-[#050505] to-[#07090c] relative">
-        {/* Header Bar of Center Column */}
-        <div className="p-3 border-b border-white/[0.08] flex items-center justify-between text-xs font-mono text-slate-400 bg-black/40 backdrop-blur-xl">
-          <div className="flex items-center gap-2 text-emerald-300 font-semibold">
-            <Sparkles className="w-4 h-4 text-emerald-400" />
-            <span>LETRAS SINCRONIZADAS (KARAOKE)</span>
+      {/* ========================================================================= */}
+      {/* 2. RIGHT HALF: EDITORIAL TRACK HEADLINE, MINI SUMMARY & LYRICS */}
+      {/* ========================================================================= */}
+      <div className="flex-1 h-full flex flex-col overflow-hidden bg-[#07090d] relative">
+        {/* Subtle Ambient Radial Backlight */}
+        <div className="absolute top-0 right-0 w-96 h-96 bg-red-900/10 blur-[100px] pointer-events-none" />
+        <div className="absolute bottom-0 left-0 w-80 h-80 bg-emerald-950/15 blur-[90px] pointer-events-none" />
+
+        {/* Top Header Bar */}
+        <header className="p-4 sm:p-5 flex items-center justify-between border-b border-white/[0.06] bg-black/20 backdrop-blur-md z-10 flex-shrink-0">
+          {/* Mini Spectrum Visualizer Icon */}
+          <div className="flex items-center gap-3">
+            <div className="w-24 h-5 flex items-center">
+              <SpectrumVisualizer
+                className="w-full h-full opacity-80"
+                barCount={16}
+                barWidth={2}
+                gap={2}
+              />
+            </div>
+            {currentTrack?.bpm && (
+              <span className="text-[10px] font-mono text-emerald-400 bg-emerald-950/40 border border-emerald-500/30 px-2 py-0.5 rounded-full">
+                {currentTrack.bpm.toFixed(0)} BPM
+              </span>
+            )}
           </div>
 
-          {currentTrack && (
-            <button
-              type="button"
-              onClick={fetchLyricsOnline}
-              disabled={isLoadingLyrics}
-              className="px-2.5 py-1 bg-[#0e141a] hover:bg-[#16212b] text-emerald-300 ring-1 ring-white/[0.08] rounded-lg text-xs flex items-center gap-1.5 transition active:scale-[0.985] disabled:opacity-50"
-              title="Buscar o actualizar letra en LRCLIB"
-            >
-              <Search className="w-3.5 h-3.5 text-emerald-400" />
-              <span>{isLoadingLyrics ? "Buscando..." : "Buscar Letra en Línea"}</span>
-            </button>
-          )}
-        </div>
-
-        {/* Lyrics Scrollable Area */}
-        <div
-          ref={lyricsContainerRef}
-          className="flex-1 overflow-y-auto px-6 py-12 flex flex-col items-center text-center space-y-6"
-        >
-          {isLoadingLyrics ? (
-            <div className="my-auto flex flex-col items-center justify-center text-emerald-300 gap-3">
-              <div className="w-6 h-6 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin" />
-              <p className="text-xs font-mono">Buscando letra en base de datos abierta LRCLIB...</p>
-            </div>
-          ) : lyrics && lyrics.lines.length > 0 ? (
-            lyrics.lines.map((line, idx) => {
-              const isActive = idx === activeLyricIndex;
-              const isPast = activeLyricIndex !== -1 && idx < activeLyricIndex;
-
-              return (
-                <div
-                  key={`${line.time}-${idx}`}
-                  ref={isActive ? activeLyricRef : null}
-                  onClick={() => {
-                    if (line.time >= 0) seek(line.time);
-                  }}
-                  className={`cursor-pointer transition-all duration-300 max-w-2xl px-5 py-2 rounded-xl ${
-                    isActive
-                      ? "text-2xl md:text-3xl font-extrabold text-emerald-300 drop-shadow-[0_0_20px_rgba(52,211,153,0.5)] scale-105 bg-emerald-950/40 ring-1 ring-emerald-500/30"
-                      : isPast
-                      ? "text-lg md:text-xl font-medium text-slate-400 hover:text-slate-200"
-                      : "text-lg md:text-xl font-medium text-slate-500 hover:text-slate-300 opacity-60"
-                  }`}
-                  title={line.time >= 0 ? `Saltar a ${Math.floor(line.time)}s` : undefined}
-                >
-                  {line.text}
-                </div>
-              );
-            })
-          ) : currentTrack ? (
-            <div className="my-auto flex flex-col items-center justify-center max-w-md text-center">
-              <Music2 className="w-12 h-12 text-slate-700 mb-3" />
-              <h3 className="text-base font-semibold text-slate-300 mb-1">
-                Letra no disponible en este archivo
-              </h3>
-              <p className="text-xs text-slate-500 mb-4">
-                El archivo no contiene letra incrustada ni archivo .lrc hermano en su carpeta.
-              </p>
+          {/* Action Controls: Switch Mode, Toggle Mini Summary, Open Full Queue */}
+          <div className="flex items-center gap-2">
+            {/* View Mode Toggle (Info vs Lyrics) */}
+            <div className="flex items-center bg-black/60 border border-white/10 rounded-lg p-0.5 text-xs font-mono">
               <button
                 type="button"
-                onClick={fetchLyricsOnline}
-                disabled={isLoadingLyrics}
-                className="px-3 py-1.5 bg-gradient-to-b from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-slate-950 font-bold rounded-lg text-xs flex items-center gap-1.5 shadow-[0_2px_10px_rgba(52,211,153,0.3)] transition active:scale-[0.985]"
+                onClick={() => setViewMode("info")}
+                className={`px-2.5 py-1 rounded-md transition ${
+                  viewMode === "info"
+                    ? "bg-white/10 text-white font-bold"
+                    : "text-slate-400 hover:text-slate-200"
+                }`}
+                title="Ver ficha editorial y resumen de pistas"
               >
-                <Search className="w-3.5 h-3.5" />
-                Buscar Letra en Internet
+                Ficha
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode("lyrics")}
+                className={`px-2.5 py-1 rounded-md transition flex items-center gap-1 ${
+                  viewMode === "lyrics"
+                    ? "bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-500/40"
+                    : "text-slate-400 hover:text-slate-200"
+                }`}
+                title="Ver letras sincronizadas (Karaoke)"
+              >
+                <Sparkles className="w-3 h-3 text-emerald-400" />
+                <span>Letras</span>
               </button>
             </div>
-          ) : (
-            <div className="my-auto flex flex-col items-center justify-center text-slate-500 text-xs">
-              <Disc className="w-10 h-10 mb-2 opacity-30" />
-              <p>Reproduce una canción para ver las letras sincronizadas</p>
-            </div>
-          )}
-        </div>
-      </div>
 
-      {/* 3. Right Column: Playback Queue & Mini Spectrum Visualizer */}
-      <div className="w-72 md:w-80 border-l border-white/[0.08] flex flex-col bg-gradient-to-b from-[#0a0e13] via-[#080b0f] to-[#050505]">
-        {/* Header of Queue */}
-        <div className="p-3 border-b border-white/[0.08] flex items-center justify-between text-xs font-mono text-slate-400 bg-black/40">
-          <div className="flex items-center gap-1.5 text-slate-200 font-semibold">
-            <ListMusic className="w-4 h-4 text-emerald-400" />
-            <span>COLA EN CURSO ({queue.length})</span>
-          </div>
-
-          {queue.length > 0 && (
+            {/* Toggle Mini Summary Button */}
             <button
               type="button"
-              onClick={clearQueue}
-              className="p-1 hover:text-rose-400 text-slate-500 transition-colors"
-              title="Vaciar cola de reproducción"
+              onClick={() => setShowMiniSummary(!showMiniSummary)}
+              className={`p-2 rounded-lg border transition ${
+                showMiniSummary
+                  ? "bg-white/10 border-white/20 text-white"
+                  : "bg-black/40 border-white/10 text-slate-400 hover:text-white"
+              }`}
+              title={showMiniSummary ? "Ocultar resumen de 3 temas" : "Mostrar resumen de 3 temas"}
             >
-              <Trash2 className="w-3.5 h-3.5" />
+              {showMiniSummary ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
             </button>
-          )}
-        </div>
 
-        {/* Queue Items */}
-        <div className="flex-1 overflow-y-auto divide-y divide-white/[0.04]">
-          {queue.length === 0 ? (
-            <div className="p-8 text-center text-xs text-slate-500 italic">
-              La lista en curso está vacía. Haz doble clic en una canción o añade álbumes desde el Explorador.
-            </div>
-          ) : (
-            queue.map((track, idx) => {
-              const isCurrent = idx === queueIndex;
+            {/* Hamburger / Full Queue Drawer Toggle Button */}
+            <button
+              type="button"
+              onClick={() => setShowQueueDrawer(true)}
+              className="p-2 rounded-lg bg-black/60 hover:bg-white/10 border border-white/15 text-slate-200 hover:text-white transition flex items-center gap-1.5 shadow-md active:scale-95"
+              title="Abrir lista de reproducción completa en cola"
+            >
+              <Menu className="w-4 h-4 text-emerald-400" />
+            </button>
+          </div>
+        </header>
 
-              return (
-                <div
-                  key={`${track.path}-${idx}`}
-                  onDoubleClick={() => playTrack(track, queue)}
-                  className={`p-2.5 flex items-center justify-between gap-2.5 cursor-pointer text-xs transition-colors ${
-                    isCurrent
-                      ? "bg-gradient-to-r from-emerald-950/70 to-transparent text-emerald-200 border-l-4 border-emerald-400 font-medium"
-                      : "hover:bg-white/[0.03] text-slate-300"
-                  }`}
-                >
-                  <div className="flex items-center gap-2 overflow-hidden">
-                    <span className="font-mono text-[10px] text-slate-500 w-4 text-center">
-                      {isCurrent && isPlaying ? (
-                        <span className="text-emerald-400 font-bold animate-pulse">▶</span>
-                      ) : (
-                        idx + 1
-                      )}
+        {/* Main Content Area */}
+        <div className="flex-1 overflow-y-auto p-6 sm:p-8 md:p-10 flex flex-col justify-between z-10">
+          {viewMode === "info" ? (
+            <div className="flex-1 flex flex-col justify-center max-w-4xl">
+              {/* Subtitle: Artist & Year */}
+              <div className="flex items-center gap-2 text-xs md:text-sm font-mono tracking-widest uppercase font-semibold text-slate-400">
+                <span className="text-emerald-400">
+                  {currentTrack?.album_artist || currentTrack?.artist || "DESCONOCIDO"}
+                </span>
+                <span>/</span>
+                <span className="text-rose-400 font-bold">
+                  {currentTrack?.year || "SINGLE"}
+                </span>
+                {currentTrack?.publisher && (
+                  <>
+                    <span>/</span>
+                    <span className="text-slate-500">{currentTrack.publisher}</span>
+                  </>
+                )}
+              </div>
+
+              {/* Giant Editorial Title with Next Track Sneak Peek */}
+              <div className="mt-2 flex items-baseline justify-between gap-4">
+                <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black text-white tracking-tight leading-none uppercase drop-shadow-md">
+                  <span className="text-slate-500 mr-2">{currentTrackNumber}—</span>
+                  <span>{currentTrack?.title || currentTrack?.filename || "Sin Reproducción"}</span>
+                </h1>
+
+                {/* Peeking Next Track Title in Muted Stencil Style (Reference Mockup) */}
+                {nextTrack && (
+                  <div
+                    onClick={() => playTrack(nextTrack, queue)}
+                    className="hidden xl:flex items-baseline gap-1 text-slate-600 hover:text-slate-400 cursor-pointer select-none transition flex-shrink-0"
+                    title={`Siguiente: ${nextTrack.title || nextTrack.filename}`}
+                  >
+                    <span className="text-xl font-bold font-mono text-slate-700">
+                      {nextTrackNumber}—
                     </span>
-                    <div className="truncate">
-                      <p className="font-semibold text-white truncate text-xs">
-                        {track.title || track.filename}
-                      </p>
-                      <p className="text-[11px] text-slate-400 truncate">
-                        {track.artist || "Desconocido"}
-                      </p>
-                    </div>
+                    <span className="text-2xl font-black uppercase tracking-tight truncate max-w-[140px]">
+                      {nextTrack.title || nextTrack.filename}
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              {/* Album Title */}
+              {currentTrack?.album && (
+                <p className="text-xs sm:text-sm font-mono text-slate-400 mt-2 truncate">
+                  Álbum: <span className="text-slate-200">{currentTrack.album}</span>
+                </p>
+              )}
+
+              {/* ================================================================= */}
+              {/* MINI RESUMEN TRANSPARENTE: ANTERIOR, ACTUAL, SIGUIENTE */}
+              {/* (Solicitado por el usuario: transparente y ocultable) */}
+              {/* ================================================================= */}
+              {showMiniSummary && (
+                <div className="mt-8 rounded-2xl bg-white/[0.02] border border-white/[0.08] backdrop-blur-xl p-3 sm:p-4 shadow-[0_15px_35px_rgba(0,0,0,0.6)] animate-fade-in transition-all">
+                  <div className="flex items-center justify-between mb-2 px-2 text-[10px] font-mono uppercase text-slate-400 font-bold tracking-wider">
+                    <span>Resumen de Pista en Reproductor</span>
+                    <span className="text-emerald-400 font-normal">
+                      Posición {queueIndex >= 0 ? queueIndex + 1 : 0} de {queue.length}
+                    </span>
                   </div>
 
-                  <span className="font-mono text-[10px] text-slate-500 flex-shrink-0">
-                    <span className="px-1 py-0.5 rounded bg-black/60 ring-1 ring-white/[0.06]">
-                      {track.format}
-                    </span>
-                  </span>
+                  <div className="divide-y divide-white/[0.04] text-xs font-mono">
+                    {/* 1. Tema Anterior */}
+                    <div
+                      onClick={() => prevTrack && playTrack(prevTrack, queue)}
+                      className={`py-2 px-2.5 rounded-lg flex items-center justify-between transition group ${
+                        prevTrack
+                          ? "hover:bg-white/[0.04] cursor-pointer text-slate-400 hover:text-slate-200"
+                          : "opacity-40 text-slate-600 cursor-default"
+                      }`}
+                      title={prevTrack ? "Reproducir tema anterior" : "No hay tema anterior"}
+                    >
+                      <div className="flex items-center gap-3 truncate pr-4">
+                        <Play className="w-3.5 h-3.5 text-slate-500 group-hover:text-emerald-400 flex-shrink-0" />
+                        <span className="text-slate-500 w-7">{prevTrack ? `${prevTrackNumber}—` : "—"}</span>
+                        <span className="truncate">
+                          {prevTrack ? (prevTrack.title || prevTrack.filename) : "(Inicio de la lista)"}
+                        </span>
+                      </div>
+                      <span className="text-slate-500 tabular-nums flex-shrink-0">
+                        {prevTrack ? formatDuration(prevTrack.duration_secs) : "--:--"}
+                      </span>
+                    </div>
+
+                    {/* 2. Tema Sonando Ahora (Highlight Activo con Borde y Transparencia) */}
+                    <div
+                      onClick={togglePlay}
+                      className="py-2.5 px-2.5 my-0.5 rounded-lg bg-emerald-950/20 border border-emerald-500/30 flex items-center justify-between text-white font-semibold cursor-pointer shadow-sm group"
+                      title={isPlaying ? "Pausar" : "Reanudar"}
+                    >
+                      <div className="flex items-center gap-3 truncate pr-4">
+                        {isPlaying ? (
+                          <Pause className="w-3.5 h-3.5 text-emerald-400 fill-emerald-400 flex-shrink-0 animate-pulse" />
+                        ) : (
+                          <Play className="w-3.5 h-3.5 text-emerald-400 fill-emerald-400 flex-shrink-0 ml-0.5" />
+                        )}
+                        <span className="text-emerald-400 font-bold w-7">{currentTrackNumber}—</span>
+                        <span className="truncate text-white group-hover:text-emerald-200">
+                          {currentTrack ? (currentTrack.title || currentTrack.filename) : "Ninguna canción activa"}
+                        </span>
+                        {currentTrack?.format && (
+                          <span className="px-1.5 py-0.5 rounded bg-black/60 text-[9px] text-emerald-300 border border-emerald-500/30 uppercase flex-shrink-0">
+                            {currentTrack.format}
+                          </span>
+                        )}
+                      </div>
+                      <span className="text-emerald-400 font-bold tabular-nums flex-shrink-0">
+                        {currentTrack ? formatDuration(currentTrack.duration_secs || duration) : "--:--"}
+                      </span>
+                    </div>
+
+                    {/* 3. Tema Siguiente */}
+                    <div
+                      onClick={() => nextTrack && playTrack(nextTrack, queue)}
+                      className={`py-2 px-2.5 rounded-lg flex items-center justify-between transition group ${
+                        nextTrack
+                          ? "hover:bg-white/[0.04] cursor-pointer text-slate-400 hover:text-slate-200"
+                          : "opacity-40 text-slate-600 cursor-default"
+                      }`}
+                      title={nextTrack ? "Reproducir tema siguiente" : "No hay tema siguiente"}
+                    >
+                      <div className="flex items-center gap-3 truncate pr-4">
+                        <Play className="w-3.5 h-3.5 text-slate-500 group-hover:text-emerald-400 flex-shrink-0" />
+                        <span className="text-slate-500 w-7">{nextTrack ? `${nextTrackNumber}—` : "—"}</span>
+                        <span className="truncate">
+                          {nextTrack ? (nextTrack.title || nextTrack.filename) : "(Fin de la lista)"}
+                        </span>
+                      </div>
+                      <span className="text-slate-500 tabular-nums flex-shrink-0">
+                        {nextTrack ? formatDuration(nextTrack.duration_secs) : "--:--"}
+                      </span>
+                    </div>
+                  </div>
                 </div>
-              );
-            })
+              )}
+
+              {/* Botón de acceso rápido a letras */}
+              <div className="mt-6 flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setViewMode("lyrics")}
+                  className="px-4 py-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.1] text-emerald-300 text-xs font-mono font-bold flex items-center gap-2 transition active:scale-95 shadow-md"
+                >
+                  <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>Ver Letras con Animación Karaoke</span>
+                </button>
+
+                {currentTrack && (
+                  <button
+                    type="button"
+                    onClick={fetchLyricsOnline}
+                    disabled={isLoadingLyrics}
+                    className="px-3 py-2 rounded-xl bg-black/40 hover:bg-black/60 border border-white/[0.08] text-slate-400 hover:text-white text-xs font-mono flex items-center gap-1.5 transition active:scale-95 disabled:opacity-50"
+                  >
+                    <Search className="w-3.5 h-3.5" />
+                    <span>{isLoadingLyrics ? "Buscando..." : "Buscar Letra Online"}</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          ) : (
+            /* ================================================================= */
+            /* VISTA DE LETRAS SINCRONIZADAS (KARAOKE) CON ANIMACIÓN FLUIDA */
+            /* ================================================================= */
+            <div className="flex-1 flex flex-col overflow-hidden">
+              <div className="flex items-center justify-between pb-4 border-b border-white/[0.06] mb-4">
+                <div className="flex items-center gap-2 text-xs font-mono text-emerald-300 font-bold uppercase tracking-wider">
+                  <Sparkles className="w-4 h-4 text-emerald-400" />
+                  <span>Letras Sincronizadas</span>
+                  {lyrics?.synced ? (
+                    <span className="px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-500/30 text-[9px]">
+                      LRC Sincronizado
+                    </span>
+                  ) : (
+                    <span className="px-1.5 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-500/30 text-[9px]">
+                      Interpolación Progresiva
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={fetchLyricsOnline}
+                    disabled={isLoadingLyrics}
+                    className="px-3 py-1 bg-black/40 hover:bg-white/10 text-slate-300 hover:text-white border border-white/10 rounded-lg text-xs font-mono flex items-center gap-1.5 transition"
+                  >
+                    <Search className="w-3 h-3 text-emerald-400" />
+                    <span>{isLoadingLyrics ? "Buscando..." : "Actualizar Letra"}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setViewMode("info")}
+                    className="px-3 py-1 bg-white/10 hover:bg-white/20 text-white rounded-lg text-xs font-mono transition"
+                  >
+                    Volver a Ficha
+                  </button>
+                </div>
+              </div>
+
+              {/* Scrollable Karaoke Area */}
+              <div
+                ref={lyricsContainerRef}
+                className="flex-1 overflow-y-auto px-4 py-8 flex flex-col items-center text-center space-y-5 scroll-smooth"
+              >
+                {isLoadingLyrics ? (
+                  <div className="my-auto flex flex-col items-center justify-center text-emerald-300 gap-3">
+                    <div className="w-7 h-7 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin" />
+                    <p className="text-xs font-mono">Buscando letra en base de datos abierta LRCLIB...</p>
+                  </div>
+                ) : lyrics && lyrics.lines.length > 0 ? (
+                  lyrics.lines.map((line, idx) => {
+                    const isActive = idx === activeLyricIndex;
+                    const isPast = activeLyricIndex !== -1 && idx < activeLyricIndex;
+
+                    return (
+                      <div
+                        key={`${line.time}-${idx}`}
+                        ref={isActive ? activeLyricRef : null}
+                        onClick={() => {
+                          if (line.time >= 0) seek(line.time);
+                        }}
+                        className={`cursor-pointer transition-all duration-300 max-w-2xl px-6 py-2.5 rounded-2xl ${
+                          isActive
+                            ? "text-2xl sm:text-3xl md:text-4xl font-extrabold text-emerald-300 drop-shadow-[0_0_25px_rgba(52,211,153,0.6)] scale-[1.03] bg-emerald-950/40 border border-emerald-500/40 shadow-xl"
+                            : isPast
+                            ? "text-base sm:text-lg font-medium text-slate-400 hover:text-slate-200"
+                            : "text-base sm:text-lg font-medium text-slate-600 hover:text-slate-400 opacity-60"
+                        }`}
+                        title={line.time >= 0 ? `Saltar a ${Math.floor(line.time)}s` : undefined}
+                      >
+                        {line.text}
+                      </div>
+                    );
+                  })
+                ) : currentTrack ? (
+                  <div className="my-auto flex flex-col items-center justify-center max-w-md text-center">
+                    <Music2 className="w-12 h-12 text-slate-700 mb-3" />
+                    <h3 className="text-base font-semibold text-slate-300 mb-1">
+                      Letra no disponible en este archivo
+                    </h3>
+                    <p className="text-xs text-slate-500 mb-4">
+                      El archivo no contiene letra incrustada ni archivo .lrc hermano en su carpeta.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={fetchLyricsOnline}
+                      disabled={isLoadingLyrics}
+                      className="px-4 py-2 bg-gradient-to-b from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-slate-950 font-bold rounded-xl text-xs flex items-center gap-2 shadow-lg transition active:scale-95"
+                    >
+                      <Search className="w-3.5 h-3.5" />
+                      Buscar Letra en Internet
+                    </button>
+                  </div>
+                ) : (
+                  <div className="my-auto flex flex-col items-center justify-center text-slate-500 text-xs">
+                    <Disc className="w-10 h-10 mb-2 opacity-30" />
+                    <p>Reproduce una canción para ver las letras sincronizadas</p>
+                  </div>
+                )}
+              </div>
+            </div>
           )}
         </div>
       </div>
+
+      {/* ========================================================================= */}
+      {/* 3. SLIDE-OUT QUEUE DRAWER (Barra lateral desplegable con botón) */}
+      {/* (Solicitado por el usuario: que aparezca escondida con un botón) */}
+      {/* ========================================================================= */}
+      {showQueueDrawer && (
+        <div className="fixed inset-0 z-50 flex justify-end animate-fade-in">
+          {/* Backdrop semi-transparente para cerrar al hacer clic afuera */}
+          <div
+            onClick={() => setShowQueueDrawer(false)}
+            className="absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity"
+          />
+
+          {/* Panel Lateral Desplegable */}
+          <aside className="relative w-80 md:w-96 h-full bg-[#090d12]/95 backdrop-blur-2xl border-l border-white/[0.12] shadow-[-15px_0_40px_rgba(0,0,0,0.85)] flex flex-col z-10 animate-in slide-in-from-right duration-300">
+            {/* Cabecera del Drawer */}
+            <div className="p-4 border-b border-white/[0.08] flex items-center justify-between bg-black/40 flex-shrink-0">
+              <div className="flex items-center gap-2 text-white font-bold text-xs uppercase tracking-wider font-mono">
+                <ListMusic className="w-4 h-4 text-emerald-400" />
+                <span>Cola en Curso ({queue.length})</span>
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                {queue.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={clearQueue}
+                    className="p-1.5 hover:text-rose-400 text-slate-500 rounded-lg hover:bg-white/[0.05] transition"
+                    title="Vaciar cola de reproducción"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setShowQueueDrawer(false)}
+                  className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-white/[0.08] transition"
+                  title="Cerrar barra lateral"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            {/* Buscador dentro de la Cola */}
+            <div className="p-3 border-b border-white/[0.06] bg-black/20 flex-shrink-0">
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-500" />
+                <input
+                  type="text"
+                  value={queueSearch}
+                  onChange={(e) => setQueueSearch(e.target.value)}
+                  placeholder="Buscar en la cola..."
+                  className="w-full bg-black/80 border border-white/[0.1] rounded-lg pl-8 pr-7 py-1.5 text-xs text-white placeholder-slate-500 font-mono focus:outline-none focus:border-emerald-400"
+                />
+                {queueSearch && (
+                  <button
+                    type="button"
+                    onClick={() => setQueueSearch("")}
+                    className="absolute right-2.5 top-2 text-xs text-slate-500 hover:text-white"
+                  >
+                    ✕
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Lista Scrollable de Canciones en Cola */}
+            <div className="flex-1 overflow-y-auto divide-y divide-white/[0.04] p-1 text-xs">
+              {queue.length === 0 ? (
+                <div className="p-8 text-center text-xs text-slate-500 italic">
+                  La cola está vacía. Añade temas desde el Explorador o Editor.
+                </div>
+              ) : filteredQueue.length === 0 ? (
+                <div className="p-8 text-center text-xs text-slate-500 italic">
+                  No se encontraron canciones que coincidan con la búsqueda.
+                </div>
+              ) : (
+                filteredQueue.map((track, idx) => {
+                  const isCurrent = currentTrack?.path === track.path;
+
+                  return (
+                    <div
+                      key={`${track.path}-${idx}`}
+                      onDoubleClick={() => playTrack(track, queue)}
+                      className={`p-2.5 rounded-lg flex items-center justify-between gap-2.5 cursor-pointer transition active:scale-[0.99] ${
+                        isCurrent
+                          ? "bg-emerald-950/40 border border-emerald-500/40 text-emerald-200 font-semibold"
+                          : "hover:bg-white/[0.04] text-slate-300"
+                      }`}
+                      title="Doble clic para reproducir"
+                    >
+                      <div className="flex items-center gap-2.5 overflow-hidden">
+                        <span className="font-mono text-[10px] text-slate-500 w-5 text-center flex-shrink-0">
+                          {isCurrent && isPlaying ? (
+                            <span className="text-emerald-400 font-bold animate-pulse">▶</span>
+                          ) : (
+                            idx + 1
+                          )}
+                        </span>
+                        <div className="truncate">
+                          <p className="font-medium text-white truncate text-xs">
+                            {track.title || track.filename}
+                          </p>
+                          <p className="text-[11px] text-slate-400 font-mono truncate">
+                            {track.artist || "Desconocido"}
+                            {track.album ? ` · ${track.album}` : ""}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 flex-shrink-0">
+                        {track.format && (
+                          <span className="px-1.5 py-0.5 rounded bg-black/60 border border-white/[0.08] text-[9px] font-mono text-slate-400 uppercase">
+                            {track.format}
+                          </span>
+                        )}
+                        <span className="text-[10px] font-mono text-slate-500 tabular-nums">
+                          {formatDuration(track.duration_secs)}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            {/* Pie del Drawer con Resumen de Pistas */}
+            <div className="p-3 border-t border-white/[0.08] bg-black/40 flex items-center justify-between text-[11px] font-mono text-slate-400 flex-shrink-0">
+              <span>{queue.length} temas en cola</span>
+              {currentTrack && (
+                <span className="text-emerald-400 truncate max-w-[150px]">
+                  {currentTrack.title || currentTrack.filename}
+                </span>
+              )}
+            </div>
+          </aside>
+        </div>
+      )}
     </div>
   );
 };

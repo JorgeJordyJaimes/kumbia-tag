@@ -106,10 +106,10 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
     const { lyrics } = get();
 
     let activeIdx = -1;
-    if (lyrics && lyrics.synced && lyrics.lines.length > 0) {
+    if (lyrics && lyrics.lines.length > 0) {
       // Find the active lyric line for current timestamp
       for (let i = 0; i < lyrics.lines.length; i++) {
-        if (lyrics.lines[i].time <= time + 0.2) {
+        if (lyrics.lines[i].time <= time + 0.25) {
           activeIdx = i;
         } else {
           break;
@@ -131,17 +131,26 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
     }
   });
 
-  audio.addEventListener("loadedmetadata", () => {
-    set({
-      duration: audio.duration || 0,
-    });
-  });
+  const updateDurationAndLyrics = () => {
+    const dur = audio.duration || 0;
+    set({ duration: dur });
 
-  audio.addEventListener("durationchange", () => {
-    set({
-      duration: audio.duration || 0,
-    });
-  });
+    const { lyrics } = get();
+    if (lyrics && !lyrics.synced && lyrics.lines.length > 0 && dur > 0) {
+      const intro = Math.min(8, dur * 0.05);
+      const outro = Math.min(8, dur * 0.05);
+      const vocalDuration = Math.max(1, dur - intro - outro);
+      const step = vocalDuration / lyrics.lines.length;
+      const remappedLines = lyrics.lines.map((l, i) => ({
+        time: intro + i * step,
+        text: l.text,
+      }));
+      set({ lyrics: { ...lyrics, lines: remappedLines } });
+    }
+  };
+
+  audio.addEventListener("loadedmetadata", updateDurationAndLyrics);
+  audio.addEventListener("durationchange", updateDurationAndLyrics);
 
   audio.addEventListener("play", () => set({ isPlaying: true }));
   audio.addEventListener("pause", () => set({ isPlaying: false }));
@@ -256,7 +265,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
 
       // Load lyrics: local metadata first, then online fallback if missing
       if (track.lyrics) {
-        const parsed = parseLrc(track.lyrics);
+        const parsed = parseLrc(track.lyrics, track.duration_secs);
         set({ lyrics: parsed, isLoadingLyrics: false });
       } else {
         // Try fetching automatically from LRCLIB
@@ -265,7 +274,8 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
           const onlineLyrics = await fetchLyricsFromLrclib(
             track.artist || "",
             track.title || "",
-            track.album
+            track.album,
+            track.duration_secs
           );
           if (onlineLyrics) {
             set({ lyrics: onlineLyrics, isLoadingLyrics: false });
@@ -421,14 +431,15 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
     },
 
     fetchLyricsOnline: async () => {
-      const { currentTrack } = get();
+      const { currentTrack, duration } = get();
       if (!currentTrack) return;
       set({ isLoadingLyrics: true });
       try {
         const res = await fetchLyricsFromLrclib(
           currentTrack.artist || "",
           currentTrack.title || "",
-          currentTrack.album
+          currentTrack.album,
+          duration || currentTrack.duration_secs
         );
         set({ lyrics: res, isLoadingLyrics: false });
       } catch {
