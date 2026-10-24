@@ -18,6 +18,7 @@ import { usePlayerStore } from "../../stores/usePlayerStore";
 import { useLibraryStore } from "../../stores/useLibraryStore";
 import { useNavigationStore } from "../../stores/useNavigationStore";
 import { SpectrumVisualizer } from "../../components/SpectrumVisualizer";
+import { FormatBadge } from "../../components/FormatBadge";
 
 function formatDuration(seconds?: number): string {
   if (!seconds || isNaN(seconds) || seconds <= 0) return "--:--";
@@ -226,9 +227,14 @@ export const PlayerView: React.FC = () => {
           )}
 
           {currentTrack?.format && (
-            <span className="px-2.5 py-1 rounded-full bg-black/50 border border-white/10 text-[10px] font-mono text-slate-300 backdrop-blur-md uppercase">
-              {currentTrack.format} {currentTrack.bitrate_kbps ? `· ${currentTrack.bitrate_kbps} kbps` : ""}
-            </span>
+            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/60 border border-white/10 backdrop-blur-md">
+              <FormatBadge format={currentTrack.format} size="xs" />
+              {currentTrack.bitrate_kbps && (
+                <span className="text-[10px] font-mono text-slate-300">
+                  {currentTrack.bitrate_kbps} kbps
+                </span>
+              )}
+            </div>
           )}
         </div>
 
@@ -429,9 +435,7 @@ export const PlayerView: React.FC = () => {
                           {currentTrack ? (currentTrack.title || currentTrack.filename) : "Ninguna canción activa"}
                         </span>
                         {currentTrack?.format && (
-                          <span className="px-1.5 py-0.5 rounded bg-black/60 text-[9px] text-emerald-300 border border-emerald-500/30 uppercase flex-shrink-0">
-                            {currentTrack.format}
-                          </span>
+                          <FormatBadge format={currentTrack.format} size="xs" />
                         )}
                       </div>
                       <span className="text-emerald-400 font-bold tabular-nums flex-shrink-0">
@@ -707,9 +711,7 @@ export const PlayerView: React.FC = () => {
 
                       <div className="flex items-center gap-2 flex-shrink-0">
                         {track.format && (
-                          <span className="px-1.5 py-0.5 rounded bg-black/60 border border-white/[0.08] text-[9px] font-mono text-slate-400 uppercase">
-                            {track.format}
-                          </span>
+                          <FormatBadge format={track.format} size="xs" />
                         )}
                         <span className="text-[10px] font-mono text-slate-500 tabular-nums">
                           {formatDuration(track.duration_secs)}

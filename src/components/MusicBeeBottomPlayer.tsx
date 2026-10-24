@@ -20,6 +20,7 @@ import { usePlayerStore } from "../stores/usePlayerStore";
 import { useNavigationStore } from "../stores/useNavigationStore";
 import { useLibraryStore } from "../stores/useLibraryStore";
 import { SpectrumVisualizer } from "./SpectrumVisualizer";
+import { FormatBadge } from "./FormatBadge";
 
 interface MusicBeeBottomPlayerProps {
   onOpenDspModal: () => void;
@@ -222,10 +223,10 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = ({
             </div>
           </div>
 
-          {/* Bottom Line: Real-Time Spectrum Visualizer + Time */}
-          <div className="flex items-center gap-3 mt-0.5">
+          {/* Bottom Line: Real-Time Spectrum Visualizer + Time + Audio Format */}
+          <div className="flex items-center gap-2.5 mt-0.5">
             <SpectrumVisualizer
-              className="w-44 h-3.5 opacity-90"
+              className="w-40 h-3.5 opacity-90"
               barCount={32}
               barWidth={2}
               gap={1.5}
@@ -234,6 +235,10 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = ({
             <span className="font-mono text-[11px] text-emerald-300/80 font-medium tracking-wider tabular-nums">
               {formatTime(currentTime)} / {formatTime(duration)}
             </span>
+
+            {currentTrack?.format && (
+              <FormatBadge format={currentTrack.format} size="xs" />
+            )}
           </div>
         </div>
 

@@ -3,6 +3,7 @@ import { Layers, Music2, Save, ChevronDown, ChevronRight, Tag, Disc } from "luci
 import { useLibraryStore } from "../../stores/useLibraryStore";
 import { MetadataUpdate, AudioMetadata } from "../../types";
 import { CoverArtDropzone } from "./CoverArtDropzone";
+import { FormatBadge } from "../../components/FormatBadge";
 import { Button } from "../../components/Button";
 import { Input } from "../../components/Input";
 
@@ -217,11 +218,16 @@ export const MetadataEditor: React.FC = () => {
               <span className="truncate">Edición en Lote ({selectedTracks.length} pistas)</span>
             </div>
           ) : (
-            <div className="font-semibold text-slate-100 truncate flex items-center gap-1.5">
-              <Tag className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
-              <span className="truncate">
-                {current?.title || current?.filename || "Detalles de la Pista"}
-              </span>
+            <div className="font-semibold text-slate-100 truncate flex items-center justify-between gap-1.5 w-full">
+              <div className="flex items-center gap-1.5 truncate">
+                <Tag className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
+                <span className="truncate">
+                  {current?.title || current?.filename || "Detalles de la Pista"}
+                </span>
+              </div>
+              {current?.format && (
+                <FormatBadge format={current.format} size="xs" />
+              )}
             </div>
           )}
         </div>

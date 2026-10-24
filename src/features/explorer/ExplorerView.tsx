@@ -20,6 +20,8 @@ import { useStatsStore } from "../../stores/useStatsStore";
 import { calculateSimilarArtists } from "./similarityService";
 import { getTrackCoverBase64, getCachedCoverSync } from "../../services/coverCache";
 import { AudioMetadata } from "../../types";
+import { FormatBadge } from "../../components/FormatBadge";
+import { HoverMarqueeText } from "../../components/HoverMarqueeText";
 
 type GroupByField =
   | "album_artist" // Cantantes
@@ -618,7 +620,7 @@ export const ExplorerView: React.FC = () => {
   // Scroll carousel left/right
   const scrollCarousel = (direction: "left" | "right") => {
     if (carouselRef.current) {
-      const scrollAmount = direction === "left" ? -420 : 420;
+      const scrollAmount = direction === "left" ? -550 : 550;
       carouselRef.current.scrollBy({ left: scrollAmount, behavior: "smooth" });
     }
   };
@@ -1037,39 +1039,39 @@ export const ExplorerView: React.FC = () => {
                 {currentRelease ? (
                   <div className="flex-1 min-h-0 flex flex-col md:flex-row items-stretch gap-4 p-4 overflow-hidden">
                     
-                    {/* IZQUIERDA: PORTADA DE ÁLBUM CON VINILO SALIENDO */}
-                    <div className="flex-shrink-0 flex flex-col items-center justify-center relative py-1 px-2 w-[260px] sm:w-[300px] md:w-[330px] mx-auto md:mx-0">
+                    {/* IZQUIERDA: PORTADA DE ÁLBUM CON VINILO SALIENDO (GRANDE Y DESTACADO) */}
+                    <div className="flex-shrink-0 flex flex-col items-center justify-center relative py-2 px-3 w-[340px] sm:w-[400px] md:w-[450px] lg:w-[480px] mx-auto md:mx-0">
                       
                       {/* Envoltorio con el vinilo asomándose a la derecha de la funda */}
-                      <div className="relative flex items-center justify-start w-full max-w-[280px] sm:max-w-[320px] h-44 sm:h-48 md:h-52 select-none">
+                      <div className="relative flex items-center justify-start w-full max-w-[340px] sm:max-w-[400px] md:max-w-[440px] h-60 sm:h-68 md:h-76 select-none">
                         
                         {/* Disco de Vinilo Físico (Sale por detrás hacia la derecha) */}
-                        <div className="w-40 h-40 sm:w-44 sm:h-44 md:w-48 md:h-48 rounded-full bg-[#090b0e] border-[3px] border-[#1c1f26] shadow-[0_15px_35px_rgba(0,0,0,0.95)] flex items-center justify-center absolute left-14 sm:left-18 md:left-22 transition-transform duration-500 hover:translate-x-3 overflow-hidden z-0">
+                        <div className="w-56 h-56 sm:w-64 sm:h-64 md:w-72 md:h-72 rounded-full bg-[#090b0e] border-[3px] border-[#1c1f26] shadow-[0_20px_45px_rgba(0,0,0,0.95)] flex items-center justify-center absolute left-16 sm:left-24 md:left-32 transition-transform duration-500 hover:translate-x-4 overflow-hidden z-0">
                           {/* Reflejo especular de acetato / surcos con gradiente cónico */}
                           <div className="absolute inset-0 rounded-full bg-[conic-gradient(from_45deg,transparent_0deg,rgba(255,255,255,0.06)_45deg,transparent_90deg,transparent_180deg,rgba(255,255,255,0.06)_225deg,transparent_270deg)] pointer-events-none z-[1]" />
                           <div className="absolute inset-0 rounded-full bg-gradient-to-tr from-white/[0.04] via-transparent to-white/[0.03] pointer-events-none z-[1]" />
 
                           {/* Surcos del Vinilo concéntricos */}
-                          <div className="w-34 h-34 sm:w-38 sm:h-38 md:w-40 md:h-40 rounded-full border border-white/[0.06] flex items-center justify-center">
-                            <div className="w-26 h-26 sm:w-30 sm:h-30 md:w-32 md:h-32 rounded-full border border-white/[0.04] flex items-center justify-center">
-                              <div className="w-18 h-18 sm:w-22 sm:h-22 md:w-24 md:h-24 rounded-full border border-white/[0.06] flex items-center justify-center">
+                          <div className="w-48 h-48 sm:w-56 sm:h-56 md:w-62 md:h-62 rounded-full border border-white/[0.06] flex items-center justify-center">
+                            <div className="w-38 h-38 sm:w-44 sm:h-44 md:w-50 md:h-50 rounded-full border border-white/[0.04] flex items-center justify-center">
+                              <div className="w-28 h-28 sm:w-32 sm:h-32 md:w-38 md:h-38 rounded-full border border-white/[0.06] flex items-center justify-center">
                                 
                                 {/* Galleta Central del Vinilo */}
                                 <div
-                                  className={`w-14 h-14 sm:w-16 sm:h-16 rounded-full border-2 ${
+                                  className={`w-18 h-18 sm:w-22 sm:h-22 md:w-24 md:h-24 rounded-full border-2 ${
                                     currentRelease.isSingle
                                       ? "border-red-500 bg-red-950 text-red-200"
                                       : "border-amber-500 bg-gradient-to-br from-amber-950 to-black text-amber-200"
-                                  } flex flex-col items-center justify-center text-center p-1 shadow-lg relative z-[2]`}
+                                  } flex flex-col items-center justify-center text-center p-1.5 shadow-xl relative z-[2]`}
                                 >
-                                  <span className="text-[7px] font-bold tracking-wider uppercase truncate max-w-[55px]">
+                                  <span className="text-[8px] sm:text-[9px] font-bold tracking-wider uppercase truncate max-w-[65px] sm:max-w-[75px]">
                                     {currentRelease.publisher || (currentRelease.isSingle ? "45 RPM" : "STEREO")}
                                   </span>
-                                  <span className="text-[6px] font-mono mt-0.5">
+                                  <span className="text-[7px] sm:text-[8px] font-mono mt-0.5">
                                     {currentRelease.isSingle ? "SINGLE" : "33 RPM"}
                                   </span>
                                   {/* Agujero del eje del tocadiscos */}
-                                  <div className="w-2 h-2 rounded-full bg-[#050505] border border-white/20 mt-0.5" />
+                                  <div className="w-2.5 h-2.5 rounded-full bg-[#050505] border border-white/25 mt-0.5" />
                                 </div>
 
                               </div>
@@ -1078,7 +1080,7 @@ export const ExplorerView: React.FC = () => {
                         </div>
 
                         {/* Funda Cuadrada de Portada al Frente con Doble Bisel */}
-                        <div className="w-40 h-40 sm:w-44 sm:h-44 md:w-48 md:h-48 rounded-xl overflow-hidden shadow-[0_20px_45px_rgba(0,0,0,0.95)] ring-1 ring-white/[0.14] border border-white/[0.05] bg-[#0c1016] relative z-10 flex-shrink-0 group">
+                        <div className="w-56 h-56 sm:w-64 sm:h-64 md:w-72 md:h-72 rounded-2xl overflow-hidden shadow-[0_25px_50px_rgba(0,0,0,0.95)] ring-1 ring-white/[0.14] border border-white/[0.05] bg-[#0c1016] relative z-10 flex-shrink-0 group">
                           <CoverArtImage
                             key={currentRelease.repTrack?.path || currentRelease.id}
                             track={currentRelease.repTrack}
@@ -1088,9 +1090,9 @@ export const ExplorerView: React.FC = () => {
                           />
 
                           {/* Badge de Formato en la esquina */}
-                          <div className="absolute top-2 left-2 z-20">
+                          <div className="absolute top-2.5 left-2.5 z-20">
                             <span
-                              className={`px-2 py-0.5 rounded-md text-[9px] font-mono font-bold backdrop-blur-md border ${
+                              className={`px-2.5 py-1 rounded-md text-[10px] font-mono font-bold backdrop-blur-md border ${
                                 currentRelease.isSingle
                                   ? "bg-red-950/80 text-red-300 border-red-500/40"
                                   : "bg-black/80 text-amber-300 border-amber-500/30"
@@ -1107,8 +1109,8 @@ export const ExplorerView: React.FC = () => {
                             className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center justify-center z-20 cursor-pointer"
                             title="Reproducir desde el inicio"
                           >
-                            <div className="w-11 h-11 rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center shadow-[0_0_20px_rgba(52,211,153,0.5)] active:scale-95 transition-transform">
-                              <Play className="w-5 h-5 fill-slate-950" />
+                            <div className="w-14 h-14 rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center shadow-[0_0_24px_rgba(52,211,153,0.6)] active:scale-95 transition-transform">
+                              <Play className="w-6 h-6 fill-slate-950 ml-0.5" />
                             </div>
                           </button>
                         </div>
@@ -1116,11 +1118,11 @@ export const ExplorerView: React.FC = () => {
                       </div>
 
                       {/* Información bajo la carátula: Título, Artista, Año, Sello */}
-                      <div className="mt-2.5 text-center z-10 w-full max-w-[260px] sm:max-w-[300px]">
-                        <h3 className="text-sm font-bold text-white tracking-tight truncate">
+                      <div className="mt-3 text-center z-10 w-full max-w-[340px] sm:max-w-[420px]">
+                        <h3 className="text-base sm:text-lg font-bold text-white tracking-tight truncate">
                           {currentRelease.displayTitle}
                         </h3>
-                        <p className="text-[11px] text-slate-400 font-mono mt-0.5 truncate">
+                        <p className="text-xs text-slate-400 font-mono mt-0.5 truncate">
                           {currentRelease.groupName && currentRelease.groupName.toLowerCase() !== activeArtist.key.toLowerCase()
                             ? `${currentRelease.groupName} · `
                             : ""}
@@ -1156,18 +1158,29 @@ export const ExplorerView: React.FC = () => {
 
                       {/* Tabla scrolleable de Canciones */}
                       <div className="flex-1 overflow-y-auto [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-black/20 [&::-webkit-scrollbar-thumb]:bg-white/10 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb:hover]:bg-emerald-500/40">
-                        <table className="w-full text-left text-xs">
+                        <table className="w-full text-left text-xs table-fixed">
+                          <colgroup>
+                            <col className="w-9" />
+                            <col className="w-[36%]" />
+                            <col className="w-[24%]" />
+                            <col className="w-16" />
+                            <col className="w-14" />
+                            <col className="w-12" />
+                            <col className="w-14" />
+                            <col className="w-12" />
+                          </colgroup>
                           <thead className="sticky top-0 bg-[#090d13]/95 backdrop-blur-md text-slate-400 font-mono text-[10px] uppercase border-b border-white/[0.06] z-10 shadow-sm">
                             <tr>
-                              <th className="py-2 px-2.5 w-8 text-center">#</th>
+                              <th className="py-2 px-2.5 text-center">#</th>
                               <th className="py-2 px-2.5">Título</th>
                               <th className="py-2 px-2.5">
                                 {groupBy === "artist" ? "Cantante" : "Grupo"}
                               </th>
-                              <th className="py-2 px-2 text-center w-14">BPM</th>
-                              <th className="py-2 px-2 text-center w-12">Key</th>
-                              <th className="py-2 px-2 text-center w-16">Duración</th>
-                              <th className="py-2 px-2.5 text-right w-16">Plays</th>
+                              <th className="py-2 px-1 text-center">Formato</th>
+                              <th className="py-2 px-1 text-center">BPM</th>
+                              <th className="py-2 px-1 text-center">Key</th>
+                              <th className="py-2 px-1 text-center">Duración</th>
+                              <th className="py-2 px-2.5 text-right">Plays</th>
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-white/[0.03]">
@@ -1199,7 +1212,7 @@ export const ExplorerView: React.FC = () => {
                                       : "hover:bg-white/[0.03] text-slate-300"
                                   }`}
                                 >
-                                  <td className="py-1.5 px-2.5 text-center text-slate-500 font-mono tabular-nums text-[11px]">
+                                  <td className="py-1.5 px-2 text-center text-slate-500 font-mono tabular-nums text-[11px]">
                                     <button
                                       type="button"
                                       onClick={(e) => {
@@ -1238,17 +1251,25 @@ export const ExplorerView: React.FC = () => {
                                     </button>
                                   </td>
 
-                                  <td className="py-1.5 px-2.5 font-semibold text-white">
-                                    {track.title || track.filename}
+                                  <td className="py-1.5 px-2.5 overflow-hidden">
+                                    <HoverMarqueeText
+                                      text={track.title || track.filename}
+                                      className="font-semibold text-white group-hover:text-emerald-300 text-xs"
+                                    />
                                   </td>
 
-                                  <td className="py-1.5 px-2.5 text-slate-300">
-                                    {groupBy === "artist"
-                                      ? track.album_artist || "-"
-                                      : track.artist || "-"}
+                                  <td className="py-1.5 px-2.5 text-slate-300 overflow-hidden">
+                                    <HoverMarqueeText
+                                      text={groupBy === "artist" ? track.album_artist || "-" : track.artist || "-"}
+                                      className="text-slate-300 text-xs"
+                                    />
                                   </td>
 
-                                  <td className="py-1.5 px-2 text-center font-mono">
+                                  <td className="py-1.5 px-1 text-center">
+                                    <FormatBadge format={track.format} size="xs" />
+                                  </td>
+
+                                  <td className="py-1.5 px-1 text-center font-mono">
                                     {track.bpm ? (
                                       <span className="px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 text-[10px] font-bold tabular-nums">
                                         {track.bpm.toFixed(1)}
@@ -1258,7 +1279,7 @@ export const ExplorerView: React.FC = () => {
                                     )}
                                   </td>
 
-                                  <td className="py-1.5 px-2 text-center font-mono">
+                                  <td className="py-1.5 px-1 text-center font-mono">
                                     {track.initial_key ? (
                                       <span className="px-1.5 py-0.5 rounded bg-sky-500/10 text-sky-400 text-[10px] font-bold">
                                         {track.initial_key}
@@ -1268,7 +1289,7 @@ export const ExplorerView: React.FC = () => {
                                     )}
                                   </td>
 
-                                  <td className="py-1.5 px-2 text-center font-mono tabular-nums text-slate-300">
+                                  <td className="py-1.5 px-1 text-center font-mono tabular-nums text-slate-300">
                                     {track.duration_secs && track.duration_secs > 0
                                       ? `${Math.floor(track.duration_secs / 60)}:${String(
                                           Math.floor(track.duration_secs % 60)
@@ -1332,14 +1353,14 @@ export const ExplorerView: React.FC = () => {
                           key={rel.id}
                           onClick={() => setSelectedReleaseId(rel.id)}
                           onDoubleClick={() => handlePlayRelease(rel)}
-                          className={`flex-shrink-0 w-32 sm:w-36 md:w-40 bg-[#0b1016] border rounded-xl p-2 transition-all group cursor-pointer shadow-md active:scale-[0.98] ${
+                          className={`flex-shrink-0 w-44 sm:w-48 md:w-52 lg:w-56 bg-[#0b1016] border rounded-2xl p-2.5 transition-all group cursor-pointer shadow-md active:scale-[0.98] ${
                             isSelectedRel
                               ? "border-emerald-400 ring-2 ring-emerald-500/40 bg-emerald-950/20 scale-[1.02]"
                               : "border-white/[0.08] hover:border-emerald-500/40 hover:scale-[1.01]"
                           }`}
                         >
                           {/* Cuadrado de Portada con Badge */}
-                          <div className="aspect-square rounded-lg bg-black border border-white/[0.08] relative overflow-hidden flex flex-col items-center justify-center text-center mb-1.5">
+                          <div className="aspect-square rounded-xl bg-black border border-white/[0.08] relative overflow-hidden flex flex-col items-center justify-center text-center mb-2">
                             <CoverArtImage
                               key={rel.repTrack?.path || rel.id}
                               track={rel.repTrack}
@@ -1349,7 +1370,7 @@ export const ExplorerView: React.FC = () => {
 
                             {/* Badge */}
                             <span
-                              className={`absolute top-1 left-1 px-1.5 py-0.5 rounded text-[8px] font-mono font-bold backdrop-blur-md border ${
+                              className={`absolute top-1.5 left-1.5 px-2 py-0.5 rounded text-[9px] font-mono font-bold backdrop-blur-md border ${
                                 rel.isSingle
                                   ? "bg-red-950/90 text-red-300 border-red-500/40"
                                   : "bg-black/80 text-amber-300 border-amber-500/30"
@@ -1360,14 +1381,14 @@ export const ExplorerView: React.FC = () => {
 
                             {/* Overlay Play Icon on Hover */}
                             <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                              <div className="w-8 h-8 rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center shadow-md">
-                                <Play className="w-4 h-4 fill-slate-950" />
+                              <div className="w-11 h-11 rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center shadow-lg active:scale-95 transition-transform">
+                                <Play className="w-5 h-5 fill-slate-950 ml-0.5" />
                               </div>
                             </div>
                           </div>
 
                           <h5
-                            className="text-xs font-bold text-white truncate group-hover:text-emerald-300"
+                            className="text-xs sm:text-sm font-bold text-white truncate group-hover:text-emerald-300"
                             title={rel.displayTitle}
                           >
                             {rel.displayTitle}
@@ -1375,14 +1396,14 @@ export const ExplorerView: React.FC = () => {
 
                           {rel.groupName && rel.groupName.toLowerCase() !== activeArtist.key.toLowerCase() && (
                             <p
-                              className="text-[10px] text-emerald-400/90 truncate font-mono mt-0.5"
+                              className="text-[11px] text-emerald-400/90 truncate font-mono mt-0.5"
                               title={rel.groupName}
                             >
                               {rel.groupName}
                             </p>
                           )}
 
-                          <div className="flex items-center justify-between text-[10px] text-slate-400 font-mono tabular-nums mt-1">
+                          <div className="flex items-center justify-between text-[11px] text-slate-400 font-mono tabular-nums mt-1.5 pt-1 border-t border-white/[0.04]">
                             <span>{rel.year || "—"}</span>
                             {rel.totalPlays > 0 && (
                               <span className="text-emerald-400 font-bold tabular-nums">

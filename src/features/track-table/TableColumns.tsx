@@ -1,6 +1,7 @@
 import React from "react";
 import { Activity, Image as ImageIcon } from "lucide-react";
 import { AudioMetadata } from "../../types";
+import { FormatBadge } from "../../components/FormatBadge";
 
 export interface ColumnDef {
   key: keyof AudioMetadata | "selection" | "index" | "actions";
@@ -235,9 +236,7 @@ export const columns: ColumnDef[] = [
     headerAlign: "center",
     renderCell: (track) => (
       <div className="text-center font-mono">
-        <span className="text-[10px] uppercase px-1.5 py-0.5 bg-black/60 rounded-md text-slate-300 ring-1 ring-white/[0.08]">
-          {track.format}
-        </span>
+        <FormatBadge format={track.format} size="xs" />
       </div>
     ),
   },

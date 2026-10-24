@@ -18,6 +18,7 @@ import { useNavigationStore } from "../stores/useNavigationStore";
 import { usePlayerStore } from "../stores/usePlayerStore";
 import { useFileSystem } from "../hooks/useFileSystem";
 import { ConfirmModal } from "./ConfirmModal";
+import { getFormatColor } from "./FormatBadge";
 
 export const HeaderToolbar: React.FC = () => {
   const { activeTab, setActiveTab } = useNavigationStore();
@@ -307,17 +308,31 @@ export const HeaderToolbar: React.FC = () => {
               {availableAudioFormats.map((fmt) => {
                 const count = formatCounts[fmt] || 0;
                 const isSelected = formatFilter.toUpperCase() === fmt;
+                const formatColor = getFormatColor(fmt);
                 return (
                   <button
                     key={fmt}
                     type="button"
                     onClick={() => setFormatFilter(fmt)}
-                    className={`px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold transition flex items-center gap-1 ${
+                    style={
                       isSelected
-                        ? "bg-gradient-to-b from-emerald-500 to-emerald-600 text-slate-950 shadow-[0_1px_4px_rgba(16,185,129,0.3)]"
+                        ? {
+                            backgroundColor: formatColor.bg,
+                            color: formatColor.text,
+                            boxShadow: `0 1px 6px ${formatColor.bg}66`,
+                          }
+                        : undefined
+                    }
+                    className={`px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold transition flex items-center gap-1.5 ${
+                      isSelected
+                        ? "ring-1 ring-white/30"
                         : "text-slate-400 hover:text-white hover:bg-white/[0.04]"
                     }`}
                   >
+                    <span
+                      className="w-1.5 h-1.5 rounded-full inline-block flex-shrink-0"
+                      style={{ backgroundColor: formatColor.bg }}
+                    />
                     <span>{fmt}</span>
                     <span className="text-[10px] opacity-75">({count})</span>
                   </button>
