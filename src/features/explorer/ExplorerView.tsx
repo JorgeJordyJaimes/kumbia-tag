@@ -876,10 +876,10 @@ export const ExplorerView: React.FC = () => {
                       <div className="relative flex items-center justify-start w-full max-w-[280px] sm:max-w-[320px] h-44 sm:h-48 md:h-52 select-none">
                         
                         {/* Disco de Vinilo Físico (Sale por detrás hacia la derecha) */}
-                        <div className="w-40 h-40 sm:w-44 sm:h-44 md:w-48 md:h-48 rounded-full bg-[#090b0e] border-[3px] border-[#1c1f26] shadow-[0_15px_35px_rgba(0,0,0,0.95)] flex items-center justify-center absolute left-14 sm:left-18 md:left-22 transition-transform duration-500 hover:translate-x-3 overflow-hidden">
+                        <div className="w-40 h-40 sm:w-44 sm:h-44 md:w-48 md:h-48 rounded-full bg-[#090b0e] border-[3px] border-[#1c1f26] shadow-[0_15px_35px_rgba(0,0,0,0.95)] flex items-center justify-center absolute left-14 sm:left-18 md:left-22 transition-transform duration-500 hover:translate-x-3 overflow-hidden z-0">
                           {/* Reflejo especular de acetato / surcos con gradiente cónico */}
-                          <div className="absolute inset-0 rounded-full bg-[conic-gradient(from_45deg,transparent_0deg,rgba(255,255,255,0.06)_45deg,transparent_90deg,transparent_180deg,rgba(255,255,255,0.06)_225deg,transparent_270deg)] pointer-events-none z-10" />
-                          <div className="absolute inset-0 rounded-full bg-gradient-to-tr from-white/[0.04] via-transparent to-white/[0.03] pointer-events-none z-10" />
+                          <div className="absolute inset-0 rounded-full bg-[conic-gradient(from_45deg,transparent_0deg,rgba(255,255,255,0.06)_45deg,transparent_90deg,transparent_180deg,rgba(255,255,255,0.06)_225deg,transparent_270deg)] pointer-events-none z-[1]" />
+                          <div className="absolute inset-0 rounded-full bg-gradient-to-tr from-white/[0.04] via-transparent to-white/[0.03] pointer-events-none z-[1]" />
 
                           {/* Surcos del Vinilo concéntricos */}
                           <div className="w-34 h-34 sm:w-38 sm:h-38 md:w-40 md:h-40 rounded-full border border-white/[0.06] flex items-center justify-center">
@@ -892,7 +892,7 @@ export const ExplorerView: React.FC = () => {
                                     currentRelease.isSingle
                                       ? "border-red-500 bg-red-950 text-red-200"
                                       : "border-amber-500 bg-gradient-to-br from-amber-950 to-black text-amber-200"
-                                  } flex flex-col items-center justify-center text-center p-1 shadow-lg relative z-20`}
+                                  } flex flex-col items-center justify-center text-center p-1 shadow-lg relative z-[2]`}
                                 >
                                   <span className="text-[7px] font-bold tracking-wider uppercase truncate max-w-[55px]">
                                     {currentRelease.publisher || (currentRelease.isSingle ? "45 RPM" : "STEREO")}
