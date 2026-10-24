@@ -10,6 +10,7 @@ export const HoverMarqueeText: React.FC<{
   const [isOverflowing, setIsOverflowing] = useState<boolean>(false);
   const [isHovered, setIsHovered] = useState<boolean>(false);
   const [overflowDistance, setOverflowDistance] = useState<number>(0);
+  const hoverTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   const measure = () => {
     if (containerRef.current && textRef.current) {
@@ -29,8 +30,33 @@ export const HoverMarqueeText: React.FC<{
   useEffect(() => {
     measure();
     window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
+    return () => {
+      window.removeEventListener("resize", measure);
+      if (hoverTimerRef.current) {
+        clearTimeout(hoverTimerRef.current);
+      }
+    };
   }, [text]);
+
+  const handleMouseEnter = () => {
+    measure();
+    if (hoverTimerRef.current) {
+      clearTimeout(hoverTimerRef.current);
+    }
+    // Retardo de intención obligatorio de 350ms para evitar deslizamientos simultáneos al pasar el ratón
+    hoverTimerRef.current = setTimeout(() => {
+      setIsHovered(true);
+    }, 350);
+  };
+
+  const handleMouseLeave = () => {
+    if (hoverTimerRef.current) {
+      clearTimeout(hoverTimerRef.current);
+      hoverTimerRef.current = null;
+    }
+    // Detención y retorno inmediato al origen (0px)
+    setIsHovered(false);
+  };
 
   // Duración dinámica proporcional a la longitud del desplazamiento
   const scrollDuration = Math.max(1.8, overflowDistance / 35);
@@ -38,11 +64,8 @@ export const HoverMarqueeText: React.FC<{
   return (
     <div
       ref={containerRef}
-      onMouseEnter={() => {
-        measure();
-        setIsHovered(true);
-      }}
-      onMouseLeave={() => setIsHovered(false)}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
       className={`overflow-hidden whitespace-nowrap relative min-w-0 ${className}`}
       title={title || text}
     >
@@ -54,7 +77,7 @@ export const HoverMarqueeText: React.FC<{
           transition:
             isHovered && isOverflowing
               ? `transform ${scrollDuration}s cubic-bezier(0.25, 0.1, 0.25, 1)`
-              : "transform 0.4s ease-out",
+              : "transform 0.25s ease-out",
         }}
         className="will-change-transform truncate-none"
       >

@@ -41,12 +41,12 @@ export const CoverArtDropzone: React.FC<CoverArtDropzoneProps> = ({
 
   return (
     <div className="flex flex-col items-center justify-center">
-      {/* Outer Machined Enclosure (Double-Bezel Architecture) */}
-      <div className="p-1 rounded-2xl bg-black/70 ring-1 ring-white/[0.1] shadow-[inset_0_2px_6px_rgba(0,0,0,0.9),0_10px_25px_rgba(0,0,0,0.6)]">
+      {/* Outer Machined Enclosure (CNC Double-Bezel Architecture - rounded-lg) */}
+      <div className="p-1 rounded-lg bg-black/70 ring-1 ring-white/[0.1] shadow-[inset_0_2px_6px_rgba(0,0,0,0.9),0_10px_25px_rgba(0,0,0,0.6)]">
         <div
           onDragOver={(e) => e.preventDefault()}
           onDrop={handleDrop}
-          className="w-44 h-44 rounded-xl border border-dashed border-white/10 bg-[#070a0e] flex flex-col items-center justify-center relative overflow-hidden group shadow-inner"
+          className="w-44 h-44 rounded-md border border-dashed border-white/10 bg-[#070a0e] flex flex-col items-center justify-center relative overflow-hidden group shadow-inner"
         >
           {coverBase64 ? (
             <>
@@ -55,15 +55,15 @@ export const CoverArtDropzone: React.FC<CoverArtDropzoneProps> = ({
                 alt="Carátula Frontal"
                 className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
               />
-              <div className="absolute inset-0 bg-black/70 opacity-0 group-hover:opacity-100 transition-all duration-200 flex items-center justify-center gap-2 backdrop-blur-xs">
-                <label className="p-2 bg-emerald-500 rounded-xl text-slate-950 font-bold cursor-pointer hover:bg-emerald-400 shadow-[0_2px_8px_rgba(52,211,153,0.4)] active:scale-95 transition-all">
+              <div className="absolute inset-0 bg-black/70 opacity-0 group-hover:opacity-100 transition-all duration-200 flex items-center justify-center gap-2">
+                <label className="p-2 bg-emerald-500 rounded-md text-slate-950 font-bold cursor-pointer hover:bg-emerald-400 shadow-[0_2px_8px_rgba(52,211,153,0.4)] active:translate-y-[1px] transition-all">
                   <UploadCloud className="w-4 h-4" />
                   <input type="file" accept="image/*" onChange={handleFileInput} className="hidden" />
                 </label>
                 <button
                   type="button"
                   onClick={() => onCoverChange(null)}
-                  className="p-2 bg-rose-600 rounded-xl text-white hover:bg-rose-500 shadow-[0_2px_8px_rgba(244,63,94,0.4)] active:scale-95 transition-all"
+                  className="p-2 bg-red-600 rounded-md text-white hover:bg-red-500 shadow-[0_2px_8px_rgba(244,63,94,0.4)] active:translate-y-[1px] transition-all"
                   title="Eliminar carátula"
                 >
                   <Trash2 className="w-4 h-4" />
@@ -72,7 +72,7 @@ export const CoverArtDropzone: React.FC<CoverArtDropzoneProps> = ({
             </>
           ) : (
             <label className="flex flex-col items-center justify-center text-slate-400 cursor-pointer hover:text-white p-4 text-center group">
-              <div className="w-10 h-10 rounded-xl bg-white/[0.04] ring-1 ring-white/[0.08] flex items-center justify-center mb-2 group-hover:ring-emerald-500/40 group-hover:text-emerald-400 transition-all">
+              <div className="w-10 h-10 rounded-md bg-white/[0.04] ring-1 ring-white/[0.08] flex items-center justify-center mb-2 group-hover:ring-emerald-500/40 group-hover:text-emerald-400 transition-all">
                 <UploadCloud className="w-5 h-5 text-slate-400 group-hover:text-emerald-400" />
               </div>
               <span className="text-[11px] font-medium text-slate-300">Arrastra una carátula</span>
@@ -84,7 +84,7 @@ export const CoverArtDropzone: React.FC<CoverArtDropzoneProps> = ({
       </div>
       {isMultiple && (
         <span className="text-[10px] text-amber-400/90 mt-1.5 text-center font-mono font-medium">
-          * Se aplicará a las {isMultiple ? "pistas seleccionadas" : "1 pista"}
+          * Se aplicará a las pistas seleccionadas
         </span>
       )}
     </div>

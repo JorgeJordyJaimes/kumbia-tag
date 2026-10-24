@@ -18,17 +18,17 @@ export const Button: React.FC<ButtonProps> = ({
   ...props
 }) => {
   const baseClasses =
-    "inline-flex items-center justify-center font-medium rounded-lg transition-all duration-200 select-none disabled:opacity-35 disabled:cursor-not-allowed active:scale-[0.982]";
+    "inline-flex items-center justify-center font-sans text-xs font-medium tracking-[-0.015em] rounded-md transition-all duration-75 select-none disabled:opacity-35 disabled:cursor-not-allowed active:translate-y-[1px] active:shadow-[inset_0_2px_4px_rgba(0,0,0,0.85)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-sky-400/50 cursor-pointer";
 
   const variantClasses = {
     primary:
-      "bg-gradient-to-b from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-slate-950 font-bold shadow-[0_2px_10px_rgba(16,185,129,0.35),inset_0_1px_0_rgba(255,255,255,0.45)] ring-1 ring-emerald-400/50",
+      "bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold border border-emerald-400/50 shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_2px_8px_rgba(52,211,153,0.35)]",
     secondary:
-      "bg-gradient-to-b from-[#131920] to-[#0a0e13] hover:from-[#1a232d] hover:to-[#0f151c] text-slate-200 ring-1 ring-white/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]",
+      "bg-[#0B0F12] text-slate-50 border border-white/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_2px_4px_rgba(0,0,0,0.6)] hover:bg-[#12181D] hover:border-white/[0.15]",
     danger:
-      "bg-gradient-to-b from-rose-600 to-rose-700 hover:from-rose-500 hover:to-rose-600 text-white font-semibold shadow-[0_2px_10px_rgba(244,63,94,0.3),inset_0_1px_0_rgba(255,255,255,0.35)] ring-1 ring-rose-500/50",
+      "bg-red-950/60 text-red-300 border border-red-500/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_2px_6px_rgba(239,68,68,0.3)] hover:bg-red-900/60 hover:text-white",
     ghost:
-      "bg-transparent hover:bg-white/[0.05] text-slate-400 hover:text-white",
+      "bg-transparent hover:bg-[#12181D] text-slate-400 hover:text-white border border-transparent hover:border-white/[0.08]",
   }[variant];
 
   const sizeClasses = {

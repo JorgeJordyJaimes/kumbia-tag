@@ -22,6 +22,8 @@ export interface ColumnDef {
       onRenameBlur?: () => void;
       renameInputRef?: React.RefObject<HTMLInputElement>;
       onFilenameClick?: (e: React.MouseEvent) => void;
+      isPlaying?: boolean;
+      isSelected?: boolean;
     }
   ) => React.ReactNode;
 }
@@ -82,7 +84,7 @@ export const columns: ColumnDef[] = [
     defaultWidth: 170,
     minWidth: 80,
     renderCell: (track) => (
-      <div className="truncate pr-2 text-slate-200 font-medium">
+      <div className="truncate pr-2 text-sky-400 font-sans text-xs">
         {track.artist || <span className="text-slate-600 italic">Desconocido</span>}
       </div>
     ),
@@ -93,7 +95,7 @@ export const columns: ColumnDef[] = [
     defaultWidth: 150,
     minWidth: 80,
     renderCell: (track) => (
-      <div className="truncate pr-2 text-slate-300 text-[11px]" title={track.album_artist}>
+      <div className="truncate pr-2 text-slate-200 font-medium font-sans text-xs" title={track.album_artist}>
         {track.album_artist || <span className="text-slate-600 italic">-</span>}
       </div>
     ),
@@ -103,11 +105,18 @@ export const columns: ColumnDef[] = [
     label: "Título",
     defaultWidth: 200,
     minWidth: 90,
-    renderCell: (track) => (
-      <div className="truncate pr-2 font-medium text-white">
-        {track.title || <span className="text-slate-600 italic">Sin título</span>}
-      </div>
-    ),
+    renderCell: (track, _idx, _analyzing, extra) => {
+      const isPlaying = extra?.isPlaying;
+      return (
+        <div
+          className={`truncate pr-2 font-sans text-xs tracking-[-0.015em] ${
+            isPlaying ? "text-emerald-400 font-semibold" : "text-slate-50 font-semibold"
+          }`}
+        >
+          {track.title || <span className="text-slate-600 italic">Sin título</span>}
+        </div>
+      );
+    },
   },
   {
     key: "album",
@@ -115,7 +124,7 @@ export const columns: ColumnDef[] = [
     defaultWidth: 170,
     minWidth: 80,
     renderCell: (track) => (
-      <div className="truncate pr-2 text-slate-400">
+      <div className="truncate pr-2 text-slate-400 italic font-sans text-xs">
         {track.album || <span className="text-slate-600 italic">-</span>}
       </div>
     ),
@@ -127,7 +136,7 @@ export const columns: ColumnDef[] = [
     minWidth: 50,
     headerAlign: "center",
     renderCell: (track) => (
-      <div className="text-center font-mono text-slate-400 text-[11px]">
+      <div className="text-center font-mono text-slate-400 text-[11px] tabular-nums">
         {track.track_number ? (
           track.total_tracks ? `${track.track_number}/${track.total_tracks}` : track.track_number
         ) : (
@@ -143,7 +152,9 @@ export const columns: ColumnDef[] = [
     minWidth: 50,
     headerAlign: "center",
     renderCell: (track) => (
-      <div className="text-center font-mono text-slate-400 text-[11px]">{track.year || "-"}</div>
+      <div className="text-center font-mono text-slate-400 text-[11px] tabular-nums">
+        {track.year || "-"}
+      </div>
     ),
   },
   {
@@ -152,7 +163,15 @@ export const columns: ColumnDef[] = [
     defaultWidth: 110,
     minWidth: 60,
     renderCell: (track) => (
-      <div className="truncate pr-2 text-slate-400 text-[11px]">{track.genre || "-"}</div>
+      <div className="truncate pr-2">
+        {track.genre ? (
+          <span className="rounded px-1.5 py-0.5 bg-purple-400/10 text-purple-300 border border-purple-400/25 font-sans text-[10.5px] font-medium">
+            {track.genre}
+          </span>
+        ) : (
+          <span className="text-slate-600 italic">-</span>
+        )}
+      </div>
     ),
   },
   {
@@ -197,9 +216,9 @@ export const columns: ColumnDef[] = [
     renderCell: (track, _idx, isAnalyzing) => (
       <div className="text-center font-mono">
         {isAnalyzing ? (
-          <Activity className="w-3.5 h-3.5 mx-auto text-emerald-400 animate-pulse drop-shadow-[0_0_8px_#34d399]" />
+          <Activity className="w-3.5 h-3.5 mx-auto text-amber-400 animate-pulse drop-shadow-[0_0_8px_#FBBF24]" />
         ) : track.bpm ? (
-          <span className="inline-block px-1.5 py-0.5 rounded-md bg-emerald-500/10 text-emerald-400 ring-1 ring-emerald-500/30 text-[11px] font-semibold shadow-[0_0_8px_rgba(52,211,153,0.2)]">
+          <span className="font-mono text-[11px] font-bold tabular-nums text-amber-400">
             {track.bpm.toFixed(1)}
           </span>
         ) : (
@@ -219,7 +238,7 @@ export const columns: ColumnDef[] = [
         {isAnalyzing ? (
           <Activity className="w-3.5 h-3.5 mx-auto text-sky-400 animate-pulse drop-shadow-[0_0_8px_#38bdf8]" />
         ) : track.initial_key ? (
-          <span className="inline-block px-1.5 py-0.5 rounded-md bg-sky-500/10 text-sky-400 ring-1 ring-sky-500/30 text-[11px] font-semibold shadow-[0_0_8px_rgba(56,189,248,0.2)]">
+          <span className="inline-block rounded px-1.5 py-0.5 font-mono text-[10.5px] font-bold tabular-nums bg-sky-400/10 text-sky-400 border border-sky-400/25">
             {track.initial_key}
           </span>
         ) : (
@@ -236,7 +255,7 @@ export const columns: ColumnDef[] = [
     headerAlign: "center",
     renderCell: (track) => (
       <div className="text-center font-mono">
-        <FormatBadge format={track.format} size="xs" />
+        <FormatBadge format={track.format} bitrateKbps={track.bitrate_kbps} size="xs" />
       </div>
     ),
   },

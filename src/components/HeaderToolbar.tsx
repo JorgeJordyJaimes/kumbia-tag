@@ -88,12 +88,12 @@ export const HeaderToolbar: React.FC = () => {
         {/* =========================================================================
             RENGLÓN 1: HARDWARE OBSIDIAN APPSHELL — BRAND, ISLA DE PESTAÑAS Y ESTADO
             ========================================================================= */}
-        <div className="bg-[#080b0f] border-b border-white/[0.06] px-3.5 py-1.5 flex items-center justify-between gap-3 backdrop-blur-xl">
+        <div className="bg-[#0B0F12] border-b border-white/[0.08] px-3.5 py-1.5 flex items-center justify-between gap-3">
           {/* Lado Izquierdo: Brand Capsule & Floating Tab Island */}
           <div className="flex items-center gap-3">
             {/* Logo de Hardware Maquinado con efecto Double-Bezel */}
-            <div className="flex items-center gap-2 px-2.5 py-1 rounded-xl bg-gradient-to-b from-[#11161d] to-[#0a0e13] ring-1 ring-white/[0.1] shadow-[inset_0_1px_0_rgba(255,255,255,0.15)]">
-              <div className="w-5 h-5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.3)]">
+            <div className="flex items-center gap-2 px-2.5 py-1 rounded-md bg-[#0B0F12] border border-white/[0.1] shadow-[inset_0_1px_0_rgba(255,255,255,0.15)]">
+              <div className="w-5 h-5 rounded-md bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.3)]">
                 <Disc3 className="w-3.5 h-3.5 animate-spin-slow" />
               </div>
               <span className="font-bold text-xs tracking-tight text-white flex items-center gap-0.5">
@@ -102,14 +102,14 @@ export const HeaderToolbar: React.FC = () => {
             </div>
 
             {/* Isla Flotante de Pestañas Principales (Floating Double-Bezel Island) */}
-            <nav className="flex items-center gap-1 bg-black/60 p-0.5 rounded-xl ring-1 ring-white/[0.08] shadow-[inset_0_2px_4px_rgba(0,0,0,0.6)]">
+            <nav className="flex items-center gap-1 bg-[#050505] p-0.5 rounded-md border border-white/[0.08] shadow-[inset_0_2px_4px_rgba(0,0,0,0.6)]">
               <button
                 type="button"
                 onClick={() => setActiveTab("editor")}
-                className={`px-3 py-1 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all duration-200 ${
+                className={`px-3 py-1 rounded-md text-xs font-medium flex items-center gap-1.5 transition-all duration-75 active:translate-y-[1px] ${
                   activeTab === "editor"
-                    ? "bg-gradient-to-b from-[#162e36] to-[#0d1c21] text-white ring-1 ring-emerald-500/50 shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_2px_8px_rgba(16,185,129,0.25)] font-semibold"
-                    : "text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]"
+                    ? "bg-[#12181D] text-white border border-emerald-500/50 shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_2px_8px_rgba(16,185,129,0.25)] font-semibold"
+                    : "text-slate-400 hover:text-slate-200 hover:bg-[#12181D]"
                 }`}
               >
                 <FileText className="w-3.5 h-3.5 text-emerald-400" />
@@ -119,10 +119,10 @@ export const HeaderToolbar: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setActiveTab("explorer")}
-                className={`px-3 py-1 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all duration-200 ${
+                className={`px-3 py-1 rounded-md text-xs font-medium flex items-center gap-1.5 transition-all duration-75 active:translate-y-[1px] ${
                   activeTab === "explorer"
-                    ? "bg-gradient-to-b from-[#162e36] to-[#0d1c21] text-white ring-1 ring-emerald-500/50 shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_2px_8px_rgba(16,185,129,0.25)] font-semibold"
-                    : "text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]"
+                    ? "bg-[#12181D] text-white border border-emerald-500/50 shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_2px_8px_rgba(16,185,129,0.25)] font-semibold"
+                    : "text-slate-400 hover:text-slate-200 hover:bg-[#12181D]"
                 }`}
               >
                 <Compass className="w-3.5 h-3.5 text-emerald-400" />
@@ -132,10 +132,10 @@ export const HeaderToolbar: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setActiveTab("player")}
-                className={`px-3 py-1 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all duration-200 ${
+                className={`px-3 py-1 rounded-md text-xs font-medium flex items-center gap-1.5 transition-all duration-75 active:translate-y-[1px] ${
                   activeTab === "player"
-                    ? "bg-gradient-to-b from-[#162e36] to-[#0d1c21] text-white ring-1 ring-emerald-500/50 shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_2px_8px_rgba(16,185,129,0.25)] font-semibold"
-                    : "text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]"
+                    ? "bg-[#12181D] text-white border border-emerald-500/50 shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_2px_8px_rgba(16,185,129,0.25)] font-semibold"
+                    : "text-slate-400 hover:text-slate-200 hover:bg-[#12181D]"
                 }`}
               >
                 <Headphones className="w-3.5 h-3.5 text-emerald-400" />
@@ -153,7 +153,7 @@ export const HeaderToolbar: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setActiveTab("player")}
-                className="hidden md:flex items-center gap-2 px-2.5 py-1 rounded-xl bg-gradient-to-b from-[#0f171c] to-[#090e12] ring-1 ring-emerald-500/30 hover:ring-emerald-500/60 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] text-xs transition max-w-xs text-left"
+                className="hidden md:flex items-center gap-2 px-2.5 py-1 rounded-md bg-[#0B0F12] border border-emerald-500/30 hover:border-emerald-500/60 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] text-xs transition active:translate-y-[1px] max-w-xs text-left"
                 title="Clic para ir al Reproductor de Vinilo y Letras"
               >
                 <Volume2
@@ -171,7 +171,7 @@ export const HeaderToolbar: React.FC = () => {
             )}
 
             {/* Ranura Maquinada: Contador Global de Selección */}
-            <div className="flex items-center gap-1.5 text-[11px] font-mono bg-black/70 ring-1 ring-white/[0.08] px-2.5 py-1 rounded-lg text-slate-300 shadow-[inset_0_2px_4px_rgba(0,0,0,0.6)]">
+            <div className="flex items-center gap-1.5 text-[11px] font-mono bg-[#050505] border border-white/[0.08] px-2.5 py-1 rounded-md text-slate-300 shadow-[inset_0_2px_4px_rgba(0,0,0,0.6)]">
               <CheckSquare className="w-3.5 h-3.5 text-emerald-400 drop-shadow-[0_0_6px_rgba(52,211,153,0.4)]" />
               <span>
                 <strong className="text-emerald-400 font-bold">{selectedPaths.size}</strong>
@@ -187,7 +187,7 @@ export const HeaderToolbar: React.FC = () => {
             RENGLÓN 2: SUB-BARRA DE CHASIS MAQUINADO — BOTONES TÁCTILES Y FILTROS (Visible solo en Editor)
             ========================================================================= */}
         {activeTab === "editor" && (
-          <div className="px-3.5 py-1.5 flex items-center justify-between gap-3 bg-gradient-to-b from-[#0a0e13] to-[#070a0d]">
+          <div className="px-3.5 py-1.5 flex items-center justify-between gap-3 bg-[#0B0F12]">
           {/* Lado Izquierdo: Examinar, Recargar, Detener y Ranura de Ruta */}
           <div className="flex items-center gap-2 flex-shrink-0">
             {/* Botón Principal "Examinar..." con Arquitectura Machined Button-in-Button */}
@@ -195,7 +195,7 @@ export const HeaderToolbar: React.FC = () => {
               type="button"
               onClick={pickFolder}
               disabled={isLoading}
-              className="group flex items-center gap-1.5 px-3 py-1 rounded-lg bg-gradient-to-b from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-slate-950 font-bold text-xs shadow-[0_2px_8px_rgba(16,185,129,0.35),inset_0_1px_0_rgba(255,255,255,0.4)] transition active:scale-[0.985] disabled:opacity-50"
+              className="group flex items-center gap-1.5 px-3 py-1 rounded-md bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs shadow-[0_2px_8px_rgba(16,185,129,0.35),inset_0_1px_0_rgba(255,255,255,0.4)] transition active:translate-y-[1px] disabled:opacity-50"
               title="Examinar carpeta de música..."
             >
               <FolderOpen className="w-3.5 h-3.5 text-slate-950" />
@@ -207,7 +207,7 @@ export const HeaderToolbar: React.FC = () => {
               type="button"
               onClick={() => setIsReloadModalOpen(true)}
               disabled={!currentPath || isLoading}
-              className="p-1.5 text-slate-300 hover:text-white bg-[#0e1318] hover:bg-[#151c23] rounded-lg ring-1 ring-white/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] transition disabled:opacity-30 active:scale-[0.985]"
+              className="p-1.5 text-slate-300 hover:text-white bg-[#0B0F12] hover:bg-[#12181D] rounded-md border border-white/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] transition disabled:opacity-30 active:translate-y-[1px]"
               title="Recargar carpeta actual"
             >
               <RefreshCw
@@ -220,10 +220,10 @@ export const HeaderToolbar: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsCancelModalOpen(true)}
-                className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-gradient-to-b from-rose-900 to-rose-950 ring-1 ring-rose-500/50 text-rose-200 font-semibold text-xs shadow-[0_0_12px_rgba(244,63,94,0.3)] transition active:scale-[0.985] animate-pulse"
+                className="flex items-center gap-1 px-2.5 py-1 rounded-md bg-red-950/80 border border-red-500/50 text-red-200 font-semibold text-xs shadow-[0_0_12px_rgba(244,63,94,0.3)] transition active:translate-y-[1px] animate-pulse"
                 title="Detener el escaneo en curso"
               >
-                <Square className="w-3 h-3 fill-rose-400 text-rose-400" />
+                <Square className="w-3 h-3 fill-red-400 text-red-400" />
                 <span>Detener</span>
               </button>
             )}
@@ -232,10 +232,10 @@ export const HeaderToolbar: React.FC = () => {
             <button
               type="button"
               onClick={() => setShowPathInput(!showPathInput)}
-              className={`px-2.5 py-1 rounded-lg text-[11px] font-mono transition ring-1 active:scale-[0.985] ${
+              className={`px-2.5 py-1 rounded-md text-[11px] font-mono transition border active:translate-y-[1px] ${
                 showPathInput
-                  ? "bg-[#16212b] text-white ring-white/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.15)]"
-                  : "bg-[#0d1217] text-slate-400 hover:text-white ring-white/[0.08] hover:bg-[#121820]"
+                  ? "bg-[#12181D] text-white border-white/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.15)]"
+                  : "bg-[#0B0F12] text-slate-400 hover:text-white border-white/[0.08] hover:bg-[#12181D]"
               }`}
               title="Introducir ruta manualmente"
             >

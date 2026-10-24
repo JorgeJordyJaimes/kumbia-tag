@@ -1,5 +1,5 @@
 # 🎨 KumbiaTag // Manual de Identidad Visual & Sistema de Diseño UI/UX
-> **CLASIFICACIÓN:** `GUÍA DE ESTILO OFICIAL // DESIGN SYSTEM CANÓNICO`  
+> **CLASIFICACIÓN:** `GUÍA DE ESTILO OFICIAL // DESIGN SYSTEM CANÓNICO // FOLIO MATA-001`  
 > **CONCEPTO NARRATIVO:** `HARDWARE MAQUINADO & OBSIDIAN GLASS (CONSOLA DE AUDIO DE PRECISIÓN)`  
 > **APLICACIÓN:** `KUMBIA TAG (MODERN AUDIO TAGGER & DJ ANALYZER - MATA)`
 
@@ -14,100 +14,117 @@ El universo visual emula **un equipo de estudio de audio profesional y una conso
 
 ```
 ┌────────────────────────────────────────────────────────────────────────┐
-│ [●] KumbiaTag    [ 📝 Editor ]  [ 🧭 Explorador ]  [ 🎧 Reproductor ]  │ <- Isla Maquinada
+│ [●] KumbiaTag    [ 📝 Editor ]  [ 🧭 Explorador ]  [ 🎧 Reproductor ]  │ <- Isla Maquinada Superior
 ├────────────────────────────────────────────────────────────────────────┤
-│ [📁 Examinar] [🔄] F:\Musica\... ░░ [Audio: TODOS | FLAC (10)] [Fotos] │ <- Chasis Biselado
+│ [📁 Examinar] [🔄] F:\Musica\... ░░ [Audio: TODOS | FLAC (10)] [Ruta]   │ <- Chasis CNC Sólido
 ├────────────────────────────────────────────────────────────────────────┤
-│  #  │ TÍTULO             │ ARTISTA           │ BPM  │ KEY │ CALIDAD    │ <- Filas con
-│  01 │ Cariñito           │ Los Hijos del Sol │ 96.0 │ 8A  │ FLAC 24bit │    micro-reflejos
-│  02 │ La Danza de los... │ Juaneco y su Combo│ 104. │ 5A  │ MP3 320k   │    al hover
+│  #  │ TÍTULO             │ CANTANTE          │ GRUPO       │ BPM  │ KEY│ <- Filas con 4 estados:
+│ ●01 │ Cariñito           │ Ángel Aníbal      │ Los Hijos...│ 96.0 │ 8A │    Reposo, Reproduciendo,
+│  02 │ La Danza de los... │ -                 │ Juaneco...  │ 104. │ 5A │    Selección y Dual
 ├────────────────────────────────────────────────────────────────────────┤
-│ [▶] Cariñito · Los Hijos... [───────●───────] 🔊 [───●] ∿∿∿ [⭐⭐⭐⭐⭐] │ <- Consola MusicBee
+│ [▶] Cariñito • Los Hijos... [───────●───────] 🔊 [───●] 96BPM  [⭐⭐⭐⭐⭐]│ <- Doble Piso MusicBee
 └────────────────────────────────────────────────────────────────────────┘
 ```
 
-### 1.2. Principios Rectores de Interfaz:
-1. **Sensación Háptica y Presión Mecánica:**
-   Al hacer clic o alternar controles, los elementos no se limitan a un cambio de color: la superficie se deprime sutilmente (`active:scale-[0.96]`), simulando el recorrido físico de un pulsador de hardware de audio.
-2. **Arquitectura de Doble Bisel (Double-Bezel):**
-   Los paneles principales no usan sombras genéricas; utilizan un borde exterior milimétrico `border border-white/[0.08]` combinado con un bisel interior especular `inset 0 1px 0 rgba(255, 255, 255, 0.12)` que simula la incidencia de luz cenital sobre un borde maquinado.
-3. **Suelo Tipográfico Mínimo de 10.5px:**
-   Prohibición absoluta de textos ilegibles (`text-[8px]`, `text-[9px]`). Todo badge técnico o valor de BPM tiene como límite inferior `text-[10.5px] font-mono font-bold`.
-4. **Cero Fondos Grises Lavados:**
-   El fondo base es negro OLED absoluto (`#050505`), garantizando que el contraste de las carátulas de vinilo y los textos resalte con máxima profundidad.
+### 1.2. Principios Rectores de Interfaz (Física CNC & Rendimiento):
+1. **Física del Hardware Maquinado (Hundimiento Mecánico Vertical):**
+   * En pestañas, filas, selectores y botones rectangulares con texto se sustituye el escalado elástico (`active:scale-[0.96]`) por **hundimiento vertical milimétrico** (`active:translate-y-[1px]`) con sombra de cavidad invertida (`active:shadow-[inset_0_2px_4px_rgba(0,0,0,0.85)]`).
+   * El escalado sutil (`active:scale-[0.92]`) se reserva exclusivamente a botones de transporte circulares aislados (`Play/Pause`).
+2. **Optimización de Obsidian Glass y Rendimiento GPU:**
+   * Paneles estructurales fijos (Editor, Explorador, Inspector, Cabeceras y Barra Inferior) utilizan color sólido al $100\%$ (`bg-[#0B0F12]`) **sin `backdrop-blur`**, garantizando 60/120 fps en tablas virtuales de miles de temas.
+   * El efecto translúcido *Obsidian Glass* (`backdrop-blur-xl bg-[#0B0F12]/80 border border-white/[0.12]`) se reserva exclusivamente para capas flotantes reales (modales, menús contextuales, popovers y tooltips).
+3. **Radio de Curvatura Técnico (`rounded-md` / `rounded-lg`):**
+   * Se elimina `rounded-2xl` ($16\text{ px}$) en carátulas e inspectores para evitar recortar las esquinas de las portadas físicas de vinilos y cassetes.
+   * Todas las carátulas (`CoverArtImage`), tarjetas e inspectores adoptan un biselado técnico de `rounded-md` ($6\text{ px}$) o un máximo de `rounded-lg` ($8\text{ px}$).
+4. **Suelo Tipográfico Mínimo de 10.5px:**
+   * Prohibición absoluta de textos ilegibles (`text-[8px]`, `text-[9px]`). Todo badge técnico o valor de BPM tiene como límite inferior `text-[10.5px] font-mono font-bold`.
+5. **Cero Fondos Grises Lavados:**
+   * El fondo base es negro OLED absoluto (`#050505`), garantizando que el contraste de las carátulas y los acentos joya resalte con máxima profundidad.
 
 ---
 
-## 2. 🎨 Paleta Cromática Canónica y Tokens CSS
+## 2. 🎨 Paleta Cromática Canónica y Tokens Tailwind
 
 La paleta está calibrada para ofrecer el máximo confort visual en sesiones prolongadas de catalogación y mezclas nocturnas:
 
 | Muestra | Nombre Conceptual | Código Hex | Clases Tailwind | Rol Semántico & Uso Estricto |
 | :---: | :--- | :--- | :--- | :--- |
-| ![#050505](https://via.placeholder.com/20/050505/FFFFFF?text=+) | **Negro OLED Absoluto** | `#050505` | `bg-[#050505]` | **Lienzo y fondo base de la aplicación.** Nunca usar grises claros o blancos de fondo. |
-| ![#0B0F12](https://via.placeholder.com/20/0B0F12/FFFFFF?text=+) | **Obsidian Glass Chasis** | `#0B0F12` | `bg-[#0B0F12]/95` | **Superficie de tarjetas, paneles y barras** con `backdrop-blur-2xl`. |
-| ![#34D399](https://via.placeholder.com/20/34D399/000000?text=+) | **Verde Esmeralda Joya** | `#34D399` | `text-emerald-400` | **Acento primario**. Botón Play maquinado, pestañas activas, nombre del Grupo y barras neón. |
-| ![#38BDF8](https://via.placeholder.com/20/38BDF8/000000?text=+) | **Cyan Glacial** | `#38BDF8` | `text-sky-400` | **Acento secundario**. Cantante solista (`album_artist`), selecciones de pista y enlaces. |
-| ![#F59E0B](https://via.placeholder.com/20/F59E0B/000000?text=+) | **Oro Puro / Ámbar** | `#F59E0B` | `text-amber-400` | **Calificación de 5 estrellas**, valores de BPM, formato FLAC y sellos de calidad. |
-| ![#A855F7](https://via.placeholder.com/20/A855F7/FFFFFF?text=+) | **Púrpura Neón** | `#A855F7` | `text-purple-400` | Formato WAV sin compresión, badges de género musical (`Cumbia Peruana`, `Chicha`). |
-| ![#EF4444](https://via.placeholder.com/20/EF4444/FFFFFF?text=+) | **Rojo Carmín** | `#EF4444` | `text-rose-400` | Botón Stop, tiempo restante de canción (`-MM:SS`) y alertas de sobreescritura. |
-| ![#F8FAFC](https://via.placeholder.com/20/F8FAFC/000000?text=+) | **Blanco Satinado** | `#F8FAFC` | `text-white` | **Títulos de canciones**, encabezados de paneles y texto de máxima jerarquía. |
-| ![#94A3B8](https://via.placeholder.com/20/94A3B8/FFFFFF?text=+) | **Gris Platino** | `#94A3B8` | `text-slate-400` | Metadatos secundarios, nombres de álbum en cursiva suave y etiquetas de cabecera. |
+| ![#050505](https://via.placeholder.com/20/050505/FFFFFF?text=+) | **Negro OLED Absoluto** | `#050505` | `bg-[#050505]` | **Lienzo y fondo base de la ventana**, cavidades de inputs y ranuras recessed. |
+| ![#0B0F12](https://via.placeholder.com/20/0B0F12/FFFFFF?text=+) | **Obsidian Surface** | `#0B0F12` | `bg-[#0B0F12]` | **Superficie de chasis sólido** de paneles, barras, inspectores y reproductor. |
+| ![#12181D](https://via.placeholder.com/20/12181D/FFFFFF?text=+) | **Anodized Slate** | `#12181D` | `bg-[#12181D]` | Iluminación de filas al hover y botones activos al pulsar. |
+| ![#34D399](https://via.placeholder.com/20/34D399/000000?text=+) | **Verde Esmeralda Joya** | `#34D399` | `text-emerald-400` | **Acento primario**. Botón Play joya, pista en reproducción, Grupo y LED de estado. |
+| ![#38BDF8](https://via.placeholder.com/20/38BDF8/000000?text=+) | **Cyan Glacial** | `#38BDF8` | `text-sky-400` | **Acento secundario**. Pista seleccionada para editar, Cantante Solista y Clave Camelot (`KEY`). |
+| ![#FBBF24](https://via.placeholder.com/20/FBBF24/000000?text=+) | **Oro Puro / Ámbar** | `#FBBF24` | `text-amber-400` | **Tempo BPM**, calificación de 5 estrellas, formato Lossless Master y *Dirty State*. |
+| ![#C084FC](https://via.placeholder.com/20/C084FC/FFFFFF?text=+) | **Púrpura Neón** | `#C084FC` | `text-purple-400` | Badges de género y subgénero musical (`Cumbia Peruana`, `Chicha`, `Amazónica`). |
+| ![#F87171](https://via.placeholder.com/20/F87171/FFFFFF?text=+) | **Rojo Estudio** | `#F87171` | `text-red-400` | Alerta de fin de pista ($< 30\text{ s}$), bitrate crítico ($< 128\text{ kbps}$) y botón Stop. |
+| ![#F8FAFC](https://via.placeholder.com/20/F8FAFC/000000?text=+) | **Blanco Satinado** | `#F8FAFC` | `text-slate-50` | **Títulos de canciones**, encabezados de paneles y texto de máxima jerarquía. |
+| ![#94A3B8](https://via.placeholder.com/20/94A3B8/FFFFFF?text=+) | **Gris Platino** | `#94A3B8` | `text-slate-400` | Nombres de álbum en cursiva suave, contadores de tiempo en reposo y etiquetas. |
 
 ---
 
-## 3. 🏷️ Sistema Cromático Universal de Formatos (`FormatBadge`)
+## 3. 🏷️ Sistema de Formatos Racionalizado por Rango Acústico (`FormatBadge`)
 
-Cada formato de audio tiene asignada una identidad cromática estricta en toda la suite (Editor, Inspector, Explorador y Reproductor):
+Para eliminar la colisión semántica con los indicadores de BPM, KEY, Grupo y Género ("efecto árbol de navidad"), `FormatBadge` clasifica los archivos en **tres rangos de fidelidad acústica**:
 
 ```mermaid
-flowchart LR
-    FLAC["FLAC\n(Oro / Amber)\nLossless 24-bit"] --- WAV["WAV\n(Púrpura / Violeta)\nLinear PCM"]
-    WAV --- MP3["MP3\n(Azul Eléctrico)\nMPEG Audio"]
-    MP3 --- M4A["M4A / AAC\n(Verde Esmeralda)\nApple Audio"]
-    M4A --- OGG["OGG\n(Naranja Cálido)\nVorbis"]
-    OGG --- AIFF["AIFF\n(Cyan Glacial)\nApple Lossless"]
-    AIFF --- WMA["WMA\n(Rojo Carmín)\nWindows Media"]
-    WMA --- OPUS["OPUS\n(Turquesa / Teal)\nModern Codec"]
+flowchart TD
+    subgraph LosslessTier ["1. RANGO MASTER / LOSSLESS (Oro Puro #FBBF24)"]
+        FLAC["FLAC (24b/16b)"]
+        WAV["WAV (PCM)"]
+        AIFF["AIFF / ALAC"]
+    end
+
+    subgraph LossyTier ["2. RANGO ESTÁNDAR / LOSSY (Aluminio Platino #94A3B8)"]
+        MP3["MP3 (320k/V0)"]
+        M4A["M4A / AAC"]
+        OGG["OGG / OPUS / WMA"]
+    end
+
+    subgraph CriticalTier ["3. RANGO CRÍTICO / BAJA FIDELIDAD (Rojo Estudio #F87171)"]
+        LOW["Cualquier archivo < 128 kbps (⚠ MP3 96k)"]
+    end
 ```
 
-### Tokens CSS Canónicos por Formato:
-* **FLAC:** `bg-amber-500/20 text-amber-300 border-amber-500/40`
-* **WAV:** `bg-purple-500/20 text-purple-300 border-purple-500/40`
-* **MP3:** `bg-blue-500/20 text-blue-300 border-blue-500/40`
-* **M4A / AAC:** `bg-emerald-500/20 text-emerald-300 border-emerald-500/40`
-* **OGG:** `bg-orange-500/20 text-orange-300 border-orange-500/40`
-* **AIFF / AIF:** `bg-cyan-500/20 text-cyan-300 border-cyan-500/40`
-* **WMA:** `bg-rose-500/20 text-rose-300 border-rose-500/40`
-* **OPUS:** `bg-teal-500/20 text-teal-300 border-teal-500/40`
+* **Lossless / Master (`FLAC`, `WAV`, `AIFF`):**  
+  `bg-amber-400/10 text-amber-300 border border-amber-400/30`
+* **Lossy / Estándar (`MP3`, `M4A`, `OGG`, `OPUS`, `WMA`):**  
+  `bg-white/[0.04] text-slate-300 border border-white/[0.10]`
+* **Crítico / Alerta (`< 128 kbps`):**  
+  `bg-red-500/15 text-red-400 border border-red-500/40` con icono `⚠`.
 
 ---
 
-## 4. ✍️ Sistema Tipográfico
+## 4. 🎛️ Consola Inferior de Audio (`MusicBeeBottomPlayer`)
 
-El sistema descansa en dos familias tipográficas:
+La consola de audio inferior (`h-16` / $64\text{ px}$) se estructura bajo un diseño ergonómico de alta precisión:
 
-1. **Sans Técnico (`font-sans` / `Inter` / `system-ui`):**
-   * Empleado en títulos, botones, menús y etiquetas de navegación.
-   * Regla de tracking: `tracking-tight` o `tracking-[-0.015em]` para dar sensación de densidad y precisión de hardware.
-2. **Monoespaciada Tabular (`font-mono` / `Geist Mono` / `SF Mono`):**
-   * Empleado en contadores de tiempo (`0:00 / -3:42`), valores de BPM (`96.0`), códigos Camelot (`8A`), tasas de bits (`320 kbps`) y números de pista.
-   * Regla tabular: uso de `tabular-nums` para que los números no tiemblen durante el avance de la canción.
+1. **Tiempo Restante Dinámico:**
+   * Estado normal ($\ge 30\text{ s}$ restantes): `text-slate-400 font-mono tabular-nums`.
+   * Umbral de advertencia ($< 30\text{ s}$ restantes): `text-red-400 font-mono tabular-nums animate-pulse`.
+2. **Zona Central de Doble Piso:**
+   * **Piso 1 (Identidad Principal):** `Título (text-slate-50 font-semibold)` • `Grupo (text-emerald-400 font-medium)` • `🎤 Cantante Solista (text-sky-400)`.
+   * **Piso 2 (Contexto Técnico):** `Álbum (text-slate-400 italic)` • `[Badge Género (text-purple-300)]` • `BPM (text-amber-400 font-mono)` • `KEY (text-sky-400 font-mono)`.
+3. **Navegación Unificada:**
+   * Se suprime el botón `Volver al Editor` de la barra inferior. El cambio de modo reside exclusivamente en la **Isla Maquinada Superior**.
+   * El extremo derecho aloja la calificación de 5 estrellas doradas (`fill-amber-400 text-amber-400 drop-shadow-[0_0_8px_rgba(251,191,36,0.7)]`).
 
 ---
 
-## 5. 🎛️ Anatomía de Componentes Clave
+## 5. 📝 Estados Críticos del Editor de Tags e Inspector
 
-### 5.1. Barra Inferior MusicBee (`MusicBeeBottomPlayer`)
-Diseñada como una unidad de consola horizontal ininterrumpida de `h-16`:
-* **Borde superior:** `Scrubber` deslizable interactivo con delimitadores verdes en inicio y fin.
-* **Zona Izquierda:** Controles de transporte maquinados (`Shuffle`, `SkipBack`, `Play`, `Stop`, `SkipForward`, `Repeat`), control deslizante de volumen, **primera barra fluorescente neón**, contador de tiempo transcurrido / tiempo restante, badge del formato de audio y **segunda barra fluorescente neón**.
-* **Zona Central:** Cadena horizontal continua de metadatos separados por puntos:
-  $$\text{\textbf{Tema}} \bullet \text{\textbf{Grupo}} \bullet \text{Álbum} \bullet \text{🎤 Cantante} \bullet \text{GÉNERO} \bullet \text{BPM}$$
-* **Zona Derecha:** Calificación interactiva de **5 estrellas con borde dorado resaltado** y botón táctil para **Volver al Editor**.
+### 5.1. Matriz de Estados de Fila en la Tabla de Pistas:
+| Estado de Fila | Indicador Izquierdo | Fondo de la Fila | Color del Título | Borde Izquierdo |
+| :--- | :--- | :--- | :--- | :--- |
+| **Reposo** | Checkbox estándar | `bg-transparent hover:bg-[#12181D]` | `text-slate-50` | `border-l-2 border-l-transparent` |
+| **En Reproducción** | LED Esmeralda `animate-pulse` | `bg-emerald-400/[0.04] hover:bg-[#12181D]` | `text-emerald-400 font-semibold` | `border-l-2 border-l-emerald-400` |
+| **Seleccionada Edición** | Checkbox Sky | `bg-sky-400/[0.08] hover:bg-[#12181D]` | `text-slate-50 font-semibold` | `border-l-2 border-l-sky-400` |
+| **Reproducción + Selección**| LED Esmeralda + Checkbox Sky | `bg-sky-400/[0.12] hover:bg-[#12181D]` | `text-emerald-400 font-semibold` | `border-l-2 border-l-sky-400` |
 
-### 5.2. Marquesina Automática de Texto (`HoverMarqueeText`)
-Para evitar que títulos largos queden truncados de forma fea con puntos suspensivos estáticos, el componente `HoverMarqueeText` activa un deslizamiento horizontal suave bidireccional únicamente cuando el cursor del usuario se posiciona sobre el texto.
+### 5.2. Estados del Input de Metadatos (`Input`):
+1. **Reposo:** `bg-[#050505] border border-white/[0.08] text-slate-50 shadow-[inset_0_2px_4px_rgba(0,0,0,0.75)] rounded-md`.
+2. **Focus:** `border-sky-400/70 ring-1 ring-sky-400/20 outline-none`.
+3. **Dirty State (Modificado sin Guardar):** `border-amber-400/60 bg-amber-400/[0.02]` y badge `● PENDIENTE` en ámbar en la cabecera del campo.
+4. **Múltiples Valores (Edición en Lote):** Muestra el placeholder `<MÚLTIPLES VALORES>` en `text-slate-500 italic font-mono`.
 
-### 5.3. Portada Maquinada con Doble Bisel (`CoverArtImage`)
-Las carátulas en el Explorador y en el Inspector de metadatos se presentan en marcos cuadrados rígidos con anillo blanco sutil `ring-1 ring-white/10`, bordes redondeados `rounded-2xl` y botón flotante de reproducción en hover con destello esmeralda.
+### 5.3. Retardo de Intención en `HoverMarqueeText`:
+Incorpora un retardo estricto de **$350\text{ ms}$** al entrar (`onMouseEnter`) antes de activar el desplazamiento horizontal, previniendo deslizamientos múltiples accidentales al cruzar la tabla con el cursor. Al salir (`onMouseLeave`), la detención y el retorno al origen ($0\text{ px}$) son instantáneos.

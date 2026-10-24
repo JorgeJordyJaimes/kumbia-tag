@@ -195,8 +195,8 @@ export const MetadataEditor: React.FC = () => {
 
   if (selectedTracks.length === 0) {
     return (
-      <aside className="w-80 min-w-[320px] max-w-[320px] flex-shrink-0 bg-gradient-to-b from-[#0a0e13] to-[#06080b] border-l border-white/[0.08] p-6 flex flex-col items-center justify-center text-center text-slate-500 text-xs select-none">
-        <div className="w-12 h-12 rounded-2xl bg-black/60 ring-1 ring-white/10 flex items-center justify-center mb-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]">
+      <aside className="w-80 min-w-[320px] max-w-[320px] flex-shrink-0 bg-[#0B0F12] border-l border-white/[0.08] p-6 flex flex-col items-center justify-center text-center text-slate-500 text-xs select-none">
+        <div className="w-12 h-12 rounded-md bg-[#050505] border border-white/10 flex items-center justify-center mb-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]">
           <Music2 className="w-6 h-6 text-slate-600" />
         </div>
         <p className="font-semibold text-slate-300 text-sm">Sin Selección</p>
@@ -207,11 +207,41 @@ export const MetadataEditor: React.FC = () => {
     );
   }
 
+  // Comprobación de valores múltiples y estados sucios (Dirty States)
+  const isDirtyTrackNumber = isSingle && current ? trackNumber !== (current.track_number ? current.track_number.toString() : "") : false;
+  const isDirtyTotalTracks = isSingle && current ? totalTracks !== (current.total_tracks ? current.total_tracks.toString() : "") : false;
+  const isDirtyTitle = isSingle && current ? title !== (current.title || "") : false;
+  const isDirtyArtist = isSingle && current ? artist !== (current.artist || "") : isMultiple ? artist.trim() !== "" && artist !== getCommonValue(selectedTracks, (t) => t.artist) : false;
+  const isDirtyAlbum = isSingle && current ? album !== (current.album || "") : isMultiple ? album.trim() !== "" && album !== getCommonValue(selectedTracks, (t) => t.album) : false;
+  const isDirtyAlbumArtist = isSingle && current ? albumArtist !== (current.album_artist || "") : isMultiple ? albumArtist.trim() !== "" && albumArtist !== getCommonValue(selectedTracks, (t) => t.album_artist) : false;
+  const isDirtyYear = isSingle && current ? year !== (current.year ? current.year.toString() : "") : isMultiple ? year.trim() !== "" && year !== getCommonValue(selectedTracks, (t) => t.year) : false;
+  const isDirtyGenre = isSingle && current ? genre !== (current.genre || "") : isMultiple ? genre.trim() !== "" && genre !== getCommonValue(selectedTracks, (t) => t.genre) : false;
+  const isDirtyComment = isSingle && current ? comment !== (current.comment || "") : isMultiple ? comment.trim() !== "" && comment !== getCommonValue(selectedTracks, (t) => t.comment) : false;
+  const isDirtyCatalog = isSingle && current ? catalogNumber !== (current.catalog_number || "") : isMultiple ? catalogNumber.trim() !== "" && catalogNumber !== getCommonValue(selectedTracks, (t) => t.catalog_number) : false;
+  const isDirtyBpm = isSingle && current ? bpm !== (current.bpm ? current.bpm.toFixed(1) : "") : isMultiple ? bpm.trim() !== "" && bpm !== getCommonValue(selectedTracks, (t) => (t.bpm ? t.bpm.toFixed(1) : "")) : false;
+  const isDirtyKey = isSingle && current ? initialKey !== (current.initial_key || "") : isMultiple ? initialKey.trim() !== "" && initialKey !== getCommonValue(selectedTracks, (t) => t.initial_key) : false;
+  const isDirtyComposer = isSingle && current ? composer !== (current.composer || "") : isMultiple ? composer.trim() !== "" && composer !== getCommonValue(selectedTracks, (t) => t.composer) : false;
+  const isDirtyConductor = isSingle && current ? conductor !== (current.conductor || "") : isMultiple ? conductor.trim() !== "" && conductor !== getCommonValue(selectedTracks, (t) => t.conductor) : false;
+  const isDirtyPublisher = isSingle && current ? publisher !== (current.publisher || "") : isMultiple ? publisher.trim() !== "" && publisher !== getCommonValue(selectedTracks, (t) => t.publisher) : false;
+
+  const isMultipleArtist = isMultiple && !getCommonValue(selectedTracks, (t) => t.artist);
+  const isMultipleAlbum = isMultiple && !getCommonValue(selectedTracks, (t) => t.album);
+  const isMultipleAlbumArtist = isMultiple && !getCommonValue(selectedTracks, (t) => t.album_artist);
+  const isMultipleYear = isMultiple && !getCommonValue(selectedTracks, (t) => t.year);
+  const isMultipleGenre = isMultiple && !getCommonValue(selectedTracks, (t) => t.genre);
+  const isMultipleComment = isMultiple && !getCommonValue(selectedTracks, (t) => t.comment);
+  const isMultipleCatalog = isMultiple && !getCommonValue(selectedTracks, (t) => t.catalog_number);
+  const isMultipleBpm = isMultiple && !getCommonValue(selectedTracks, (t) => t.bpm);
+  const isMultipleKey = isMultiple && !getCommonValue(selectedTracks, (t) => t.initial_key);
+  const isMultipleComposer = isMultiple && !getCommonValue(selectedTracks, (t) => t.composer);
+  const isMultipleConductor = isMultiple && !getCommonValue(selectedTracks, (t) => t.conductor);
+  const isMultiplePublisher = isMultiple && !getCommonValue(selectedTracks, (t) => t.publisher);
+
   return (
-    <aside className="w-80 min-w-[320px] max-w-[320px] flex-shrink-0 bg-gradient-to-b from-[#0a0e13] via-[#080b0f] to-[#050505] border-l border-white/[0.08] flex flex-col h-full text-xs select-none shadow-[-10px_0_30px_rgba(0,0,0,0.5)]">
+    <aside className="w-80 min-w-[320px] max-w-[320px] flex-shrink-0 bg-[#0B0F12] border-l border-white/[0.08] flex flex-col h-full text-xs select-none shadow-[-10px_0_30px_rgba(0,0,0,0.5)]">
       {/* Header */}
-      <div className="p-3 border-b border-white/[0.08] flex items-center justify-between bg-black/40 backdrop-blur-xl">
-        <div className="flex items-center gap-2 overflow-hidden">
+      <div className="p-3 border-b border-white/[0.08] flex items-center justify-between bg-[#0B0F12]">
+        <div className="flex items-center gap-2 overflow-hidden w-full">
           {isMultiple ? (
             <div className="flex items-center gap-1.5 text-amber-400 font-semibold truncate">
               <Layers className="w-4 h-4 flex-shrink-0" />
@@ -226,7 +256,11 @@ export const MetadataEditor: React.FC = () => {
                 </span>
               </div>
               {current?.format && (
-                <FormatBadge format={current.format} size="xs" />
+                <FormatBadge
+                  format={current.format}
+                  bitrateKbps={current.bitrate_kbps}
+                  size="xs"
+                />
               )}
             </div>
           )}
@@ -257,6 +291,7 @@ export const MetadataEditor: React.FC = () => {
                 disabled={isMultiple}
                 value={trackNumber}
                 onChange={(e) => setTrackNumber(e.target.value)}
+                isDirty={isDirtyTrackNumber}
                 placeholder="1"
                 className="font-mono text-center"
               />
@@ -268,6 +303,7 @@ export const MetadataEditor: React.FC = () => {
                 type="number"
                 value={totalTracks}
                 onChange={(e) => setTotalTracks(e.target.value)}
+                isDirty={isDirtyTotalTracks}
                 placeholder="12"
                 className="font-mono text-center"
               />
@@ -280,15 +316,18 @@ export const MetadataEditor: React.FC = () => {
             disabled={isMultiple}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
+            isDirty={isDirtyTitle}
             placeholder={isMultiple ? "Varios títulos" : "Título de la pista"}
           />
 
           {/* Artista */}
           <Input
-            label="Artista"
+            label="Artista / Solista"
             value={artist}
             onChange={(e) => setArtist(e.target.value)}
-            placeholder={isMultiple ? "Varios artistas (dejar vacío para mantener)" : "Artista"}
+            isDirty={isDirtyArtist}
+            isMultiple={isMultipleArtist}
+            placeholder="Artista"
           />
 
           {/* Álbum */}
@@ -296,15 +335,19 @@ export const MetadataEditor: React.FC = () => {
             label="Álbum"
             value={album}
             onChange={(e) => setAlbum(e.target.value)}
-            placeholder={isMultiple ? "Varios álbumes (dejar vacío para mantener)" : "Álbum"}
+            isDirty={isDirtyAlbum}
+            isMultiple={isMultipleAlbum}
+            placeholder="Álbum"
           />
 
           {/* Álbum del Artista */}
           <Input
-            label="Álbum del Artista"
+            label="Grupo / Banda (Álbum del Artista)"
             value={albumArtist}
             onChange={(e) => setAlbumArtist(e.target.value)}
-            placeholder={isMultiple ? "Dejar vacío para mantener" : "Artista del álbum"}
+            isDirty={isDirtyAlbumArtist}
+            isMultiple={isMultipleAlbumArtist}
+            placeholder="Artista o Grupo del álbum"
           />
 
           {/* Año y Género */}
@@ -314,6 +357,8 @@ export const MetadataEditor: React.FC = () => {
               type="number"
               value={year}
               onChange={(e) => setYear(e.target.value)}
+              isDirty={isDirtyYear}
+              isMultiple={isMultipleYear}
               placeholder="1986"
               className="font-mono"
             />
@@ -321,6 +366,8 @@ export const MetadataEditor: React.FC = () => {
               label="Género"
               value={genre}
               onChange={(e) => setGenre(e.target.value)}
+              isDirty={isDirtyGenre}
+              isMultiple={isMultipleGenre}
               placeholder="Cumbia Norteña"
             />
           </div>
@@ -330,35 +377,43 @@ export const MetadataEditor: React.FC = () => {
             label="Comentario"
             value={comment}
             onChange={(e) => setComment(e.target.value)}
+            isDirty={isDirtyComment}
+            isMultiple={isMultipleComment}
             placeholder="Comentario o nota"
           />
 
           {/* BPM y Clave / Key */}
-          <div className="grid grid-cols-2 gap-2 bg-studio-bg/60 p-2 rounded-lg border border-studio-border">
+          <div className="grid grid-cols-2 gap-2 bg-[#050505] p-2 rounded-md border border-white/[0.08]">
             <Input
               label="BPM"
               type="number"
               step="0.1"
               value={bpm}
               onChange={(e) => setBpm(e.target.value)}
+              isDirty={isDirtyBpm}
+              isMultiple={isMultipleBpm}
               placeholder="128.0"
-              className="font-mono text-emerald-400"
+              className="font-mono text-amber-400"
             />
             <Input
               label="Clave (Camelot / Key)"
               value={initialKey}
               onChange={(e) => setInitialKey(e.target.value)}
+              isDirty={isDirtyKey}
+              isMultiple={isMultipleKey}
               placeholder="8A / Am"
               className="font-mono text-sky-400"
             />
           </div>
 
           {/* Número de Catálogo (Crucial para vinilos / LP / Singles / Cassetes) */}
-          <div className="bg-amber-950/20 p-2 rounded-lg border border-amber-500/30">
+          <div className="bg-[#050505] p-2 rounded-md border border-amber-500/30">
             <Input
               label="Número de Catálogo (LP / Vinilo / Cassette)"
               value={catalogNumber}
               onChange={(e) => setCatalogNumber(e.target.value)}
+              isDirty={isDirtyCatalog}
+              isMultiple={isMultipleCatalog}
               placeholder="Ej. INF-1234, LP-9988"
               className="font-mono text-amber-300 font-semibold"
             />
@@ -370,7 +425,7 @@ export const MetadataEditor: React.FC = () => {
           <button
             type="button"
             onClick={() => setShowExtended(!showExtended)}
-            className="w-full flex items-center justify-between text-[11px] font-bold text-slate-400 hover:text-white uppercase tracking-wider pb-1 border-b border-studio-border/50 transition-colors"
+            className="w-full flex items-center justify-between text-[11px] font-bold text-slate-400 hover:text-white uppercase tracking-wider pb-1 border-b border-white/[0.08] transition-colors"
           >
             <div className="flex items-center gap-1.5">
               <Disc className="w-3.5 h-3.5 text-sky-400" />
@@ -389,18 +444,24 @@ export const MetadataEditor: React.FC = () => {
                 label="Compositor"
                 value={composer}
                 onChange={(e) => setComposer(e.target.value)}
+                isDirty={isDirtyComposer}
+                isMultiple={isMultipleComposer}
                 placeholder="Víctor Carrasco Tineo"
               />
               <Input
                 label="Conductor / Director"
                 value={conductor}
                 onChange={(e) => setConductor(e.target.value)}
+                isDirty={isDirtyConductor}
+                isMultiple={isMultipleConductor}
                 placeholder="Walther Arturo Lozada Floriano"
               />
               <Input
                 label="Editor / Sello Discográfico"
                 value={publisher}
                 onChange={(e) => setPublisher(e.target.value)}
+                isDirty={isDirtyPublisher}
+                isMultiple={isMultiplePublisher}
                 placeholder="Infopesa, Discos Horóscopo"
               />
             </div>

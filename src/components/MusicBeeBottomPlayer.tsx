@@ -11,11 +11,8 @@ import {
   Repeat1,
   Shuffle,
   Star,
-  Maximize2,
-  ListMusic,
 } from "lucide-react";
 import { usePlayerStore } from "../stores/usePlayerStore";
-import { useNavigationStore } from "../stores/useNavigationStore";
 import { FormatBadge } from "./FormatBadge";
 
 interface MusicBeeBottomPlayerProps {
@@ -53,7 +50,6 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = () => {
     toggleRepeat,
   } = usePlayerStore();
 
-  const { activeTab, setActiveTab } = useNavigationStore();
   const progressBarRef = useRef<HTMLDivElement | null>(null);
 
   const handleSeekClick = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -66,30 +62,21 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = () => {
 
   const progressPercent = duration > 0 ? (currentTime / duration) * 100 : 0;
   const remainingTime = Math.max(0, duration - currentTime);
+  const isWarningRemainingTime = remainingTime < 30 && duration > 0;
 
-  // Cadena horizontal de metadatos ordenados: Tema * Grupo * Album * Cantante * Genero * BPM
-  const metadataItems: React.ReactNode[] = [];
+  // Extracción desambiguada de metadatos (Grupo vs. Cantante)
+  let title = "";
+  let groupName: string | null = null;
+  let singerName: string | null = null;
+  let albumName: string | null = null;
+  let genreName: string | null = null;
+  let bpmDisplay: string | null = null;
+  let keyDisplay: string | null = null;
 
   if (currentTrack) {
-    // 1. TEMA (Negrita color blanco)
-    const title = currentTrack.title || currentTrack.filename;
-    if (title) {
-      metadataItems.push(
-        <span
-          key="meta-title"
-          className="text-sm font-black text-white tracking-tight flex-shrink-0 truncate max-w-[280px]"
-          title={`Tema: ${title}`}
-        >
-          {title}
-        </span>
-      );
-    }
-
-    // Identificación de Grupo vs Cantante
+    title = currentTrack.title || currentTrack.filename;
     const rawArtist = (currentTrack.artist || "").trim();
     const rawAlbumArtist = (currentTrack.album_artist || "").trim();
-    let groupName: string | null = null;
-    let singerName: string | null = null;
 
     if (rawArtist && rawAlbumArtist && rawArtist.toLowerCase() !== rawAlbumArtist.toLowerCase()) {
       groupName = rawArtist;
@@ -100,79 +87,27 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = () => {
       groupName = rawAlbumArtist;
     }
 
-    // 2. GRUPO (Verde fluorescente brillante)
-    if (groupName) {
-      metadataItems.push(
-        <span
-          key="meta-group"
-          className="text-xs sm:text-sm font-bold text-emerald-400 drop-shadow-[0_0_8px_rgba(52,211,153,0.35)] flex-shrink-0 truncate max-w-[220px]"
-          title={`Grupo: ${groupName}`}
-        >
-          {groupName}
-        </span>
-      );
-    }
-
-    // 3. ÁLBUM (Sin formato recargado, texto limpio en cursiva suave)
     if (currentTrack.album && currentTrack.album.trim()) {
-      metadataItems.push(
-        <span
-          key="meta-album"
-          className="text-xs text-slate-300 font-normal italic flex-shrink-0 truncate max-w-[220px]"
-          title={`Álbum: ${currentTrack.album}`}
-        >
-          {currentTrack.album}
-        </span>
-      );
+      albumName = currentTrack.album.trim();
     }
-
-    // 4. CANTANTE (Cyan satinado con distintivo)
-    if (singerName) {
-      metadataItems.push(
-        <span
-          key="meta-singer"
-          className="text-xs font-semibold text-sky-300 tracking-wide flex-shrink-0 truncate max-w-[200px]"
-          title={`Cantante: ${singerName}`}
-        >
-          🎤 {singerName}
-        </span>
-      );
-    }
-
-    // 5. GÉNERO (Píldora violeta/fucsia con tipografía mono técnica)
     if (currentTrack.genre && currentTrack.genre.trim()) {
-      metadataItems.push(
-        <span
-          key="meta-genre"
-          className="text-[11px] font-mono font-medium text-fuchsia-300 bg-fuchsia-950/40 border border-fuchsia-500/30 px-1.5 py-0.5 rounded flex-shrink-0 uppercase tracking-wider"
-          title={`Género: ${currentTrack.genre}`}
-        >
-          {currentTrack.genre}
-        </span>
-      );
+      genreName = currentTrack.genre.trim();
     }
-
-    // 6. BPM (Ámbar dorado técnico)
     if (currentTrack.bpm) {
-      metadataItems.push(
-        <span
-          key="meta-bpm"
-          className="text-[11px] font-mono font-bold text-amber-300 bg-amber-950/40 border border-amber-500/30 px-1.5 py-0.5 rounded flex-shrink-0"
-          title={`BPM: ${currentTrack.bpm.toFixed(0)}`}
-        >
-          {currentTrack.bpm.toFixed(0)} BPM
-        </span>
-      );
+      bpmDisplay = `${currentTrack.bpm.toFixed(1)} BPM`;
+    }
+    if (currentTrack.initial_key && currentTrack.initial_key.trim()) {
+      keyDisplay = currentTrack.initial_key.trim();
     }
   }
 
   return (
-    <footer className="h-16 bg-[#070a0e]/95 backdrop-blur-2xl border-t border-white/[0.08] px-3 sm:px-4 flex flex-col justify-between select-none text-xs z-30 shadow-[0_-15px_35px_rgba(0,0,0,0.9)]">
+    <footer className="h-16 bg-[#0B0F12] border-t border-white/[0.08] px-3 sm:px-4 flex flex-col justify-between select-none text-xs z-30 shadow-[0_-15px_35px_rgba(0,0,0,0.9)]">
       {/* Barra de progreso de audio con límites resaltados */}
       <div
         ref={progressBarRef}
         onClick={handleSeekClick}
-        className="w-full h-2 bg-[#0a1017] border-y border-emerald-500/30 hover:h-2.5 transition-all cursor-pointer relative group -mt-0.5 shadow-inner"
+        className="w-full h-2 bg-[#050505] border-y border-emerald-500/30 hover:h-2.5 transition-all cursor-pointer relative group -mt-0.5 shadow-inner"
         title={`${formatTime(currentTime)} / ${formatTime(duration)}`}
       >
         {/* Delimitador de inicio (0:00) */}
@@ -209,7 +144,7 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = () => {
           <button
             type="button"
             onClick={toggleShuffle}
-            className={`p-1.5 rounded-lg transition-all active:scale-[0.92] ${
+            className={`p-1.5 rounded-md transition-all active:translate-y-[1px] ${
               isShuffle
                 ? "text-emerald-400 bg-emerald-500/15 ring-1 ring-emerald-500/30"
                 : "text-slate-400 hover:text-white hover:bg-white/[0.04]"
@@ -223,13 +158,13 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = () => {
           <button
             type="button"
             onClick={playPrevious}
-            className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-white/[0.05] transition-all active:scale-[0.92]"
+            className="p-1.5 text-slate-400 hover:text-white rounded-md hover:bg-white/[0.05] transition-all active:translate-y-[1px]"
             title="Anterior"
           >
             <SkipBack className="w-4 h-4" />
           </button>
 
-          {/* Botón Play / Pause Joya Maquinado */}
+          {/* Botón Play / Pause Joya Maquinado (Mantiene escalado por ser circular aislado) */}
           <button
             type="button"
             onClick={togglePlay}
@@ -247,7 +182,7 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = () => {
           <button
             type="button"
             onClick={stopTrack}
-            className="p-1.5 text-slate-400 hover:text-rose-400 rounded-lg hover:bg-rose-500/10 transition-all active:scale-[0.92]"
+            className="p-1.5 text-slate-400 hover:text-red-400 rounded-md hover:bg-red-500/10 transition-all active:translate-y-[1px]"
             title="Detener (Stop)"
           >
             <Square className="w-3.5 h-3.5 fill-current" />
@@ -257,7 +192,7 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = () => {
           <button
             type="button"
             onClick={playNext}
-            className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-white/[0.05] transition-all active:scale-[0.92]"
+            className="p-1.5 text-slate-400 hover:text-white rounded-md hover:bg-white/[0.05] transition-all active:translate-y-[1px]"
             title="Siguiente"
           >
             <SkipForward className="w-4 h-4" />
@@ -267,7 +202,7 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = () => {
           <button
             type="button"
             onClick={toggleRepeat}
-            className={`p-1.5 rounded-lg transition-all active:scale-[0.92] ${
+            className={`p-1.5 rounded-md transition-all active:translate-y-[1px] ${
               repeatMode !== "off"
                 ? "text-emerald-400 bg-emerald-500/15 ring-1 ring-emerald-500/30"
                 : "text-slate-400 hover:text-white hover:bg-white/[0.04]"
@@ -288,7 +223,7 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = () => {
           </button>
 
           {/* Control de Volumen */}
-          <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-black/40 ring-1 ring-white/[0.06] ml-0.5">
+          <div className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-[#050505] ring-1 ring-white/[0.06] ml-0.5 shadow-inner">
             <button
               type="button"
               onClick={toggleMute}
@@ -296,7 +231,7 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = () => {
               title={isMuted ? "Activar sonido" : "Silenciar"}
             >
               {isMuted || volume === 0 ? (
-                <VolumeX className="w-3.5 h-3.5 text-rose-400" />
+                <VolumeX className="w-3.5 h-3.5 text-red-400" />
               ) : (
                 <Volume2 className="w-3.5 h-3.5" />
               )}
@@ -315,50 +250,144 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = () => {
 
           {/* 1ª Barra fluorescente separadora */}
           <div
-            className="w-[2.5px] h-5 bg-emerald-400 shadow-[0_0_10px_#34d399,0_0_3px_#ffffff] rounded-full mx-1 flex-shrink-0"
+            className="w-[2px] h-5 bg-emerald-400 shadow-[0_0_8px_#34d399,0_0_2px_#ffffff] rounded-full mx-1 flex-shrink-0"
             title="Separador"
           />
 
-          {/* CONTADOR DE TIEMPO: TRANSCURRIDO Y LO QUE QUEDA */}
-          <div className="flex items-center gap-1 font-mono text-[11px] font-bold tabular-nums px-2 py-0.5 rounded-lg bg-black/50 border border-white/[0.08] flex-shrink-0 shadow-inner">
+          {/* CONTADOR DE TIEMPO CON LÓGICA DINÁMICA DE ALERTA (< 30s) */}
+          <div className="flex items-center gap-1 font-mono text-[11px] font-bold tabular-nums px-2 py-0.5 rounded-md bg-[#050505] border border-white/[0.08] flex-shrink-0 shadow-inner">
             <span className="text-emerald-300" title="Tiempo transcurrido">
               {formatTime(currentTime)}
             </span>
-            <span className="text-emerald-500/40">/</span>
-            <span className="text-slate-400" title="Tiempo restante (-)">
+            <span className="text-white/20">/</span>
+            <span
+              className={
+                isWarningRemainingTime
+                  ? "text-red-400 font-mono tabular-nums animate-pulse"
+                  : "text-slate-400 font-mono tabular-nums"
+              }
+              title={
+                isWarningRemainingTime
+                  ? "Alerta: menos de 30 segundos restantes"
+                  : "Tiempo restante (-)"
+              }
+            >
               -{formatTime(remainingTime)}
             </span>
           </div>
 
-          {/* BADGE DEL FORMATO DE AUDIO */}
+          {/* BADGE DEL FORMATO DE AUDIO (Racionalizado a 3 niveles acústicos) */}
           {currentTrack?.format && (
             <div className="flex-shrink-0">
-              <FormatBadge format={currentTrack.format} size="xs" />
+              <FormatBadge
+                format={currentTrack.format}
+                bitrateKbps={currentTrack.bitrate_kbps}
+                size="xs"
+              />
             </div>
           )}
 
           {/* 2ª Barra fluorescente separadora (después del formato de audio) */}
           <div
-            className="w-[2.5px] h-5 bg-emerald-400 shadow-[0_0_10px_#34d399,0_0_3px_#ffffff] rounded-full mx-1 flex-shrink-0"
+            className="w-[2px] h-5 bg-emerald-400 shadow-[0_0_8px_#34d399,0_0_2px_#ffffff] rounded-full mx-1 flex-shrink-0"
             title="Separador"
           />
         </div>
 
         {/* =================================================================== */}
-        {/* ZONA CENTRAL: CADENA HORIZONTAL DE INFORMACIÓN (Tema * Grupo * Album * Cantante * Genero * BPM) */}
+        {/* ZONA CENTRAL: ARQUITECTURA DE DOS PISOS (h-16 / 64px) */}
+        {/* Piso 1: Título • Grupo • Cantante */}
+        {/* Piso 2: Álbum • [Badge Género] • BPM • Key */}
         {/* =================================================================== */}
-        <div className="flex-1 min-w-0 flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5 px-1 scroll-smooth">
-          {metadataItems.length > 0 ? (
-            metadataItems.map((item, idx) => (
-              <React.Fragment key={`meta-frag-${idx}`}>
-                {idx > 0 && (
-                  <span className="text-slate-600 font-black text-xs select-none flex-shrink-0">
-                    •
+        <div className="flex flex-col justify-center min-w-0 flex-1 px-3 border-x border-white/[0.06] h-full overflow-hidden">
+          {currentTrack ? (
+            <>
+              {/* Piso 1: Identidad Principal */}
+              <div className="flex items-center gap-2 truncate text-xs tracking-[-0.015em]">
+                <span
+                  className="font-sans font-semibold text-slate-50 truncate"
+                  title={`Tema: ${title}`}
+                >
+                  {title}
+                </span>
+
+                {groupName && (
+                  <>
+                    <span className="text-slate-600 select-none flex-shrink-0">•</span>
+                    <span
+                      className="font-sans font-medium text-emerald-400 truncate"
+                      title={`Grupo: ${groupName}`}
+                    >
+                      {groupName}
+                    </span>
+                  </>
+                )}
+
+                {singerName && (
+                  <>
+                    <span className="text-slate-600 select-none flex-shrink-0">•</span>
+                    <span
+                      className="font-sans text-[11px] text-sky-400 truncate"
+                      title={`Cantante Solista: ${singerName}`}
+                    >
+                      🎤 {singerName}
+                    </span>
+                  </>
+                )}
+              </div>
+
+              {/* Piso 2: Contexto Técnico y Catalogación */}
+              <div className="flex items-center gap-2 truncate mt-0.5">
+                {albumName ? (
+                  <span
+                    className="font-sans text-[11px] text-slate-400 italic truncate"
+                    title={`Álbum: ${albumName}`}
+                  >
+                    {albumName}
+                  </span>
+                ) : (
+                  <span className="font-sans text-[11px] text-slate-500 italic truncate">
+                    Sin Álbum
                   </span>
                 )}
-                {item}
-              </React.Fragment>
-            ))
+
+                {genreName && (
+                  <>
+                    <span className="text-slate-600 select-none flex-shrink-0">•</span>
+                    <span
+                      className="rounded px-1.5 py-0.2 bg-purple-400/10 text-purple-300 border border-purple-400/25 font-sans text-[10.5px] font-medium flex-shrink-0"
+                      title={`Género: ${genreName}`}
+                    >
+                      {genreName}
+                    </span>
+                  </>
+                )}
+
+                {bpmDisplay && (
+                  <>
+                    <span className="text-slate-600 select-none flex-shrink-0">•</span>
+                    <span
+                      className="font-mono text-[10.5px] font-bold tabular-nums text-amber-400 flex-shrink-0"
+                      title={`Tempo: ${bpmDisplay}`}
+                    >
+                      {bpmDisplay}
+                    </span>
+                  </>
+                )}
+
+                {keyDisplay && (
+                  <>
+                    <span className="text-slate-600 select-none flex-shrink-0">•</span>
+                    <span
+                      className="font-mono text-[10.5px] font-bold tabular-nums text-sky-400 flex-shrink-0"
+                      title={`Tonalidad Camelot: ${keyDisplay}`}
+                    >
+                      {keyDisplay}
+                    </span>
+                  </>
+                )}
+              </div>
+            </>
           ) : (
             <span className="text-slate-500 text-xs italic">
               Sin pista en reproducción. Haz doble clic en una canción para reproducir.
@@ -367,13 +396,11 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = () => {
         </div>
 
         {/* =================================================================== */}
-        {/* ZONA DERECHA: 5 ESTRELLAS DORADAS RESALTADAS + BOTÓN VOLVER AL EDITOR */}
+        {/* ZONA DERECHA: 5 ESTRELLAS DORADAS RESALTADAS (Navegación redundante eliminada) */}
         {/* =================================================================== */}
-        <div className="flex items-center gap-2.5 flex-shrink-0 justify-end">
-          
-          {/* Calificación de 5 Estrellas con marco dorado que resalta */}
+        <div className="flex items-center gap-2 flex-shrink-0 justify-end">
           {currentTrack && (
-            <div className="flex items-center gap-0.5 bg-black/60 px-2 py-1 rounded-lg border border-amber-500/40 shadow-[0_0_12px_rgba(245,158,11,0.15)] flex-shrink-0">
+            <div className="flex items-center gap-0.5 bg-[#050505] px-2 py-1 rounded-md border border-amber-500/40 shadow-[0_0_12px_rgba(245,158,11,0.15)] flex-shrink-0">
               {[1, 2, 3, 4, 5].map((star) => (
                 <button
                   key={star}
@@ -394,34 +421,6 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = () => {
               ))}
             </div>
           )}
-
-          {/* Botón Volver al Editor / Reproductor */}
-          <button
-            type="button"
-            onClick={() => setActiveTab(activeTab === "player" ? "editor" : "player")}
-            className={`px-3 py-1.5 rounded-xl border transition-all active:scale-[0.95] flex items-center gap-2 text-xs font-bold shadow-md ${
-              activeTab === "player"
-                ? "bg-white/[0.08] hover:bg-white/[0.14] border-white/20 text-white"
-                : "bg-emerald-500/15 hover:bg-emerald-500/25 border-emerald-500/40 text-emerald-300"
-            }`}
-            title={
-              activeTab === "player"
-                ? "Volver a la vista del Editor"
-                : "Abrir vista del Reproductor"
-            }
-          >
-            {activeTab === "player" ? (
-              <>
-                <ListMusic className="w-3.5 h-3.5 text-emerald-400" />
-                <span>Volver al Editor</span>
-              </>
-            ) : (
-              <>
-                <Maximize2 className="w-3.5 h-3.5 text-emerald-400" />
-                <span>Reproductor</span>
-              </>
-            )}
-          </button>
         </div>
 
       </div>

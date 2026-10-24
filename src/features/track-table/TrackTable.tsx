@@ -158,6 +158,8 @@ export const TrackTable: React.FC = () => {
     loadingProgress,
   } = useLibraryStore();
   const { analyzingPaths } = useTaskQueueStore();
+  const activePlayingTrack = usePlayerStore((s) => s.currentTrack);
+  const isPlaying = usePlayerStore((s) => s.isPlaying);
 
   const [sortConfig, setSortConfig] = useState<{
     column: keyof AudioMetadata | "index" | null;
@@ -1230,6 +1232,15 @@ export const TrackTable: React.FC = () => {
                   const track = item.track;
                   const isSelected = selectedPaths.has(track.path);
                   const isAnalyzing = analyzingPaths.has(track.path);
+                  const isCurrentlyPlaying = activePlayingTrack?.path === track.path && isPlaying;
+
+                  const rowStateClass = isCurrentlyPlaying && isSelected
+                    ? "border-l-2 border-l-sky-400 bg-sky-400/[0.12] hover:bg-[#12181D] text-emerald-400 border-b border-white/[0.04]"
+                    : isCurrentlyPlaying && !isSelected
+                    ? "border-l-2 border-l-emerald-400 bg-emerald-400/[0.04] hover:bg-[#12181D] text-emerald-400 border-b border-white/[0.04]"
+                    : !isCurrentlyPlaying && isSelected
+                    ? "border-l-2 border-l-sky-400 bg-sky-400/[0.08] hover:bg-[#12181D] text-slate-50 border-b border-white/[0.04]"
+                    : "border-l-2 border-l-transparent bg-transparent hover:bg-[#12181D] text-slate-50 border-b border-white/[0.04]";
 
                   return (
                     <div
@@ -1250,23 +1261,23 @@ export const TrackTable: React.FC = () => {
                       }}
                       className={`grid items-center px-2 text-xs cursor-pointer transition-colors ${
                         item.isIndented ? "pl-6" : ""
-                      } ${
-                        isSelected
-                          ? "bg-gradient-to-r from-emerald-950/60 via-[#0a1f1a] to-[#081814] text-emerald-100 border-b border-emerald-500/30 ring-1 ring-inset ring-emerald-500/20 shadow-[inset_0_1px_0_rgba(52,211,153,0.15)]"
-                          : item.index % 2 === 0
-                          ? "bg-[#050505] hover:bg-[#0f141a] border-b border-white/[0.03] text-slate-300"
-                          : "bg-[#080b0f] hover:bg-[#0f141a] border-b border-white/[0.03] text-slate-300"
-                      }`}
+                      } ${rowStateClass}`}
                     >
                       <div
-                        className="flex items-center justify-center"
+                        className="flex items-center justify-center gap-1"
                         onClick={(e) => e.stopPropagation()}
                       >
+                        {isCurrentlyPlaying && (
+                          <span
+                            className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_#34D399] flex-shrink-0 animate-pulse"
+                            title="En reproducción"
+                          />
+                        )}
                         <input
                           type="checkbox"
                           checked={isSelected}
                           onChange={() => toggleSelect(track.path, false, true, visibleTrackPaths)}
-                          className="w-3.5 h-3.5 rounded bg-studio-bg border-studio-border accent-emerald-500 cursor-pointer"
+                          className="w-3.5 h-3.5 rounded bg-[#050505] border border-white/20 accent-sky-400 cursor-pointer"
                         />
                       </div>
                       {activeColumns.map((col) => {
@@ -1283,6 +1294,8 @@ export const TrackTable: React.FC = () => {
                               onRenameBlur: () => handleRenameBlur(track.path),
                               renameInputRef,
                               onFilenameClick: (e) => handleFilenameClick(track, e, visibleTrackPaths),
+                              isPlaying: isCurrentlyPlaying,
+                              isSelected,
                             })}
                           </div>
                         );

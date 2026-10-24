@@ -191,7 +191,7 @@ export const PlayerView: React.FC = () => {
                 : `data:image/jpeg;base64,${coverBase64}`
             }
             alt={currentTrack?.title || "Carátula de Álbum"}
-            className="max-w-full max-h-full object-contain select-none pointer-events-none rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.9)] ring-1 ring-white/10"
+            className="max-w-full max-h-full object-contain select-none pointer-events-none rounded-lg shadow-[0_20px_50px_rgba(0,0,0,0.9)] ring-1 ring-white/10"
           />
         ) : (
           <div className="w-full h-full flex flex-col items-center justify-center p-8 bg-gradient-to-br from-[#1c080e] via-[#0d0714] to-[#040810] relative overflow-hidden">
@@ -254,8 +254,12 @@ export const PlayerView: React.FC = () => {
           )}
 
           {currentTrack?.format && (
-            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/60 border border-white/10 backdrop-blur-md">
-              <FormatBadge format={currentTrack.format} size="xs" />
+            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#050505] border border-white/10 shadow-inner">
+              <FormatBadge
+                format={currentTrack.format}
+                bitrateKbps={currentTrack.bitrate_kbps}
+                size="xs"
+              />
               {currentTrack.bitrate_kbps && (
                 <span className="text-[10px] font-mono text-slate-300">
                   {currentTrack.bitrate_kbps} kbps
@@ -414,7 +418,7 @@ export const PlayerView: React.FC = () => {
               {/* (Solicitado por el usuario: transparente, ocultable y de 3 temas) */}
               {/* ================================================================= */}
               {showMiniSummary && (
-                <div className="mt-8 rounded-2xl bg-white/[0.02] border border-white/[0.08] backdrop-blur-xl p-3 sm:p-4 shadow-[0_15px_35px_rgba(0,0,0,0.6)] animate-fade-in transition-all">
+                <div className="mt-8 rounded-lg bg-white/[0.02] border border-white/[0.08] backdrop-blur-xl p-3 sm:p-4 shadow-[0_15px_35px_rgba(0,0,0,0.6)] animate-fade-in transition-all">
                   <div className="flex items-center justify-between mb-2 px-2 text-[10px] font-mono uppercase text-slate-400 font-bold tracking-wider">
                     <span>Resumen de Pista en Reproductor</span>
                     <span className="text-emerald-400 font-normal">
@@ -440,7 +444,11 @@ export const PlayerView: React.FC = () => {
                           {prevTrack ? (prevTrack.title || prevTrack.filename) : "(Inicio de la lista)"}
                         </span>
                         {prevTrack?.format && (
-                          <FormatBadge format={prevTrack.format} size="xs" />
+                          <FormatBadge
+                            format={prevTrack.format}
+                            bitrateKbps={prevTrack.bitrate_kbps}
+                            size="xs"
+                          />
                         )}
                       </div>
                       <span className="text-slate-500 tabular-nums flex-shrink-0">
@@ -465,7 +473,11 @@ export const PlayerView: React.FC = () => {
                           {currentTrack ? (currentTrack.title || currentTrack.filename) : "Ninguna canción activa"}
                         </span>
                         {currentTrack?.format && (
-                          <FormatBadge format={currentTrack.format} size="xs" />
+                          <FormatBadge
+                            format={currentTrack.format}
+                            bitrateKbps={currentTrack.bitrate_kbps}
+                            size="xs"
+                          />
                         )}
                       </div>
                       <span className="text-emerald-400 font-bold tabular-nums flex-shrink-0">
@@ -490,7 +502,11 @@ export const PlayerView: React.FC = () => {
                           {nextTrack ? (nextTrack.title || nextTrack.filename) : "(Fin de la lista)"}
                         </span>
                         {nextTrack?.format && (
-                          <FormatBadge format={nextTrack.format} size="xs" />
+                          <FormatBadge
+                            format={nextTrack.format}
+                            bitrateKbps={nextTrack.bitrate_kbps}
+                            size="xs"
+                          />
                         )}
                       </div>
                       <span className="text-slate-500 tabular-nums flex-shrink-0">
@@ -748,7 +764,13 @@ export const PlayerView: React.FC = () => {
                           </div>
 
                           <div className="flex items-center gap-1.5 flex-shrink-0">
-                            {track.format && <FormatBadge format={track.format} size="xs" />}
+                            {track.format && (
+                              <FormatBadge
+                                format={track.format}
+                                bitrateKbps={track.bitrate_kbps}
+                                size="xs"
+                              />
+                            )}
                             <button
                               type="button"
                               onClick={() => {
@@ -849,7 +871,11 @@ export const PlayerView: React.FC = () => {
 
                       <div className="flex items-center gap-2 flex-shrink-0">
                         {track.format && (
-                          <FormatBadge format={track.format} size="xs" />
+                          <FormatBadge
+                            format={track.format}
+                            bitrateKbps={track.bitrate_kbps}
+                            size="xs"
+                          />
                         )}
                         <span className="text-[10px] font-mono text-slate-500 tabular-nums">
                           {formatDuration(track.duration_secs)}

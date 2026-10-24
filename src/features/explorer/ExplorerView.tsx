@@ -943,7 +943,7 @@ export const ExplorerView: React.FC = () => {
                   </button>
 
                   {/* Foto / Avatar del Artista o Grupo (Carga sin lag mediante caché lazy) */}
-                  <div className="w-14 h-14 rounded-2xl overflow-hidden ring-2 ring-emerald-500/40 shadow-xl relative bg-black/60 flex-shrink-0 flex items-center justify-center">
+                  <div className="w-14 h-14 rounded-lg overflow-hidden ring-2 ring-emerald-500/40 shadow-xl relative bg-black/60 flex-shrink-0 flex items-center justify-center">
                     {artistPhotoTrack ? (
                       <CoverArtImage
                         key={artistPhotoTrack.path}
@@ -1084,7 +1084,7 @@ export const ExplorerView: React.FC = () => {
                     <div className="flex-shrink-0 flex flex-col items-center justify-start relative py-1 px-2 w-[240px] sm:w-[260px] md:w-[280px] mx-auto md:mx-0">
                       
                       {/* Portada Cuadrada con Doble Bisel y Sombra Profunda */}
-                      <div className="w-56 h-56 sm:w-60 sm:h-60 rounded-2xl overflow-hidden shadow-[0_20px_45px_rgba(0,0,0,0.95)] ring-1 ring-white/[0.14] border border-white/[0.05] bg-[#0c1016] relative flex-shrink-0 group">
+                      <div className="w-56 h-56 sm:w-60 sm:h-60 rounded-lg overflow-hidden shadow-[0_20px_45px_rgba(0,0,0,0.95)] ring-1 ring-white/[0.14] border border-white/[0.05] bg-[#0c1016] relative flex-shrink-0 group">
                         <CoverArtImage
                           key={currentRelease.repTrack?.path || currentRelease.id}
                           track={currentRelease.repTrack}
@@ -1177,7 +1177,7 @@ export const ExplorerView: React.FC = () => {
                     </div>
 
                     {/* DERECHA: LISTADO DIRECTO DE TEMAS */}
-                    <div className="flex-1 min-w-0 flex flex-col bg-[#070b10] border border-white/[0.08] rounded-2xl overflow-hidden shadow-2xl">
+                    <div className="flex-1 min-w-0 flex flex-col bg-[#070b10] border border-white/[0.08] rounded-lg overflow-hidden shadow-2xl">
                       
                       {/* Cabecera del Listado con Botón de Reproducción Integrado */}
                       <div className="p-2.5 sm:p-3 bg-black/40 border-b border-white/[0.08] flex items-center justify-between gap-2 flex-shrink-0">
@@ -1211,7 +1211,7 @@ export const ExplorerView: React.FC = () => {
                             <col className="w-14" />
                             <col className="w-12" />
                           </colgroup>
-                          <thead className="sticky top-0 bg-[#090d13]/95 backdrop-blur-md text-slate-400 font-mono text-[10px] uppercase border-b border-white/[0.06] z-10 shadow-sm">
+                          <thead className="sticky top-0 bg-[#0B0F12] text-slate-400 font-mono text-[10px] uppercase border-b border-white/[0.06] z-10 shadow-sm">
                             <tr>
                               <th className="py-2 px-2.5 text-center">#</th>
                               <th className="py-2 px-2.5">Título</th>
@@ -1395,14 +1395,14 @@ export const ExplorerView: React.FC = () => {
                           key={rel.id}
                           onClick={() => setSelectedReleaseId(rel.id)}
                           onDoubleClick={() => handlePlayRelease(rel)}
-                          className={`flex-shrink-0 w-44 sm:w-48 md:w-52 lg:w-56 bg-[#0b1016] border rounded-2xl p-2.5 transition-all group cursor-pointer shadow-md active:scale-[0.98] ${
+                          className={`flex-shrink-0 w-44 sm:w-48 md:w-52 lg:w-56 bg-[#0b1016] border rounded-lg p-2.5 transition-all group cursor-pointer shadow-md active:translate-y-[1px] ${
                             isSelectedRel
                               ? "border-emerald-400 ring-2 ring-emerald-500/40 bg-emerald-950/20 scale-[1.02]"
                               : "border-white/[0.08] hover:border-emerald-500/40 hover:scale-[1.01]"
                           }`}
                         >
                           {/* Cuadrado de Portada con Badge */}
-                          <div className="aspect-square rounded-xl bg-black border border-white/[0.08] relative overflow-hidden flex flex-col items-center justify-center text-center mb-2">
+                          <div className="aspect-square rounded-md bg-black border border-white/[0.08] relative overflow-hidden flex flex-col items-center justify-center text-center mb-2">
                             <CoverArtImage
                               key={rel.repTrack?.path || rel.id}
                               track={rel.repTrack}
