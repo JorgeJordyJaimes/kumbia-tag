@@ -1,6 +1,7 @@
 pub mod id3_adapter;
 pub mod flac_adapter;
 pub mod mp4_adapter;
+pub mod wma_adapter;
 
 use std::path::Path;
 use crate::domain::metadata::{AudioMetadata, MetadataUpdate};
@@ -8,6 +9,7 @@ use crate::domain::traits::TagRepository;
 use id3_adapter::Id3Adapter;
 use flac_adapter::FlacAdapter;
 use mp4_adapter::Mp4Adapter;
+use wma_adapter::WmaAdapter;
 
 pub struct TagRepositoryRegistry {
     repositories: Vec<Box<dyn TagRepository>>,
@@ -26,6 +28,7 @@ impl TagRepositoryRegistry {
                 Box::new(Id3Adapter),
                 Box::new(FlacAdapter),
                 Box::new(Mp4Adapter),
+                Box::new(WmaAdapter),
             ],
         }
     }

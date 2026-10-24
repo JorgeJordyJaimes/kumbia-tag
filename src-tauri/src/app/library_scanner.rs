@@ -17,7 +17,7 @@ impl LibraryScanner {
     pub fn scan(dir_path: &Path) -> Result<ScanResult, String> {
         let mut tracks = Vec::new();
         let mut folder_stats: HashMap<String, FolderStats> = HashMap::new();
-        let valid_audio = ["mp3", "flac", "m4a", "mp4", "aac", "wav", "ogg"];
+        let valid_audio = ["mp3", "flac", "m4a", "mp4", "aac", "wav", "ogg", "wma", "aiff", "aif", "opus"];
         let valid_image = ["jpg", "jpeg", "png", "webp", "bmp", "gif"];
 
         // Ensure root is in folder_stats
