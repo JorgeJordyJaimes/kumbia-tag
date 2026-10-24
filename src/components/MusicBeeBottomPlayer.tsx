@@ -16,7 +16,6 @@ import {
 } from "lucide-react";
 import { usePlayerStore } from "../stores/usePlayerStore";
 import { useNavigationStore } from "../stores/useNavigationStore";
-import { SpectrumVisualizer } from "./SpectrumVisualizer";
 import { FormatBadge } from "./FormatBadge";
 
 interface MusicBeeBottomPlayerProps {
@@ -68,8 +67,107 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = () => {
   const progressPercent = duration > 0 ? (currentTime / duration) * 100 : 0;
   const remainingTime = Math.max(0, duration - currentTime);
 
+  // Cadena horizontal de metadatos ordenados: Tema * Grupo * Album * Cantante * Genero * BPM
+  const metadataItems: React.ReactNode[] = [];
+
+  if (currentTrack) {
+    // 1. TEMA (Negrita color blanco)
+    const title = currentTrack.title || currentTrack.filename;
+    if (title) {
+      metadataItems.push(
+        <span
+          key="meta-title"
+          className="text-sm font-black text-white tracking-tight flex-shrink-0 truncate max-w-[280px]"
+          title={`Tema: ${title}`}
+        >
+          {title}
+        </span>
+      );
+    }
+
+    // Identificación de Grupo vs Cantante
+    const rawArtist = (currentTrack.artist || "").trim();
+    const rawAlbumArtist = (currentTrack.album_artist || "").trim();
+    let groupName: string | null = null;
+    let singerName: string | null = null;
+
+    if (rawArtist && rawAlbumArtist && rawArtist.toLowerCase() !== rawAlbumArtist.toLowerCase()) {
+      groupName = rawArtist;
+      singerName = rawAlbumArtist;
+    } else if (rawArtist) {
+      groupName = rawArtist;
+    } else if (rawAlbumArtist) {
+      groupName = rawAlbumArtist;
+    }
+
+    // 2. GRUPO (Verde fluorescente brillante)
+    if (groupName) {
+      metadataItems.push(
+        <span
+          key="meta-group"
+          className="text-xs sm:text-sm font-bold text-emerald-400 drop-shadow-[0_0_8px_rgba(52,211,153,0.35)] flex-shrink-0 truncate max-w-[220px]"
+          title={`Grupo: ${groupName}`}
+        >
+          {groupName}
+        </span>
+      );
+    }
+
+    // 3. ÁLBUM (Sin formato recargado, texto limpio en cursiva suave)
+    if (currentTrack.album && currentTrack.album.trim()) {
+      metadataItems.push(
+        <span
+          key="meta-album"
+          className="text-xs text-slate-300 font-normal italic flex-shrink-0 truncate max-w-[220px]"
+          title={`Álbum: ${currentTrack.album}`}
+        >
+          {currentTrack.album}
+        </span>
+      );
+    }
+
+    // 4. CANTANTE (Cyan satinado con distintivo)
+    if (singerName) {
+      metadataItems.push(
+        <span
+          key="meta-singer"
+          className="text-xs font-semibold text-sky-300 tracking-wide flex-shrink-0 truncate max-w-[200px]"
+          title={`Cantante: ${singerName}`}
+        >
+          🎤 {singerName}
+        </span>
+      );
+    }
+
+    // 5. GÉNERO (Píldora violeta/fucsia con tipografía mono técnica)
+    if (currentTrack.genre && currentTrack.genre.trim()) {
+      metadataItems.push(
+        <span
+          key="meta-genre"
+          className="text-[11px] font-mono font-medium text-fuchsia-300 bg-fuchsia-950/40 border border-fuchsia-500/30 px-1.5 py-0.5 rounded flex-shrink-0 uppercase tracking-wider"
+          title={`Género: ${currentTrack.genre}`}
+        >
+          {currentTrack.genre}
+        </span>
+      );
+    }
+
+    // 6. BPM (Ámbar dorado técnico)
+    if (currentTrack.bpm) {
+      metadataItems.push(
+        <span
+          key="meta-bpm"
+          className="text-[11px] font-mono font-bold text-amber-300 bg-amber-950/40 border border-amber-500/30 px-1.5 py-0.5 rounded flex-shrink-0"
+          title={`BPM: ${currentTrack.bpm.toFixed(0)}`}
+        >
+          {currentTrack.bpm.toFixed(0)} BPM
+        </span>
+      );
+    }
+  }
+
   return (
-    <footer className="h-20 bg-[#070a0e]/95 backdrop-blur-2xl border-t border-white/[0.08] px-3 sm:px-4 flex flex-col justify-between select-none text-xs z-30 shadow-[0_-15px_35px_rgba(0,0,0,0.9)]">
+    <footer className="h-16 bg-[#070a0e]/95 backdrop-blur-2xl border-t border-white/[0.08] px-3 sm:px-4 flex flex-col justify-between select-none text-xs z-30 shadow-[0_-15px_35px_rgba(0,0,0,0.9)]">
       {/* Barra de progreso de audio con límites resaltados */}
       <div
         ref={progressBarRef}
@@ -100,10 +198,10 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = () => {
       </div>
 
       {/* Renglón Principal de la Consola de Audio */}
-      <div className="flex-1 flex items-center justify-between gap-3 py-1.5 overflow-hidden">
+      <div className="flex-1 flex items-center justify-between gap-3 py-1 overflow-hidden">
         
         {/* =================================================================== */}
-        {/* ZONA IZQUIERDA: TRANSPORTE + SHUFFLE/REPEAT + VOLUMEN + BARRA NEÓN + TIEMPO + FORMATO */}
+        {/* ZONA IZQUIERDA: TRANSPORTE + VOLUMEN + BARRA NEÓN + TIEMPO + FORMATO + BARRA NEÓN */}
         {/* =================================================================== */}
         <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
           
@@ -215,16 +313,14 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = () => {
             />
           </div>
 
-          {/* =================================================================== */}
-          {/* BARRA FLUORESCENTE SEPARADORA (Estilo Neón | para no confundirse) */}
-          {/* =================================================================== */}
+          {/* 1ª Barra fluorescente separadora */}
           <div
-            className="w-[2.5px] h-5 bg-emerald-400 shadow-[0_0_10px_#34d399,0_0_3px_#ffffff] rounded-full mx-1.5 flex-shrink-0"
+            className="w-[2.5px] h-5 bg-emerald-400 shadow-[0_0_10px_#34d399,0_0_3px_#ffffff] rounded-full mx-1 flex-shrink-0"
             title="Separador"
           />
 
           {/* CONTADOR DE TIEMPO: TRANSCURRIDO Y LO QUE QUEDA */}
-          <div className="flex items-center gap-1 font-mono text-[11px] font-bold tabular-nums px-2 py-1 rounded-lg bg-black/50 border border-white/[0.08] flex-shrink-0 shadow-inner">
+          <div className="flex items-center gap-1 font-mono text-[11px] font-bold tabular-nums px-2 py-0.5 rounded-lg bg-black/50 border border-white/[0.08] flex-shrink-0 shadow-inner">
             <span className="text-emerald-300" title="Tiempo transcurrido">
               {formatTime(currentTime)}
             </span>
@@ -240,21 +336,44 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = () => {
               <FormatBadge format={currentTrack.format} size="xs" />
             </div>
           )}
+
+          {/* 2ª Barra fluorescente separadora (después del formato de audio) */}
+          <div
+            className="w-[2.5px] h-5 bg-emerald-400 shadow-[0_0_10px_#34d399,0_0_3px_#ffffff] rounded-full mx-1 flex-shrink-0"
+            title="Separador"
+          />
         </div>
 
         {/* =================================================================== */}
-        {/* ZONA CENTRAL: TÍTULO Y GRUPO MÁS GRANDES + 5 ESTRELLAS + ONDA REACTIVA */}
+        {/* ZONA CENTRAL: CADENA HORIZONTAL DE INFORMACIÓN (Tema * Grupo * Album * Cantante * Genero * BPM) */}
         {/* =================================================================== */}
-        <div className="flex-1 flex flex-col items-center justify-center min-w-0 px-2 overflow-hidden">
-          
-          {/* Renglón Superior: Título de Canción y 5 Estrellas */}
-          <div className="flex items-center justify-center gap-2 max-w-full overflow-hidden">
-            <span className="text-sm sm:text-base font-black text-white tracking-tight truncate drop-shadow-sm">
-              {currentTrack ? (currentTrack.title || currentTrack.filename) : "Sin reproducción activa"}
+        <div className="flex-1 min-w-0 flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5 px-1 scroll-smooth">
+          {metadataItems.length > 0 ? (
+            metadataItems.map((item, idx) => (
+              <React.Fragment key={`meta-frag-${idx}`}>
+                {idx > 0 && (
+                  <span className="text-slate-600 font-black text-xs select-none flex-shrink-0">
+                    •
+                  </span>
+                )}
+                {item}
+              </React.Fragment>
+            ))
+          ) : (
+            <span className="text-slate-500 text-xs italic">
+              Sin pista en reproducción. Haz doble clic en una canción para reproducir.
             </span>
+          )}
+        </div>
 
-            {/* 5-Star Interactive Rating */}
-            <div className="flex items-center gap-0.5 bg-black/40 px-1.5 py-0.5 rounded-md ring-1 ring-white/[0.08] flex-shrink-0">
+        {/* =================================================================== */}
+        {/* ZONA DERECHA: 5 ESTRELLAS DORADAS RESALTADAS + BOTÓN VOLVER AL EDITOR */}
+        {/* =================================================================== */}
+        <div className="flex items-center gap-2.5 flex-shrink-0 justify-end">
+          
+          {/* Calificación de 5 Estrellas con marco dorado que resalta */}
+          {currentTrack && (
+            <div className="flex items-center gap-0.5 bg-black/60 px-2 py-1 rounded-lg border border-amber-500/40 shadow-[0_0_12px_rgba(245,158,11,0.15)] flex-shrink-0">
               {[1, 2, 3, 4, 5].map((star) => (
                 <button
                   key={star}
@@ -264,53 +383,16 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = () => {
                   title={`Calificación: ${star} estrellas`}
                 >
                   <Star
-                    className={`w-3 h-3 ${
+                    className={`w-3.5 h-3.5 transition-all ${
                       star <= rating
-                        ? "text-amber-400 fill-amber-400 drop-shadow-[0_0_6px_rgba(245,158,11,0.5)]"
-                        : "text-slate-600 hover:text-amber-300"
+                        ? "fill-amber-400 text-amber-400 drop-shadow-[0_0_8px_rgba(251,191,36,0.7)]"
+                        : "fill-transparent text-amber-400/70 hover:text-amber-300"
                     }`}
+                    strokeWidth={1.8}
                   />
                 </button>
               ))}
             </div>
-          </div>
-
-          {/* Renglón Medio: Nombre del Grupo / Artista (Más Grande) y Álbum */}
-          <div className="flex items-center justify-center gap-2 max-w-full truncate mt-0.5">
-            <span className="text-xs sm:text-sm text-emerald-400 font-bold truncate">
-              {currentTrack
-                ? (currentTrack.artist || currentTrack.album_artist || "Artista Desconocido")
-                : "KumbiaTag Pro"}
-            </span>
-            {currentTrack?.album && (
-              <>
-                <span className="text-slate-600 text-xs">•</span>
-                <span className="text-xs text-slate-400 truncate max-w-[220px]">
-                  {currentTrack.album}
-                </span>
-              </>
-            )}
-          </div>
-
-          {/* Renglón Inferior: Espectro de Audio Reactivo al Ritmo en Tiempo Real */}
-          <div className="w-full flex justify-center mt-1">
-            <SpectrumVisualizer
-              className="w-48 sm:w-64 h-3.5 opacity-90"
-              barCount={36}
-              barWidth={2.5}
-              gap={1.5}
-            />
-          </div>
-        </div>
-
-        {/* =================================================================== */}
-        {/* ZONA DERECHA: LIMPIA Y SIN BOTONES SOBRANTES + BOTÓN VOLVER AL EDITOR */}
-        {/* =================================================================== */}
-        <div className="flex items-center gap-2.5 flex-shrink-0 justify-end">
-          {currentTrack?.bpm && (
-            <span className="hidden md:inline-flex items-center font-mono text-[10px] text-emerald-300 bg-emerald-950/40 border border-emerald-500/30 px-2 py-0.5 rounded-full">
-              {currentTrack.bpm.toFixed(0)} BPM
-            </span>
           )}
 
           {/* Botón Volver al Editor / Reproductor */}

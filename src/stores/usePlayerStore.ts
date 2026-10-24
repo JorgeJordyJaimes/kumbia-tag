@@ -10,38 +10,6 @@ let hasCountedCurrentPlay = false;
 let globalAudio: HTMLAudioElement | null = null;
 let currentBlobUrl: string | null = null;
 
-let audioCtx: AudioContext | null = null;
-let analyser: AnalyserNode | null = null;
-let audioSource: MediaElementAudioSourceNode | null = null;
-let freqArray: Uint8Array | null = null;
-
-function setupWebAudio(audio: HTMLAudioElement) {
-  if (audioCtx) {
-    if (audioCtx.state === "suspended") {
-      audioCtx.resume().catch(() => {});
-    }
-    return;
-  }
-  try {
-    const AudioContextClass =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    if (!AudioContextClass) return;
-    audioCtx = new AudioContextClass();
-    analyser = audioCtx.createAnalyser();
-    analyser.fftSize = 128; // 64 frequency bins
-    analyser.smoothingTimeConstant = 0.8;
-
-    audioSource = audioCtx.createMediaElementSource(audio);
-    audioSource.connect(analyser);
-    analyser.connect(audioCtx.destination);
-
-    freqArray = new Uint8Array(analyser.frequencyBinCount);
-  } catch (err) {
-    console.warn("No se pudo inicializar Web Audio Analyser:", err);
-  }
-}
-
 function revokeCurrentBlob() {
   if (currentBlobUrl) {
     URL.revokeObjectURL(currentBlobUrl);
@@ -276,7 +244,6 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
             revokeCurrentBlob();
             audio.src = src;
             audio.currentTime = 0;
-            setupWebAudio(audio);
             await audio.play();
             success = true;
             set({ isPlaying: true });
@@ -289,7 +256,6 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
         if (!success) {
           await loadViaBlob(track.path, audio);
           audio.currentTime = 0;
-          setupWebAudio(audio);
           await audio.play();
           set({ isPlaying: true });
         }
@@ -336,7 +302,6 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
         audio.pause();
         set({ isPlaying: false });
       } else {
-        setupWebAudio(audio);
         audio.play().then(() => {
           set({ isPlaying: true });
         }).catch(console.error);
@@ -502,14 +467,6 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
     },
 
     getFrequencyData: () => {
-      if (!analyser || !freqArray) {
-        const aud = getOrCreateAudio();
-        setupWebAudio(aud);
-      }
-      if (analyser && freqArray) {
-        analyser.getByteFrequencyData(freqArray as unknown as Uint8Array<ArrayBuffer>);
-        return freqArray;
-      }
       return null;
     },
   };
