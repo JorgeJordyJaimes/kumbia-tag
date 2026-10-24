@@ -91,30 +91,28 @@ export function App() {
       {/* Top Navigation Toolbar with Tab Switcher */}
       <HeaderToolbar />
 
-      {/* Main Workspace Body: Dynamic View by Active Tab */}
-      <div className="flex flex-1 overflow-hidden">
-        {activeTab === "editor" && (
-          <>
-            <ErrorBoundary fallbackMessage="Error en la tabla de pistas.">
-              <TrackTable />
-            </ErrorBoundary>
-            <ErrorBoundary fallbackMessage="Error en el editor de metadatos.">
-              <MetadataEditor />
-            </ErrorBoundary>
-          </>
-        )}
+      {/* Main Workspace Body: Dynamic View by Active Tab (Preserves scroll & state across tabs in-session) */}
+      <div className="flex flex-1 overflow-hidden relative">
+        <div className={`flex flex-1 overflow-hidden ${activeTab === "editor" ? "" : "hidden"}`}>
+          <ErrorBoundary fallbackMessage="Error en la tabla de pistas.">
+            <TrackTable />
+          </ErrorBoundary>
+          <ErrorBoundary fallbackMessage="Error en el editor de metadatos.">
+            <MetadataEditor />
+          </ErrorBoundary>
+        </div>
 
-        {activeTab === "explorer" && (
+        <div className={`flex flex-1 overflow-hidden ${activeTab === "explorer" ? "" : "hidden"}`}>
           <ErrorBoundary fallbackMessage="Error en el explorador facetado.">
             <ExplorerView />
           </ErrorBoundary>
-        )}
+        </div>
 
-        {activeTab === "player" && (
+        <div className={`flex flex-1 overflow-hidden ${activeTab === "player" ? "" : "hidden"}`}>
           <ErrorBoundary fallbackMessage="Error en el reproductor.">
             <PlayerView />
           </ErrorBoundary>
-        )}
+        </div>
       </div>
 
       {/* Persistent Bottom Player (MusicBee style, visible in ALL tabs) */}

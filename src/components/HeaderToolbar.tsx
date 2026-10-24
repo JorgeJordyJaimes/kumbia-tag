@@ -183,9 +183,10 @@ export const HeaderToolbar: React.FC = () => {
         </div>
 
         {/* =========================================================================
-            RENGLÓN 2: SUB-BARRA DE CHASIS MAQUINADO — BOTONES TÁCTILES Y FILTROS
+            RENGLÓN 2: SUB-BARRA DE CHASIS MAQUINADO — BOTONES TÁCTILES Y FILTROS (Visible solo en Editor)
             ========================================================================= */}
-        <div className="px-3.5 py-1.5 flex items-center justify-between gap-3 bg-gradient-to-b from-[#0a0e13] to-[#070a0d]">
+        {activeTab === "editor" && (
+          <div className="px-3.5 py-1.5 flex items-center justify-between gap-3 bg-gradient-to-b from-[#0a0e13] to-[#070a0d]">
           {/* Lado Izquierdo: Examinar, Recargar, Detener y Ranura de Ruta */}
           <div className="flex items-center gap-2 flex-shrink-0">
             {/* Botón Principal "Examinar..." con Arquitectura Machined Button-in-Button */}
@@ -371,6 +372,7 @@ export const HeaderToolbar: React.FC = () => {
             </div>
           </div>
         </div>
+        )}
       </div>
 
       {/* Confirmation Modal for Cancelling Scan */}

@@ -102,7 +102,7 @@ impl TagRepository for Id3Adapter {
         Ok(AudioMetadata {
             path: path.to_string_lossy().to_string(),
             filename,
-            format: ext,
+            format: ext.clone(),
             title,
             artist,
             album,
@@ -120,7 +120,7 @@ impl TagRepository for Id3Adapter {
             publisher,
             bpm,
             initial_key,
-            duration_secs: None,
+            duration_secs: tag.duration().map(|ms| ms as f64 / 1000.0).or_else(|| read_duration_fallback(path, &ext)),
             bitrate_kbps: None,
             sample_rate: None,
             channels: None,
@@ -322,4 +322,27 @@ fn read_riff_fallback(path: &Path) -> Option<RiffFallback> {
     } else {
         None
     }
+}
+
+fn read_duration_fallback(path: &Path, ext: &str) -> Option<f64> {
+    use symphonia::core::probe::Hint;
+    use symphonia::core::io::MediaSourceStream;
+    use symphonia::core::formats::FormatOptions;
+    use symphonia::core::meta::MetadataOptions;
+    use symphonia::core::codecs::CODEC_TYPE_NULL;
+    use std::fs::File;
+
+    let file = File::open(path).ok()?;
+    let mss = MediaSourceStream::new(Box::new(file), Default::default());
+    let mut hint = Hint::new();
+    hint.with_extension(ext);
+    let probed = symphonia::default::get_probe()
+        .format(&hint, mss, &FormatOptions::default(), &MetadataOptions::default())
+        .ok()?;
+    let track = probed.format.tracks().iter().find(|t| t.codec_params.codec != CODEC_TYPE_NULL)?;
+    if let (Some(n_frames), Some(tb)) = (track.codec_params.n_frames, track.codec_params.time_base) {
+        let time = tb.calc_time(n_frames);
+        return Some(time.seconds as f64 + time.frac);
+    }
+    None
 }

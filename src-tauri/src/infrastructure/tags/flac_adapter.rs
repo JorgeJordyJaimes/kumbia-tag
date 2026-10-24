@@ -103,7 +103,13 @@ impl TagRepository for FlacAdapter {
             publisher,
             bpm,
             initial_key,
-            duration_secs: None,
+            duration_secs: tag.get_streaminfo().and_then(|info| {
+                if info.sample_rate > 0 {
+                    Some(info.total_samples as f64 / info.sample_rate as f64)
+                } else {
+                    None
+                }
+            }),
             bitrate_kbps: None,
             sample_rate: None,
             channels: None,

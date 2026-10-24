@@ -105,7 +105,7 @@ impl TagRepository for Mp4Adapter {
             publisher,
             bpm,
             initial_key,
-            duration_secs: None,
+            duration_secs: Some(tag.duration().as_secs_f64()),
             bitrate_kbps: None,
             sample_rate: None,
             channels: None,
