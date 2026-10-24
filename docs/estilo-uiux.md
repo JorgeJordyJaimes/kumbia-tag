@@ -62,35 +62,29 @@ La paleta está calibrada para ofrecer el máximo confort visual en sesiones pro
 
 ---
 
-## 3. 🏷️ Sistema de Formatos Racionalizado por Rango Acústico (`FormatBadge`)
+## 3. 🏷️ Sistema Canónico de Formatos de Audio (`FormatBadge`)
 
-Para eliminar la colisión semántica con los indicadores de BPM, KEY, Grupo y Género ("efecto árbol de navidad"), `FormatBadge` clasifica los archivos en **tres rangos de fidelidad acústica**:
+Se implementa la paleta canónica exacta del reproductor histórico para los 4 formatos físicos universales, mientras que cualquier otro formato adicional se muestra en formato blanco/neutro:
 
 ```mermaid
 flowchart TD
-    subgraph LosslessTier ["1. RANGO MASTER / LOSSLESS (Oro Puro #FBBF24)"]
-        FLAC["FLAC (24b/16b)"]
-        WAV["WAV (PCM)"]
-        AIFF["AIFF / ALAC"]
+    subgraph FormatosColor ["FORMATOS CANÓNICOS CON COLOR PROPIO"]
+        FLAC["FLAC (#428769 - Verde Salvia)"]
+        MP3["MP3 (#bf4f4f - Rojo Coral Ladrillo)"]
+        WAV["WAV (#828e5d - Verde Oliva)"]
+        WMA["WMA (#9f5f97 - Púrpura Malva)"]
     end
 
-    subgraph LossyTier ["2. RANGO ESTÁNDAR / LOSSY (Aluminio Platino #94A3B8)"]
-        MP3["MP3 (320k/V0)"]
-        M4A["M4A / AAC"]
-        OGG["OGG / OPUS / WMA"]
-    end
-
-    subgraph CriticalTier ["3. RANGO CRÍTICO / BAJA FIDELIDAD (Rojo Estudio #F87171)"]
-        LOW["Cualquier archivo < 128 kbps (⚠ MP3 96k)"]
+    subgraph FormatosBlancos ["FORMATOS ADICIONALES (EN BLANCO)"]
+        OTROS["AAC / M4A / OGG / OPUS / AIFF (Neutro bg-white/[0.04] text-white)"]
     end
 ```
 
-* **Lossless / Master (`FLAC`, `WAV`, `AIFF`):**  
-  `bg-amber-400/10 text-amber-300 border border-amber-400/30`
-* **Lossy / Estándar (`MP3`, `M4A`, `OGG`, `OPUS`, `WMA`):**  
-  `bg-white/[0.04] text-slate-300 border border-white/[0.10]`
-* **Crítico / Alerta (`< 128 kbps`):**  
-  `bg-red-500/15 text-red-400 border border-red-500/40` con icono `⚠`.
+* **FLAC:** `#428769` con texto blanco y bisel de luz.
+* **MP3:** `#bf4f4f` con texto blanco y bisel de luz.
+* **WAV / WAVE:** `#828e5d` con texto blanco y bisel de luz.
+* **WMA:** `#9f5f97` con texto blanco y bisel de luz.
+* **Cualquier otro formato (M4A, AAC, OGG, OPUS, AIFF):** Estilo **en blanco** neutro (`bg-white/[0.04] text-white border border-white/[0.12]`).
 
 ---
 
@@ -102,7 +96,7 @@ La consola de audio inferior (`h-16` / $64\text{ px}$) se estructura bajo un dis
    * Estado normal ($\ge 30\text{ s}$ restantes): `text-slate-400 font-mono tabular-nums`.
    * Umbral de advertencia ($< 30\text{ s}$ restantes): `text-red-400 font-mono tabular-nums animate-pulse`.
 2. **Zona Central de Doble Piso:**
-   * **Piso 1 (Identidad Principal):** `Título (text-slate-50 font-semibold)` • `Grupo (text-emerald-400 font-medium)` • `🎤 Cantante Solista (text-sky-400)`.
+   * **Piso 1 (Identidad Principal):** `Título (text-slate-50 font-semibold)` • `Grupo (text-emerald-400 font-medium)` • `🎤 Cantante (text-sky-400)`.
    * **Piso 2 (Contexto Técnico):** `Álbum (text-slate-400 italic)` • `[Badge Género (text-purple-300)]` • `BPM (text-amber-400 font-mono)` • `KEY (text-sky-400 font-mono)`.
 3. **Navegación Unificada:**
    * Se suprime el botón `Volver al Editor` de la barra inferior. El cambio de modo reside exclusivamente en la **Isla Maquinada Superior**.
@@ -110,7 +104,13 @@ La consola de audio inferior (`h-16` / $64\text{ px}$) se estructura bajo un dis
 
 ---
 
-## 5. 📝 Estados Críticos del Editor de Tags e Inspector
+## 5. 📝 Estandarización Canónica de Metadatos: Grupo y Cantante
+
+Para respetar la realidad de la cumbia peruana y la catalogación del proyecto:
+1. **`artist` = GRUPO:**
+   * La columna y el campo de formulario se denominan estrictamente **Grupo** (nunca artista, solista, banda ni conjunto).
+2. **`album_artist` = CANTANTE:**
+   * La columna y el campo de formulario se denominan estrictamente **Cantante** (nunca Grupo / Banda ni Álbum del Artista).
 
 ### 5.1. Matriz de Estados de Fila en la Tabla de Pistas:
 | Estado de Fila | Indicador Izquierdo | Fondo de la Fila | Color del Título | Borde Izquierdo |

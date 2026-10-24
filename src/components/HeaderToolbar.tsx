@@ -316,14 +316,19 @@ export const HeaderToolbar: React.FC = () => {
                     onClick={() => setFormatFilter(fmt)}
                     style={
                       isSelected
-                        ? {
-                            backgroundColor: formatColor.bg,
-                            color: formatColor.text,
-                            boxShadow: `0 1px 6px ${formatColor.bg}66`,
-                          }
+                        ? formatColor.isCustomColor
+                          ? {
+                              backgroundColor: formatColor.bg,
+                              color: formatColor.text,
+                              boxShadow: `0 1px 6px ${formatColor.bg}66`,
+                            }
+                          : {
+                              backgroundColor: "rgba(255, 255, 255, 0.15)",
+                              color: "#ffffff",
+                            }
                         : undefined
                     }
-                    className={`px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold transition flex items-center gap-1.5 ${
+                    className={`px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold transition flex items-center gap-1.5 active:translate-y-[1px] ${
                       isSelected
                         ? "ring-1 ring-white/30"
                         : "text-slate-400 hover:text-white hover:bg-white/[0.04]"
@@ -331,7 +336,7 @@ export const HeaderToolbar: React.FC = () => {
                   >
                     <span
                       className="w-1.5 h-1.5 rounded-full inline-block flex-shrink-0"
-                      style={{ backgroundColor: formatColor.bg }}
+                      style={{ backgroundColor: formatColor.isCustomColor ? formatColor.bg : "#94A3B8" }}
                     />
                     <span>{fmt}</span>
                     <span className="text-[10px] opacity-75">({count})</span>

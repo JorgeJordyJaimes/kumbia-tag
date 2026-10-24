@@ -79,24 +79,24 @@ export const columns: ColumnDef[] = [
     },
   },
   {
-    key: "artist",
+    key: "album_artist",
     label: "Cantante",
-    defaultWidth: 170,
+    defaultWidth: 150,
     minWidth: 80,
     renderCell: (track) => (
-      <div className="truncate pr-2 text-sky-400 font-sans text-xs">
-        {track.artist || <span className="text-slate-600 italic">Desconocido</span>}
+      <div className="truncate pr-2 text-sky-400 font-sans text-xs" title={track.album_artist}>
+        {track.album_artist || <span className="text-slate-600 italic">-</span>}
       </div>
     ),
   },
   {
-    key: "album_artist",
-    label: "Grupo / Banda",
-    defaultWidth: 150,
+    key: "artist",
+    label: "Grupo",
+    defaultWidth: 170,
     minWidth: 80,
     renderCell: (track) => (
-      <div className="truncate pr-2 text-slate-200 font-medium font-sans text-xs" title={track.album_artist}>
-        {track.album_artist || <span className="text-slate-600 italic">-</span>}
+      <div className="truncate pr-2 text-slate-200 font-medium font-sans text-xs">
+        {track.artist || <span className="text-slate-600 italic">-</span>}
       </div>
     ),
   },

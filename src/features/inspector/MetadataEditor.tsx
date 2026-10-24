@@ -320,14 +320,14 @@ export const MetadataEditor: React.FC = () => {
             placeholder={isMultiple ? "Varios títulos" : "Título de la pista"}
           />
 
-          {/* Artista */}
+          {/* Grupo */}
           <Input
-            label="Artista / Solista"
+            label="Grupo"
             value={artist}
             onChange={(e) => setArtist(e.target.value)}
             isDirty={isDirtyArtist}
             isMultiple={isMultipleArtist}
-            placeholder="Artista"
+            placeholder="Grupo"
           />
 
           {/* Álbum */}
@@ -340,14 +340,14 @@ export const MetadataEditor: React.FC = () => {
             placeholder="Álbum"
           />
 
-          {/* Álbum del Artista */}
+          {/* Cantante */}
           <Input
-            label="Grupo / Banda (Álbum del Artista)"
+            label="Cantante"
             value={albumArtist}
             onChange={(e) => setAlbumArtist(e.target.value)}
             isDirty={isDirtyAlbumArtist}
             isMultiple={isMultipleAlbumArtist}
-            placeholder="Artista o Grupo del álbum"
+            placeholder="Cantante"
           />
 
           {/* Año y Género */}

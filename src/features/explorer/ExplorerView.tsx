@@ -708,7 +708,7 @@ export const ExplorerView: React.FC = () => {
                   className="w-full bg-[#0c1015] border border-white/[0.12] hover:border-white/25 rounded-lg px-2.5 py-1.5 text-xs text-white font-medium focus:outline-none focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400/40 transition shadow-inner cursor-pointer"
                 >
                   <option value="album_artist">🎤 Cantantes</option>
-                  <option value="artist">👥 Grupos / Bandas</option>
+                  <option value="artist">👥 Grupos</option>
                   <option value="album">💿 Álbumes</option>
                   <option value="genre">🎵 Géneros</option>
                   <option value="year">📅 Años</option>
@@ -1135,7 +1135,7 @@ export const ExplorerView: React.FC = () => {
                           <span className="truncate">{activeArtist.key}</span>
                         </div>
 
-                        {/* 3. Grupo / Banda (si difiere del cantante) */}
+                        {/* 3. Grupo (si difiere del cantante) */}
                         {currentRelease.groupName && currentRelease.groupName.toLowerCase() !== activeArtist.key.toLowerCase() && (
                           <div className="flex items-center justify-center gap-1.5 text-xs text-slate-300 font-semibold">
                             <Users className="w-3.5 h-3.5 text-teal-400 flex-shrink-0" />

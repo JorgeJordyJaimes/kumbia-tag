@@ -328,7 +328,7 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = () => {
                     <span className="text-slate-600 select-none flex-shrink-0">•</span>
                     <span
                       className="font-sans text-[11px] text-sky-400 truncate"
-                      title={`Cantante Solista: ${singerName}`}
+                      title={`Cantante: ${singerName}`}
                     >
                       🎤 {singerName}
                     </span>
