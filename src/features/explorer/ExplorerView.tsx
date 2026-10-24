@@ -11,7 +11,6 @@ import {
   Activity,
   ChevronRight,
   ChevronLeft,
-  Volume2,
   Filter,
 } from "lucide-react";
 import { useLibraryStore } from "../../stores/useLibraryStore";
@@ -37,12 +36,15 @@ interface ReleaseContainer {
   isSingle: boolean;
   displayTitle: string;
   originalAlbumName?: string;
+  groupName?: string;
   year?: number;
   publisher?: string;
   badgeText: string;
   tracks: AudioMetadata[];
   totalPlays: number;
   repTrack: AudioMetadata;
+  discKey?: string;
+  discTrackIndex?: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -146,6 +148,56 @@ const CoverArtImage: React.FC<{
     </div>
   );
 };
+
+// ---------------------------------------------------------------------------
+// Helpers para clasificación discográfica precisa (LPs vs Singles 45 RPM)
+// ---------------------------------------------------------------------------
+function getTrackParentFolder(filePath: string): string {
+  const norm = filePath.replace(/\\/g, "/");
+  const lastSlash = norm.lastIndexOf("/");
+  return lastSlash !== -1 ? norm.substring(0, lastSlash) : norm;
+}
+
+function cleanSideSuffix(text: string): string {
+  return text
+    .replace(/\s*[\(\[\-_]?\s*(lado|side|cara)\s*[ab][\)\]]?\s*/gi, "")
+    .replace(/\s*[\(\[]\s*[ab]\s*[\)\]]\s*/gi, "")
+    .replace(/\s+-\s+[ab]$/gi, "")
+    .trim();
+}
+
+function isGenericSingleAlbum(albumName?: string | null): boolean {
+  if (!albumName) return true;
+  const trimmed = albumName.trim();
+  if (!trimmed) return true;
+  return /^(single|singles|45\s*rpm|45rpm|desconocido|sin\s*t[ií]tulo|in[eé]dito|in[eé]ditos)$/i.test(trimmed);
+}
+
+function getTrackGroup(
+  track: AudioMetadata,
+  currentArtistKey: string,
+  currentGroupBy: GroupByField
+): string {
+  const normKey = currentArtistKey.trim().toLowerCase();
+  const art = (track.artist || "").trim();
+  const albArt = (track.album_artist || "").trim();
+
+  if (currentGroupBy === "album_artist") {
+    // Si estamos agrupados por Cantante (album_artist), el grupo está en track.artist
+    if (art && art.toLowerCase() !== normKey) return art;
+    if (albArt && albArt.toLowerCase() !== normKey) return albArt;
+    return art || albArt;
+  }
+
+  if (currentGroupBy === "artist") {
+    // Si estamos agrupados por Grupo (artist), el cantante o grupo secundario
+    if (albArt && albArt.toLowerCase() !== normKey) return albArt;
+    if (art && art.toLowerCase() !== normKey) return art;
+    return art || albArt;
+  }
+
+  return art || albArt;
+}
 
 // ---------------------------------------------------------------------------
 // Main Explorer View Component
@@ -329,71 +381,187 @@ export const ExplorerView: React.FC = () => {
   const artistReleases = useMemo(() => {
     if (!activeArtist) return [];
 
-    const albumMap = new Map<string, AudioMetadata[]>();
+    // Paso 1: Agrupar preliminarmente por disco físico / producción
+    // Un LP o Single se identifica por su álbum + grupo, o por su número de catálogo,
+    // o por su carpeta y nombre base si es single genérico.
+    const discMap = new Map<string, {
+      tracks: AudioMetadata[];
+      rawAlbum: string;
+      groupName: string;
+      isExplicitGenericSingle: boolean;
+      catalogNumber?: string;
+    }>();
+
     for (const t of activeArtist.tracks) {
-      const alb = t.album && t.album.trim() ? t.album.trim() : "__SINGLE__";
-      if (!albumMap.has(alb)) {
-        albumMap.set(alb, []);
+      const rawAlb = t.album && t.album.trim() ? t.album.trim() : "";
+      const isGeneric = isGenericSingleAlbum(rawAlb);
+      const group = getTrackGroup(t, activeArtist.key, groupBy);
+      const catalog = t.catalog_number?.trim() || "";
+      const folder = getTrackParentFolder(t.path);
+
+      let discKey: string;
+
+      if (catalog) {
+        // Catálogo es el identificador físico más fiable
+        discKey = `cat:::${catalog.toLowerCase()}:::${group.toLowerCase()}`;
+      } else if (!isGeneric) {
+        // Álbum con nombre específico (ej. "Disco de Oro") separado ESTRICTAMENTE por grupo
+        discKey = `alb:::${rawAlb.toLowerCase()}:::${group.toLowerCase()}`;
+      } else {
+        // Single genérico (sin álbum o álbum "Single"/"45 RPM"):
+        // Usar carpeta y nombre base limpio para juntar los lados A y B del mismo disco físico
+        const baseName = cleanSideSuffix(t.title || t.filename);
+        discKey = `sgl:::${folder.toLowerCase()}:::${baseName.toLowerCase()}:::${group.toLowerCase()}`;
       }
-      albumMap.get(alb)!.push(t);
+
+      if (!discMap.has(discKey)) {
+        discMap.set(discKey, {
+          tracks: [],
+          rawAlbum: rawAlb,
+          groupName: group,
+          isExplicitGenericSingle: isGeneric,
+          catalogNumber: catalog || undefined,
+        });
+      }
+      discMap.get(discKey)!.tracks.push(t);
     }
 
     const releases: ReleaseContainer[] = [];
 
-    albumMap.forEach((albumTracks, albKey) => {
+    discMap.forEach((entry, discKey) => {
+      const discTracks = entry.tracks;
+      const rawAlbum = entry.rawAlbum;
+      const group = entry.groupName;
+
+      // Calcular año unificado para todo el disco/producción (Lado A y B comparten siempre el mismo año)
+      const unifiedYear = discTracks.reduce<number | undefined>((found, t) => {
+        if (found !== undefined) return found;
+        if (t.year && t.year > 0) return t.year;
+        return undefined;
+      }, undefined);
+
+      // Sello / Publisher común
+      const unifiedPublisher = discTracks.find((t) => t.publisher && t.publisher.trim())?.publisher?.trim();
+
+      // Es un Single/45 RPM si:
+      // - El álbum era genérico ("Single", "45 RPM", etc.)
+      // - O tiene <= 2 temas
+      // - O el nombre del álbum/título/comentario contiene 'single', '45 rpm', 'lado a', etc.
       const isExplicitSingle =
-        albKey === "__SINGLE__" ||
-        albumTracks.length <= 2 ||
-        /single|45\s*rpm|lado\s*[ab]|promo|inédito|desconocido/i.test(albKey);
+        entry.isExplicitGenericSingle ||
+        discTracks.length <= 2 ||
+        /single|45\s*rpm|lado\s*[ab]|promo|inédito|desconocido/i.test(rawAlbum);
 
       if (isExplicitSingle) {
-        albumTracks.forEach((singleTrack, sIdx) => {
+        // Ordenar internamente los lados del 45 (Lado A antes que Lado B, o por track_number)
+        discTracks.sort((a, b) => {
+          if (a.track_number && b.track_number && a.track_number !== b.track_number) {
+            return a.track_number - b.track_number;
+          }
+          const aText = `${a.title || ""} ${a.filename}`.toLowerCase();
+          const bText = `${b.title || ""} ${b.filename}`.toLowerCase();
+          const aIsA = /lado\s*a|\(a\)|side\s*a|\b0?1\b/.test(aText);
+          const bIsA = /lado\s*a|\(a\)|side\s*a|\b0?1\b/.test(bText);
+          const aIsB = /lado\s*b|\(b\)|side\s*b|\b0?2\b/.test(aText);
+          const bIsB = /lado\s*b|\(b\)|side\s*b|\b0?2\b/.test(bText);
+          if (aIsA && !bIsA) return -1;
+          if (!aIsA && bIsA) return 1;
+          if (!aIsB && bIsB) return -1;
+          if (aIsB && !bIsB) return 1;
+          return a.filename.localeCompare(b.filename);
+        });
+
+        // Crear una tarjeta por cada lado del 45, vinculadas por discKey y con el año heredado
+        discTracks.forEach((singleTrack, sIdx) => {
           const trackTitle = singleTrack.title || singleTrack.filename;
           const plays = trackStats[singleTrack.path]?.playCount || 0;
+          const badgeText = discTracks.length === 2
+            ? (sIdx === 0 ? "45 · LADO A" : "45 · LADO B")
+            : "SINGLE 45";
+
           releases.push({
             id: `single-${singleTrack.path}-${sIdx}`,
             isSingle: true,
             displayTitle: trackTitle,
-            originalAlbumName: albKey !== "__SINGLE__" ? albKey : undefined,
-            year: singleTrack.year,
-            publisher: singleTrack.publisher,
-            badgeText: "SINGLE 45",
+            originalAlbumName: rawAlbum && !entry.isExplicitGenericSingle ? rawAlbum : undefined,
+            groupName: group,
+            year: unifiedYear, // Ambos lados comparten exactamente el mismo año heredado
+            publisher: unifiedPublisher || singleTrack.publisher,
+            badgeText,
             tracks: [singleTrack],
             totalPlays: plays,
             repTrack: singleTrack,
+            discKey,
+            discTrackIndex: sIdx, // 0 para Lado A, 1 para Lado B
           });
         });
       } else {
-        const totalAlbumPlays = albumTracks.reduce(
+        // Es un LP completo (3 o más temas y álbum no genérico)
+        const totalAlbumPlays = discTracks.reduce(
           (acc, t) => acc + (trackStats[t.path]?.playCount || 0),
           0
         );
-        const rep = albumTracks.find((t) => t.has_cover) || albumTracks[0];
+        const rep = discTracks.find((t) => t.has_cover) || discTracks[0];
+
         releases.push({
-          id: `album-${albKey}`,
+          id: `album-${discKey}`,
           isSingle: false,
-          displayTitle: albKey,
-          originalAlbumName: albKey,
-          year: rep.year,
-          publisher: rep.publisher,
-          badgeText: `LP (${albumTracks.length} temas)`,
-          tracks: albumTracks.sort(
+          displayTitle: rawAlbum,
+          originalAlbumName: rawAlbum,
+          groupName: group,
+          year: unifiedYear,
+          publisher: unifiedPublisher || rep.publisher,
+          badgeText: `LP (${discTracks.length} temas)`,
+          tracks: discTracks.sort(
             (a, b) => (a.track_number || 0) - (b.track_number || 0)
           ),
           totalPlays: totalAlbumPlays,
           repTrack: rep,
+          discKey,
+          discTrackIndex: 0,
         });
       }
     });
 
-    // Sort: LPs first, then Singles by year descending
+    // Ordenamiento maestro de Producciones:
+    // 1. LPs primero, Singles (45s) después
+    // 2. Por año descendente
+    // 3. CRÍTICO: Los dos lados de un mismo 45 se mantienen estrictamente contiguos (uno tras otro)
     releases.sort((a, b) => {
       if (a.isSingle !== b.isSingle) return a.isSingle ? 1 : -1;
-      return (b.year || 0) - (a.year || 0);
+
+      // Para LPs:
+      if (!a.isSingle && !b.isSingle) {
+        const yDiff = (b.year || 0) - (a.year || 0);
+        if (yDiff !== 0) return yDiff;
+        const gDiff = (a.groupName || "").localeCompare(b.groupName || "");
+        if (gDiff !== 0) return gDiff;
+        return a.displayTitle.localeCompare(b.displayTitle);
+      }
+
+      // Para Singles (45 RPM):
+      // Primero ordenar por año descendente
+      const yDiff = (b.year || 0) - (a.year || 0);
+      if (yDiff !== 0) return yDiff;
+
+      // Si pertenecen al mismo disco físico (mismo discKey), Lado A va inmediatamente antes de Lado B
+      if (a.discKey && b.discKey) {
+        if (a.discKey === b.discKey) {
+          return (a.discTrackIndex ?? 0) - (b.discTrackIndex ?? 0);
+        }
+        // Si son de discos diferentes del mismo año, agrupar por disco físico para no intercalar
+        const discDiff = a.discKey.localeCompare(b.discKey);
+        if (discDiff !== 0) return discDiff;
+      }
+
+      const gDiff = (a.groupName || "").localeCompare(b.groupName || "");
+      if (gDiff !== 0) return gDiff;
+
+      return a.displayTitle.localeCompare(b.displayTitle);
     });
 
     return releases;
-  }, [activeArtist, trackStats]);
+  }, [activeArtist, trackStats, groupBy]);
 
   // Active Release for Vinyl Hero Stage
   const currentRelease = useMemo(() => {
@@ -450,7 +618,7 @@ export const ExplorerView: React.FC = () => {
   // Scroll carousel left/right
   const scrollCarousel = (direction: "left" | "right") => {
     if (carouselRef.current) {
-      const scrollAmount = direction === "left" ? -320 : 320;
+      const scrollAmount = direction === "left" ? -420 : 420;
       carouselRef.current.scrollBy({ left: scrollAmount, behavior: "smooth" });
     }
   };
@@ -953,6 +1121,9 @@ export const ExplorerView: React.FC = () => {
                           {currentRelease.displayTitle}
                         </h3>
                         <p className="text-[11px] text-slate-400 font-mono mt-0.5 truncate">
+                          {currentRelease.groupName && currentRelease.groupName.toLowerCase() !== activeArtist.key.toLowerCase()
+                            ? `${currentRelease.groupName} · `
+                            : ""}
                           {activeArtist.key}
                           {currentRelease.year ? ` (${currentRelease.year})` : ""}
                           {currentRelease.publisher ? ` · ${currentRelease.publisher}` : ""}
@@ -1152,7 +1323,7 @@ export const ExplorerView: React.FC = () => {
                   {/* Fila Horizontal Scrolleable */}
                   <div
                     ref={carouselRef}
-                    className="flex items-center gap-2.5 overflow-x-auto pb-2.5 scroll-smooth select-none [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar-track]:bg-white/[0.06] [&::-webkit-scrollbar-track]:rounded-full [&::-webkit-scrollbar-track]:border [&::-webkit-scrollbar-track]:border-white/[0.08] [&::-webkit-scrollbar-thumb]:bg-gradient-to-r [&::-webkit-scrollbar-thumb]:from-emerald-500 [&::-webkit-scrollbar-thumb]:via-teal-400 [&::-webkit-scrollbar-thumb]:to-emerald-400 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:shadow-[0_0_12px_rgba(52,211,153,0.7)] [&::-webkit-scrollbar-thumb:hover]:from-emerald-400 [&::-webkit-scrollbar-thumb:hover]:to-teal-300"
+                    className="flex items-center gap-3 overflow-x-auto pb-2.5 scroll-smooth select-none [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar-track]:bg-white/[0.06] [&::-webkit-scrollbar-track]:rounded-full [&::-webkit-scrollbar-track]:border [&::-webkit-scrollbar-track]:border-white/[0.08] [&::-webkit-scrollbar-thumb]:bg-gradient-to-r [&::-webkit-scrollbar-thumb]:from-emerald-500 [&::-webkit-scrollbar-thumb]:via-teal-400 [&::-webkit-scrollbar-thumb]:to-emerald-400 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:shadow-[0_0_12px_rgba(52,211,153,0.7)] [&::-webkit-scrollbar-thumb:hover]:from-emerald-400 [&::-webkit-scrollbar-thumb:hover]:to-teal-300"
                   >
                     {artistReleases.map((rel) => {
                       const isSelectedRel = currentRelease?.id === rel.id;
@@ -1161,14 +1332,14 @@ export const ExplorerView: React.FC = () => {
                           key={rel.id}
                           onClick={() => setSelectedReleaseId(rel.id)}
                           onDoubleClick={() => handlePlayRelease(rel)}
-                          className={`flex-shrink-0 w-24 sm:w-28 bg-[#0b1016] border rounded-xl p-1.5 transition-all group cursor-pointer shadow-md active:scale-[0.98] ${
+                          className={`flex-shrink-0 w-32 sm:w-36 md:w-40 bg-[#0b1016] border rounded-xl p-2 transition-all group cursor-pointer shadow-md active:scale-[0.98] ${
                             isSelectedRel
                               ? "border-emerald-400 ring-2 ring-emerald-500/40 bg-emerald-950/20 scale-[1.02]"
                               : "border-white/[0.08] hover:border-emerald-500/40 hover:scale-[1.01]"
                           }`}
                         >
                           {/* Cuadrado de Portada con Badge */}
-                          <div className="aspect-square rounded-lg bg-black border border-white/[0.08] relative overflow-hidden flex flex-col items-center justify-center text-center mb-1">
+                          <div className="aspect-square rounded-lg bg-black border border-white/[0.08] relative overflow-hidden flex flex-col items-center justify-center text-center mb-1.5">
                             <CoverArtImage
                               key={rel.repTrack?.path || rel.id}
                               track={rel.repTrack}
@@ -1178,31 +1349,40 @@ export const ExplorerView: React.FC = () => {
 
                             {/* Badge */}
                             <span
-                              className={`absolute top-1 left-1 px-1 rounded text-[7px] font-mono font-bold backdrop-blur-md border ${
+                              className={`absolute top-1 left-1 px-1.5 py-0.5 rounded text-[8px] font-mono font-bold backdrop-blur-md border ${
                                 rel.isSingle
                                   ? "bg-red-950/90 text-red-300 border-red-500/40"
                                   : "bg-black/80 text-amber-300 border-amber-500/30"
                               }`}
                             >
-                              {rel.isSingle ? "45" : "LP"}
+                              {rel.badgeText.includes("LADO") ? rel.badgeText.replace("45 · ", "") : (rel.isSingle ? "45" : "LP")}
                             </span>
 
                             {/* Overlay Play Icon on Hover */}
                             <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                              <div className="w-6 h-6 rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center shadow-md">
-                                <Play className="w-3 h-3 fill-slate-950" />
+                              <div className="w-8 h-8 rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center shadow-md">
+                                <Play className="w-4 h-4 fill-slate-950" />
                               </div>
                             </div>
                           </div>
 
                           <h5
-                            className="text-[10px] font-bold text-white truncate group-hover:text-emerald-300"
+                            className="text-xs font-bold text-white truncate group-hover:text-emerald-300"
                             title={rel.displayTitle}
                           >
                             {rel.displayTitle}
                           </h5>
 
-                          <div className="flex items-center justify-between text-[9px] text-slate-400 font-mono tabular-nums mt-0.5">
+                          {rel.groupName && rel.groupName.toLowerCase() !== activeArtist.key.toLowerCase() && (
+                            <p
+                              className="text-[10px] text-emerald-400/90 truncate font-mono mt-0.5"
+                              title={rel.groupName}
+                            >
+                              {rel.groupName}
+                            </p>
+                          )}
+
+                          <div className="flex items-center justify-between text-[10px] text-slate-400 font-mono tabular-nums mt-1">
                             <span>{rel.year || "—"}</span>
                             {rel.totalPlays > 0 && (
                               <span className="text-emerald-400 font-bold tabular-nums">
@@ -1441,7 +1621,7 @@ export const ExplorerView: React.FC = () => {
             <span className="text-[10px] font-mono text-slate-500">Del Artista</span>
           </div>
 
-          {/* Top Scroll List */}
+          {/* Top Scroll List - Ocupa todo el alto disponible */}
           <div className="p-2 flex-1 overflow-y-auto space-y-1 text-xs">
             {topTracksForArtist.length === 0 ? (
               <div className="p-4 text-center text-slate-500 text-[11px] italic">
@@ -1470,52 +1650,6 @@ export const ExplorerView: React.FC = () => {
                   </span>
                 </div>
               ))
-            )}
-          </div>
-
-          {/* Bottom Card: Ahora Suena / Información de Pista con Carátula Real */}
-          <div className="p-3 border-t border-white/[0.08] bg-[#090d12] flex-shrink-0">
-            <div className="text-[10px] font-mono text-emerald-400 font-bold mb-2 flex items-center justify-between">
-              <span>Información de Pista</span>
-              {isPlaying && (
-                <span className="text-[9px] text-emerald-400 animate-pulse font-bold flex items-center gap-1">
-                  <Volume2 className="w-3 h-3" /> EN VIVO
-                </span>
-              )}
-            </div>
-
-            {currentTrack ? (
-              <div className="flex gap-3 items-center">
-                <div className="w-12 h-12 rounded-lg overflow-hidden border border-white/[0.1] shadow-lg flex-shrink-0">
-                  <CoverArtImage
-                    key={currentTrack.path}
-                    track={currentTrack}
-                    isSingle={!currentTrack.album || currentTrack.album === "Single"}
-                    title={currentTrack.title || ""}
-                  />
-                </div>
-                <div className="min-w-0">
-                  <h5 className="text-xs font-bold text-white truncate">
-                    {currentTrack.title || currentTrack.filename}
-                  </h5>
-                  <p className="text-[11px] text-emerald-300 truncate">
-                    {currentTrack.album_artist || currentTrack.artist || "Desconocido"}
-                    {currentTrack.album_artist &&
-                    currentTrack.artist &&
-                    currentTrack.album_artist !== currentTrack.artist
-                      ? ` · ${currentTrack.artist}`
-                      : ""}
-                  </p>
-                  <p className="text-[10px] text-slate-400 font-mono truncate">
-                    {currentTrack.format?.toUpperCase() || "AUDIO"}{" "}
-                    {currentTrack.bpm ? `· ${currentTrack.bpm.toFixed(0)} BPM` : ""}
-                  </p>
-                </div>
-              </div>
-            ) : (
-              <div className="text-slate-500 text-xs italic text-center py-2">
-                Ninguna pista en reproducción
-              </div>
             )}
           </div>
         </aside>
