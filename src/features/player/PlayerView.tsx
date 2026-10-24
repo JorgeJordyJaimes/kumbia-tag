@@ -34,6 +34,7 @@ export const PlayerView: React.FC = () => {
   const {
     currentTrack,
     isPlaying,
+    duration,
     lyrics,
     isLoadingLyrics,
     activeLyricIndex,
@@ -70,17 +71,6 @@ export const PlayerView: React.FC = () => {
 
   const activeLyricRef = useRef<HTMLDivElement | null>(null);
   const lyricsContainerRef = useRef<HTMLDivElement | null>(null);
-  const activeTrackInSummaryRef = useRef<HTMLDivElement | null>(null);
-
-  // Auto-scroll to active track in album summary
-  useEffect(() => {
-    if (activeTrackInSummaryRef.current) {
-      activeTrackInSummaryRef.current.scrollIntoView({
-        behavior: "smooth",
-        block: "nearest",
-      });
-    }
-  }, [queueIndex, showMiniSummary]);
 
   // Load cover art on demand
   useEffect(() => {
@@ -131,9 +121,16 @@ export const PlayerView: React.FC = () => {
     }
   }, [activeLyricIndex, viewMode]);
 
-  // Context next track for header sneak peek
+  // Context previous and next track for preview
+  const prevTrack = queueIndex > 0 ? queue[queueIndex - 1] : null;
   const nextTrack =
     queueIndex >= 0 && queueIndex < queue.length - 1 ? queue[queueIndex + 1] : null;
+
+  const prevTrackNumber = prevTrack?.track_number
+    ? String(prevTrack.track_number).padStart(2, "0")
+    : queueIndex > 0 && prevTrack
+    ? String(queueIndex).padStart(2, "0")
+    : "00";
 
   // Filtered queue items for slide-out drawer
   const filteredQueue = queue.filter((t) => {
@@ -413,74 +410,93 @@ export const PlayerView: React.FC = () => {
               )}
 
               {/* ================================================================= */}
-              {/* LISTA DEL ÁLBUM / COLA EN REPRODUCTOR (SCROLLABLE & INTERACTIVA) */}
-              {/* (Solicitado por el usuario: poder escrolear toda la lista y reproducir directamente) */}
+              {/* MINI RESUMEN TRANSPARENTE: ANTERIOR, ACTUAL, SIGUIENTE */}
+              {/* (Solicitado por el usuario: transparente, ocultable y de 3 temas) */}
               {/* ================================================================= */}
               {showMiniSummary && (
-                <div className="mt-6 rounded-2xl bg-white/[0.02] border border-white/[0.08] backdrop-blur-xl p-3 sm:p-4 shadow-[0_15px_35px_rgba(0,0,0,0.6)] animate-fade-in transition-all">
-                  <div className="flex items-center justify-between mb-2.5 px-2 text-[10px] font-mono uppercase text-slate-400 font-bold tracking-wider">
-                    <span>Lista del Álbum / Reproducción</span>
+                <div className="mt-8 rounded-2xl bg-white/[0.02] border border-white/[0.08] backdrop-blur-xl p-3 sm:p-4 shadow-[0_15px_35px_rgba(0,0,0,0.6)] animate-fade-in transition-all">
+                  <div className="flex items-center justify-between mb-2 px-2 text-[10px] font-mono uppercase text-slate-400 font-bold tracking-wider">
+                    <span>Resumen de Pista en Reproductor</span>
                     <span className="text-emerald-400 font-normal">
-                      Tema {queueIndex >= 0 ? queueIndex + 1 : 0} de {queue.length}
+                      Posición {queueIndex >= 0 ? queueIndex + 1 : 0} de {queue.length}
                     </span>
                   </div>
 
-                  <div className="max-h-56 sm:max-h-64 md:max-h-72 overflow-y-auto divide-y divide-white/[0.04] text-xs font-mono pr-1 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:bg-white/10 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb:hover]:bg-emerald-500/40">
-                    {queue.length === 0 ? (
-                      <div className="py-4 text-center text-slate-500 italic">
-                        No hay canciones en la lista
+                  <div className="divide-y divide-white/[0.04] text-xs font-mono">
+                    {/* 1. Tema Anterior */}
+                    <div
+                      onClick={() => prevTrack && playTrack(prevTrack, queue)}
+                      className={`py-2 px-2.5 rounded-lg flex items-center justify-between transition group ${
+                        prevTrack
+                          ? "hover:bg-white/[0.04] cursor-pointer text-slate-400 hover:text-slate-200"
+                          : "opacity-40 text-slate-600 cursor-default"
+                      }`}
+                      title={prevTrack ? "Reproducir tema anterior" : "No hay tema anterior"}
+                    >
+                      <div className="flex items-center gap-3 truncate pr-4">
+                        <Play className="w-3.5 h-3.5 text-slate-500 group-hover:text-emerald-400 flex-shrink-0" />
+                        <span className="text-slate-500 w-7">{prevTrack ? `${prevTrackNumber}—` : "—"}</span>
+                        <span className="truncate">
+                          {prevTrack ? (prevTrack.title || prevTrack.filename) : "(Inicio de la lista)"}
+                        </span>
+                        {prevTrack?.format && (
+                          <FormatBadge format={prevTrack.format} size="xs" />
+                        )}
                       </div>
-                    ) : (
-                      queue.map((track, idx) => {
-                        const isCurrent = idx === queueIndex;
-                        const trackNum = idx + 1;
-                        const formattedNum = trackNum < 10 ? `0${trackNum}` : `${trackNum}`;
+                      <span className="text-slate-500 tabular-nums flex-shrink-0">
+                        {prevTrack ? formatDuration(prevTrack.duration_secs) : "--:--"}
+                      </span>
+                    </div>
 
-                        return (
-                          <div
-                            key={`${track.path}-${idx}`}
-                            ref={isCurrent ? activeTrackInSummaryRef : null}
-                            onClick={() => {
-                              if (isCurrent) {
-                                togglePlay();
-                              } else {
-                                playTrack(track, queue);
-                              }
-                            }}
-                            className={`py-2 px-2.5 rounded-lg flex items-center justify-between transition cursor-pointer group ${
-                              isCurrent
-                                ? "bg-emerald-950/30 border border-emerald-500/40 text-emerald-200 font-semibold shadow-sm my-0.5"
-                                : "hover:bg-white/[0.04] text-slate-400 hover:text-slate-200"
-                            }`}
-                            title={isCurrent ? (isPlaying ? "Pausar" : "Reanudar") : `Reproducir: ${track.title || track.filename}`}
-                          >
-                            <div className="flex items-center gap-2.5 truncate pr-3">
-                              {isCurrent ? (
-                                isPlaying ? (
-                                  <Pause className="w-3.5 h-3.5 text-emerald-400 fill-emerald-400 flex-shrink-0 animate-pulse" />
-                                ) : (
-                                  <Play className="w-3.5 h-3.5 text-emerald-400 fill-emerald-400 flex-shrink-0 ml-0.5" />
-                                )
-                              ) : (
-                                <Play className="w-3.5 h-3.5 text-slate-600 group-hover:text-emerald-400 flex-shrink-0 transition-colors" />
-                              )}
-                              <span className={`w-7 flex-shrink-0 ${isCurrent ? "text-emerald-400 font-bold" : "text-slate-500"}`}>
-                                {formattedNum}—
-                              </span>
-                              <span className={`truncate ${isCurrent ? "text-white font-bold" : "text-slate-300 group-hover:text-white"}`}>
-                                {track.title || track.filename}
-                              </span>
-                              {track.format && (
-                                <FormatBadge format={track.format} size="xs" />
-                              )}
-                            </div>
-                            <span className={`tabular-nums flex-shrink-0 text-[11px] ${isCurrent ? "text-emerald-400 font-bold" : "text-slate-500"}`}>
-                              {formatDuration(track.duration_secs)}
-                            </span>
-                          </div>
-                        );
-                      })
-                    )}
+                    {/* 2. Tema Sonando Ahora (Highlight Activo con Borde y Transparencia) */}
+                    <div
+                      onClick={togglePlay}
+                      className="py-2.5 px-2.5 my-0.5 rounded-lg bg-emerald-950/20 border border-emerald-500/30 flex items-center justify-between text-white font-semibold cursor-pointer shadow-sm group"
+                      title={isPlaying ? "Pausar" : "Reanudar"}
+                    >
+                      <div className="flex items-center gap-3 truncate pr-4">
+                        {isPlaying ? (
+                          <Pause className="w-3.5 h-3.5 text-emerald-400 fill-emerald-400 flex-shrink-0 animate-pulse" />
+                        ) : (
+                          <Play className="w-3.5 h-3.5 text-emerald-400 fill-emerald-400 flex-shrink-0 ml-0.5" />
+                        )}
+                        <span className="text-emerald-400 font-bold w-7">{currentTrackNumber}—</span>
+                        <span className="truncate text-white group-hover:text-emerald-200">
+                          {currentTrack ? (currentTrack.title || currentTrack.filename) : "Ninguna canción activa"}
+                        </span>
+                        {currentTrack?.format && (
+                          <FormatBadge format={currentTrack.format} size="xs" />
+                        )}
+                      </div>
+                      <span className="text-emerald-400 font-bold tabular-nums flex-shrink-0">
+                        {currentTrack ? formatDuration(currentTrack.duration_secs || duration) : "--:--"}
+                      </span>
+                    </div>
+
+                    {/* 3. Tema Siguiente */}
+                    <div
+                      onClick={() => nextTrack && playTrack(nextTrack, queue)}
+                      className={`py-2 px-2.5 rounded-lg flex items-center justify-between transition group ${
+                        nextTrack
+                          ? "hover:bg-white/[0.04] cursor-pointer text-slate-400 hover:text-slate-200"
+                          : "opacity-40 text-slate-600 cursor-default"
+                      }`}
+                      title={nextTrack ? "Reproducir tema siguiente" : "No hay tema siguiente"}
+                    >
+                      <div className="flex items-center gap-3 truncate pr-4">
+                        <Play className="w-3.5 h-3.5 text-slate-500 group-hover:text-emerald-400 flex-shrink-0" />
+                        <span className="text-slate-500 w-7">{nextTrack ? `${nextTrackNumber}—` : "—"}</span>
+                        <span className="truncate">
+                          {nextTrack ? (nextTrack.title || nextTrack.filename) : "(Fin de la lista)"}
+                        </span>
+                        {nextTrack?.format && (
+                          <FormatBadge format={nextTrack.format} size="xs" />
+                        )}
+                      </div>
+                      <span className="text-slate-500 tabular-nums flex-shrink-0">
+                        {nextTrack ? formatDuration(nextTrack.duration_secs) : "--:--"}
+                      </span>
+                    </div>
                   </div>
                 </div>
               )}

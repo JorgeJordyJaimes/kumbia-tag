@@ -1080,82 +1080,43 @@ export const ExplorerView: React.FC = () => {
                 {currentRelease ? (
                   <div className="flex-1 min-h-0 flex flex-col md:flex-row items-stretch gap-4 p-4 overflow-hidden">
                     
-                    {/* IZQUIERDA: PORTADA DE ÁLBUM CON VINILO SALIENDO (PERFECTAMENTE CENTRADO Y SIN SOLAPAMIENTO) */}
-                    <div className="flex-shrink-0 flex flex-col items-center justify-start relative py-1 px-2 w-[280px] sm:w-[320px] md:w-[340px] mx-auto md:mx-0">
+                    {/* IZQUIERDA: PORTADA DE ÁLBUM CENTRADA (LIMPIA, SIN ELEMENTOS QUE PISEN LA INTERFAZ) */}
+                    <div className="flex-shrink-0 flex flex-col items-center justify-start relative py-1 px-2 w-[240px] sm:w-[260px] md:w-[280px] mx-auto md:mx-0">
                       
-                      {/* Envoltorio de la Funda y Vinilo centrado simétricamente */}
-                      <div className="relative flex items-center justify-center w-full h-56 sm:h-60 select-none group">
-                        
-                        {/* Disco de Vinilo Físico (Asomado de forma conservadora a la derecha de la portada centrada) */}
-                        <div className="w-52 h-52 sm:w-56 sm:h-56 rounded-full bg-[#090b0e] border-[3px] border-[#1c1f26] shadow-[0_15px_35px_rgba(0,0,0,0.95)] flex items-center justify-center absolute left-1/2 -translate-x-1/2 translate-x-5 sm:translate-x-7 transition-transform duration-500 ease-out group-hover:translate-x-7 sm:group-hover:translate-x-9 overflow-hidden z-0">
-                          {/* Reflejo especular de acetato / surcos con gradiente cónico */}
-                          <div className="absolute inset-0 rounded-full bg-[conic-gradient(from_45deg,transparent_0deg,rgba(255,255,255,0.06)_45deg,transparent_90deg,transparent_180deg,rgba(255,255,255,0.06)_225deg,transparent_270deg)] pointer-events-none z-[1]" />
-                          <div className="absolute inset-0 rounded-full bg-gradient-to-tr from-white/[0.04] via-transparent to-white/[0.03] pointer-events-none z-[1]" />
+                      {/* Portada Cuadrada con Doble Bisel y Sombra Profunda */}
+                      <div className="w-56 h-56 sm:w-60 sm:h-60 rounded-2xl overflow-hidden shadow-[0_20px_45px_rgba(0,0,0,0.95)] ring-1 ring-white/[0.14] border border-white/[0.05] bg-[#0c1016] relative flex-shrink-0 group">
+                        <CoverArtImage
+                          key={currentRelease.repTrack?.path || currentRelease.id}
+                          track={currentRelease.repTrack}
+                          isSingle={currentRelease.isSingle}
+                          title={currentRelease.displayTitle}
+                          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        />
 
-                          {/* Surcos del Vinilo concéntricos */}
-                          <div className="w-44 h-44 sm:w-48 sm:h-48 rounded-full border border-white/[0.06] flex items-center justify-center">
-                            <div className="w-34 h-34 sm:w-38 sm:h-38 rounded-full border border-white/[0.04] flex items-center justify-center">
-                              <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full border border-white/[0.06] flex items-center justify-center">
-                                
-                                {/* Galleta Central del Vinilo */}
-                                <div
-                                  className={`w-16 h-16 sm:w-18 sm:h-18 rounded-full border-2 ${
-                                    currentRelease.isSingle
-                                      ? "border-red-500 bg-red-950 text-red-200"
-                                      : "border-amber-500 bg-gradient-to-br from-amber-950 to-black text-amber-200"
-                                  } flex flex-col items-center justify-center text-center p-1 shadow-lg relative z-[2]`}
-                                >
-                                  <span className="text-[7.5px] font-bold tracking-wider uppercase truncate max-w-[55px]">
-                                    {currentRelease.publisher || (currentRelease.isSingle ? "45 RPM" : "STEREO")}
-                                  </span>
-                                  <span className="text-[6.5px] font-mono mt-0.5">
-                                    {currentRelease.isSingle ? "SINGLE" : "33 RPM"}
-                                  </span>
-                                  {/* Agujero del eje del tocadiscos */}
-                                  <div className="w-2 h-2 rounded-full bg-[#050505] border border-white/20 mt-0.5" />
-                                </div>
-
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Funda Cuadrada de Portada al Frente con Doble Bisel */}
-                        <div className="w-56 h-56 sm:w-60 sm:h-60 rounded-2xl overflow-hidden shadow-[0_20px_45px_rgba(0,0,0,0.95)] ring-1 ring-white/[0.14] border border-white/[0.05] bg-[#0c1016] relative z-10 flex-shrink-0 group">
-                          <CoverArtImage
-                            key={currentRelease.repTrack?.path || currentRelease.id}
-                            track={currentRelease.repTrack}
-                            isSingle={currentRelease.isSingle}
-                            title={currentRelease.displayTitle}
-                            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                          />
-
-                          {/* Badge de Formato en la esquina superior izquierda */}
-                          <div className="absolute top-2 left-2 z-20">
-                            <span
-                              className={`px-2 py-0.5 rounded-md text-[9px] font-mono font-bold backdrop-blur-md border ${
-                                currentRelease.isSingle
-                                  ? "bg-red-950/80 text-red-300 border-red-500/40"
-                                  : "bg-black/80 text-amber-300 border-amber-500/30"
-                              }`}
-                            >
-                              {currentRelease.badgeText}
-                            </span>
-                          </div>
-
-                          {/* Botón flotante Play al hacer hover sobre la portada */}
-                          <button
-                            type="button"
-                            onClick={() => handlePlayRelease(currentRelease)}
-                            className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center justify-center z-20 cursor-pointer"
-                            title="Reproducir desde el inicio"
+                        {/* Badge de Formato en la esquina superior izquierda */}
+                        <div className="absolute top-2 left-2 z-20">
+                          <span
+                            className={`px-2 py-0.5 rounded-md text-[9px] font-mono font-bold backdrop-blur-md border ${
+                              currentRelease.isSingle
+                                ? "bg-rose-950/80 text-rose-300 border-rose-500/40"
+                                : "bg-black/80 text-amber-300 border-amber-500/30"
+                            }`}
                           >
-                            <div className="w-12 h-12 rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center shadow-[0_0_20px_rgba(52,211,153,0.5)] active:scale-95 transition-transform">
-                              <Play className="w-5 h-5 fill-slate-950 ml-0.5" />
-                            </div>
-                          </button>
+                            {currentRelease.badgeText}
+                          </span>
                         </div>
 
+                        {/* Botón flotante Play al hacer hover sobre la portada */}
+                        <button
+                          type="button"
+                          onClick={() => handlePlayRelease(currentRelease)}
+                          className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center justify-center z-20 cursor-pointer"
+                          title="Reproducir desde el inicio"
+                        >
+                          <div className="w-12 h-12 rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center shadow-[0_0_20px_rgba(52,211,153,0.5)] active:scale-95 transition-transform">
+                            <Play className="w-5 h-5 fill-slate-950 ml-0.5" />
+                          </div>
+                        </button>
                       </div>
 
                       {/* Información bajo la carátula en Cascada Visual Estilizada */}
