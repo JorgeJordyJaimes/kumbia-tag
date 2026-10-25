@@ -188,6 +188,8 @@ impl TagRepository for Mp4Adapter {
         }
         if let Some(ref l) = update.lyrics {
             tag.set_lyrics(l);
+            let lrc_path = path.with_extension("lrc");
+            let _ = std::fs::write(&lrc_path, l);
         }
 
         tag.write_to_path(path).map_err(|e| e.to_string())

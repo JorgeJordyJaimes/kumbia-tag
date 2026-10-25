@@ -87,6 +87,50 @@ export function parseLrc(content: string, trackDuration?: number): LyricsResult 
 }
 
 /**
+ * Binary search O(log N) to find active lyric line with millisecond precision
+ * and customizable visual anticipation offset (default 150ms).
+ */
+export function findActiveLineIndex(
+  lines: LyricLine[],
+  currentTime: number,
+  offsetSec = 0.15
+): number {
+  if (!lines || lines.length === 0) return -1;
+  const adjustedTime = currentTime + offsetSec;
+
+  let low = 0;
+  let high = lines.length - 1;
+  let result = -1;
+
+  while (low <= high) {
+    const mid = (low + high) >>> 1;
+    if (lines[mid].time <= adjustedTime) {
+      result = mid;
+      low = mid + 1;
+    } else {
+      high = mid - 1;
+    }
+  }
+  return result;
+}
+
+/**
+ * Formats an array of LyricLine objects into standard LRC file format text.
+ */
+export function formatLinesToLrc(lines: LyricLine[]): string {
+  return lines
+    .map((l) => {
+      const totalSec = Math.max(0, l.time);
+      const mins = Math.floor(totalSec / 60);
+      const secs = Math.floor(totalSec % 60);
+      const hundredths = Math.floor((totalSec % 1) * 100);
+      const tag = `[${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}.${String(hundredths).padStart(2, "0")}]`;
+      return `${tag}${l.text}`;
+    })
+    .join("\n");
+}
+
+/**
  * Searches and fetches synchronized or plain lyrics from LRCLIB (free open API).
  */
 export async function fetchLyricsFromLrclib(

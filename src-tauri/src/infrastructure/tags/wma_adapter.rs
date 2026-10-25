@@ -100,6 +100,7 @@ impl TagRepository for WmaAdapter {
         let mut bitrate_kbps: Option<u32> = None;
         let mut has_cover = false;
         let mut cover_base64: Option<String> = None;
+        let mut lyrics: Option<String> = None;
 
         let mut offset = 30usize;
         while offset + 24 <= full_header.len() {
@@ -272,6 +273,14 @@ impl TagRepository for WmaAdapter {
                                 }
                             }
                         }
+                        "WM/LYRICS" | "WM/SUBTITLE" | "LYRICS" => {
+                            if val_type == 0 {
+                                let s = decode_utf16le(val_bytes);
+                                if !s.is_empty() {
+                                    lyrics = Some(s);
+                                }
+                            }
+                        }
                         "WM/PICTURE" => {
                             // Estructura binaria de WM/Picture:
                             // byte 0: tipo de imagen
@@ -305,6 +314,15 @@ impl TagRepository for WmaAdapter {
             offset += obj_size;
         }
 
+        if lyrics.is_none() {
+            let lrc_path = path.with_extension("lrc");
+            if lrc_path.exists() {
+                if let Ok(content) = std::fs::read_to_string(&lrc_path) {
+                    lyrics = Some(content);
+                }
+            }
+        }
+
         Ok(AudioMetadata {
             path: path.to_string_lossy().to_string(),
             filename,
@@ -326,11 +344,18 @@ impl TagRepository for WmaAdapter {
             bitrate_kbps,
             has_cover,
             cover_base64,
+            lyrics,
             ..Default::default()
         })
     }
 
-    fn write(&self, path: &Path, _update: &MetadataUpdate) -> Result<(), String> {
+    fn write(&self, path: &Path, update: &MetadataUpdate) -> Result<(), String> {
+        // Escribir archivo hermano .lrc para WMA
+        if let Some(ref l) = update.lyrics {
+            let lrc_path = path.with_extension("lrc");
+            let _ = std::fs::write(&lrc_path, l);
+        }
+
         // Para archivos WMA con tags ID3 embebidos de respaldo
         if let Ok(tag) = id3::Tag::read_from_path(path) {
             let _ = tag.write_to_path(path, id3::Version::Id3v24);

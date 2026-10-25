@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   ArrowLeft,
   Menu,
@@ -6,7 +6,6 @@ import {
   Play,
   Pause,
   ListMusic,
-  Music2,
   Sparkles,
   Search,
   Trash2,
@@ -22,6 +21,7 @@ import { SpectrumVisualizer } from "../../components/SpectrumVisualizer";
 import { FormatBadge } from "../../components/FormatBadge";
 import { ConfirmModal } from "../../components/ConfirmModal";
 import { AudioMetadata } from "../../types";
+import { KaraokeStage } from "./KaraokeStage";
 
 function formatDuration(seconds?: number): string {
   if (!seconds || isNaN(seconds) || seconds <= 0) return "--:--";
@@ -69,9 +69,6 @@ export const PlayerView: React.FC = () => {
   } | null>(null);
   const [isConfirmClearOpen, setIsConfirmClearOpen] = useState<boolean>(false);
 
-  const activeLyricRef = useRef<HTMLDivElement | null>(null);
-  const lyricsContainerRef = useRef<HTMLDivElement | null>(null);
-
   // Load cover art on demand
   useEffect(() => {
     let cancelled = false;
@@ -103,23 +100,6 @@ export const PlayerView: React.FC = () => {
       cancelled = true;
     };
   }, [currentTrack?.path, currentTrack?.cover_base64, currentTrack?.has_cover]);
-
-  // Smooth, precise auto-scroll for active lyric line
-  useEffect(() => {
-    const container = lyricsContainerRef.current;
-    const activeEl = activeLyricRef.current;
-    if (container && activeEl) {
-      const containerRect = container.getBoundingClientRect();
-      const activeRect = activeEl.getBoundingClientRect();
-      const relativeTop = activeRect.top - containerRect.top + container.scrollTop;
-      const targetScroll = relativeTop - container.clientHeight / 2 + activeRect.height / 2;
-
-      container.scrollTo({
-        top: Math.max(0, targetScroll),
-        behavior: "smooth",
-      });
-    }
-  }, [activeLyricIndex, viewMode]);
 
   // Context previous and next track for preview
   const prevTrack = queueIndex > 0 ? queue[queueIndex - 1] : null;
@@ -616,106 +596,17 @@ export const PlayerView: React.FC = () => {
             </div>
           ) : (
             /* ================================================================= */
-            /* VISTA DE LETRAS SINCRONIZADAS (KARAOKE) CON ANIMACIÓN FLUIDA */
+            /* VISTA DE LETRAS SINCRONIZADAS (KARAOKE) ACELERADA POR GPU */
             /* ================================================================= */
-            <div className="flex-1 flex flex-col overflow-hidden">
-              <div className="flex items-center justify-between pb-4 border-b border-white/[0.06] mb-4">
-                <div className="flex items-center gap-2 text-xs font-mono text-emerald-300 font-bold uppercase tracking-wider">
-                  <Sparkles className="w-4 h-4 text-emerald-400" />
-                  <span>Letras Sincronizadas</span>
-                  {lyrics?.synced ? (
-                    <span className="px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-500/30 text-[9px]">
-                      LRC Sincronizado
-                    </span>
-                  ) : (
-                    <span className="px-1.5 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-500/30 text-[9px]">
-                      Interpolación Progresiva
-                    </span>
-                  )}
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={fetchLyricsOnline}
-                    disabled={isLoadingLyrics}
-                    className="px-3 py-1 bg-black/40 hover:bg-white/10 text-slate-300 hover:text-white border border-white/10 rounded-lg text-xs font-mono flex items-center gap-1.5 transition"
-                  >
-                    <Search className="w-3 h-3 text-emerald-400" />
-                    <span>{isLoadingLyrics ? "Buscando..." : "Actualizar Letra"}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setViewMode("info")}
-                    className="px-3 py-1 bg-white/10 hover:bg-white/20 text-white rounded-lg text-xs font-mono transition"
-                  >
-                    Volver a Ficha
-                  </button>
-                </div>
-              </div>
-
-              {/* Scrollable Karaoke Area */}
-              <div
-                ref={lyricsContainerRef}
-                className="flex-1 overflow-y-auto px-4 py-8 flex flex-col items-center text-center space-y-5 scroll-smooth"
-              >
-                {isLoadingLyrics ? (
-                  <div className="my-auto flex flex-col items-center justify-center text-emerald-300 gap-3">
-                    <div className="w-7 h-7 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin" />
-                    <p className="text-xs font-mono">Buscando letra en base de datos abierta LRCLIB...</p>
-                  </div>
-                ) : lyrics && lyrics.lines.length > 0 ? (
-                  lyrics.lines.map((line, idx) => {
-                    const isActive = idx === activeLyricIndex;
-                    const isPast = activeLyricIndex !== -1 && idx < activeLyricIndex;
-
-                    return (
-                      <div
-                        key={`${line.time}-${idx}`}
-                        ref={isActive ? activeLyricRef : null}
-                        onClick={() => {
-                          if (line.time >= 0) seek(line.time);
-                        }}
-                        className={`cursor-pointer transition-all duration-300 max-w-2xl px-6 py-2.5 rounded-2xl ${
-                          isActive
-                            ? "text-2xl sm:text-3xl md:text-4xl font-extrabold text-emerald-300 drop-shadow-[0_0_25px_rgba(52,211,153,0.6)] scale-[1.03] bg-emerald-950/40 border border-emerald-500/40 shadow-xl"
-                            : isPast
-                            ? "text-base sm:text-lg font-medium text-slate-400 hover:text-slate-200"
-                            : "text-base sm:text-lg font-medium text-slate-600 hover:text-slate-400 opacity-60"
-                        }`}
-                        title={line.time >= 0 ? `Saltar a ${Math.floor(line.time)}s` : undefined}
-                      >
-                        {line.text}
-                      </div>
-                    );
-                  })
-                ) : currentTrack ? (
-                  <div className="my-auto flex flex-col items-center justify-center max-w-md text-center">
-                    <Music2 className="w-12 h-12 text-slate-700 mb-3" />
-                    <h3 className="text-base font-semibold text-slate-300 mb-1">
-                      Letra no disponible en este archivo
-                    </h3>
-                    <p className="text-xs text-slate-500 mb-4">
-                      El archivo no contiene letra incrustada ni archivo .lrc hermano en su carpeta.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={fetchLyricsOnline}
-                      disabled={isLoadingLyrics}
-                      className="px-4 py-2 bg-gradient-to-b from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-slate-950 font-bold rounded-xl text-xs flex items-center gap-2 shadow-lg transition active:scale-95"
-                    >
-                      <Search className="w-3.5 h-3.5" />
-                      Buscar Letra en Internet
-                    </button>
-                  </div>
-                ) : (
-                  <div className="my-auto flex flex-col items-center justify-center text-slate-500 text-xs">
-                    <Disc className="w-10 h-10 mb-2 opacity-30" />
-                    <p>Reproduce una canción para ver las letras sincronizadas</p>
-                  </div>
-                )}
-              </div>
+            <div className="flex-1 flex flex-col h-full overflow-hidden">
+              <KaraokeStage
+                lines={lyrics?.lines || []}
+                activeIndex={activeLyricIndex}
+                synced={lyrics?.synced || false}
+                onSeek={seek}
+                onFetchOnline={fetchLyricsOnline}
+                isLoadingLyrics={isLoadingLyrics}
+              />
             </div>
           )}
         </div>

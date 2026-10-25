@@ -67,13 +67,42 @@ impl TagRepository for Id3Adapter {
         }
 
         let mut lyrics = None;
-        if let Some(l) = tag.lyrics().next() {
-            lyrics = Some(l.text.clone());
-        } else if let Some(frame) = tag.get("USLT") {
-            if let Some(txt) = frame.content().text() {
-                lyrics = Some(txt.to_string());
+
+        // 1. Prioridad: Marco binario oficial SYLT (Synchronised Lyrics) en ID3v2
+        for frame in tag.frames() {
+            if frame.id() == "SYLT" {
+                if let id3::Content::SynchronisedLyrics(sylt) = frame.content() {
+                    let mut lrc_lines = Vec::new();
+                    for (timestamp_ms, text) in &sylt.content {
+                        let total_ms = *timestamp_ms;
+                        let mins = total_ms / 60000;
+                        let secs = (total_ms % 60000) / 1000;
+                        let hundredths = (total_ms % 1000) / 10;
+                        let clean = text.trim();
+                        if !clean.is_empty() {
+                            lrc_lines.push(format!("[{:02}:{:02}.{:02}]{}", mins, secs, hundredths, clean));
+                        }
+                    }
+                    if !lrc_lines.is_empty() {
+                        lyrics = Some(lrc_lines.join("\n"));
+                        break;
+                    }
+                }
             }
         }
+
+        // 2. Segunda prioridad: Marco USLT (texto plano o formato LRC guardado como texto)
+        if lyrics.is_none() {
+            if let Some(l) = tag.lyrics().next() {
+                lyrics = Some(l.text.clone());
+            } else if let Some(frame) = tag.get("USLT") {
+                if let Some(txt) = frame.content().text() {
+                    lyrics = Some(txt.to_string());
+                }
+            }
+        }
+
+        // 3. Tercera prioridad: Archivo hermano .lrc en el mismo directorio
         if lyrics.is_none() {
             let lrc_path = path.with_extension("lrc");
             if lrc_path.exists() {
@@ -207,12 +236,46 @@ impl TagRepository for Id3Adapter {
         }
 
         if let Some(ref l) = update.lyrics {
+            // 1. Guardar en marco USLT estándar
             tag.remove("USLT");
             tag.add_frame(id3::frame::Lyrics {
                 lang: "XXX".to_string(),
                 description: String::new(),
                 text: l.clone(),
             });
+
+            // 2. Si el texto tiene formato LRC sincronizado, guardar también marco binario SYLT
+            tag.remove("SYLT");
+            let mut sylt_entries = Vec::new();
+            if let Ok(re) = regex::Regex::new(r"\[(?:(\d{1,2}):)?(\d{1,2}):(\d{2})(?:[.:,](\d{1,3}))?\](.*)") {
+                for line in l.lines() {
+                    if let Some(cap) = re.captures(line) {
+                        let hours: u32 = cap.get(1).map_or(0, |m| m.as_str().parse().unwrap_or(0));
+                        let minutes: u32 = cap.get(2).map_or(0, |m| m.as_str().parse().unwrap_or(0));
+                        let seconds: u32 = cap.get(3).map_or(0, |m| m.as_str().parse().unwrap_or(0));
+                        let millis_raw = cap.get(4).map_or("0", |m| m.as_str());
+                        let millis: u32 = format!("{:0<3}", millis_raw).chars().take(3).collect::<String>().parse().unwrap_or(0);
+                        let total_ms = hours * 3600000 + minutes * 60000 + seconds * 1000 + millis;
+                        let text = cap.get(5).map_or("", |m| m.as_str()).trim().to_string();
+                        if !text.is_empty() {
+                            sylt_entries.push((total_ms, text));
+                        }
+                    }
+                }
+            }
+            if !sylt_entries.is_empty() {
+                tag.add_frame(id3::frame::SynchronisedLyrics {
+                    lang: "XXX".to_string(),
+                    timestamp_format: id3::frame::TimestampFormat::Ms,
+                    content_type: id3::frame::SynchronisedLyricsType::Lyrics,
+                    description: "KumbiaTag".to_string(),
+                    content: sylt_entries,
+                });
+            }
+
+            // 3. Escribir archivo hermano .lrc para máxima compatibilidad con reproductores externos
+            let lrc_path = path.with_extension("lrc");
+            let _ = std::fs::write(&lrc_path, l);
         }
 
         tag.write_to_path(path, Version::Id3v24).map_err(|e| e.to_string())
