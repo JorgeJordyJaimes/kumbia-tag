@@ -365,11 +365,11 @@ export const PlayerView: React.FC = () => {
         <div className="flex-1 overflow-y-auto p-6 sm:p-8 md:p-10 flex flex-col justify-between z-10">
           {viewMode === "info" ? (
             <div className="flex-1 flex flex-col justify-center max-w-4xl">
-              {/* Nombre del Grupo en grande y en itálica (solicitado en la zona superior de la equis roja) */}
+              {/* Nombre del Grupo en grande y en itálica con color verde neón esmeralda */}
               {currentTrack && (
-                <div className="mb-3 sm:mb-5">
+                <div className="mb-3 sm:mb-4">
                   <h2
-                    className="font-serif italic font-bold text-4xl sm:text-5xl md:text-6xl lg:text-7xl xl:text-8xl text-white tracking-tight leading-[1.08] drop-shadow-[0_4px_24px_rgba(0,0,0,0.85)] select-text"
+                    className="font-serif italic font-bold text-4xl sm:text-5xl md:text-6xl lg:text-7xl xl:text-8xl text-emerald-400 tracking-tight leading-[1.08] drop-shadow-[0_4px_24px_rgba(52,211,153,0.35)] select-text"
                     title={`Grupo: ${currentTrack.artist || currentTrack.album_artist || "Desconocido"}`}
                   >
                     {currentTrack.artist || currentTrack.album_artist || "Grupo Desconocido"}
@@ -377,26 +377,90 @@ export const PlayerView: React.FC = () => {
                 </div>
               )}
 
-              {/* Subtitle: Cantante / Año / Sello */}
-              <div className="flex items-center gap-2 text-xs md:text-sm font-mono tracking-widest uppercase font-semibold text-slate-400">
-                {currentTrack?.album_artist && currentTrack.album_artist.trim().toLowerCase() !== currentTrack?.artist?.trim().toLowerCase() ? (
-                  <>
-                    <span className="text-emerald-400" title="Cantante">
-                      {currentTrack.album_artist}
-                    </span>
-                    <span>/</span>
-                  </>
-                ) : null}
-                <span className="text-rose-400 font-bold" title="Año">
-                  {currentTrack?.year || "SINGLE"}
-                </span>
-                {currentTrack?.publisher && (
-                  <>
-                    <span>/</span>
-                    <span className="text-slate-500" title="Sello">{currentTrack.publisher}</span>
-                  </>
-                )}
-              </div>
+              {/* Ficha Editorial: Cantante, Álbum, Año, Sello, Género (cada uno con color único diferenciado) */}
+              {(() => {
+                const items: { key: string; label: string; value: string; colorClass: string }[] = [];
+
+                if (currentTrack) {
+                  // 1. Cantante (Azul Cielo / Cyan Neón)
+                  if (
+                    currentTrack.album_artist &&
+                    currentTrack.album_artist.trim().toLowerCase() !== currentTrack.artist?.trim().toLowerCase()
+                  ) {
+                    items.push({
+                      key: "singer",
+                      label: "Cantante",
+                      value: currentTrack.album_artist,
+                      colorClass: "text-sky-400",
+                    });
+                  }
+
+                  // 2. Álbum (Violeta Orquídea / Malva)
+                  if (currentTrack.album && currentTrack.album.trim()) {
+                    items.push({
+                      key: "album",
+                      label: "Álbum",
+                      value: currentTrack.album,
+                      colorClass: "text-purple-300",
+                    });
+                  }
+
+                  // 3. Año (Rojo Coral Neón)
+                  if (currentTrack.year) {
+                    items.push({
+                      key: "year",
+                      label: "Año",
+                      value: String(currentTrack.year),
+                      colorClass: "text-rose-400 font-bold",
+                    });
+                  }
+
+                  // 4. Sello Discográfico (Dorado Ámbar)
+                  if (currentTrack.publisher && currentTrack.publisher.trim()) {
+                    items.push({
+                      key: "publisher",
+                      label: "Sello",
+                      value: currentTrack.publisher,
+                      colorClass: "text-amber-400",
+                    });
+                  }
+
+                  // 5. Género (Naranja Mandarina)
+                  if (currentTrack.genre && currentTrack.genre.trim()) {
+                    items.push({
+                      key: "genre",
+                      label: "Género",
+                      value: currentTrack.genre,
+                      colorClass: "text-orange-400",
+                    });
+                  }
+
+                  // Fallback si no tiene metadatos adicionales
+                  if (items.length === 0) {
+                    items.push({
+                      key: "year-fallback",
+                      label: "Año",
+                      value: "SINGLE",
+                      colorClass: "text-rose-400 font-bold",
+                    });
+                  }
+                }
+
+                if (items.length === 0) return null;
+
+                return (
+                  <div className="flex flex-wrap items-center gap-2 text-xs md:text-sm font-mono tracking-widest uppercase font-semibold text-slate-400">
+                    {items.map((item, idx) => (
+                      <React.Fragment key={item.key}>
+                        {idx > 0 && <span className="text-slate-600 select-none">/</span>}
+                        <span className={item.colorClass} title={item.label}>
+                          {item.value}
+                        </span>
+                      </React.Fragment>
+                    ))}
+                  </div>
+                );
+              })()}
 
               {/* Giant Editorial Title with Next Track Sneak Peek */}
               <div className="mt-2 flex items-baseline justify-between gap-4">
@@ -421,13 +485,6 @@ export const PlayerView: React.FC = () => {
                   </div>
                 )}
               </div>
-
-              {/* Album Title */}
-              {currentTrack?.album && (
-                <p className="text-xs sm:text-sm font-mono text-slate-400 mt-2 truncate">
-                  Álbum: <span className="text-slate-200">{currentTrack.album}</span>
-                </p>
-              )}
 
               {/* ================================================================= */}
               {/* MINI RESUMEN TRANSPARENTE: ANTERIOR, ACTUAL, SIGUIENTE */}
