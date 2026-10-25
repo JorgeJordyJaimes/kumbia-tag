@@ -15,6 +15,8 @@ import {
   User,
   Users,
   Calendar,
+  Laptop,
+  Monitor,
 } from "lucide-react";
 import { useLibraryStore } from "../../stores/useLibraryStore";
 import { usePlayerStore } from "../../stores/usePlayerStore";
@@ -87,6 +89,17 @@ let sessionSecondaryGenre: string = "ALL";
 let sessionActiveTab: "disco" | "similares" | "metricas" = "disco";
 let sessionSortCriteria: SortCriteria = "name";
 let sessionSortAscending: boolean = true;
+export type ExplorerDensityMode = "laptop" | "monitor";
+
+let sessionDensityMode: ExplorerDensityMode = (() => {
+  if (typeof window !== "undefined") {
+    const saved = localStorage.getItem("kumbia_explorer_density");
+    if (saved === "laptop" || saved === "monitor") return saved;
+    return window.innerHeight < 860 ? "laptop" : "monitor";
+  }
+  return "monitor";
+})();
+
 
 // ---------------------------------------------------------------------------
 // Component: Asynchronous Cover Art Thumbnail with Lazy Cache & Instant Reset
@@ -246,6 +259,33 @@ export const ExplorerView: React.FC = () => {
   // Sorting state for left directory panel
   const [sortCriteria, setSortCriteriaState] = useState<SortCriteria>(sessionSortCriteria);
   const [sortAscending, setSortAscendingState] = useState<boolean>(sessionSortAscending);
+
+  const [densityMode, setDensityModeState] = useState<ExplorerDensityMode>(sessionDensityMode);
+
+  const setDensityMode = (val: ExplorerDensityMode) => {
+    sessionDensityMode = val;
+    setDensityModeState(val);
+    if (typeof window !== "undefined") {
+      localStorage.setItem("kumbia_explorer_density", val);
+    }
+  };
+
+  const isLaptop = densityMode === "laptop";
+
+  useEffect(() => {
+    const handleResize = () => {
+      const manual = localStorage.getItem("kumbia_explorer_density");
+      if (!manual) {
+        const autoMode = window.innerHeight < 860 ? "laptop" : "monitor";
+        if (autoMode !== sessionDensityMode) {
+          sessionDensityMode = autoMode;
+          setDensityModeState(autoMode);
+        }
+      }
+    };
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
 
   // 3 Tabs: 'disco' (Discografía) | 'similares' (Voces Similares) | 'metricas' (Estadísticas)
   const [activeArtistTab, setActiveArtistTabState] = useState<"disco" | "similares" | "metricas">(sessionActiveTab);
@@ -684,7 +724,7 @@ export const ExplorerView: React.FC = () => {
       {/* COLUMNA 1: DIRECTORIO DE ARTISTAS / CANTANTES (Left Panel Colapsable) */}
       {/* ========================================================================= */}
       {showLeftSidebar && (
-        <aside className="w-64 md:w-72 flex-shrink-0 border-r border-white/[0.08] bg-gradient-to-b from-[#080c10] to-[#050505] flex flex-col transition-all duration-300 animate-fade-in z-20">
+        <aside className={`${isLaptop ? "w-56 md:w-60" : "w-64 md:w-72"} flex-shrink-0 border-r border-white/[0.08] bg-gradient-to-b from-[#080c10] to-[#050505] flex flex-col transition-all duration-300 animate-fade-in z-20`}>
           
           {/* Menú Desplegable "Navegar Por" y Filtro Secundario de Género Disponible */}
           <div className="p-2.5 border-b border-white/[0.08] bg-[#090d12] space-y-2">
@@ -926,7 +966,7 @@ export const ExplorerView: React.FC = () => {
             <header className="border-b border-white/[0.08] bg-gradient-to-b from-[#0a0f16] via-[#070b10] to-[#050505] flex flex-col flex-shrink-0 z-10 shadow-sm">
               
               {/* Renglón 1: Foto del Artista + Nombre Grande + Play All + Estadísticas Destacadas */}
-              <div className="px-4 pt-3.5 pb-2.5 flex items-center justify-between gap-4">
+              <div className={`px-4 ${isLaptop ? "pt-2 pb-1.5" : "pt-3.5 pb-2.5"} flex items-center justify-between gap-4`}>
                 <div className="flex items-center gap-3.5 min-w-0">
                   {/* Botón para alternar Columna Izquierda (Directorio) */}
                   <button
@@ -943,7 +983,7 @@ export const ExplorerView: React.FC = () => {
                   </button>
 
                   {/* Foto / Avatar del Artista o Grupo (Carga sin lag mediante caché lazy) */}
-                  <div className="w-14 h-14 rounded-lg overflow-hidden ring-2 ring-emerald-500/40 shadow-xl relative bg-black/60 flex-shrink-0 flex items-center justify-center">
+                  <div className={`${isLaptop ? "w-11 h-11" : "w-14 h-14"} rounded-lg overflow-hidden ring-2 ring-emerald-500/40 shadow-xl relative bg-black/60 flex-shrink-0 flex items-center justify-center`}>
                     {artistPhotoTrack ? (
                       <CoverArtImage
                         key={artistPhotoTrack.path}
@@ -968,7 +1008,7 @@ export const ExplorerView: React.FC = () => {
                   {/* Nombre en Grande y Estadísticas Destacadas Debajo */}
                   <div className="min-w-0">
                     <div className="flex items-center gap-2.5">
-                      <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight truncate max-w-md lg:max-w-xl">
+                      <h2 className={`${isLaptop ? "text-lg sm:text-xl" : "text-xl sm:text-2xl"} font-black text-white tracking-tight truncate max-w-md lg:max-w-xl`}>
                         {activeArtist.key}
                       </h2>
                       <button
@@ -982,7 +1022,7 @@ export const ExplorerView: React.FC = () => {
                     </div>
 
                     {/* Estadísticas Visibles y Legibles debajo del nombre */}
-                    <div className="flex items-center gap-2 text-xs text-slate-300 font-mono mt-1 truncate">
+                    <div className={`flex items-center gap-2 ${isLaptop ? "text-[11px] mt-0.5" : "text-xs mt-1"} text-slate-300 font-mono truncate`}>
                       <span className="text-emerald-400 font-bold">
                         ▶ {getArtistPlayCount(activeArtist.key) || activeArtist.totalPlays} reproducciones
                       </span>
@@ -996,6 +1036,36 @@ export const ExplorerView: React.FC = () => {
 
                 {/* Botones de acción derecha y toggle de columna derecha */}
                 <div className="flex items-center gap-2 flex-shrink-0">
+                  {/* Selector de Densidad de Pantalla: Laptop vs Monitor */}
+                  <div className="flex items-center rounded-lg bg-black/70 border border-white/[0.1] p-0.5 shadow-inner">
+                    <button
+                      type="button"
+                      onClick={() => setDensityMode("laptop")}
+                      className={`px-2 py-1 rounded-md text-[11px] font-mono flex items-center gap-1.5 transition-all ${
+                        isLaptop
+                          ? "bg-emerald-500/25 text-emerald-300 font-bold border border-emerald-500/40 shadow-sm"
+                          : "text-slate-400 hover:text-white"
+                      }`}
+                      title="Modo Laptop: Diseño compacto optimizado para pantallas de 13 a 15 pulgadas"
+                    >
+                      <Laptop className="w-3.5 h-3.5" />
+                      <span className="hidden xl:inline">Laptop</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDensityMode("monitor")}
+                      className={`px-2 py-1 rounded-md text-[11px] font-mono flex items-center gap-1.5 transition-all ${
+                        !isLaptop
+                          ? "bg-emerald-500/25 text-emerald-300 font-bold border border-emerald-500/40 shadow-sm"
+                          : "text-slate-400 hover:text-white"
+                      }`}
+                      title="Modo Monitor: Diseño amplio para pantallas de 24 a 32+ pulgadas"
+                    >
+                      <Monitor className="w-3.5 h-3.5" />
+                      <span className="hidden xl:inline">Monitor</span>
+                    </button>
+                  </div>
+
                   <button
                     type="button"
                     onClick={() => handleSendToEditor(activeArtist.tracks)}
@@ -1078,13 +1148,13 @@ export const ExplorerView: React.FC = () => {
                 
                 {/* ÁREA CENTRAL SUPERIOR: VINILO DESLIZADO (IZQ) + LISTA DE TEMAS DIRECTA (DER) */}
                 {currentRelease ? (
-                  <div className="flex-1 min-h-0 flex flex-col md:flex-row items-stretch gap-4 p-4 overflow-hidden">
+                  <div className={`flex-1 min-h-0 flex flex-col md:flex-row items-stretch ${isLaptop ? "gap-3 p-2.5 sm:p-3" : "gap-4 p-4"} overflow-hidden`}>
                     
                     {/* IZQUIERDA: PORTADA DE ÁLBUM CENTRADA (LIMPIA, SIN ELEMENTOS QUE PISEN LA INTERFAZ) */}
-                    <div className="flex-shrink-0 flex flex-col items-center justify-start relative py-1 px-2 w-[240px] sm:w-[260px] md:w-[280px] mx-auto md:mx-0">
+                    <div className={`flex-shrink-0 flex flex-col items-center justify-start relative py-1 px-2 ${isLaptop ? "w-[170px] sm:w-[190px] md:w-[210px]" : "w-[240px] sm:w-[260px] md:w-[280px]"} mx-auto md:mx-0 overflow-y-auto [&::-webkit-scrollbar]:w-1`}>
                       
                       {/* Portada Cuadrada con Doble Bisel y Sombra Profunda */}
-                      <div className="w-56 h-56 sm:w-60 sm:h-60 rounded-lg overflow-hidden shadow-[0_20px_45px_rgba(0,0,0,0.95)] ring-1 ring-white/[0.14] border border-white/[0.05] bg-[#0c1016] relative flex-shrink-0 group">
+                      <div className={`${isLaptop ? "w-36 h-36 sm:w-40 sm:h-40" : "w-56 h-56 sm:w-60 sm:h-60"} rounded-lg overflow-hidden shadow-[0_20px_45px_rgba(0,0,0,0.95)] ring-1 ring-white/[0.14] border border-white/[0.05] bg-[#0c1016] relative flex-shrink-0 group`}>
                         <CoverArtImage
                           key={currentRelease.repTrack?.path || currentRelease.id}
                           track={currentRelease.repTrack}
@@ -1094,9 +1164,9 @@ export const ExplorerView: React.FC = () => {
                         />
 
                         {/* Badge de Formato en la esquina superior izquierda */}
-                        <div className="absolute top-2 left-2 z-20">
+                        <div className={`absolute ${isLaptop ? "top-1.5 left-1.5" : "top-2 left-2"} z-20`}>
                           <span
-                            className={`px-2 py-0.5 rounded-md text-[9px] font-mono font-bold backdrop-blur-md border ${
+                            className={`${isLaptop ? "px-1.5 py-0.2 text-[8px]" : "px-2 py-0.5 text-[9px]"} rounded-md font-mono font-bold backdrop-blur-md border ${
                               currentRelease.isSingle
                                 ? "bg-rose-950/80 text-rose-300 border-rose-500/40"
                                 : "bg-black/80 text-amber-300 border-amber-500/30"
@@ -1113,24 +1183,24 @@ export const ExplorerView: React.FC = () => {
                           className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center justify-center z-20 cursor-pointer"
                           title="Reproducir desde el inicio"
                         >
-                          <div className="w-12 h-12 rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center shadow-[0_0_20px_rgba(52,211,153,0.5)] active:scale-95 transition-transform">
-                            <Play className="w-5 h-5 fill-slate-950 ml-0.5" />
+                          <div className={`${isLaptop ? "w-9 h-9" : "w-12 h-12"} rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center shadow-[0_0_20px_rgba(52,211,153,0.5)] active:scale-95 transition-transform`}>
+                            <Play className={`${isLaptop ? "w-4 h-4" : "w-5 h-5"} fill-slate-950 ml-0.5`} />
                           </div>
                         </button>
                       </div>
 
                       {/* Información bajo la carátula en Cascada Visual Estilizada */}
-                      <div className="mt-3.5 text-center z-10 w-full max-w-[280px] sm:max-w-[320px] flex flex-col items-center gap-1">
+                      <div className={`${isLaptop ? "mt-2 max-w-[190px] sm:max-w-[210px] gap-0.5" : "mt-3.5 max-w-[280px] sm:max-w-[320px] gap-1"} text-center z-10 w-full flex flex-col items-center`}>
                         {/* 1. Título de la Producción (Álbum / Single) */}
                         <div className="w-full">
                           <HoverMarqueeText
                             text={currentRelease.displayTitle}
-                            className="text-base sm:text-lg font-black text-white tracking-tight leading-tight text-center"
+                            className={`${isLaptop ? "text-sm sm:text-base font-bold" : "text-base sm:text-lg font-black"} text-white tracking-tight leading-tight text-center`}
                           />
                         </div>
 
                         {/* 2. Cantante / Artista Principal */}
-                        <div className="flex items-center justify-center gap-1.5 text-xs text-emerald-300 font-medium mt-0.5">
+                        <div className={`flex items-center justify-center gap-1.5 ${isLaptop ? "text-[11px]" : "text-xs mt-0.5"} text-emerald-300 font-medium`}>
                           <User className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
                           <span className="truncate">{activeArtist.key}</span>
                         </div>
@@ -1144,7 +1214,7 @@ export const ExplorerView: React.FC = () => {
                         )}
 
                         {/* 4. Cascada de Metadatos de Producción: Año, Sello y Formato */}
-                        <div className="flex flex-wrap items-center justify-center gap-1.5 mt-1 pt-1.5 border-t border-white/[0.08] w-full text-[11px] font-mono">
+                        <div className={`flex flex-wrap items-center justify-center ${isLaptop ? "gap-1 mt-0.5 pt-1 text-[10px]" : "gap-1.5 mt-1 pt-1.5 text-[11px]"} border-t border-white/[0.08] w-full font-mono`}>
                           {currentRelease.year && (
                             <span className="px-2 py-0.5 rounded-md bg-white/[0.06] text-slate-300 border border-white/[0.08] flex items-center gap-1 shadow-sm">
                               <Calendar className="w-3 h-3 text-amber-400" />
@@ -1213,9 +1283,9 @@ export const ExplorerView: React.FC = () => {
                           </colgroup>
                           <thead className="sticky top-0 bg-[#0B0F12] text-slate-400 font-mono text-[10px] uppercase border-b border-white/[0.06] z-10 shadow-sm">
                             <tr>
-                              <th className="py-2 px-2.5 text-center">#</th>
-                              <th className="py-2 px-2.5">Título</th>
-                              <th className="py-2 px-2.5">
+                              <th className={`${isLaptop ? "py-1.5 px-2" : "py-2 px-2.5"} text-center`}>#</th>
+                              <th className={`${isLaptop ? "py-1.5 px-2" : "py-2 px-2.5"}`}>Título</th>
+                              <th className={`${isLaptop ? "py-1.5 px-2" : "py-2 px-2.5"}`}>
                                 {groupBy === "artist" ? "Cantante" : "Grupo"}
                               </th>
                               <th className="py-2 px-1 text-center">Formato</th>
@@ -1355,10 +1425,10 @@ export const ExplorerView: React.FC = () => {
                 ) : null}
 
                 {/* CARRUSEL INFERIOR DE ÁLBUMES Y SINGLES */}
-                <div className="border-t border-white/[0.08] bg-[#07090c] p-2.5 flex-shrink-0 relative">
+                <div className={`border-t border-white/[0.08] bg-[#07090c] ${isLaptop ? "p-1.5 pb-2" : "p-2.5"} flex-shrink-0 relative`}>
                   
                   {/* Encabezado del Carrusel con Controles de Desplazamiento */}
-                  <div className="flex items-center justify-between mb-1.5 px-1">
+                  <div className={`flex items-center justify-between ${isLaptop ? "mb-1" : "mb-1.5"} px-1`}>
                     <span className="text-[10px] font-mono uppercase text-slate-400 font-bold tracking-wider">
                       Producciones Discográficas ({artistReleases.length})
                     </span>
@@ -1386,7 +1456,7 @@ export const ExplorerView: React.FC = () => {
                   {/* Fila Horizontal Scrolleable */}
                   <div
                     ref={carouselRef}
-                    className="flex items-center gap-3 overflow-x-auto pb-2.5 scroll-smooth select-none [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar-track]:bg-white/[0.06] [&::-webkit-scrollbar-track]:rounded-full [&::-webkit-scrollbar-track]:border [&::-webkit-scrollbar-track]:border-white/[0.08] [&::-webkit-scrollbar-thumb]:bg-gradient-to-r [&::-webkit-scrollbar-thumb]:from-emerald-500 [&::-webkit-scrollbar-thumb]:via-teal-400 [&::-webkit-scrollbar-thumb]:to-emerald-400 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:shadow-[0_0_12px_rgba(52,211,153,0.7)] [&::-webkit-scrollbar-thumb:hover]:from-emerald-400 [&::-webkit-scrollbar-thumb:hover]:to-teal-300"
+                    className={`flex items-center ${isLaptop ? "gap-2 pb-1.5" : "gap-3 pb-2.5"} overflow-x-auto scroll-smooth select-none [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar-track]:bg-white/[0.06] [&::-webkit-scrollbar-track]:rounded-full [&::-webkit-scrollbar-track]:border [&::-webkit-scrollbar-track]:border-white/[0.08] [&::-webkit-scrollbar-thumb]:bg-gradient-to-r [&::-webkit-scrollbar-thumb]:from-emerald-500 [&::-webkit-scrollbar-thumb]:via-teal-400 [&::-webkit-scrollbar-thumb]:to-emerald-400 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:shadow-[0_0_12px_rgba(52,211,153,0.7)] [&::-webkit-scrollbar-thumb:hover]:from-emerald-400 [&::-webkit-scrollbar-thumb:hover]:to-teal-300`}
                   >
                     {artistReleases.map((rel) => {
                       const isSelectedRel = currentRelease?.id === rel.id;
@@ -1395,14 +1465,14 @@ export const ExplorerView: React.FC = () => {
                           key={rel.id}
                           onClick={() => setSelectedReleaseId(rel.id)}
                           onDoubleClick={() => handlePlayRelease(rel)}
-                          className={`flex-shrink-0 w-44 sm:w-48 md:w-52 lg:w-56 bg-[#0b1016] border rounded-lg p-2.5 transition-all group cursor-pointer shadow-md active:translate-y-[1px] ${
+                          className={`flex-shrink-0 ${isLaptop ? "w-28 sm:w-32 p-1.5" : "w-44 sm:w-48 md:w-52 lg:w-56 p-2.5"} bg-[#0b1016] border rounded-lg transition-all group cursor-pointer shadow-md active:translate-y-[1px] ${
                             isSelectedRel
                               ? "border-emerald-400 ring-2 ring-emerald-500/40 bg-emerald-950/20 scale-[1.02]"
                               : "border-white/[0.08] hover:border-emerald-500/40 hover:scale-[1.01]"
                           }`}
                         >
                           {/* Cuadrado de Portada con Badge */}
-                          <div className="aspect-square rounded-md bg-black border border-white/[0.08] relative overflow-hidden flex flex-col items-center justify-center text-center mb-2">
+                          <div className={`aspect-square rounded-md bg-black border border-white/[0.08] relative overflow-hidden flex flex-col items-center justify-center text-center ${isLaptop ? "mb-1" : "mb-2"}`}>
                             <CoverArtImage
                               key={rel.repTrack?.path || rel.id}
                               track={rel.repTrack}
@@ -1412,7 +1482,7 @@ export const ExplorerView: React.FC = () => {
 
                             {/* Badge */}
                             <span
-                              className={`absolute top-1.5 left-1.5 px-2 py-0.5 rounded text-[9px] font-mono font-bold backdrop-blur-md border ${
+                              className={`absolute ${isLaptop ? "top-1 left-1 px-1.5 py-0.2 text-[8px]" : "top-1.5 left-1.5 px-2 py-0.5 text-[9px]"} rounded font-mono font-bold backdrop-blur-md border ${
                                 rel.isSingle
                                   ? "bg-red-950/90 text-red-300 border-red-500/40"
                                   : "bg-black/80 text-amber-300 border-amber-500/30"
@@ -1423,14 +1493,14 @@ export const ExplorerView: React.FC = () => {
 
                             {/* Overlay Play Icon on Hover */}
                             <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                              <div className="w-11 h-11 rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center shadow-lg active:scale-95 transition-transform">
-                                <Play className="w-5 h-5 fill-slate-950 ml-0.5" />
+                              <div className={`${isLaptop ? "w-8 h-8" : "w-11 h-11"} rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center shadow-lg active:scale-95 transition-transform`}>
+                                <Play className={`${isLaptop ? "w-3.5 h-3.5" : "w-5 h-5"} fill-slate-950 ml-0.5`} />
                               </div>
                             </div>
                           </div>
 
                           <h5
-                            className="text-xs sm:text-sm font-bold text-white truncate group-hover:text-emerald-300"
+                            className={`${isLaptop ? "text-[11px]" : "text-xs sm:text-sm"} font-bold text-white truncate group-hover:text-emerald-300`}
                             title={rel.displayTitle}
                           >
                             {rel.displayTitle}
@@ -1438,14 +1508,14 @@ export const ExplorerView: React.FC = () => {
 
                           {rel.groupName && rel.groupName.toLowerCase() !== activeArtist.key.toLowerCase() && (
                             <p
-                              className="text-[11px] text-emerald-400/90 truncate font-mono mt-0.5"
+                              className={`${isLaptop ? "text-[10px]" : "text-[11px]"} text-emerald-400/90 truncate font-mono mt-0.5`}
                               title={rel.groupName}
                             >
                               {rel.groupName}
                             </p>
                           )}
 
-                          <div className="flex items-center justify-between text-[11px] text-slate-400 font-mono tabular-nums mt-1.5 pt-1 border-t border-white/[0.04]">
+                          <div className={`flex items-center justify-between ${isLaptop ? "text-[10px] mt-1 pt-0.5" : "text-[11px] mt-1.5 pt-1"} text-slate-400 font-mono tabular-nums border-t border-white/[0.04]`}>
                             <span>{rel.year || "—"}</span>
                             {rel.totalPlays > 0 && (
                               <span className="text-emerald-400 font-bold tabular-nums">
@@ -1675,7 +1745,7 @@ export const ExplorerView: React.FC = () => {
       {/* COLUMNA 3: MÁS REPRODUCIDAS & AHORA SUENA (Right Panel Colapsable) */}
       {/* ========================================================================= */}
       {showRightSidebar && (
-        <aside className="w-64 md:w-72 flex-shrink-0 border-l border-white/[0.08] bg-[#07090c] flex flex-col transition-all duration-300 animate-fade-in z-20">
+        <aside className={`${isLaptop ? "w-56 md:w-60" : "w-64 md:w-72"} flex-shrink-0 border-l border-white/[0.08] bg-[#07090c] flex flex-col transition-all duration-300 animate-fade-in z-20`}>
           {/* Top Played Header */}
           <div className="p-3 border-b border-white/[0.08] bg-[#090d12] flex items-center justify-between flex-shrink-0">
             <span className="text-[10px] font-mono uppercase text-emerald-400 font-bold tracking-wider">
