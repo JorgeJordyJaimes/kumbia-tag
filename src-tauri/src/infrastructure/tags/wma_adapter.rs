@@ -367,14 +367,30 @@ impl TagRepository for WmaAdapter {
             if let Some(ref cover_b64) = update.cover_bytes_base64 {
                 if cover_b64 == "REMOVE" {
                     tag.remove_all_pictures();
+                    if let Some(parent) = path.parent() {
+                        let _ = std::fs::remove_file(parent.join("cover.jpg"));
+                        let _ = std::fs::remove_file(parent.join("folder.jpg"));
+                        let _ = std::fs::remove_file(parent.join("cover.png"));
+                        let _ = std::fs::remove_file(parent.join("folder.png"));
+                    }
                 } else if let Ok((data, mime)) = super::decode_image_data(cover_b64) {
                     tag.remove_all_pictures();
-                    tag.add_frame(id3::frame::Picture {
-                        mime_type: mime,
-                        picture_type: id3::frame::PictureType::CoverFront,
-                        description: "Cover".to_string(),
-                        data,
-                    });
+                    let pic_frame = id3::frame::Frame::with_content(
+                        "APIC",
+                        id3::frame::Content::Picture(id3::frame::Picture {
+                            mime_type: mime.clone(),
+                            picture_type: id3::frame::PictureType::CoverFront,
+                            description: String::new(),
+                            data: data.clone(),
+                        }),
+                    ).set_encoding(Some(id3::Encoding::Latin1));
+                    tag.add_frame(pic_frame);
+
+                    if let Some(parent) = path.parent() {
+                        let ext = if mime == "image/png" { "png" } else { "jpg" };
+                        let _ = std::fs::write(parent.join(format!("cover.{}", ext)), &data);
+                        let _ = std::fs::write(parent.join(format!("folder.{}", ext)), &data);
+                    }
                 }
             }
             let _ = tag.write_to_path(path, id3::Version::Id3v23);

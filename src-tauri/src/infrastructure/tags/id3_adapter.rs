@@ -1,6 +1,7 @@
 use std::path::Path;
 use base64::{engine::general_purpose::STANDARD as BASE64, Engine as _};
-use id3::{Tag, TagLike, Version};
+use id3::{Encoding, Tag, TagLike, Version};
+use id3::frame::{Content, Frame, Picture, PictureType};
 use crate::domain::metadata::{AudioMetadata, MetadataUpdate};
 use crate::domain::traits::TagRepository;
 
@@ -224,15 +225,39 @@ impl TagRepository for Id3Adapter {
         if let Some(ref cover_b64) = update.cover_bytes_base64 {
             if cover_b64 == "REMOVE" {
                 tag.remove_all_pictures();
+                if let Some(parent) = path.parent() {
+                    let _ = std::fs::remove_file(parent.join("cover.jpg"));
+                    let _ = std::fs::remove_file(parent.join("folder.jpg"));
+                    let _ = std::fs::remove_file(parent.join("cover.png"));
+                    let _ = std::fs::remove_file(parent.join("folder.png"));
+                }
             } else {
                 let (data, mime) = super::decode_image_data(cover_b64)?;
                 tag.remove_all_pictures();
-                tag.add_frame(id3::frame::Picture {
-                    mime_type: mime,
-                    picture_type: id3::frame::PictureType::CoverFront,
-                    description: "Cover".to_string(),
-                    data,
-                });
+
+                // Construcción canónica del marco APIC con Encoding::Latin1 y descripción vacía ""
+                // Es indispensable para que Windows Explorer (mfplat.dll / Shell thumbnailer)
+                // extraiga la miniatura de la portada en la vista de carpetas y archivos.
+                let pic_frame = Frame::with_content(
+                    "APIC",
+                    Content::Picture(Picture {
+                        mime_type: mime.clone(),
+                        picture_type: PictureType::CoverFront,
+                        description: String::new(),
+                        data: data.clone(),
+                    }),
+                ).set_encoding(Some(Encoding::Latin1));
+                tag.add_frame(pic_frame);
+
+                // Escribir además cover.jpg y folder.jpg en el directorio del álbum para que
+                // el Explorador de Windows y reproductores externos muestren la portada en la carpeta
+                if let Some(parent) = path.parent() {
+                    let ext = if mime == "image/png" { "png" } else { "jpg" };
+                    let cover_path = parent.join(format!("cover.{}", ext));
+                    let folder_path = parent.join(format!("folder.{}", ext));
+                    let _ = std::fs::write(&cover_path, &data);
+                    let _ = std::fs::write(&folder_path, &data);
+                }
             }
         }
 

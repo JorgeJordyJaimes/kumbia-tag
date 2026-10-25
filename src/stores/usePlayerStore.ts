@@ -1,13 +1,5 @@
 import { create } from "zustand";
 import { AudioMetadata } from "../types";
-import {
-  parseLrc,
-  fetchLyricsFromLrclib,
-  LyricsResult,
-  findActiveLineIndex,
-  formatLinesToLrc,
-  LyricLine,
-} from "../services/lyricsService";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { useStatsStore } from "./useStatsStore";
 
@@ -16,10 +8,6 @@ let hasCountedCurrentPlay = false;
 // Audio Engine Singleton
 let globalAudio: HTMLAudioElement | null = null;
 let currentBlobUrl: string | null = null;
-// Desactivación del reloj de alta precisión de karaoke para rendimiento ligero (0% CPU en reposo)
-try {
-  document.documentElement.style.removeProperty("--song-time");
-} catch {}
 
 function revokeCurrentBlob() {
   if (currentBlobUrl) {
@@ -84,9 +72,6 @@ interface PlayerState {
   queueIndex: number;
   isShuffle: boolean;
   repeatMode: "off" | "all" | "one";
-  lyrics: LyricsResult | null;
-  isLoadingLyrics: boolean;
-  activeLyricIndex: number;
 
   // Actions
   playTrack: (track: AudioMetadata, newQueue?: AudioMetadata[]) => Promise<void>;
@@ -105,35 +90,16 @@ interface PlayerState {
   addToQueue: (tracks: AudioMetadata | AudioMetadata[]) => void;
   removeFromQueue: (index: number) => void;
   clearQueue: () => void;
-  fetchLyricsOnline: () => Promise<void>;
-  saveSyncedLyrics: (lines: LyricLine[]) => Promise<boolean>;
   getFrequencyData: () => Uint8Array | null;
 }
 
 export const usePlayerStore = create<PlayerState>((set, get) => {
   const audio = getOrCreateAudio();
 
-  // Audio Event Listeners
+  // Audio Event Listeners (ligeros, sin bucles intensivos)
   audio.addEventListener("timeupdate", () => {
     const time = audio.currentTime;
-    const { lyrics } = get();
-
-    let activeIdx = -1;
-    if (lyrics && lyrics.lines.length > 0) {
-      // Find the active lyric line for current timestamp
-      for (let i = 0; i < lyrics.lines.length; i++) {
-        if (lyrics.lines[i].time <= time + 0.25) {
-          activeIdx = i;
-        } else {
-          break;
-        }
-      }
-    }
-
-    set({
-      currentTime: time,
-      activeLyricIndex: activeIdx,
-    });
+    set({ currentTime: time });
 
     const state = get();
     if (!hasCountedCurrentPlay && state.currentTrack) {
@@ -144,26 +110,13 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
     }
   });
 
-  const updateDurationAndLyrics = () => {
+  const updateDuration = () => {
     const dur = audio.duration || 0;
     set({ duration: dur });
-
-    const { lyrics } = get();
-    if (lyrics && !lyrics.synced && lyrics.lines.length > 0 && dur > 0) {
-      const intro = Math.min(8, dur * 0.05);
-      const outro = Math.min(8, dur * 0.05);
-      const vocalDuration = Math.max(1, dur - intro - outro);
-      const step = vocalDuration / lyrics.lines.length;
-      const remappedLines = lyrics.lines.map((l, i) => ({
-        time: intro + i * step,
-        text: l.text,
-      }));
-      set({ lyrics: { ...lyrics, lines: remappedLines } });
-    }
   };
 
-  audio.addEventListener("loadedmetadata", updateDurationAndLyrics);
-  audio.addEventListener("durationchange", updateDurationAndLyrics);
+  audio.addEventListener("loadedmetadata", updateDuration);
+  audio.addEventListener("durationchange", updateDuration);
 
   audio.addEventListener("play", () => {
     set({ isPlaying: true });
@@ -220,9 +173,6 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
     queueIndex: -1,
     isShuffle: false,
     repeatMode: "off",
-    lyrics: null,
-    isLoadingLyrics: false,
-    activeLyricIndex: -1,
 
     playTrack: async (track: AudioMetadata, newQueue?: AudioMetadata[]) => {
       const state = get();
@@ -238,10 +188,8 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
         queue,
         queueIndex: qIdx,
         currentTime: 0,
-        lyrics: null,
         // reset play count flag
         ...(() => { hasCountedCurrentPlay = false; return {}; })(),
-        activeLyricIndex: -1,
         rating: 0,
       });
 
@@ -279,41 +227,10 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
         console.error("No se pudo reproducir el archivo de audio:", err);
         set({ isPlaying: false });
       }
-
-      // Load lyrics: local metadata first, then online fallback if missing
-      if (track.lyrics) {
-        const parsed = parseLrc(track.lyrics, track.duration_secs);
-        set({ lyrics: parsed, isLoadingLyrics: false });
-      } else {
-        // Try fetching automatically from LRCLIB
-        set({ isLoadingLyrics: true });
-        try {
-          const onlineLyrics = await fetchLyricsFromLrclib(
-            track.artist || "",
-            track.title || "",
-            track.album,
-            track.duration_secs
-          );
-          if (onlineLyrics) {
-            set({ lyrics: onlineLyrics, isLoadingLyrics: false });
-          } else {
-            set({ lyrics: null, isLoadingLyrics: false });
-          }
-        } catch {
-          set({ lyrics: null, isLoadingLyrics: false });
-        }
-      }
     },
 
     togglePlay: () => {
-      const { isPlaying, currentTrack, queue } = get();
-      if (!currentTrack) {
-        if (queue.length > 0) {
-          get().playTrack(queue[0]);
-        }
-        return;
-      }
-
+      const { isPlaying } = get();
       if (isPlaying) {
         audio.pause();
         set({ isPlaying: false });
@@ -332,7 +249,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
     stopTrack: () => {
       audio.pause();
       audio.currentTime = 0;
-      set({ isPlaying: false, currentTime: 0, activeLyricIndex: -1 });
+      set({ isPlaying: false, currentTime: 0 });
     },
 
     resume: () => {
@@ -344,12 +261,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
     seek: (time: number) => {
       if (Number.isFinite(time)) {
         audio.currentTime = time;
-        const { lyrics } = get();
-        const newIdx =
-          lyrics?.synced && lyrics.lines.length > 0
-            ? findActiveLineIndex(lyrics.lines, time, 0.15)
-            : -1;
-        set({ currentTime: time, activeLyricIndex: newIdx });
+        set({ currentTime: time });
       }
     },
 
@@ -363,9 +275,8 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
     toggleMute: () => {
       const { isMuted, volume } = get();
       if (isMuted) {
-        const restoreVol = volume > 0 ? volume : 0.85;
-        audio.volume = restoreVol;
-        set({ isMuted: false, volume: restoreVol });
+        audio.volume = volume;
+        set({ isMuted: false });
       } else {
         audio.volume = 0;
         set({ isMuted: true });
@@ -373,155 +284,69 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
     },
 
     setRating: (rating: number) => {
-      const current = get().currentTrack;
-      if (current) {
-        useStatsStore.getState().setTrackRating(current.path, rating);
-      }
       set({ rating: Math.max(0, Math.min(5, rating)) });
     },
 
     playNext: () => {
-      const { queue, queueIndex, isShuffle, repeatMode, playTrack } = get();
+      const { queue, queueIndex, isShuffle, playTrack } = get();
       if (queue.length === 0) return;
 
       if (isShuffle) {
         const nextIdx = Math.floor(Math.random() * queue.length);
-        playTrack(queue[nextIdx]);
-        return;
-      }
-
-      const nextIdx = queueIndex + 1;
-      if (nextIdx < queue.length) {
-        playTrack(queue[nextIdx]);
-      } else if (repeatMode === "all") {
-        playTrack(queue[0]);
+        playTrack(queue[nextIdx], queue);
       } else {
-        set({ isPlaying: false });
+        const nextIdx = (queueIndex + 1) % queue.length;
+        playTrack(queue[nextIdx], queue);
       }
     },
 
     playPrevious: () => {
-      const { queue, queueIndex, currentTime, playTrack, seek } = get();
+      const { queue, queueIndex, playTrack } = get();
       if (queue.length === 0) return;
 
-      // If more than 3 seconds into the song, restart song
-      if (currentTime > 3) {
-        seek(0);
-        return;
-      }
-
-      const prevIdx = queueIndex - 1;
-      if (prevIdx >= 0) {
-        playTrack(queue[prevIdx]);
-      } else {
-        playTrack(queue[queue.length - 1]);
-      }
+      const prevIdx = queueIndex <= 0 ? queue.length - 1 : queueIndex - 1;
+      playTrack(queue[prevIdx], queue);
     },
 
-    toggleShuffle: () => set((state) => ({ isShuffle: !state.isShuffle })),
+    toggleShuffle: () => {
+      set((state) => ({ isShuffle: !state.isShuffle }));
+    },
 
     toggleRepeat: () => {
-      set((state) => {
-        const nextMode =
-          state.repeatMode === "off" ? "all" : state.repeatMode === "all" ? "one" : "off";
-        return { repeatMode: nextMode };
-      });
+      const modes: ("off" | "all" | "one")[] = ["off", "all", "one"];
+      const current = get().repeatMode;
+      const nextIdx = (modes.indexOf(current) + 1) % modes.length;
+      set({ repeatMode: modes[nextIdx] });
     },
 
     addToQueue: (tracks: AudioMetadata | AudioMetadata[]) => {
       const newTracks = Array.isArray(tracks) ? tracks : [tracks];
-      set((state) => {
-        const existingPaths = new Set(state.queue.map((t) => t.path));
-        const filtered = newTracks.filter((t) => !existingPaths.has(t.path));
-        return { queue: [...state.queue, ...filtered] };
-      });
+      set((state) => ({
+        queue: [...state.queue, ...newTracks],
+      }));
     },
 
     removeFromQueue: (index: number) => {
       set((state) => {
         const newQueue = state.queue.filter((_, i) => i !== index);
-        let newIndex = state.queueIndex;
+        let newIdx = state.queueIndex;
         if (index < state.queueIndex) {
-          newIndex = Math.max(0, state.queueIndex - 1);
+          newIdx = Math.max(0, state.queueIndex - 1);
         } else if (index === state.queueIndex) {
-          if (newIndex >= newQueue.length) {
-            newIndex = newQueue.length - 1;
-          }
+          newIdx = Math.min(newIdx, newQueue.length - 1);
         }
         return {
           queue: newQueue,
-          queueIndex: newIndex,
+          queueIndex: newIdx,
         };
       });
     },
 
     clearQueue: () => {
-      audio.pause();
-      revokeCurrentBlob();
       set({
         queue: [],
         queueIndex: -1,
-        currentTrack: null,
-        isPlaying: false,
-        currentTime: 0,
-        duration: 0,
-        lyrics: null,
-        activeLyricIndex: -1,
       });
-    },
-
-    fetchLyricsOnline: async () => {
-      const { currentTrack, duration } = get();
-      if (!currentTrack) return;
-      set({ isLoadingLyrics: true });
-      try {
-        const res = await fetchLyricsFromLrclib(
-          currentTrack.artist || "",
-          currentTrack.title || "",
-          currentTrack.album,
-          duration || currentTrack.duration_secs
-        );
-        set({ lyrics: res, isLoadingLyrics: false });
-      } catch {
-        set({ isLoadingLyrics: false });
-      }
-    },
-
-    saveSyncedLyrics: async (lines: LyricLine[]) => {
-      const { currentTrack } = get();
-      if (!currentTrack || lines.length === 0) return false;
-
-      const lrcContent = formatLinesToLrc(lines);
-      const parsed = parseLrc(lrcContent, currentTrack.duration_secs);
-
-      // 1. Actualizar estado reactivo de forma inmediata en el reproductor
-      set({ lyrics: parsed, activeLyricIndex: 0 });
-
-      // 2. Persistir permanentemente en archivo físico a través de Tauri IPC
-      try {
-        const { invoke } = await import("@tauri-apps/api/core");
-        await invoke("save_tracks_metadata", {
-          updates: [
-            {
-              path: currentTrack.path,
-              lyrics: lrcContent,
-            },
-          ],
-        });
-
-        // 3. Actualizar la biblioteca local en Zustand
-        const { useLibraryStore } = await import("./useLibraryStore");
-        useLibraryStore.getState().updateTracksFromUpdates([
-          {
-            path: currentTrack.path,
-            lyrics: lrcContent,
-          },
-        ]);
-        return true;
-      } catch (err) {
-        console.error("Error al guardar letras sincronizadas en disco:", err);
-        return false;
-      }
     },
 
     getFrequencyData: () => {

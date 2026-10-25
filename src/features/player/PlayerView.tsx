@@ -33,12 +33,10 @@ export const PlayerView: React.FC = () => {
     currentTrack,
     isPlaying,
     duration,
-    isLoadingLyrics,
     queue,
     queueIndex,
     playTrack,
     togglePlay,
-    fetchLyricsOnline,
     clearQueue,
     addToQueue,
     removeFromQueue,
@@ -531,21 +529,6 @@ export const PlayerView: React.FC = () => {
                       </span>
                     </div>
                   </div>
-                </div>
-              )}
-
-              {/* Botón de búsqueda de letras online */}
-              {currentTrack && (
-                <div className="mt-6 flex items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={fetchLyricsOnline}
-                    disabled={isLoadingLyrics}
-                    className="px-3 py-2 rounded-xl bg-black/40 hover:bg-black/60 border border-white/[0.08] text-slate-400 hover:text-white text-xs font-mono flex items-center gap-1.5 transition active:scale-95 disabled:opacity-50"
-                  >
-                    <Search className="w-3.5 h-3.5" />
-                    <span>{isLoadingLyrics ? "Buscando..." : "Buscar Letra Online"}</span>
-                  </button>
                 </div>
               )}
             </div>
