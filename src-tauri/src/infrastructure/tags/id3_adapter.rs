@@ -262,46 +262,54 @@ impl TagRepository for Id3Adapter {
         }
 
         if let Some(ref l) = update.lyrics {
-            // 1. Guardar en marco USLT estándar
             tag.remove("USLT");
-            tag.add_frame(id3::frame::Lyrics {
-                lang: "XXX".to_string(),
-                description: String::new(),
-                text: l.clone(),
-            });
-
-            // 2. Si el texto tiene formato LRC sincronizado, guardar también marco binario SYLT
             tag.remove("SYLT");
-            let mut sylt_entries = Vec::new();
-            if let Ok(re) = regex::Regex::new(r"\[(?:(\d{1,2}):)?(\d{1,2}):(\d{2})(?:[.:,](\d{1,3}))?\](.*)") {
-                for line in l.lines() {
-                    if let Some(cap) = re.captures(line) {
-                        let hours: u32 = cap.get(1).map_or(0, |m| m.as_str().parse().unwrap_or(0));
-                        let minutes: u32 = cap.get(2).map_or(0, |m| m.as_str().parse().unwrap_or(0));
-                        let seconds: u32 = cap.get(3).map_or(0, |m| m.as_str().parse().unwrap_or(0));
-                        let millis_raw = cap.get(4).map_or("0", |m| m.as_str());
-                        let millis: u32 = format!("{:0<3}", millis_raw).chars().take(3).collect::<String>().parse().unwrap_or(0);
-                        let total_ms = hours * 3600000 + minutes * 60000 + seconds * 1000 + millis;
-                        let text = cap.get(5).map_or("", |m| m.as_str()).trim().to_string();
-                        if !text.is_empty() {
-                            sylt_entries.push((total_ms, text));
+            let trimmed = l.trim();
+            if !trimmed.is_empty() {
+                // 1. Guardar en marco USLT estándar
+                tag.add_frame(id3::frame::Lyrics {
+                    lang: "XXX".to_string(),
+                    description: String::new(),
+                    text: l.clone(),
+                });
+
+                // 2. Si el texto tiene formato LRC sincronizado, guardar también marco binario SYLT
+                let mut sylt_entries = Vec::new();
+                if let Ok(re) = regex::Regex::new(r"\[(?:(\d{1,2}):)?(\d{1,2}):(\d{2})(?:[.:,](\d{1,3}))?\](.*)") {
+                    for line in l.lines() {
+                        if let Some(cap) = re.captures(line) {
+                            let hours: u32 = cap.get(1).map_or(0, |m| m.as_str().parse().unwrap_or(0));
+                            let minutes: u32 = cap.get(2).map_or(0, |m| m.as_str().parse().unwrap_or(0));
+                            let seconds: u32 = cap.get(3).map_or(0, |m| m.as_str().parse().unwrap_or(0));
+                            let millis_raw = cap.get(4).map_or("0", |m| m.as_str());
+                            let millis: u32 = format!("{:0<3}", millis_raw).chars().take(3).collect::<String>().parse().unwrap_or(0);
+                            let total_ms = hours * 3600000 + minutes * 60000 + seconds * 1000 + millis;
+                            let text = cap.get(5).map_or("", |m| m.as_str()).trim().to_string();
+                            if !text.is_empty() {
+                                sylt_entries.push((total_ms, text));
+                            }
                         }
                     }
                 }
-            }
-            if !sylt_entries.is_empty() {
-                tag.add_frame(id3::frame::SynchronisedLyrics {
-                    lang: "XXX".to_string(),
-                    timestamp_format: id3::frame::TimestampFormat::Ms,
-                    content_type: id3::frame::SynchronisedLyricsType::Lyrics,
-                    description: "KumbiaTag".to_string(),
-                    content: sylt_entries,
-                });
-            }
+                if !sylt_entries.is_empty() {
+                    tag.add_frame(id3::frame::SynchronisedLyrics {
+                        lang: "XXX".to_string(),
+                        timestamp_format: id3::frame::TimestampFormat::Ms,
+                        content_type: id3::frame::SynchronisedLyricsType::Lyrics,
+                        description: "KumbiaTag".to_string(),
+                        content: sylt_entries,
+                    });
+                }
 
-            // 3. Escribir archivo hermano .lrc para máxima compatibilidad con reproductores externos
-            let lrc_path = path.with_extension("lrc");
-            let _ = std::fs::write(&lrc_path, l);
+                // 3. Escribir archivo hermano .lrc para máxima compatibilidad con reproductores externos
+                let lrc_path = path.with_extension("lrc");
+                let _ = std::fs::write(&lrc_path, l);
+            } else {
+                let lrc_path = path.with_extension("lrc");
+                if lrc_path.exists() {
+                    let _ = std::fs::remove_file(&lrc_path);
+                }
+            }
         }
 
         tag.write_to_path(path, Version::Id3v23).map_err(|e| e.to_string())

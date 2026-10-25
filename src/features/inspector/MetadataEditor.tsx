@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Layers, Music2, Save, ChevronDown, ChevronRight, Tag, Disc } from "lucide-react";
+import { Layers, Music2, Save, Tag, Loader2 } from "lucide-react";
 import { useLibraryStore } from "../../stores/useLibraryStore";
 import { MetadataUpdate, AudioMetadata, BatchOperationReport } from "../../types";
 import { CoverArtDropzone } from "./CoverArtDropzone";
@@ -7,6 +7,7 @@ import { FormatBadge } from "../../components/FormatBadge";
 import { Button } from "../../components/Button";
 import { Input } from "../../components/Input";
 import { setCachedCover } from "../../services/coverCache";
+import { useTauriEvent } from "../../hooks/useTauriEvent";
 
 function getCommonValue<T>(
   tracks: AudioMetadata[],
@@ -22,7 +23,8 @@ function getCommonValue<T>(
 export const MetadataEditor: React.FC = () => {
   const { tracks, selectedPaths, updateTracksFromUpdates, updateSingleTrackCover } = useLibraryStore();
   const [isSaving, setIsSaving] = useState(false);
-  const [showExtended, setShowExtended] = useState(true);
+  const [isSavingCover, setIsSavingCover] = useState(false);
+  const [saveProgress, setSaveProgress] = useState<{ current: number; total: number } | null>(null);
 
   const selectedTracks = tracks.filter((t) => selectedPaths.has(t.path));
   const isSingle = selectedTracks.length === 1;
@@ -45,8 +47,17 @@ export const MetadataEditor: React.FC = () => {
   const [composer, setComposer] = useState("");
   const [conductor, setConductor] = useState("");
   const [publisher, setPublisher] = useState("");
+  const [lyrics, setLyrics] = useState("");
   const [coverBase64, setCoverBase64] = useState<string | null>(null);
   const [isCoverModified, setIsCoverModified] = useState(false);
+
+  // Escuchar eventos en vivo del backend para mostrar el progreso de guardado
+  useTauriEvent<{ current: number; total: number; path: string }>(
+    "save-metadata-progress",
+    (payload) => {
+      setSaveProgress({ current: payload.current, total: payload.total });
+    }
+  );
 
   useEffect(() => {
     setIsCoverModified(false);
@@ -67,6 +78,8 @@ export const MetadataEditor: React.FC = () => {
       setComposer(current.composer || "");
       setConductor(current.conductor || "");
       setPublisher(current.publisher || "");
+      setLyrics(current.lyrics || "");
+
       if (current.cover_base64) {
         setCoverBase64(current.cover_base64);
       } else if (current.has_cover) {
@@ -89,8 +102,8 @@ export const MetadataEditor: React.FC = () => {
         setCoverBase64(null);
       }
     } else if (isMultiple) {
-      // In batch editing, pre-fill common values across all selected files!
-      setTitle(""); // Title is inherently track-specific
+      // In batch editing, pre-fill common values across all selected files
+      setTitle(""); // Title is track-specific
       setArtist(getCommonValue(selectedTracks, (t) => t.artist));
       setAlbum(getCommonValue(selectedTracks, (t) => t.album));
       setAlbumArtist(getCommonValue(selectedTracks, (t) => t.album_artist));
@@ -105,6 +118,7 @@ export const MetadataEditor: React.FC = () => {
       setComposer(getCommonValue(selectedTracks, (t) => t.composer));
       setConductor(getCommonValue(selectedTracks, (t) => t.conductor));
       setPublisher(getCommonValue(selectedTracks, (t) => t.publisher));
+      setLyrics(getCommonValue(selectedTracks, (t) => t.lyrics));
 
       // No sobreescribir la carátula en lote a menos que el usuario la modifique expresamente
       setCoverBase64(null);
@@ -112,6 +126,46 @@ export const MetadataEditor: React.FC = () => {
       setCoverBase64(null);
     }
   }, [selectedTracks.length, current?.path, current?.has_cover, current?.cover_base64]);
+
+  // Guardado independiente exclusivo para la carátula
+  const handleSaveCoverOnly = async () => {
+    if (selectedTracks.length === 0) return;
+
+    setIsSavingCover(true);
+    try {
+      const updates: MetadataUpdate[] = selectedTracks.map((track) => ({
+        path: track.path,
+        cover_bytes_base64: coverBase64 || "REMOVE",
+      }));
+
+      const { invoke } = await import("@tauri-apps/api/core");
+      const report = await invoke<BatchOperationReport>("save_tracks_metadata", { updates });
+
+      if (report && report.failed > 0) {
+        console.error("Errores al guardar carátula:", report.errors);
+        alert(`Atención: Hubo problemas al guardar la carátula en ${report.failed} archivo(s).`);
+      }
+
+      const failedPaths = new Set(report?.errors?.map((e) => e.path) || []);
+      const successfulUpdates = updates.filter((u) => !failedPaths.has(u.path));
+
+      updateTracksFromUpdates(successfulUpdates);
+
+      // Actualizar caché de carátulas para las pistas modificadas
+      successfulUpdates.forEach((u) => {
+        const val = u.cover_bytes_base64 === "REMOVE" ? null : u.cover_bytes_base64 || null;
+        setCachedCover(u.path, val);
+        updateSingleTrackCover(u.path, val);
+      });
+
+      setIsCoverModified(false);
+    } catch (err) {
+      console.error("Error al guardar carátula:", err);
+      alert(`Error al guardar carátula: ${err}`);
+    } finally {
+      setIsSavingCover(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -138,6 +192,7 @@ export const MetadataEditor: React.FC = () => {
         update.publisher = publisher || undefined;
         update.bpm = bpm ? parseFloat(bpm) : undefined;
         update.initial_key = initialKey || undefined;
+        update.lyrics = lyrics !== undefined ? lyrics : undefined;
         if (isCoverModified) {
           update.cover_bytes_base64 = coverBase64 || "REMOVE";
         }
@@ -156,6 +211,7 @@ export const MetadataEditor: React.FC = () => {
         if (publisher.trim()) update.publisher = publisher.trim();
         if (bpm.trim()) update.bpm = parseFloat(bpm);
         if (initialKey.trim()) update.initial_key = initialKey.trim();
+        if (lyrics.trim()) update.lyrics = lyrics.trim();
         if (isCoverModified) {
           update.cover_bytes_base64 = coverBase64 || "REMOVE";
         }
@@ -165,6 +221,8 @@ export const MetadataEditor: React.FC = () => {
     });
 
     setIsSaving(true);
+    setSaveProgress({ current: 0, total: updates.length });
+
     try {
       const { invoke } = await import("@tauri-apps/api/core");
       const report = await invoke<BatchOperationReport>("save_tracks_metadata", { updates });
@@ -199,6 +257,7 @@ export const MetadataEditor: React.FC = () => {
       alert(`Error al guardar metadatos: ${err}`);
     } finally {
       setIsSaving(false);
+      setSaveProgress(null);
     }
   };
 
@@ -216,7 +275,7 @@ export const MetadataEditor: React.FC = () => {
     );
   }
 
-  // Comprobación de valores múltiples y estados sucios (Dirty States)
+  // Comprobación de estados sucios (Dirty States)
   const isDirtyTrackNumber = isSingle && current ? trackNumber !== (current.track_number ? current.track_number.toString() : "") : false;
   const isDirtyTotalTracks = isSingle && current ? totalTracks !== (current.total_tracks ? current.total_tracks.toString() : "") : false;
   const isDirtyTitle = isSingle && current ? title !== (current.title || "") : false;
@@ -232,6 +291,7 @@ export const MetadataEditor: React.FC = () => {
   const isDirtyComposer = isSingle && current ? composer !== (current.composer || "") : isMultiple ? composer.trim() !== "" && composer !== getCommonValue(selectedTracks, (t) => t.composer) : false;
   const isDirtyConductor = isSingle && current ? conductor !== (current.conductor || "") : isMultiple ? conductor.trim() !== "" && conductor !== getCommonValue(selectedTracks, (t) => t.conductor) : false;
   const isDirtyPublisher = isSingle && current ? publisher !== (current.publisher || "") : isMultiple ? publisher.trim() !== "" && publisher !== getCommonValue(selectedTracks, (t) => t.publisher) : false;
+  const isDirtyLyrics = isSingle && current ? lyrics !== (current.lyrics || "") : isMultiple ? lyrics.trim() !== "" && lyrics !== getCommonValue(selectedTracks, (t) => t.lyrics) : false;
 
   const isMultipleArtist = isMultiple && !getCommonValue(selectedTracks, (t) => t.artist);
   const isMultipleAlbum = isMultiple && !getCommonValue(selectedTracks, (t) => t.album);
@@ -245,6 +305,12 @@ export const MetadataEditor: React.FC = () => {
   const isMultipleComposer = isMultiple && !getCommonValue(selectedTracks, (t) => t.composer);
   const isMultipleConductor = isMultiple && !getCommonValue(selectedTracks, (t) => t.conductor);
   const isMultiplePublisher = isMultiple && !getCommonValue(selectedTracks, (t) => t.publisher);
+  const isMultipleLyrics = isMultiple && !getCommonValue(selectedTracks, (t) => t.lyrics);
+
+  // Progreso calculado para el botón de guardado
+  const progressPercent = saveProgress && saveProgress.total > 0
+    ? Math.round((saveProgress.current / saveProgress.total) * 100)
+    : 0;
 
   return (
     <aside className="w-80 min-w-[320px] max-w-[320px] flex-shrink-0 bg-[#0B0F12] border-l border-white/[0.08] flex flex-col h-full text-xs select-none shadow-[-10px_0_30px_rgba(0,0,0,0.5)]">
@@ -278,23 +344,28 @@ export const MetadataEditor: React.FC = () => {
 
       {/* Editor Form */}
       <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-3.5 space-y-3">
+        {/* Dropzone de Carátula con detalles TagScanner y botón de guardado independiente */}
         <CoverArtDropzone
           coverBase64={coverBase64}
           onCoverChange={(val) => {
             setCoverBase64(val);
             setIsCoverModified(true);
           }}
+          onSaveCoverOnly={handleSaveCoverOnly}
+          isSavingCover={isSavingCover}
+          isCoverModified={isCoverModified}
           isMultiple={isMultiple}
+          selectedCount={selectedTracks.length}
         />
 
-        {/* ================= SECCIÓN PRINCIPAL ================= */}
+        {/* ================= SECCIÓN PRINCIPAL UNIFICADA (Sin separación) ================= */}
         <div className="space-y-2.5">
           <div className="flex items-center gap-1.5 text-[11px] font-bold text-teal-400 uppercase tracking-wider pb-1 border-b border-studio-border/50">
             <Tag className="w-3.5 h-3.5" />
             <span>Principal</span>
           </div>
 
-          {/* Pista # y Total */}
+          {/* 1. Pista # y Total */}
           <div className="flex items-center gap-2">
             <div className="flex-1">
               <Input
@@ -322,7 +393,7 @@ export const MetadataEditor: React.FC = () => {
             </div>
           </div>
 
-          {/* Título */}
+          {/* 2. Título */}
           <Input
             label={isMultiple ? "Título (deshabilitado en lote)" : "Título"}
             disabled={isMultiple}
@@ -332,7 +403,7 @@ export const MetadataEditor: React.FC = () => {
             placeholder={isMultiple ? "Varios títulos" : "Título de la pista"}
           />
 
-          {/* Grupo */}
+          {/* 3. Grupo (artist) */}
           <Input
             label="Grupo"
             value={artist}
@@ -342,7 +413,7 @@ export const MetadataEditor: React.FC = () => {
             placeholder="Grupo"
           />
 
-          {/* Álbum */}
+          {/* 4. Álbum (album) */}
           <Input
             label="Álbum"
             value={album}
@@ -352,7 +423,7 @@ export const MetadataEditor: React.FC = () => {
             placeholder="Álbum"
           />
 
-          {/* Cantante */}
+          {/* 5. Cantante (album_artist) */}
           <Input
             label="Cantante"
             value={albumArtist}
@@ -362,7 +433,7 @@ export const MetadataEditor: React.FC = () => {
             placeholder="Cantante"
           />
 
-          {/* Año y Género */}
+          {/* 6. Año y Género */}
           <div className="grid grid-cols-2 gap-2">
             <Input
               label="Año"
@@ -384,7 +455,7 @@ export const MetadataEditor: React.FC = () => {
             />
           </div>
 
-          {/* Comentario */}
+          {/* 7. Comentario */}
           <Input
             label="Comentario"
             value={comment}
@@ -394,7 +465,7 @@ export const MetadataEditor: React.FC = () => {
             placeholder="Comentario o nota"
           />
 
-          {/* BPM y Clave / Key */}
+          {/* 8. BPM y Clave / Key */}
           <div className="grid grid-cols-2 gap-2 bg-[#050505] p-2 rounded-md border border-white/[0.08]">
             <Input
               label="BPM"
@@ -418,7 +489,37 @@ export const MetadataEditor: React.FC = () => {
             />
           </div>
 
-          {/* Número de Catálogo (Crucial para vinilos / LP / Singles / Cassetes) */}
+          {/* 9. Compositor */}
+          <Input
+            label="Compositor"
+            value={composer}
+            onChange={(e) => setComposer(e.target.value)}
+            isDirty={isDirtyComposer}
+            isMultiple={isMultipleComposer}
+            placeholder="Víctor Carrasco Tineo"
+          />
+
+          {/* 10. Conductor / Director */}
+          <Input
+            label="Conductor / Director"
+            value={conductor}
+            onChange={(e) => setConductor(e.target.value)}
+            isDirty={isDirtyConductor}
+            isMultiple={isMultipleConductor}
+            placeholder="Walther Arturo Lozada Floriano"
+          />
+
+          {/* 11. Editor / Sello Discográfico */}
+          <Input
+            label="Editor / Sello Discográfico"
+            value={publisher}
+            onChange={(e) => setPublisher(e.target.value)}
+            isDirty={isDirtyPublisher}
+            isMultiple={isMultiplePublisher}
+            placeholder="Infopesa, Discos Horóscopo"
+          />
+
+          {/* 12. Número de Catálogo (Ubicado justo debajo del Sello Discográfico) */}
           <div className="bg-[#050505] p-2 rounded-md border border-amber-500/30">
             <Input
               label="Número de Catálogo (LP / Vinilo / Cassette)"
@@ -430,66 +531,76 @@ export const MetadataEditor: React.FC = () => {
               className="font-mono text-amber-300 font-semibold"
             />
           </div>
+
+          {/* 13. Letra de la canción (Ubicada de últimas, justo debajo del catálogo) */}
+          <div className="space-y-1 bg-[#050505] p-2 rounded-md border border-white/[0.08]">
+            <div className="flex items-center justify-between">
+              <label className="text-[11px] font-medium text-slate-300">
+                Letra de la canción
+              </label>
+              {isDirtyLyrics && (
+                <span className="text-[9px] text-amber-400 font-mono font-semibold">
+                  MODIFICADO
+                </span>
+              )}
+            </div>
+            <textarea
+              rows={4}
+              value={lyrics}
+              onChange={(e) => setLyrics(e.target.value)}
+              placeholder={
+                isMultiple
+                  ? isMultipleLyrics
+                    ? "Varios textos de letra..."
+                    : "Letra de la canción..."
+                  : "Letra de la canción o versos LRC..."
+              }
+              className={`w-full bg-[#070a0e] ring-1 px-2.5 py-1.5 rounded-md text-xs font-mono text-slate-200 placeholder-slate-600 focus:outline-none transition resize-y ${
+                isDirtyLyrics
+                  ? "ring-amber-400/60 bg-amber-950/10"
+                  : "ring-white/[0.08] focus:ring-emerald-500/50"
+              }`}
+            />
+          </div>
         </div>
 
-        {/* ================= SECCIÓN EXTENDIDO ================= */}
-        <div className="pt-2">
-          <button
-            type="button"
-            onClick={() => setShowExtended(!showExtended)}
-            className="w-full flex items-center justify-between text-[11px] font-bold text-slate-400 hover:text-white uppercase tracking-wider pb-1 border-b border-white/[0.08] transition-colors"
-          >
-            <div className="flex items-center gap-1.5">
-              <Disc className="w-3.5 h-3.5 text-sky-400" />
-              <span>Extendido (Compositor, Conductor, Sello)</span>
-            </div>
-            {showExtended ? (
-              <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
-            ) : (
-              <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
-            )}
-          </button>
-
-          {showExtended && (
-            <div className="space-y-2.5 pt-2.5">
-              <Input
-                label="Compositor"
-                value={composer}
-                onChange={(e) => setComposer(e.target.value)}
-                isDirty={isDirtyComposer}
-                isMultiple={isMultipleComposer}
-                placeholder="Víctor Carrasco Tineo"
-              />
-              <Input
-                label="Conductor / Director"
-                value={conductor}
-                onChange={(e) => setConductor(e.target.value)}
-                isDirty={isDirtyConductor}
-                isMultiple={isMultipleConductor}
-                placeholder="Walther Arturo Lozada Floriano"
-              />
-              <Input
-                label="Editor / Sello Discográfico"
-                value={publisher}
-                onChange={(e) => setPublisher(e.target.value)}
-                isDirty={isDirtyPublisher}
-                isMultiple={isMultiplePublisher}
-                placeholder="Infopesa, Discos Horóscopo"
-              />
+        {/* Barra de Progreso y Botón de Guardar Etiquetas */}
+        <div className="pt-2 sticky bottom-0 bg-gradient-to-t from-[#050505] via-[#070a0e] to-transparent pb-1.5 space-y-1.5">
+          {/* Indicador de Avance Visual */}
+          {isSaving && saveProgress && (
+            <div className="bg-[#050505] p-2 rounded-md border border-emerald-500/40 space-y-1 animate-fade-in shadow-lg">
+              <div className="flex items-center justify-between text-[11px] font-mono text-emerald-300 font-semibold">
+                <span className="flex items-center gap-1.5">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-400" />
+                  <span>
+                    Guardando {saveProgress.current} de {saveProgress.total} etiquetas...
+                  </span>
+                </span>
+                <span>{progressPercent}%</span>
+              </div>
+              <div className="w-full h-1.5 bg-black/80 rounded-full overflow-hidden border border-white/10">
+                <div
+                  className="h-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-150 rounded-full"
+                  style={{ width: `${progressPercent}%` }}
+                />
+              </div>
             </div>
           )}
-        </div>
 
-        {/* Botón de Guardado con efecto Obsidian Glass */}
-        <div className="pt-2 sticky bottom-0 bg-gradient-to-t from-[#050505] via-[#070a0e] to-transparent pb-1.5">
           <Button
             type="submit"
             variant="primary"
             isLoading={isSaving}
-            icon={<Save className="w-4 h-4" />}
+            icon={isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
             className="w-full font-bold shadow-[0_4px_15px_rgba(52,211,153,0.35)]"
           >
-            {isMultiple ? "Guardar en Lote" : "Guardar Etiquetas"}
+            {isSaving
+              ? saveProgress
+                ? `Guardando (${saveProgress.current}/${saveProgress.total})...`
+                : "Guardando..."
+              : isMultiple
+              ? `Guardar en Lote (${selectedTracks.length} pistas)`
+              : "Guardar Etiquetas"}
           </Button>
         </div>
       </form>

@@ -12,6 +12,8 @@ import {
   Compass,
   Headphones,
   Volume2,
+  Search,
+  Sparkles,
 } from "lucide-react";
 import { useLibraryStore } from "../stores/useLibraryStore";
 import { useNavigationStore } from "../stores/useNavigationStore";
@@ -19,6 +21,7 @@ import { usePlayerStore } from "../stores/usePlayerStore";
 import { useFileSystem } from "../hooks/useFileSystem";
 import { ConfirmModal } from "./ConfirmModal";
 import { getFormatColor } from "./FormatBadge";
+import { DiscrepancyAnalyzerModal } from "../features/discrepancy-analyzer/DiscrepancyAnalyzerModal";
 
 export const HeaderToolbar: React.FC = () => {
   const { activeTab, setActiveTab } = useNavigationStore();
@@ -32,6 +35,8 @@ export const HeaderToolbar: React.FC = () => {
     setFormatFilter,
     mediaFilter,
     setMediaFilter,
+    searchQuery,
+    setSearchQuery,
     isLoading,
   } = useLibraryStore();
 
@@ -39,9 +44,10 @@ export const HeaderToolbar: React.FC = () => {
   const [showPathInput, setShowPathInput] = useState(false);
   const [manualPath, setManualPath] = useState("");
 
-  // Confirmation modals state
+  // Confirmation & feature modals state
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
   const [isReloadModalOpen, setIsReloadModalOpen] = useState(false);
+  const [isDiscrepancyModalOpen, setIsDiscrepancyModalOpen] = useState(false);
 
   // Dynamically compute ONLY audio formats actually present in the scanned library
   const availableAudioFormats = useMemo(() => {
@@ -282,6 +288,40 @@ export const HeaderToolbar: React.FC = () => {
                 )}
               </div>
             )}
+
+            {/* Barra de Búsqueda Global en Todas las Columnas */}
+            <div className="relative flex items-center min-w-[180px] max-w-xs">
+              <Search className="w-3.5 h-3.5 absolute left-2.5 text-slate-400 pointer-events-none" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Buscar (cantante, grupo, título, director...)"
+                className="w-full bg-[#050505] border border-white/[0.08] focus:border-emerald-500/50 rounded-md pl-8 pr-7 py-1 text-xs text-white placeholder-slate-500 font-sans shadow-[inset_0_1px_3px_rgba(0,0,0,0.5)] focus:outline-none transition"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  className="absolute right-2 p-0.5 text-slate-400 hover:text-white transition"
+                  title="Limpiar búsqueda"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              )}
+            </div>
+
+            {/* Botón Analizador de Discrepancias en Metadatos */}
+            <button
+              type="button"
+              onClick={() => setIsDiscrepancyModalOpen(true)}
+              disabled={tracks.length === 0}
+              className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#12181D] hover:bg-[#1A2229] text-emerald-400 hover:text-emerald-300 border border-emerald-500/30 hover:border-emerald-500/60 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] text-xs font-semibold transition active:translate-y-[1px] disabled:opacity-40 flex-shrink-0"
+              title="Analizar y corregir discrepancias ortográficas, dobles espacios o variantes en metadatos"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
+              <span className="hidden sm:inline">Discrepancias</span>
+            </button>
           </div>
 
           {/* Lado Derecho: Filtros Dinámicos en Bandejas Empotradas */}
@@ -417,6 +457,12 @@ export const HeaderToolbar: React.FC = () => {
         variant="primary"
         onConfirm={() => currentPath && loadFolder(currentPath)}
         onClose={() => setIsReloadModalOpen(false)}
+      />
+
+      {/* Modal Analizador de Discrepancias y Corrector de Metadatos */}
+      <DiscrepancyAnalyzerModal
+        isOpen={isDiscrepancyModalOpen}
+        onClose={() => setIsDiscrepancyModalOpen(false)}
       />
     </>
   );

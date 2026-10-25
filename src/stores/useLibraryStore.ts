@@ -109,12 +109,18 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
                   (t.title && t.title.toLowerCase().includes(q)) ||
                   (t.artist && t.artist.toLowerCase().includes(q)) ||
                   (t.album && t.album.toLowerCase().includes(q)) ||
-                  (t.filename && t.filename.toLowerCase().includes(q)) ||
-                  (t.initial_key && t.initial_key.toLowerCase().includes(q)) ||
-                  (t.genre && t.genre.toLowerCase().includes(q)) ||
+                  (t.album_artist && t.album_artist.toLowerCase().includes(q)) ||
+                  (t.conductor && t.conductor.toLowerCase().includes(q)) ||
+                  (t.composer && t.composer.toLowerCase().includes(q)) ||
+                  (t.publisher && t.publisher.toLowerCase().includes(q)) ||
                   (t.catalog_number && t.catalog_number.toLowerCase().includes(q)) ||
+                  (t.genre && t.genre.toLowerCase().includes(q)) ||
+                  (t.year && t.year.toString().includes(q)) ||
                   (t.comment && t.comment.toLowerCase().includes(q)) ||
-                  (t.bpm && t.bpm.toString().includes(q))
+                  (t.bpm && t.bpm.toString().includes(q)) ||
+                  (t.initial_key && t.initial_key.toLowerCase().includes(q)) ||
+                  (t.lyrics && t.lyrics.toLowerCase().includes(q)) ||
+                  (t.filename && t.filename.toLowerCase().includes(q))
                 );
               })
               .map((t) => t.path);
@@ -217,6 +223,7 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
           publisher: update.publisher ?? track.publisher,
           bpm: update.bpm ?? track.bpm,
           initial_key: update.initial_key ?? track.initial_key,
+          lyrics: update.lyrics !== undefined ? update.lyrics : track.lyrics,
           cover_base64:
             update.cover_bytes_base64 === "REMOVE"
               ? undefined
