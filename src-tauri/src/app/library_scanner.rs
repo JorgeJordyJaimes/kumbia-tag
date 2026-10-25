@@ -27,9 +27,7 @@ impl LibraryScanner {
             FolderStats {
                 path: root_str,
                 relative_path: ".".to_string(),
-                folder_count: 0,
-                audio_count: 0,
-                image_count: 0,
+                ..Default::default()
             },
         );
 
@@ -52,9 +50,7 @@ impl LibraryScanner {
                 folder_stats.entry(dir_str.clone()).or_insert_with(|| FolderStats {
                     path: dir_str,
                     relative_path: if rel.is_empty() { ".".to_string() } else { rel },
-                    folder_count: 0,
-                    audio_count: 0,
-                    image_count: 0,
+                    ..Default::default()
                 });
 
                 if let Some(parent) = path.parent() {
@@ -68,9 +64,7 @@ impl LibraryScanner {
                             FolderStats {
                                 path: parent_str,
                                 relative_path: if p_rel.is_empty() { ".".to_string() } else { p_rel },
-                                folder_count: 0,
-                                audio_count: 0,
-                                image_count: 0,
+                                ..Default::default()
                             }
                         });
                         p_stat.folder_count += 1;
@@ -87,9 +81,7 @@ impl LibraryScanner {
                         FolderStats {
                             path: parent_str,
                             relative_path: if p_rel.is_empty() { ".".to_string() } else { p_rel },
-                            folder_count: 0,
-                            audio_count: 0,
-                            image_count: 0,
+                            ..Default::default()
                         }
                     });
 
@@ -110,6 +102,8 @@ impl LibraryScanner {
                             p_stat.audio_count += 1;
                         } else if valid_image.contains(&ext_lower.as_str()) {
                             p_stat.image_count += 1;
+                        } else if ext_lower == "lrc" {
+                            p_stat.lyrics_count += 1;
                         }
                     }
                 }

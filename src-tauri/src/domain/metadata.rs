@@ -7,6 +7,8 @@ pub struct FolderStats {
     pub folder_count: usize,
     pub audio_count: usize,
     pub image_count: usize,
+    #[serde(default)]
+    pub lyrics_count: usize,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -47,6 +49,8 @@ pub struct AudioMetadata {
 
     // Lyrics (LRC synced or plain text)
     pub lyrics: Option<String>,
+    #[serde(default)]
+    pub has_lyrics: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

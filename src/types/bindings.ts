@@ -11,6 +11,7 @@ export interface FolderStats {
   folder_count: number;
   audio_count: number;
   image_count: number;
+  lyrics_count?: number;
 }
 
 export interface AudioMetadata {
@@ -50,6 +51,7 @@ export interface AudioMetadata {
 
   // Lyrics
   lyrics?: string;
+  has_lyrics?: boolean;
 }
 
 export interface MetadataUpdate {

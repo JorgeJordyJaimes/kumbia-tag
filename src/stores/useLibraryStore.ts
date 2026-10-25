@@ -102,6 +102,8 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
 
                 if (mediaFilter === "with_images" && !t.has_cover) return false;
                 if (mediaFilter === "no_cover" && t.has_cover) return false;
+                if (mediaFilter === "with_lyrics" && !(t.has_lyrics || Boolean(t.lyrics && t.lyrics.trim().length > 0))) return false;
+                if (mediaFilter === "no_lyrics" && (t.has_lyrics || Boolean(t.lyrics && t.lyrics.trim().length > 0))) return false;
 
                 if (!searchQuery.trim()) return true;
                 const q = searchQuery.toLowerCase();
@@ -181,6 +183,8 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
 
         if (mediaFilter === "with_images" && !t.has_cover) return false;
         if (mediaFilter === "no_cover" && t.has_cover) return false;
+        if (mediaFilter === "with_lyrics" && !(t.has_lyrics || Boolean(t.lyrics && t.lyrics.trim().length > 0))) return false;
+        if (mediaFilter === "no_lyrics" && (t.has_lyrics || Boolean(t.lyrics && t.lyrics.trim().length > 0))) return false;
 
         if (!searchQuery.trim()) return true;
         const q = searchQuery.toLowerCase();
@@ -224,6 +228,10 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
           bpm: update.bpm ?? track.bpm,
           initial_key: update.initial_key ?? track.initial_key,
           lyrics: update.lyrics !== undefined ? update.lyrics : track.lyrics,
+          has_lyrics:
+            update.lyrics !== undefined
+              ? Boolean(update.lyrics && update.lyrics.trim().length > 0)
+              : track.has_lyrics,
           cover_base64:
             update.cover_bytes_base64 === "REMOVE"
               ? undefined

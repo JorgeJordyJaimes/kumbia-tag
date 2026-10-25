@@ -116,6 +116,7 @@ impl TagRepository for FlacAdapter {
             has_cover,
             cover_mime,
             cover_base64: None,
+            has_lyrics: lyrics.as_ref().map_or(false, |l| !l.trim().is_empty()),
             lyrics,
         })
     }

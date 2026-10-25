@@ -1,5 +1,5 @@
 import React from "react";
-import { Activity, Image as ImageIcon } from "lucide-react";
+import { Activity, Image as ImageIcon, Mic } from "lucide-react";
 import { AudioMetadata } from "../../types";
 import { FormatBadge } from "../../components/FormatBadge";
 
@@ -35,7 +35,7 @@ export const columns: ColumnDef[] = [
     defaultWidth: 220,
     minWidth: 110,
     renderCell: (track, _idx, _analyzing, extra) => {
-      // Cover icon: jewel amber when present with glow, blank space when absent
+      // Icono de carátula: ámbar enjoyado cuando existe, o espacio reservado
       const coverIcon = track.has_cover ? (
         <span title="Contiene carátula incrustada" className="flex-shrink-0 flex items-center">
           <ImageIcon className="w-3.5 h-3.5 text-amber-400 fill-amber-400/20 drop-shadow-[0_0_4px_rgba(245,158,11,0.5)]" />
@@ -44,10 +44,25 @@ export const columns: ColumnDef[] = [
         <span className="w-3.5 h-3.5 flex-shrink-0" />
       );
 
+      // Icono de letra: cian/sky enjoyado cuando contiene letra incrustada
+      const hasLyrics = Boolean(
+        track.has_lyrics || (track.lyrics && track.lyrics.trim().length > 0)
+      );
+      const lyricsIcon = hasLyrics ? (
+        <span title="Contiene letra incrustada en metadatos (USLT/SYLT/LRC)" className="flex-shrink-0 flex items-center">
+          <Mic className="w-3.5 h-3.5 text-sky-400 fill-sky-400/20 drop-shadow-[0_0_4px_rgba(56,189,248,0.6)]" />
+        </span>
+      ) : (
+        <span className="w-3.5 h-3.5 flex-shrink-0" />
+      );
+
       if (extra?.isRenaming) {
         return (
           <div className="pr-2 w-full flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
-            {coverIcon}
+            <div className="flex items-center gap-1 flex-shrink-0">
+              {coverIcon}
+              {lyricsIcon}
+            </div>
             <input
               ref={extra.renameInputRef}
               type="text"
@@ -73,6 +88,7 @@ export const columns: ColumnDef[] = [
           title={`${track.filename} (Clic pausado para renombrar)`}
         >
           {coverIcon}
+          {lyricsIcon}
           <span className="truncate">{track.filename}</span>
         </div>
       );
@@ -258,6 +274,33 @@ export const columns: ColumnDef[] = [
         <FormatBadge format={track.format} bitrateKbps={track.bitrate_kbps} size="xs" />
       </div>
     ),
+  },
+  {
+    key: "lyrics",
+    label: "Letra",
+    defaultWidth: 70,
+    minWidth: 50,
+    headerAlign: "center",
+    renderCell: (track) => {
+      const hasLyrics = Boolean(
+        track.has_lyrics || (track.lyrics && track.lyrics.trim().length > 0)
+      );
+      return (
+        <div className="text-center font-mono">
+          {hasLyrics ? (
+            <span
+              title={track.lyrics ? `${track.lyrics.slice(0, 120)}...` : "Letra incrustada"}
+              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-sky-950/70 border border-sky-500/40 text-sky-300 shadow-sm"
+            >
+              <Mic className="w-3 h-3 text-sky-400" />
+              <span>LRC</span>
+            </span>
+          ) : (
+            <span className="text-slate-600">-</span>
+          )}
+        </div>
+      );
+    },
   },
   {
     key: "comment",

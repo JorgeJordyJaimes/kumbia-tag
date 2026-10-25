@@ -14,6 +14,7 @@ import {
   Volume2,
   Search,
   Sparkles,
+  Mic,
 } from "lucide-react";
 import { useLibraryStore } from "../stores/useLibraryStore";
 import { useNavigationStore } from "../stores/useNavigationStore";
@@ -68,15 +69,17 @@ export const HeaderToolbar: React.FC = () => {
     return counts;
   }, [tracks]);
 
-  // Count tracks with and without covers
+  // Count tracks with/without covers, and with lyrics
   const coverCounts = useMemo(() => {
     let withCover = 0;
     let withoutCover = 0;
+    let withLyrics = 0;
     for (const t of tracks) {
       if (t.has_cover) withCover++;
       else withoutCover++;
+      if (t.has_lyrics || Boolean(t.lyrics && t.lyrics.trim().length > 0)) withLyrics++;
     }
-    return { withCover, withoutCover };
+    return { withCover, withoutCover, withLyrics };
   }, [tracks]);
 
   const handleManualSubmit = (e: React.FormEvent) => {
@@ -428,6 +431,20 @@ export const HeaderToolbar: React.FC = () => {
                 title="Archivos sin carátula"
               >
                 <span>Sin Foto ({coverCounts.withoutCover})</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setMediaFilter("with_lyrics")}
+                className={`px-2 py-0.5 rounded-md text-[11px] font-mono transition flex items-center gap-1 ${
+                  mediaFilter === "with_lyrics"
+                    ? "bg-sky-500 text-slate-950 font-semibold shadow-[0_1px_4px_rgba(56,189,248,0.3)]"
+                    : "text-slate-400 hover:text-white hover:bg-white/[0.04]"
+                }`}
+                title="Archivos con letra incrustada en metadatos"
+              >
+                <Mic className="w-3 h-3 text-sky-400" />
+                <span>Letras ({coverCounts.withLyrics})</span>
               </button>
             </div>
           </div>

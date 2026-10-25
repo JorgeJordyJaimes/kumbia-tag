@@ -8,6 +8,7 @@ import {
   FolderOpen,
   Disc,
   Music,
+  Mic,
   Loader2,
   ChevronsDownUp,
   ChevronsUpDown,
@@ -117,6 +118,7 @@ type VirtualTableItem =
       subfolderCount: number;
       audioCount: number;
       imageCount: number;
+      lyricsCount: number;
       isCollapsed: boolean;
       allTrackPaths: string[];
     }
@@ -128,6 +130,7 @@ type VirtualTableItem =
       displayName: string;
       audioCount: number;
       imageCount: number;
+      lyricsCount: number;
       isCollapsed: boolean;
       trackPaths: string[];
     }
@@ -575,6 +578,8 @@ export const TrackTable: React.FC = () => {
 
       if (mediaFilter === "with_images" && !t.has_cover) return false;
       if (mediaFilter === "no_cover" && t.has_cover) return false;
+      if (mediaFilter === "with_lyrics" && !(t.has_lyrics || Boolean(t.lyrics && t.lyrics.trim().length > 0))) return false;
+      if (mediaFilter === "no_lyrics" && (t.has_lyrics || Boolean(t.lyrics && t.lyrics.trim().length > 0))) return false;
 
       if (!searchQuery.trim()) return true;
       const q = searchQuery.toLowerCase();
@@ -695,6 +700,11 @@ export const TrackTable: React.FC = () => {
         imageCount = mother.allTracks.filter((t) => t.has_cover).length;
       }
 
+      // Count lyrics across mother and its subfolders
+      const lyricsCount = mother.allTracks.filter(
+        (t) => t.has_lyrics || Boolean(t.lyrics && t.lyrics.trim().length > 0)
+      ).length;
+
       // Add Mother Header
       items.push({
         type: "mother_header",
@@ -704,6 +714,7 @@ export const TrackTable: React.FC = () => {
         subfolderCount,
         audioCount,
         imageCount,
+        lyricsCount,
         isCollapsed: isMotherCollapsed,
         allTrackPaths: mother.allTracks.map((t) => t.path),
       });
@@ -728,6 +739,9 @@ export const TrackTable: React.FC = () => {
           const subAudioCount = sub.tracks.length;
           const subImageCount =
             subStat?.image_count ?? sub.tracks.filter((t) => t.has_cover).length;
+          const subLyricsCount = sub.tracks.filter(
+            (t) => t.has_lyrics || Boolean(t.lyrics && t.lyrics.trim().length > 0)
+          ).length;
 
           items.push({
             type: "sub_header",
@@ -737,6 +751,7 @@ export const TrackTable: React.FC = () => {
             displayName: `${sub.subName}\\`,
             audioCount: subAudioCount,
             imageCount: subImageCount,
+            lyricsCount: subLyricsCount,
             isCollapsed: isSubCollapsed,
             trackPaths: sub.tracks.map((t) => t.path),
           });
@@ -1122,6 +1137,14 @@ export const TrackTable: React.FC = () => {
                                 {item.imageCount === 1 ? "con imagen" : "con imágenes"}
                               </span>
                             )}
+
+                            {item.lyricsCount > 0 && (
+                              <span className="bg-sky-950/80 border border-sky-500/40 px-2 py-0.5 rounded text-sky-300 flex items-center gap-1 font-semibold">
+                                <Mic className="w-3 h-3 text-sky-400" />
+                                {item.lyricsCount}{" "}
+                                {item.lyricsCount === 1 ? "con letra" : "con letras"}
+                              </span>
+                            )}
                           </div>
                         </div>
 
@@ -1219,6 +1242,14 @@ export const TrackTable: React.FC = () => {
                                 <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
                                 {item.imageCount}{" "}
                                 {item.imageCount === 1 ? "con imagen" : "con imágenes"}
+                              </span>
+                            )}
+
+                            {item.lyricsCount > 0 && (
+                              <span className="bg-sky-950/60 border border-sky-500/30 px-1.5 py-0.5 rounded text-sky-300 flex items-center gap-1 font-semibold">
+                                <Mic className="w-3 h-3 text-sky-400" />
+                                {item.lyricsCount}{" "}
+                                {item.lyricsCount === 1 ? "con letra" : "con letras"}
                               </span>
                             )}
                           </div>

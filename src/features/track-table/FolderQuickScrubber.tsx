@@ -1,11 +1,13 @@
 import React, { useState, useRef, useEffect, useMemo } from "react";
-import { ChevronUp, ChevronDown, Folder } from "lucide-react";
+import { ChevronUp, ChevronDown, Folder, Mic, ImageIcon } from "lucide-react";
 
 interface MotherFolderItem {
   id: string;
   name: string;
   virtualIndex: number;
   audioCount: number;
+  imageCount: number;
+  lyricsCount: number;
 }
 
 interface FolderQuickScrubberProps {
@@ -15,6 +17,8 @@ interface FolderQuickScrubberProps {
     motherPath?: string;
     displayName?: string;
     audioCount?: number;
+    imageCount?: number;
+    lyricsCount?: number;
   }>;
   onScrollToIndex: (index: number) => void;
   scrollElement: HTMLDivElement | null;
@@ -30,6 +34,8 @@ export const FolderQuickScrubber: React.FC<FolderQuickScrubberProps> = ({
   const [hoveredFolder, setHoveredFolder] = useState<{
     name: string;
     audioCount: number;
+    imageCount: number;
+    lyricsCount: number;
     clientY: number;
   } | null>(null);
   const [scrollProgress, setScrollProgress] = useState(0);
@@ -44,6 +50,8 @@ export const FolderQuickScrubber: React.FC<FolderQuickScrubberProps> = ({
           name: (item.displayName || "Carpeta").replace(/\\$/, ""),
           virtualIndex: idx,
           audioCount: item.audioCount || 0,
+          imageCount: item.imageCount || 0,
+          lyricsCount: item.lyricsCount || 0,
         });
       }
     });
@@ -81,6 +89,8 @@ export const FolderQuickScrubber: React.FC<FolderQuickScrubberProps> = ({
       setHoveredFolder({
         name: folder.name,
         audioCount: folder.audioCount,
+        imageCount: folder.imageCount,
+        lyricsCount: folder.lyricsCount,
         clientY,
       });
     }
@@ -106,23 +116,13 @@ export const FolderQuickScrubber: React.FC<FolderQuickScrubberProps> = ({
     window.addEventListener("mouseup", onMouseUp);
   };
 
+  const handleMouseEnter = (e: React.MouseEvent) => {
+    scrollToFolderFromY(e.clientY);
+  };
+
   const handleMouseMove = (e: React.MouseEvent) => {
-    if (isDragging || motherFolders.length === 0) return;
-    if (!railRef.current) return;
-    const rect = railRef.current.getBoundingClientRect();
-    const relativeY = Math.max(0, Math.min(e.clientY - rect.top, rect.height));
-    const ratio = rect.height > 0 ? relativeY / rect.height : 0;
-    const targetFolderIndex = Math.min(
-      motherFolders.length - 1,
-      Math.floor(ratio * motherFolders.length)
-    );
-    const folder = motherFolders[targetFolderIndex];
-    if (folder) {
-      setHoveredFolder({
-        name: folder.name,
-        audioCount: folder.audioCount,
-        clientY: e.clientY,
-      });
+    if (!isDragging) {
+      scrollToFolderFromY(e.clientY);
     }
   };
 
@@ -132,19 +132,18 @@ export const FolderQuickScrubber: React.FC<FolderQuickScrubberProps> = ({
     }
   };
 
-  if (motherFolders.length <= 1) return null;
+  if (motherFolders.length <= 1) {
+    return null;
+  }
 
   return (
-    <div
-      className="w-7 bg-[#071318] border-l border-teal-500/30 flex flex-col items-center py-1 select-none relative z-30 flex-shrink-0"
-      onMouseMove={handleMouseMove}
-      onMouseLeave={handleMouseLeave}
-    >
+    <div className="absolute right-1 top-8 bottom-3 w-6 flex flex-col items-center justify-between py-1 z-20 select-none pointer-events-auto">
       {/* Scroll to top button */}
       <button
         type="button"
         onClick={() => {
-          if (motherFolders[0]) onScrollToIndex(motherFolders[0].virtualIndex);
+          const first = motherFolders[0];
+          if (first) onScrollToIndex(first.virtualIndex);
         }}
         className="w-5 h-5 flex items-center justify-center text-teal-400 hover:text-white hover:bg-teal-950/80 rounded transition-colors"
         title="Ir al inicio"
@@ -156,7 +155,10 @@ export const FolderQuickScrubber: React.FC<FolderQuickScrubberProps> = ({
       <div
         ref={railRef}
         onMouseDown={handleMouseDown}
-        className="flex-1 w-full flex items-center justify-center cursor-pointer py-1 relative group"
+        onMouseEnter={handleMouseEnter}
+        onMouseMove={handleMouseMove}
+        onMouseLeave={handleMouseLeave}
+        className="flex-1 w-full flex items-center justify-center my-1 cursor-pointer group py-2"
         title="Deslizar para saltar rápidamente entre carpetas"
       >
         {/* Track Line */}
@@ -200,6 +202,24 @@ export const FolderQuickScrubber: React.FC<FolderQuickScrubberProps> = ({
           <span className="text-emerald-300 font-semibold text-[11px]">
             {hoveredFolder.audioCount} temas
           </span>
+          {hoveredFolder.imageCount > 0 && (
+            <>
+              <span className="text-teal-400/60">•</span>
+              <span className="text-amber-300 flex items-center gap-1 text-[11px]">
+                <ImageIcon className="w-3 h-3 text-amber-400" />
+                {hoveredFolder.imageCount}
+              </span>
+            </>
+          )}
+          {hoveredFolder.lyricsCount > 0 && (
+            <>
+              <span className="text-teal-400/60">•</span>
+              <span className="text-sky-300 flex items-center gap-1 text-[11px]">
+                <Mic className="w-3 h-3 text-sky-400" />
+                {hoveredFolder.lyricsCount}
+              </span>
+            </>
+          )}
         </div>
       )}
     </div>

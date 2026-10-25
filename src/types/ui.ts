@@ -1,6 +1,6 @@
 export type AudioFormatFilter = string;
 
-export type MediaFilter = "all" | "audio_only" | "with_images" | "no_cover";
+export type MediaFilter = "all" | "audio_only" | "with_images" | "no_cover" | "with_lyrics" | "no_lyrics";
 
 export interface TableSortConfig {
   column: string;
