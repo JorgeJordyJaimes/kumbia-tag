@@ -365,19 +365,35 @@ export const PlayerView: React.FC = () => {
         <div className="flex-1 overflow-y-auto p-6 sm:p-8 md:p-10 flex flex-col justify-between z-10">
           {viewMode === "info" ? (
             <div className="flex-1 flex flex-col justify-center max-w-4xl">
-              {/* Subtitle: Artist & Year */}
+              {/* Nombre del Grupo en grande y en itálica (solicitado en la zona superior de la equis roja) */}
+              {currentTrack && (
+                <div className="mb-3 sm:mb-5">
+                  <h2
+                    className="font-serif italic font-bold text-4xl sm:text-5xl md:text-6xl lg:text-7xl xl:text-8xl text-white tracking-tight leading-[1.08] drop-shadow-[0_4px_24px_rgba(0,0,0,0.85)] select-text"
+                    title={`Grupo: ${currentTrack.artist || currentTrack.album_artist || "Desconocido"}`}
+                  >
+                    {currentTrack.artist || currentTrack.album_artist || "Grupo Desconocido"}
+                  </h2>
+                </div>
+              )}
+
+              {/* Subtitle: Cantante / Año / Sello */}
               <div className="flex items-center gap-2 text-xs md:text-sm font-mono tracking-widest uppercase font-semibold text-slate-400">
-                <span className="text-emerald-400">
-                  {currentTrack?.album_artist || currentTrack?.artist || "DESCONOCIDO"}
-                </span>
-                <span>/</span>
-                <span className="text-rose-400 font-bold">
+                {currentTrack?.album_artist && currentTrack.album_artist.trim().toLowerCase() !== currentTrack?.artist?.trim().toLowerCase() ? (
+                  <>
+                    <span className="text-emerald-400" title="Cantante">
+                      {currentTrack.album_artist}
+                    </span>
+                    <span>/</span>
+                  </>
+                ) : null}
+                <span className="text-rose-400 font-bold" title="Año">
                   {currentTrack?.year || "SINGLE"}
                 </span>
                 {currentTrack?.publisher && (
                   <>
                     <span>/</span>
-                    <span className="text-slate-500">{currentTrack.publisher}</span>
+                    <span className="text-slate-500" title="Sello">{currentTrack.publisher}</span>
                   </>
                 )}
               </div>
