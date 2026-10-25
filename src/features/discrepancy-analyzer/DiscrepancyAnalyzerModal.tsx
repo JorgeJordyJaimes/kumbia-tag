@@ -8,6 +8,7 @@ import {
   Check,
   Search,
   Loader2,
+  EyeOff,
 } from "lucide-react";
 import { useLibraryStore } from "../../stores/useLibraryStore";
 import {
@@ -24,6 +25,14 @@ interface DiscrepancyAnalyzerModalProps {
   onClose: () => void;
 }
 
+interface ClusterSelectionState {
+  choice: "variant" | "custom";
+  variantValue: string;
+  customValue: string;
+  // Mapa de variantes marcadas individualmente para reemplazar: { [variantValue]: boolean }
+  variantsToReplace: Record<string, boolean>;
+}
+
 export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> = ({
   isOpen,
   onClose,
@@ -35,10 +44,11 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
   const [applyingClusterId, setApplyingClusterId] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
-  // Selecciones por cluster: { [clusterId]: { choice: "variant" | "custom", variantValue: string, customValue: string } }
-  const [clusterSelections, setClusterSelections] = useState<
-    Record<string, { choice: "variant" | "custom"; variantValue: string; customValue: string }>
-  >({});
+  // Selecciones por cluster
+  const [clusterSelections, setClusterSelections] = useState<Record<string, ClusterSelectionState>>({});
+
+  // Grupos ignorados explícitamente por el usuario (ej. bandas distintas como Los Mirlos vs Los Mirtos)
+  const [ignoredClusterIds, setIgnoredClusterIds] = useState<Set<string>>(new Set());
 
   // Pila de deshacer (Undo Stack)
   const [undoStack, setUndoStack] = useState<UndoAction[]>([]);
@@ -50,22 +60,37 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
     return findDiscrepancies(tracks, selectedField);
   }, [tracks, selectedField, isOpen]);
 
-  // Inicializar o ajustar selecciones por defecto cuando cambian los clusters
+  // Clusters visibles (excluyendo los ignorados manualmente)
+  const visibleClusters = useMemo(() => {
+    return clusters.filter((c) => !ignoredClusterIds.has(c.id));
+  }, [clusters, ignoredClusterIds]);
+
+  // Limpiar ignorados al cambiar de campo/columna
   useEffect(() => {
-    const nextSelections: Record<
-      string,
-      { choice: "variant" | "custom"; variantValue: string; customValue: string }
-    > = {};
+    setIgnoredClusterIds(new Set());
+  }, [selectedField]);
+
+  // Inicializar o sincronizar selecciones por defecto cuando cambian los clusters
+  useEffect(() => {
+    const nextSelections: Record<string, ClusterSelectionState> = {};
 
     for (const cluster of clusters) {
       const existing = clusterSelections[cluster.id];
       if (existing) {
         nextSelections[cluster.id] = existing;
       } else {
+        const canonical = cluster.suggestedCanonical;
+        const initialToReplace: Record<string, boolean> = {};
+        for (const v of cluster.variants) {
+          if (v.value !== canonical) {
+            initialToReplace[v.value] = true;
+          }
+        }
         nextSelections[cluster.id] = {
           choice: "variant",
-          variantValue: cluster.suggestedCanonical,
-          customValue: cluster.suggestedCanonical,
+          variantValue: canonical,
+          customValue: canonical,
+          variantsToReplace: initialToReplace,
         };
       }
     }
@@ -84,7 +109,130 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
 
   const activeFieldDef = TARGET_FIELDS.find((f) => f.key === selectedField)!;
 
-  // Manejador para aplicar una corrección
+  // Manejador para elegir una variante como versión canónica de destino
+  const handleSelectCanonicalVariant = (clusterId: string, variantValue: string) => {
+    setClusterSelections((prev) => {
+      const current = prev[clusterId] || {
+        choice: "variant",
+        variantValue,
+        customValue: variantValue,
+        variantsToReplace: {},
+      };
+
+      const nextToReplace = { ...current.variantsToReplace };
+      delete nextToReplace[variantValue];
+
+      const cluster = clusters.find((c) => c.id === clusterId);
+      if (cluster) {
+        for (const v of cluster.variants) {
+          if (v.value !== variantValue && nextToReplace[v.value] === undefined) {
+            nextToReplace[v.value] = true;
+          }
+        }
+      }
+
+      return {
+        ...prev,
+        [clusterId]: {
+          ...current,
+          choice: "variant",
+          variantValue,
+          customValue: variantValue,
+          variantsToReplace: nextToReplace,
+        },
+      };
+    });
+  };
+
+  // Manejador para elegir versión canónica personalizada
+  const handleSelectCustomCanonical = (clusterId: string) => {
+    setClusterSelections((prev) => {
+      const current = prev[clusterId];
+      if (!current) return prev;
+      const cluster = clusters.find((c) => c.id === clusterId);
+      const nextToReplace = { ...current.variantsToReplace };
+      if (cluster) {
+        for (const v of cluster.variants) {
+          if (nextToReplace[v.value] === undefined) {
+            nextToReplace[v.value] = true;
+          }
+        }
+      }
+      return {
+        ...prev,
+        [clusterId]: {
+          ...current,
+          choice: "custom",
+          variantsToReplace: nextToReplace,
+        },
+      };
+    });
+  };
+
+  // Manejador de cambio de texto personalizado
+  const handleCustomValueChange = (clusterId: string, val: string) => {
+    setClusterSelections((prev) => ({
+      ...prev,
+      [clusterId]: {
+        ...prev[clusterId],
+        choice: "custom",
+        customValue: val,
+      },
+    }));
+  };
+
+  // Alternar checkbox de una variante específica para reemplazar
+  const handleToggleVariant = (clusterId: string, variantValue: string) => {
+    setClusterSelections((prev) => {
+      const current = prev[clusterId];
+      if (!current) return prev;
+      const currentVal = current.variantsToReplace[variantValue] ?? true;
+      return {
+        ...prev,
+        [clusterId]: {
+          ...current,
+          variantsToReplace: {
+            ...current.variantsToReplace,
+            [variantValue]: !currentVal,
+          },
+        },
+      };
+    });
+  };
+
+  // Marcar o desmarcar todas las variantes reemplazables
+  const handleToggleAllVariants = (clusterId: string, checkAll: boolean) => {
+    setClusterSelections((prev) => {
+      const current = prev[clusterId];
+      if (!current) return prev;
+      const cluster = clusters.find((c) => c.id === clusterId);
+      if (!cluster) return prev;
+
+      const chosen = current.choice === "custom" ? current.customValue.trim() : current.variantValue;
+      const nextToReplace: Record<string, boolean> = {};
+
+      for (const v of cluster.variants) {
+        if (v.value !== chosen) {
+          nextToReplace[v.value] = checkAll;
+        }
+      }
+
+      return {
+        ...prev,
+        [clusterId]: {
+          ...current,
+          variantsToReplace: nextToReplace,
+        },
+      };
+    });
+  };
+
+  // Ignorar grupo completo
+  const handleIgnoreCluster = (clusterId: string) => {
+    setIgnoredClusterIds((prev) => new Set(prev).add(clusterId));
+  };
+
+  // Manejador para aplicar la corrección de forma selectiva
   const handleApplyCorrection = async (cluster: DiscrepancyCluster) => {
     const selection = clusterSelections[cluster.id];
     if (!selection) return;
@@ -99,22 +247,26 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
       return;
     }
 
-    // Filtrar pistas que necesitan actualización (las que no tienen el valor elegido)
+    // Filtrar pistas que necesitan actualización:
+    // SOLO las variantes marcadas expresamente por el usuario
     const tracksToUpdate: Array<{ path: string; previousValue: string }> = [];
 
     for (const variant of cluster.variants) {
-      if (variant.value !== chosenValue) {
-        for (const path of variant.trackPaths) {
-          tracksToUpdate.push({
-            path,
-            previousValue: variant.value,
-          });
-        }
+      if (variant.value === chosenValue) continue;
+
+      const isChecked = selection.variantsToReplace?.[variant.value] ?? true;
+      if (!isChecked) continue; // Desmarcado por el usuario (ej. banda homófona distinta), NO se modifica
+
+      for (const path of variant.trackPaths) {
+        tracksToUpdate.push({
+          path,
+          previousValue: variant.value,
+        });
       }
     }
 
     if (tracksToUpdate.length === 0) {
-      setSuccessMessage("Todas las pistas de este grupo ya tienen el valor seleccionado.");
+      alert("No has seleccionado ninguna variante para reemplazar. Marca al menos una casilla.");
       return;
     }
 
@@ -131,7 +283,18 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
       const report = await invoke<BatchOperationReport>("save_tracks_metadata", { updates });
 
       if (report && report.failed > 0) {
-        alert(`Atención: No se pudieron actualizar ${report.failed} pista(s).`);
+        const errorLines = report.errors?.map((e) => {
+          const filename = e.path.split(/[\\/]/).pop() || e.path;
+          return `• ${filename}: ${e.error}`;
+        }).slice(0, 5).join("\n") || "";
+
+        alert(
+          `Atención: No se pudieron actualizar ${report.failed} de ${updates.length} pista(s).\n\n` +
+          (errorLines ? `Detalles de los errores:\n${errorLines}\n\n` : "") +
+          `Posibles causas:\n` +
+          `1. El archivo está siendo reproducido actualmente o abierto por otra aplicación (bloqueo de archivo).\n` +
+          `2. Permisos o atributos de seguridad en Windows.`
+        );
       }
 
       const failedPaths = new Set(report?.errors?.map((e) => e.path) || []);
@@ -139,7 +302,7 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
 
       updateTracksFromUpdates(successfulUpdates);
 
-      // Guardar en la pila de deshacer
+      // Guardar en la pila de deshacer únicamente las pistas modificadas con éxito
       const successfulPrev = tracksToUpdate.filter((t) => !failedPaths.has(t.path));
       if (successfulPrev.length > 0) {
         const action: UndoAction = {
@@ -155,7 +318,7 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
       }
 
       setSuccessMessage(
-        `Se unificaron ${successfulPrev.length} pista(s) de "${cluster.fieldLabel}" a "${chosenValue}".`
+        `Se unificaron ${successfulPrev.length} pista(s) seleccionadas de "${cluster.fieldLabel}" a "${chosenValue}".`
       );
       setTimeout(() => setSuccessMessage(null), 5000);
     } catch (err) {
@@ -296,12 +459,17 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
             })}
           </div>
 
-          <div className="text-[11px] font-mono text-slate-400">
-            {clusters.length === 0 ? (
-              <span className="text-emerald-400 font-semibold">0 discrepancias encontradas</span>
+          <div className="text-[11px] font-mono text-slate-400 flex items-center gap-2">
+            {visibleClusters.length === 0 ? (
+              <span className="text-emerald-400 font-semibold">0 discrepancias pendientes</span>
             ) : (
               <span className="text-amber-300 font-semibold">
-                {clusters.length} grupo(s) con variantes ({clusters.reduce((sum, c) => sum + c.totalAffectedTracks, 0)} pistas)
+                {visibleClusters.length} grupo(s) con variantes ({visibleClusters.reduce((sum, c) => sum + c.totalAffectedTracks, 0)} pistas)
+              </span>
+            )}
+            {ignoredClusterIds.size > 0 && (
+              <span className="text-slate-500">
+                ({ignoredClusterIds.size} ignorado{ignoredClusterIds.size > 1 ? "s" : ""})
               </span>
             )}
           </div>
@@ -317,7 +485,7 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
 
         {/* ================= CONTENIDO PRINCIPAL: LISTA DE CLUSTERS ================= */}
         <div className="flex-1 overflow-y-auto p-5 space-y-4">
-          {clusters.length === 0 ? (
+          {visibleClusters.length === 0 ? (
             <div className="py-16 flex flex-col items-center justify-center text-center space-y-3">
               <div className="w-14 h-14 rounded-full bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shadow-[0_0_20px_rgba(52,211,153,0.25)]">
                 <CheckCircle2 className="w-7 h-7" />
@@ -325,7 +493,7 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
               <div>
                 <h3 className="font-bold text-sm text-white">¡Metadatos Impecables!</h3>
                 <p className="text-slate-400 text-xs mt-1 max-w-md">
-                  No se detectaron discrepancias tipográficas, de espaciado ni tildes duplicadas en la columna{" "}
+                  No se detectaron discrepancias pendientes en la columna{" "}
                   <strong className="text-emerald-400 font-semibold">{activeFieldDef.label}</strong>.
                 </p>
                 <p className="text-[11px] text-slate-500 mt-2 font-mono">
@@ -334,19 +502,31 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
               </div>
             </div>
           ) : (
-            clusters.map((cluster, idx) => {
+            visibleClusters.map((cluster, idx) => {
               const selection = clusterSelections[cluster.id] || {
                 choice: "variant",
                 variantValue: cluster.suggestedCanonical,
                 customValue: cluster.suggestedCanonical,
+                variantsToReplace: {},
               };
+
+              const chosenValue =
+                selection.choice === "custom"
+                  ? selection.customValue.trim()
+                  : selection.variantValue;
+
+              // Calcular variantes y pistas marcadas para reemplazo
+              const markedVariants = cluster.variants.filter(
+                (v) => v.value !== chosenValue && (selection.variantsToReplace?.[v.value] ?? true)
+              );
+              const tracksToReplaceCount = markedVariants.reduce((sum, v) => sum + v.count, 0);
 
               const isThisApplying = isApplying && applyingClusterId === cluster.id;
 
               return (
                 <div
                   key={cluster.id}
-                  className="bg-[#0B0F12] rounded-lg border border-white/[0.08] shadow-[0_4px_20px_rgba(0,0,0,0.5)] p-4 space-y-3 relative overflow-hidden"
+                  className="bg-[#0B0F12] rounded-lg border border-white/[0.08] shadow-[0_4px_20px_rgba(0,0,0,0.5)] p-4 space-y-3.5 relative overflow-hidden"
                 >
                   {/* Cabecera del Cluster */}
                   <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-white/[0.06]">
@@ -362,25 +542,45 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
                       </span>
                     </div>
 
-                    {/* Etiquetas con las razones descriptivas */}
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      {cluster.reasons.map((reason, rIdx) => (
-                        <span
-                          key={rIdx}
-                          className="px-2 py-0.5 rounded bg-amber-950/60 border border-amber-500/30 text-amber-300 text-[10px] font-mono flex items-center gap-1"
-                        >
-                          <AlertTriangle className="w-3 h-3 text-amber-400" />
-                          <span>{reason}</span>
-                        </span>
-                      ))}
+                    {/* Etiquetas de razones y botón de ignorar */}
+                    <div className="flex flex-wrap items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {cluster.reasons.map((reason, rIdx) => (
+                          <span
+                            key={rIdx}
+                            className="px-2 py-0.5 rounded bg-amber-950/60 border border-amber-500/30 text-amber-300 text-[10px] font-mono flex items-center gap-1"
+                          >
+                            <AlertTriangle className="w-3 h-3 text-amber-400" />
+                            <span>{reason}</span>
+                          </span>
+                        ))}
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => handleIgnoreCluster(cluster.id)}
+                        className="px-2 py-1 rounded bg-white/[0.04] hover:bg-white/[0.08] text-slate-400 hover:text-white border border-white/[0.06] text-[10px] font-mono flex items-center gap-1 transition"
+                        title="Ocultar este grupo si son grupos/artistas legítimos diferentes"
+                      >
+                        <EyeOff className="w-3 h-3 text-slate-400" />
+                        <span>Ignorar grupo</span>
+                      </button>
                     </div>
                   </div>
 
-                  {/* Opciones de Variantes Detectadas */}
+                  {/* ================= PASO 1: SELECCIONAR FORMA CANÓNICA DE DESTINO ================= */}
                   <div className="space-y-2">
-                    <span className="text-[11px] font-semibold text-slate-400">
-                      Selecciona la versión canónica con la que deseas quedarte:
-                    </span>
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
+                        <span className="w-4 h-4 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 flex items-center justify-center text-[10px]">
+                          1
+                        </span>
+                        <span>Paso 1: Selecciona la versión canónica correcta (Destino):</span>
+                      </span>
+                      <span className="text-[10px] text-slate-500 font-mono">
+                        Nombre final con el que se unificarán las canciones
+                      </span>
+                    </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                       {cluster.variants.map((variant) => {
@@ -392,28 +592,19 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
                         return (
                           <label
                             key={variant.value}
-                            onClick={() =>
-                              setClusterSelections((prev) => ({
-                                ...prev,
-                                [cluster.id]: {
-                                  choice: "variant",
-                                  variantValue: variant.value,
-                                  customValue: variant.value,
-                                },
-                              }))
-                            }
-                            className={`p-2.5 rounded-md border cursor-pointer transition flex items-start gap-2.5 ${
+                            onClick={() => handleSelectCanonicalVariant(cluster.id, variant.value)}
+                            className={`p-2.5 rounded-lg border cursor-pointer transition flex items-start gap-2.5 ${
                               isChosen
-                                ? "bg-emerald-950/40 border-emerald-500/60 shadow-[0_0_12px_rgba(52,211,153,0.15)] ring-1 ring-emerald-500/40"
+                                ? "bg-emerald-950/50 border-emerald-500/60 shadow-[0_0_12px_rgba(52,211,153,0.2)] ring-1 ring-emerald-500/50"
                                 : "bg-[#070a0e] border-white/[0.08] hover:bg-white/[0.03] text-slate-300"
                             }`}
                           >
                             <input
                               type="radio"
-                              name={`cluster-${cluster.id}`}
+                              name={`cluster-canonical-${cluster.id}`}
                               checked={isChosen}
                               onChange={() => {}}
-                              className="mt-0.5 text-emerald-500 focus:ring-0"
+                              className="mt-0.5 text-emerald-500 focus:ring-0 cursor-pointer"
                             />
 
                             <div className="flex-1 min-w-0">
@@ -428,12 +619,12 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
 
                               {isSuggested && (
                                 <span className="inline-block mt-0.5 text-[10px] text-emerald-300/90 font-mono">
-                                  ★ Versión más frecuente
+                                  ★ Sugerencia más frecuente
                                 </span>
                               )}
 
                               {variant.sampleTitles.length > 0 && (
-                                <p className="text-[10px] text-slate-500 truncate mt-1">
+                                <p className="text-[10px] text-slate-500 truncate mt-0.5">
                                   Ej: {variant.sampleTitles.join(", ")}
                                 </p>
                               )}
@@ -443,29 +634,21 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
                       })}
                     </div>
 
-                    {/* Opción personalizada: Introducir nueva versión corregida */}
+                    {/* Opción personalizada: Escribir nueva versión */}
                     <div
-                      className={`p-2.5 rounded-md border transition space-y-2 ${
+                      className={`p-2.5 rounded-lg border transition ${
                         selection.choice === "custom"
-                          ? "bg-emerald-950/30 border-emerald-500/50 ring-1 ring-emerald-500/30"
+                          ? "bg-emerald-950/40 border-emerald-500/50 ring-1 ring-emerald-500/40"
                           : "bg-[#070a0e] border-white/[0.08]"
                       }`}
                     >
                       <label className="flex items-center gap-2 cursor-pointer">
                         <input
                           type="radio"
-                          name={`cluster-${cluster.id}`}
+                          name={`cluster-canonical-${cluster.id}`}
                           checked={selection.choice === "custom"}
-                          onChange={() =>
-                            setClusterSelections((prev) => ({
-                              ...prev,
-                              [cluster.id]: {
-                                ...selection,
-                                choice: "custom",
-                              },
-                            }))
-                          }
-                          className="text-emerald-500 focus:ring-0"
+                          onChange={() => handleSelectCustomCanonical(cluster.id)}
+                          className="text-emerald-500 focus:ring-0 cursor-pointer"
                         />
                         <span className="font-semibold text-slate-200 text-xs">
                           O escribe una nueva versión corregida manualmente:
@@ -473,22 +656,13 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
                       </label>
 
                       {selection.choice === "custom" && (
-                        <div className="flex items-center gap-2 pl-6">
+                        <div className="mt-2 pl-6">
                           <input
                             type="text"
                             value={selection.customValue}
-                            onChange={(e) =>
-                              setClusterSelections((prev) => ({
-                                ...prev,
-                                [cluster.id]: {
-                                  ...selection,
-                                  choice: "custom",
-                                  customValue: e.target.value,
-                                },
-                              }))
-                            }
+                            onChange={(e) => handleCustomValueChange(cluster.id, e.target.value)}
                             placeholder="Introduce el nombre correctamente escrito..."
-                            className="flex-1 bg-black/80 border border-emerald-500/40 rounded-md px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                            className="w-full bg-black/80 border border-emerald-500/40 rounded-md px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:ring-1 focus:ring-emerald-500"
                             autoFocus
                           />
                         </div>
@@ -496,20 +670,149 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
                     </div>
                   </div>
 
-                  {/* Botón de Aplicar para este Cluster */}
-                  <div className="pt-1 flex items-center justify-between gap-3">
+                  {/* ================= PASO 2: SELECCIÓN GRANULAR DE QUÉ VARIANTES REEMPLAZAR ================= */}
+                  <div className="pt-2.5 border-t border-white/[0.06] space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
+                        <span className="w-4 h-4 rounded-full bg-sky-500/20 text-sky-400 border border-sky-500/40 flex items-center justify-center text-[10px]">
+                          2
+                        </span>
+                        <span>Paso 2: Selecciona individualmente cuáles variantes reemplazar:</span>
+                      </span>
+
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleToggleAllVariants(cluster.id, true)}
+                          className="text-[10px] text-emerald-400 hover:underline font-mono"
+                        >
+                          Marcar todas
+                        </button>
+                        <span className="text-slate-600">·</span>
+                        <button
+                          type="button"
+                          onClick={() => handleToggleAllVariants(cluster.id, false)}
+                          className="text-[10px] text-slate-400 hover:text-white font-mono"
+                        >
+                          Desmarcar todas
+                        </button>
+                      </div>
+                    </div>
+
+                    <p className="text-[10px] text-slate-400">
+                      Desmarca las casillas de grupos o nombres legítimos que no deban tocarse (ej. si Los Mirtos o Los Mircos son grupos distintos a Los Mirlos):
+                    </p>
+
+                    <div className="space-y-1.5">
+                      {cluster.variants.map((variant) => {
+                        const isCanonicalVariant =
+                          selection.choice === "variant" &&
+                          selection.variantValue === variant.value;
+                        const isCustomCanonical =
+                          selection.choice === "custom" &&
+                          selection.customValue.trim() === variant.value;
+
+                        // Si es la variante canónica elegida, es la referencia intacta
+                        if (isCanonicalVariant || isCustomCanonical) {
+                          return (
+                            <div
+                              key={variant.value}
+                              className="p-2 rounded-lg bg-emerald-950/25 border border-emerald-500/30 flex items-center justify-between text-xs"
+                            >
+                              <div className="flex items-center gap-2 min-w-0">
+                                <span className="text-emerald-400 font-bold">★</span>
+                                <span className="font-bold text-white truncate">"{variant.value}"</span>
+                                <span className="px-2 py-0.2 rounded text-[10px] font-mono bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                                  Versión Canónica (Destino)
+                                </span>
+                              </div>
+                              <span className="text-[11px] font-mono text-emerald-400 font-semibold flex-shrink-0">
+                                {variant.count} pistas intactas
+                              </span>
+                            </div>
+                          );
+                        }
+
+                        const isChecked = selection.variantsToReplace?.[variant.value] ?? true;
+
+                        return (
+                          <label
+                            key={variant.value}
+                            className={`p-2.5 rounded-lg border transition cursor-pointer flex items-center justify-between gap-3 text-xs ${
+                              isChecked
+                                ? "bg-amber-950/20 border-amber-500/40 text-slate-100 hover:bg-amber-950/30"
+                                : "bg-black/40 border-white/[0.04] text-slate-400 opacity-60 hover:opacity-90"
+                            }`}
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <input
+                                type="checkbox"
+                                checked={isChecked}
+                                onChange={() => handleToggleVariant(cluster.id, variant.value)}
+                                className="rounded border-white/20 text-emerald-500 focus:ring-0 cursor-pointer"
+                              />
+
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-2">
+                                  <span
+                                    className={`font-semibold truncate ${
+                                      isChecked ? "text-amber-200" : "line-through text-slate-500"
+                                    }`}
+                                  >
+                                    "{variant.value}"
+                                  </span>
+                                  <span className="text-[10px] font-mono text-slate-400">
+                                    ({variant.count} {variant.count === 1 ? "pista" : "pistas"})
+                                  </span>
+                                </div>
+
+                                {variant.sampleTitles.length > 0 && (
+                                  <p className="text-[10px] text-slate-500 truncate mt-0.5">
+                                    Ej: {variant.sampleTitles.join(", ")}
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-2 flex-shrink-0">
+                              {isChecked ? (
+                                <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-500/10 text-amber-300 border border-amber-500/30">
+                                  ➔ Cambiará a "{chosenValue}"
+                                </span>
+                              ) : (
+                                <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-white/[0.04] text-slate-400 border border-white/[0.08]">
+                                  No modificar (mantener original)
+                                </span>
+                              )}
+                            </div>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* ================= RESUMEN Y BOTÓN DE APLICAR CORRECCIÓN ================= */}
+                  <div className="pt-2 flex items-center justify-between gap-3 border-t border-white/[0.06]">
                     <span className="text-[11px] text-slate-400 font-mono">
-                      Reemplazará todas las demás variantes por{" "}
-                      <strong className="text-white">
-                        "{selection.choice === "custom" ? selection.customValue : selection.variantValue}"
-                      </strong>
+                      {tracksToReplaceCount > 0 ? (
+                        <>
+                          Se reemplazarán{" "}
+                          <strong className="text-amber-300 font-bold">{tracksToReplaceCount}</strong> pista(s) de{" "}
+                          <strong className="text-amber-300 font-bold">{markedVariants.length}</strong> variante(s) seleccionada(s) por{" "}
+                          <strong className="text-white">"{chosenValue}"</strong>
+                        </>
+                      ) : (
+                        <span className="text-slate-500 italic">
+                          Ninguna variante seleccionada para reemplazar. Marca al menos una casilla arriba.
+                        </span>
+                      )}
                     </span>
 
                     <button
                       type="button"
                       onClick={() => handleApplyCorrection(cluster)}
-                      disabled={isThisApplying || isApplying}
-                      className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs shadow-[0_2px_10px_rgba(16,185,129,0.35)] transition active:translate-y-[1px] disabled:opacity-50"
+                      disabled={isThisApplying || isApplying || tracksToReplaceCount === 0}
+                      className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs shadow-[0_2px_10px_rgba(16,185,129,0.35)] transition active:translate-y-[1px] disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                       {isThisApplying ? (
                         <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -519,7 +822,7 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
                       <span>
                         {isThisApplying
                           ? "Aplicando corrección..."
-                          : `Unificar Grupo (${cluster.totalAffectedTracks} pistas)`}
+                          : `Unificar Seleccionadas (${tracksToReplaceCount} pistas)`}
                       </span>
                     </button>
                   </div>

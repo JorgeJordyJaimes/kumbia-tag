@@ -38,6 +38,16 @@ impl BatchTagger {
 
         for (i, update) in updates.iter().enumerate() {
             let path = Path::new(&update.path);
+
+            // En Windows, si el archivo tiene el atributo de 'solo lectura', lo removemos para permitir guardar tags
+            if let Ok(metadata) = std::fs::metadata(path) {
+                let mut perms = metadata.permissions();
+                if perms.readonly() {
+                    perms.set_readonly(false);
+                    let _ = std::fs::set_permissions(path, perms);
+                }
+            }
+
             match self.registry.write_tags(path, update) {
                 Ok(_) => {
                     report.succeeded += 1;
