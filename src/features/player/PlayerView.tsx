@@ -6,7 +6,6 @@ import {
   Play,
   Pause,
   ListMusic,
-  Sparkles,
   Search,
   Trash2,
   Eye,
@@ -21,7 +20,6 @@ import { SpectrumVisualizer } from "../../components/SpectrumVisualizer";
 import { FormatBadge } from "../../components/FormatBadge";
 import { ConfirmModal } from "../../components/ConfirmModal";
 import { AudioMetadata } from "../../types";
-import { KaraokeStage } from "./KaraokeStage";
 
 function formatDuration(seconds?: number): string {
   if (!seconds || isNaN(seconds) || seconds <= 0) return "--:--";
@@ -35,14 +33,11 @@ export const PlayerView: React.FC = () => {
     currentTrack,
     isPlaying,
     duration,
-    lyrics,
     isLoadingLyrics,
-    activeLyricIndex,
     queue,
     queueIndex,
     playTrack,
     togglePlay,
-    seek,
     fetchLyricsOnline,
     clearQueue,
     addToQueue,
@@ -56,7 +51,6 @@ export const PlayerView: React.FC = () => {
   const [coverBase64, setCoverBase64] = useState<string | null>(null);
   const [showQueueDrawer, setShowQueueDrawer] = useState<boolean>(false);
   const [showMiniSummary, setShowMiniSummary] = useState<boolean>(true);
-  const [viewMode, setViewMode] = useState<"info" | "lyrics">("info");
   const [queueSearch, setQueueSearch] = useState<string>("");
 
   // Queue manipulation states
@@ -286,35 +280,6 @@ export const PlayerView: React.FC = () => {
 
           {/* Action Controls: Switch Mode, Toggle Mini Summary, Open Full Queue */}
           <div className="flex items-center gap-2">
-            {/* View Mode Toggle (Info vs Lyrics) */}
-            <div className="flex items-center bg-black/60 border border-white/10 rounded-lg p-0.5 text-xs font-mono">
-              <button
-                type="button"
-                onClick={() => setViewMode("info")}
-                className={`px-2.5 py-1 rounded-md transition ${
-                  viewMode === "info"
-                    ? "bg-white/10 text-white font-bold"
-                    : "text-slate-400 hover:text-slate-200"
-                }`}
-                title="Ver ficha editorial y resumen de pistas"
-              >
-                Ficha
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode("lyrics")}
-                className={`px-2.5 py-1 rounded-md transition flex items-center gap-1 ${
-                  viewMode === "lyrics"
-                    ? "bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-500/40"
-                    : "text-slate-400 hover:text-slate-200"
-                }`}
-                title="Ver letras sincronizadas (Karaoke)"
-              >
-                <Sparkles className="w-3 h-3 text-emerald-400" />
-                <span>Letras</span>
-              </button>
-            </div>
-
             {/* Toggle Mini Summary Button */}
             <button
               type="button"
@@ -343,8 +308,7 @@ export const PlayerView: React.FC = () => {
 
         {/* Main Content Area */}
         <div className="flex-1 overflow-y-auto p-6 sm:p-8 md:p-10 flex flex-col justify-between z-10">
-          {viewMode === "info" ? (
-            <div className="flex-1 flex flex-col justify-center max-w-4xl">
+          <div className="flex-1 flex flex-col justify-center max-w-4xl">
               {/* Nombre del Grupo en grande y en itálica con color verde neón esmeralda */}
               {currentTrack && (
                 <div className="mb-3 sm:mb-4">
@@ -570,18 +534,9 @@ export const PlayerView: React.FC = () => {
                 </div>
               )}
 
-              {/* Botón de acceso rápido a letras */}
-              <div className="mt-6 flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => setViewMode("lyrics")}
-                  className="px-4 py-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.1] text-emerald-300 text-xs font-mono font-bold flex items-center gap-2 transition active:scale-95 shadow-md"
-                >
-                  <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>Ver Letras con Animación Karaoke</span>
-                </button>
-
-                {currentTrack && (
+              {/* Botón de búsqueda de letras online */}
+              {currentTrack && (
+                <div className="mt-6 flex items-center gap-3">
                   <button
                     type="button"
                     onClick={fetchLyricsOnline}
@@ -591,24 +546,9 @@ export const PlayerView: React.FC = () => {
                     <Search className="w-3.5 h-3.5" />
                     <span>{isLoadingLyrics ? "Buscando..." : "Buscar Letra Online"}</span>
                   </button>
-                )}
-              </div>
+                </div>
+              )}
             </div>
-          ) : (
-            /* ================================================================= */
-            /* VISTA DE LETRAS SINCRONIZADAS (KARAOKE) ACELERADA POR GPU */
-            /* ================================================================= */
-            <div className="flex-1 flex flex-col h-full overflow-hidden">
-              <KaraokeStage
-                lines={lyrics?.lines || []}
-                activeIndex={activeLyricIndex}
-                synced={lyrics?.synced || false}
-                onSeek={seek}
-                onFetchOnline={fetchLyricsOnline}
-                isLoadingLyrics={isLoadingLyrics}
-              />
-            </div>
-          )}
         </div>
       </div>
 

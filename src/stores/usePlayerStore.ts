@@ -16,61 +16,10 @@ let hasCountedCurrentPlay = false;
 // Audio Engine Singleton
 let globalAudio: HTMLAudioElement | null = null;
 let currentBlobUrl: string | null = null;
-let rafId: number | null = null;
-let lastTimeUpdateDispatch = 0;
-
-function startHighPrecisionClock(audio: HTMLAudioElement) {
-  if (rafId) cancelAnimationFrame(rafId);
-
-  const tick = () => {
-    if (!audio || audio.paused || audio.ended) {
-      rafId = null;
-      return;
-    }
-
-    const time = audio.currentTime;
-    const now = performance.now();
-    const state = usePlayerStore.getState();
-    const { lyrics, activeLyricIndex } = state;
-
-    // 1. Emit exact time to CSS variable on root for 60/120 FPS GPU animations (zero React re-renders)
-    document.documentElement.style.setProperty("--song-time", `${time}`);
-
-    // 2. Binary search O(log N) for active lyric index with 150ms anticipation offset
-    if (lyrics && lyrics.synced && lyrics.lines.length > 0) {
-      const newIdx = findActiveLineIndex(lyrics.lines, time, 0.15);
-      if (newIdx !== activeLyricIndex) {
-        usePlayerStore.setState({ activeLyricIndex: newIdx, currentTime: time });
-        lastTimeUpdateDispatch = now;
-      }
-    }
-
-    // 3. Throttle scrubber/progress bar re-renders to ~14 FPS (every 70ms) to keep UI responsive
-    if (now - lastTimeUpdateDispatch >= 70) {
-      lastTimeUpdateDispatch = now;
-      usePlayerStore.setState({ currentTime: time });
-
-      // Count play for stats
-      if (!hasCountedCurrentPlay && state.currentTrack) {
-        if (time >= 30 || (audio.duration > 0 && time >= audio.duration * 0.5)) {
-          hasCountedCurrentPlay = true;
-          useStatsStore.getState().recordTrackPlay(state.currentTrack, time);
-        }
-      }
-    }
-
-    rafId = requestAnimationFrame(tick);
-  };
-
-  rafId = requestAnimationFrame(tick);
-}
-
-function stopHighPrecisionClock() {
-  if (rafId) {
-    cancelAnimationFrame(rafId);
-    rafId = null;
-  }
-}
+// Desactivación del reloj de alta precisión de karaoke para rendimiento ligero (0% CPU en reposo)
+try {
+  document.documentElement.style.removeProperty("--song-time");
+} catch {}
 
 function revokeCurrentBlob() {
   if (currentBlobUrl) {
@@ -218,15 +167,12 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
 
   audio.addEventListener("play", () => {
     set({ isPlaying: true });
-    startHighPrecisionClock(audio);
   });
   audio.addEventListener("pause", () => {
     set({ isPlaying: false });
-    stopHighPrecisionClock();
   });
 
   audio.addEventListener("ended", () => {
-    stopHighPrecisionClock();
     const currentState = get();
     if (!hasCountedCurrentPlay && currentState.currentTrack) {
       hasCountedCurrentPlay = true;
@@ -380,21 +326,18 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
 
     pause: () => {
       audio.pause();
-      stopHighPrecisionClock();
       set({ isPlaying: false });
     },
 
     stopTrack: () => {
       audio.pause();
       audio.currentTime = 0;
-      stopHighPrecisionClock();
       set({ isPlaying: false, currentTime: 0, activeLyricIndex: -1 });
     },
 
     resume: () => {
       audio.play().then(() => {
         set({ isPlaying: true });
-        startHighPrecisionClock(audio);
       }).catch(console.error);
     },
 

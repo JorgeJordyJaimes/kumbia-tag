@@ -186,9 +186,10 @@ impl TagRepository for FlacAdapter {
         if let Some(ref cover_b64) = update.cover_bytes_base64 {
             if cover_b64 == "REMOVE" {
                 tag.remove_blocks(BlockType::Picture);
-            } else if let Ok(data) = BASE64.decode(cover_b64) {
+            } else {
+                let (data, mime) = super::decode_image_data(cover_b64)?;
                 tag.remove_blocks(BlockType::Picture);
-                tag.add_picture("image/jpeg", metaflac::block::PictureType::CoverFront, data);
+                tag.add_picture(mime, metaflac::block::PictureType::CoverFront, data);
             }
         }
 

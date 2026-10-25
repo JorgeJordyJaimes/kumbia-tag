@@ -33,3 +33,15 @@ export async function getTrackCoverBase64(path: string): Promise<string | null> 
 export function getCachedCoverSync(path: string): string | null {
   return memoryCoverCache.get(path) || null;
 }
+
+export function setCachedCover(path: string, b64: string | null): void {
+  if (!path) return;
+  memoryCoverCache.set(path, b64);
+  pendingRequests.delete(path);
+}
+
+export function invalidateCoverCache(path: string): void {
+  if (!path) return;
+  memoryCoverCache.delete(path);
+  pendingRequests.delete(path);
+}

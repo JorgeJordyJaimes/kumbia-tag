@@ -4,12 +4,63 @@ pub mod mp4_adapter;
 pub mod wma_adapter;
 
 use std::path::Path;
+use base64::{engine::general_purpose::{STANDARD, STANDARD_NO_PAD, URL_SAFE, URL_SAFE_NO_PAD}, Engine as _};
 use crate::domain::metadata::{AudioMetadata, MetadataUpdate};
 use crate::domain::traits::TagRepository;
 use id3_adapter::Id3Adapter;
 use flac_adapter::FlacAdapter;
 use mp4_adapter::Mp4Adapter;
 use wma_adapter::WmaAdapter;
+
+/// Decodifica de forma segura y robusta datos de imagen en base64 enviados desde el frontend.
+/// Maneja prefijos Data URL (ej. "data:image/jpeg;base64,..."), saltos de línea, espacios,
+/// diferentes alfabetos base64 (estándar, sin padding, URL-safe) y detecta automáticamente
+/// el tipo MIME real leyendo los bytes mágicos de la cabecera.
+pub fn decode_image_data(raw: &str) -> Result<(Vec<u8>, String), String> {
+    // 1. Quitar prefijo data URL si existe (ej. "data:image/png;base64,")
+    let b64_clean = if let Some(idx) = raw.find(',') {
+        &raw[idx + 1..]
+    } else {
+        raw
+    };
+
+    // 2. Filtrar espacios en blanco, retornos de carro, saltos de línea y comillas accidentales
+    let filtered: String = b64_clean
+        .chars()
+        .filter(|c| !c.is_whitespace() && *c != '"' && *c != '\'')
+        .collect();
+
+    if filtered.is_empty() {
+        return Err("La cadena base64 de la carátula está vacía".to_string());
+    }
+
+    // 3. Probar decodificadores estándar y con variantes de padding
+    let bytes = STANDARD
+        .decode(&filtered)
+        .or_else(|_| STANDARD_NO_PAD.decode(&filtered))
+        .or_else(|_| URL_SAFE.decode(&filtered))
+        .or_else(|_| URL_SAFE_NO_PAD.decode(&filtered))
+        .map_err(|e| format!("Error al decodificar carátula base64: {}", e))?;
+
+    if bytes.len() < 8 {
+        return Err("Los datos binarios de la imagen son demasiado pequeños o corruptos".to_string());
+    }
+
+    // 4. Detección automática del tipo MIME basada en los números mágicos del archivo
+    let mime = if bytes.starts_with(&[0x89, 0x50, 0x4E, 0x47]) {
+        "image/png".to_string()
+    } else if bytes.starts_with(&[0xFF, 0xD8, 0xFF]) {
+        "image/jpeg".to_string()
+    } else if bytes.starts_with(b"GIF87a") || bytes.starts_with(b"GIF89a") {
+        "image/gif".to_string()
+    } else if bytes.len() >= 12 && &bytes[0..4] == b"RIFF" && &bytes[8..12] == b"WEBP" {
+        "image/webp".to_string()
+    } else {
+        "image/jpeg".to_string()
+    };
+
+    Ok((bytes, mime))
+}
 
 pub struct TagRepositoryRegistry {
     repositories: Vec<Box<dyn TagRepository>>,

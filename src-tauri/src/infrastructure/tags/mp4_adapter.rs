@@ -181,9 +181,14 @@ impl TagRepository for Mp4Adapter {
         if let Some(ref cover_b64) = update.cover_bytes_base64 {
             if cover_b64 == "REMOVE" {
                 tag.remove_artworks();
-            } else if let Ok(data) = BASE64.decode(cover_b64) {
+            } else {
+                let (data, mime) = super::decode_image_data(cover_b64)?;
                 tag.remove_artworks();
-                tag.add_artwork(Img::jpeg(data));
+                if mime == "image/png" {
+                    tag.add_artwork(Img::png(data));
+                } else {
+                    tag.add_artwork(Img::jpeg(data));
+                }
             }
         }
         if let Some(ref l) = update.lyrics {

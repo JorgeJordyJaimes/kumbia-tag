@@ -357,8 +357,27 @@ impl TagRepository for WmaAdapter {
         }
 
         // Para archivos WMA con tags ID3 embebidos de respaldo
-        if let Ok(tag) = id3::Tag::read_from_path(path) {
-            let _ = tag.write_to_path(path, id3::Version::Id3v24);
+        if let Ok(mut tag) = id3::Tag::read_from_path(path) {
+            if let Some(ref t) = update.title { tag.set_title(t); }
+            if let Some(ref a) = update.artist { tag.set_artist(a); }
+            if let Some(ref alb) = update.album { tag.set_album(alb); }
+            if let Some(ref aa) = update.album_artist { tag.set_album_artist(aa); }
+            if let Some(y) = update.year { tag.set_year(y as i32); }
+            if let Some(ref g) = update.genre { tag.set_genre(g); }
+            if let Some(ref cover_b64) = update.cover_bytes_base64 {
+                if cover_b64 == "REMOVE" {
+                    tag.remove_all_pictures();
+                } else if let Ok((data, mime)) = super::decode_image_data(cover_b64) {
+                    tag.remove_all_pictures();
+                    tag.add_frame(id3::frame::Picture {
+                        mime_type: mime,
+                        picture_type: id3::frame::PictureType::CoverFront,
+                        description: "Cover".to_string(),
+                        data,
+                    });
+                }
+            }
+            let _ = tag.write_to_path(path, id3::Version::Id3v23);
         }
         Ok(())
     }

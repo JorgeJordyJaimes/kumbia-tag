@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from "react";
 import { Layers, Music2, Save, ChevronDown, ChevronRight, Tag, Disc } from "lucide-react";
 import { useLibraryStore } from "../../stores/useLibraryStore";
-import { MetadataUpdate, AudioMetadata } from "../../types";
+import { MetadataUpdate, AudioMetadata, BatchOperationReport } from "../../types";
 import { CoverArtDropzone } from "./CoverArtDropzone";
 import { FormatBadge } from "../../components/FormatBadge";
 import { Button } from "../../components/Button";
 import { Input } from "../../components/Input";
+import { setCachedCover } from "../../services/coverCache";
 
 function getCommonValue<T>(
   tracks: AudioMetadata[],
@@ -45,8 +46,11 @@ export const MetadataEditor: React.FC = () => {
   const [conductor, setConductor] = useState("");
   const [publisher, setPublisher] = useState("");
   const [coverBase64, setCoverBase64] = useState<string | null>(null);
+  const [isCoverModified, setIsCoverModified] = useState(false);
 
   useEffect(() => {
+    setIsCoverModified(false);
+
     if (isSingle && current) {
       setTitle(current.title || "");
       setArtist(current.artist || "");
@@ -102,31 +106,8 @@ export const MetadataEditor: React.FC = () => {
       setConductor(getCommonValue(selectedTracks, (t) => t.conductor));
       setPublisher(getCommonValue(selectedTracks, (t) => t.publisher));
 
-      // In multiple selection, preview first track's cover if present
-      const first = selectedTracks[0];
-      if (first?.has_cover) {
-        if (first.cover_base64) {
-          setCoverBase64(first.cover_base64);
-        } else {
-          setCoverBase64(null);
-          let cancelled = false;
-          (async () => {
-            try {
-              const { invoke } = await import("@tauri-apps/api/core");
-              const b64 = await invoke<string | null>("read_track_cover", { path: first.path });
-              if (!cancelled && b64) {
-                setCoverBase64(b64);
-                updateSingleTrackCover(first.path, b64);
-              }
-            } catch {}
-          })();
-          return () => {
-            cancelled = true;
-          };
-        }
-      } else {
-        setCoverBase64(null);
-      }
+      // No sobreescribir la carátula en lote a menos que el usuario la modifique expresamente
+      setCoverBase64(null);
     } else {
       setCoverBase64(null);
     }
@@ -157,7 +138,7 @@ export const MetadataEditor: React.FC = () => {
         update.publisher = publisher || undefined;
         update.bpm = bpm ? parseFloat(bpm) : undefined;
         update.initial_key = initialKey || undefined;
-        if (coverBase64 !== current?.cover_base64) {
+        if (isCoverModified) {
           update.cover_bytes_base64 = coverBase64 || "REMOVE";
         }
       } else {
@@ -175,7 +156,9 @@ export const MetadataEditor: React.FC = () => {
         if (publisher.trim()) update.publisher = publisher.trim();
         if (bpm.trim()) update.bpm = parseFloat(bpm);
         if (initialKey.trim()) update.initial_key = initialKey.trim();
-        if (coverBase64) update.cover_bytes_base64 = coverBase64;
+        if (isCoverModified) {
+          update.cover_bytes_base64 = coverBase64 || "REMOVE";
+        }
       }
 
       return update;
@@ -184,10 +167,36 @@ export const MetadataEditor: React.FC = () => {
     setIsSaving(true);
     try {
       const { invoke } = await import("@tauri-apps/api/core");
-      await invoke("save_tracks_metadata", { updates });
-      updateTracksFromUpdates(updates);
-    } catch {
-      updateTracksFromUpdates(updates);
+      const report = await invoke<BatchOperationReport>("save_tracks_metadata", { updates });
+
+      if (report && report.failed > 0) {
+        console.error("Errores al guardar metadatos en archivos físicos:", report.errors);
+        alert(
+          `Atención: Hubo problemas al guardar ${report.failed} archivo(s):\n\n` +
+          report.errors
+            .map((err) => `• ${err.path.split(/[\\/]/).pop()}: ${err.error}`)
+            .join("\n")
+        );
+      }
+
+      const failedPaths = new Set(report?.errors?.map((e) => e.path) || []);
+      const successfulUpdates = updates.filter((u) => !failedPaths.has(u.path));
+
+      updateTracksFromUpdates(successfulUpdates);
+
+      // Actualizar caché de carátulas para las pistas guardadas con éxito
+      successfulUpdates.forEach((u) => {
+        if (u.cover_bytes_base64 !== undefined) {
+          const val = u.cover_bytes_base64 === "REMOVE" ? null : u.cover_bytes_base64;
+          setCachedCover(u.path, val);
+          updateSingleTrackCover(u.path, val);
+        }
+      });
+
+      setIsCoverModified(false);
+    } catch (err) {
+      console.error("Error al invocar save_tracks_metadata:", err);
+      alert(`Error al guardar metadatos: ${err}`);
     } finally {
       setIsSaving(false);
     }
@@ -271,7 +280,10 @@ export const MetadataEditor: React.FC = () => {
       <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-3.5 space-y-3">
         <CoverArtDropzone
           coverBase64={coverBase64}
-          onCoverChange={setCoverBase64}
+          onCoverChange={(val) => {
+            setCoverBase64(val);
+            setIsCoverModified(true);
+          }}
           isMultiple={isMultiple}
         />
 

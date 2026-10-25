@@ -33,7 +33,9 @@ export const CoverArtDropzone: React.FC<CoverArtDropzoneProps> = ({
       reader.onload = () => {
         const res = reader.result as string;
         const parts = res.split(",");
-        onCoverChange(parts[1] || parts[0]);
+        // Limpiar espacios en blanco o saltos de línea para asegurar decodificación perfecta
+        const cleanB64 = (parts[1] || parts[0]).replace(/\s+/g, "");
+        onCoverChange(cleanB64);
       };
       reader.readAsDataURL(file);
     }
@@ -84,7 +86,7 @@ export const CoverArtDropzone: React.FC<CoverArtDropzoneProps> = ({
       </div>
       {isMultiple && (
         <span className="text-[10px] text-amber-400/90 mt-1.5 text-center font-mono font-medium">
-          * Se aplicará a las pistas seleccionadas
+          * Se aplicará a las pistas seleccionadas si la modificas
         </span>
       )}
     </div>

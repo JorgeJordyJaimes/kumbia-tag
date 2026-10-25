@@ -224,10 +224,11 @@ impl TagRepository for Id3Adapter {
         if let Some(ref cover_b64) = update.cover_bytes_base64 {
             if cover_b64 == "REMOVE" {
                 tag.remove_all_pictures();
-            } else if let Ok(data) = BASE64.decode(cover_b64) {
+            } else {
+                let (data, mime) = super::decode_image_data(cover_b64)?;
                 tag.remove_all_pictures();
                 tag.add_frame(id3::frame::Picture {
-                    mime_type: "image/jpeg".to_string(),
+                    mime_type: mime,
                     picture_type: id3::frame::PictureType::CoverFront,
                     description: "Cover".to_string(),
                     data,
@@ -278,7 +279,7 @@ impl TagRepository for Id3Adapter {
             let _ = std::fs::write(&lrc_path, l);
         }
 
-        tag.write_to_path(path, Version::Id3v24).map_err(|e| e.to_string())
+        tag.write_to_path(path, Version::Id3v23).map_err(|e| e.to_string())
     }
 
     fn read_cover_base64(&self, path: &Path) -> Result<Option<String>, String> {
