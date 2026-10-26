@@ -360,6 +360,11 @@ impl TagRepository for WmaAdapter {
             if let Some(ref aa) = update.album_artist { tag.set_album_artist(aa); }
             if let Some(y) = update.year { tag.set_year(y as i32); }
             if let Some(ref g) = update.genre { tag.set_genre(g); }
+            if let Some(bpm) = update.bpm { tag.set_text("TBPM", format!("{:.1}", bpm)); }
+            if let Some(ref k) = update.initial_key { tag.set_text("TKEY", k); }
+            if let Some(ref c) = update.comment { tag.set_text("COMM", c); }
+            if let Some(ref l) = update.lyrics { tag.set_text("USLT", l); }
+            if let Some(ref cat) = update.catalog_number { tag.set_text("TCAT", cat); }
             if let Some(ref cover_b64) = update.cover_bytes_base64 {
                 if cover_b64 == "REMOVE" {
                     tag.remove_all_pictures();

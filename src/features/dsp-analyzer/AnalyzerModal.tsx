@@ -44,10 +44,10 @@ export const AnalyzerModal: React.FC<AnalyzerModalProps> = ({ isOpen, onClose })
       onClose={onClose}
       title="Configuración de Análisis de BPM"
       subtitle="Estimación de Tempo (BPM) por Flujo Espectral y Autocorrelación"
-      icon={<Activity className="w-5 h-5 text-amber-400" />}
+      icon={<Activity className="w-5 h-5 text-amber-500 dark:text-amber-400" />}
       footer={
         <div className="flex justify-between items-center w-full">
-          <span className="text-xs text-studio-textMuted font-mono">
+          <span className="text-xs text-slate-500 dark:text-studio-textMuted font-mono">
             {targetTracks.length} pistas seleccionadas
           </span>
           <div className="flex gap-2">
@@ -68,8 +68,8 @@ export const AnalyzerModal: React.FC<AnalyzerModalProps> = ({ isOpen, onClose })
     >
       <div className="space-y-4 text-xs select-none">
         {/* Features Checklist */}
-        <div className="bg-studio-bg/60 p-3 rounded-lg border border-studio-border space-y-2">
-          <span className="text-[11px] font-mono text-studio-textMuted uppercase block">
+        <div className="bg-slate-50 dark:bg-studio-bg/60 p-3.5 rounded-xl border border-slate-200 dark:border-studio-border space-y-2">
+          <span className="text-[11px] font-mono text-slate-500 dark:text-studio-textMuted uppercase block">
             Algoritmos Activos
           </span>
           <label className="flex items-center gap-2 cursor-pointer">
@@ -79,17 +79,17 @@ export const AnalyzerModal: React.FC<AnalyzerModalProps> = ({ isOpen, onClose })
               onChange={(e) => setDetectBpm(e.target.checked)}
               className="accent-amber-500 rounded"
             />
-            <span className="text-white font-medium">Estimación precisa de BPM (Spectral Flux + Autocorrelación)</span>
+            <span className="text-slate-900 dark:text-white font-medium">Estimación precisa de BPM (Spectral Flux + Autocorrelación)</span>
           </label>
-          <div className="text-[11px] text-slate-400 pl-6 border-l-2 border-emerald-500/30 py-0.5">
+          <div className="text-[11px] text-slate-600 dark:text-slate-400 pl-6 border-l-2 border-emerald-500/40 py-0.5">
             La rueda de Camelot se preserva intacta para asignación manual con Virtual DJ / Mixed In Key.
           </div>
         </div>
 
         {/* BPM Range settings */}
-        <div className="bg-studio-bg/60 p-3 rounded-lg border border-studio-border space-y-3">
-          <div className="flex items-center gap-1.5 text-[11px] font-mono text-studio-textMuted uppercase">
-            <Sliders className="w-3.5 h-3.5 text-emerald-400" />
+        <div className="bg-slate-50 dark:bg-studio-bg/60 p-3.5 rounded-xl border border-slate-200 dark:border-studio-border space-y-3">
+          <div className="flex items-center gap-1.5 text-[11px] font-mono text-slate-500 dark:text-studio-textMuted uppercase">
+            <Sliders className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400" />
             <span>Rango de Búsqueda de Tempo (BPM)</span>
           </div>
           <div className="grid grid-cols-2 gap-3">
@@ -110,7 +110,7 @@ export const AnalyzerModal: React.FC<AnalyzerModalProps> = ({ isOpen, onClose })
               className="font-mono"
             />
           </div>
-          <p className="text-[10px] text-slate-500">
+          <p className="text-[10px] text-slate-500 dark:text-slate-400">
             Define el rango de periodicidad para evitar sesgos de octava (ej. doble o mitad de tempo).
           </p>
         </div>

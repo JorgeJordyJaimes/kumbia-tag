@@ -196,7 +196,7 @@ export const MetadataEditor: React.FC = () => {
       setDistinctCovers([]);
       setIsLoadingCovers(false);
     }
-  }, [selectionKey, current?.has_cover, current?.cover_base64]);
+  }, [selectionKey, current?.has_cover, current?.cover_base64, current?.bpm, current?.initial_key]);
 
   // Guardado independiente exclusivo para la carátula
   const handleSaveCoverOnly = async () => {
@@ -273,8 +273,8 @@ export const MetadataEditor: React.FC = () => {
         update.composer = composer || undefined;
         update.conductor = conductor || undefined;
         update.publisher = publisher || undefined;
-        update.bpm = bpm ? parseFloat(bpm) : undefined;
-        update.initial_key = initialKey || undefined;
+        update.bpm = bpm.trim() ? parseFloat(bpm) : (track.bpm ?? undefined);
+        update.initial_key = initialKey.trim() ? initialKey.trim() : (track.initial_key ?? undefined);
         update.lyrics = lyrics !== undefined ? lyrics : undefined;
         if (isCoverModified) {
           update.cover_bytes_base64 = coverBase64 || "REMOVE";
@@ -292,8 +292,16 @@ export const MetadataEditor: React.FC = () => {
         if (composer.trim()) update.composer = composer.trim();
         if (conductor.trim()) update.conductor = conductor.trim();
         if (publisher.trim()) update.publisher = publisher.trim();
-        if (bpm.trim()) update.bpm = parseFloat(bpm);
-        if (initialKey.trim()) update.initial_key = initialKey.trim();
+        if (bpm.trim()) {
+          update.bpm = parseFloat(bpm);
+        } else if (track.bpm !== undefined && track.bpm !== null) {
+          update.bpm = track.bpm;
+        }
+        if (initialKey.trim()) {
+          update.initial_key = initialKey.trim();
+        } else if (track.initial_key) {
+          update.initial_key = track.initial_key;
+        }
         if (lyrics.trim()) update.lyrics = lyrics.trim();
         if (isCoverModified) {
           update.cover_bytes_base64 = coverBase64 || "REMOVE";
