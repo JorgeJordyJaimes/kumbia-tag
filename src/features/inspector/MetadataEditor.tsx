@@ -346,7 +346,7 @@ export const MetadataEditor: React.FC = () => {
 
   if (selectedTracks.length === 0) {
     return (
-      <aside className="w-80 min-w-[320px] max-w-[320px] flex-shrink-0 bg-[#0B0F12] border-l border-white/[0.08] p-6 flex flex-col items-center justify-center text-center text-slate-500 text-xs select-none">
+      <aside className="w-80 min-w-[320px] max-w-[320px] flex-shrink-0 bg-white dark:bg-[#0B0F12] border-l border-slate-200 dark:border-white/[0.08] p-6 flex flex-col items-center justify-center text-center text-slate-500 text-xs select-none">
         <div className="w-12 h-12 rounded-md bg-[#050505] border border-white/10 flex items-center justify-center mb-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]">
           <Music2 className="w-6 h-6 text-slate-600" />
         </div>
@@ -396,9 +396,9 @@ export const MetadataEditor: React.FC = () => {
     : 0;
 
   return (
-    <aside className="w-80 min-w-[320px] max-w-[320px] flex-shrink-0 bg-[#0B0F12] border-l border-white/[0.08] flex flex-col h-full text-xs select-none shadow-[-10px_0_30px_rgba(0,0,0,0.5)]">
+    <aside className="w-80 min-w-[320px] max-w-[320px] flex-shrink-0 bg-white dark:bg-[#0B0F12] border-l border-slate-200 dark:border-white/[0.08] flex flex-col h-full text-xs select-none shadow-sm dark:shadow-[-10px_0_30px_rgba(0,0,0,0.5)]">
       {/* Header */}
-      <div className="p-3 border-b border-white/[0.08] flex items-center justify-between bg-[#0B0F12]">
+      <div className="p-3 border-b border-slate-200 dark:border-white/[0.08] flex items-center justify-between bg-slate-50 dark:bg-[#0B0F12]">
         <div className="flex items-center gap-2 overflow-hidden w-full">
           {isMultiple ? (
             <div className="flex items-center gap-1.5 text-amber-400 font-semibold truncate">
@@ -448,7 +448,7 @@ export const MetadataEditor: React.FC = () => {
 
         {/* ================= SECCIÓN PRINCIPAL UNIFICADA (Sin separación) ================= */}
         <div className="space-y-2.5">
-          <div className="flex items-center gap-1.5 text-[11px] font-bold text-teal-400 uppercase tracking-wider pb-1 border-b border-studio-border/50">
+          <div className="flex items-center gap-1.5 text-[11px] font-bold text-teal-700 dark:text-teal-400 uppercase tracking-wider pb-1 border-b border-slate-200 dark:border-studio-border/50">
             <Tag className="w-3.5 h-3.5" />
             <span>Principal</span>
           </div>
@@ -554,7 +554,7 @@ export const MetadataEditor: React.FC = () => {
           />
 
           {/* 8. BPM y Clave / Key */}
-          <div className="grid grid-cols-2 gap-2 bg-[#050505] p-2 rounded-md border border-white/[0.08]">
+          <div className="grid grid-cols-2 gap-2 bg-slate-50 dark:bg-[#050505] p-2 rounded-md border border-slate-200 dark:border-white/[0.08]">
             <Input
               label="BPM"
               type="number"
@@ -608,7 +608,7 @@ export const MetadataEditor: React.FC = () => {
           />
 
           {/* 12. Número de Catálogo (Ubicado justo debajo del Sello Discográfico) */}
-          <div className="bg-[#050505] p-2 rounded-md border border-amber-500/30">
+          <div className="bg-amber-50/50 dark:bg-[#050505] p-2 rounded-md border border-amber-300 dark:border-amber-500/30">
             <Input
               label="Número de Catálogo (LP / Vinilo / Cassette)"
               value={catalogNumber}
@@ -621,9 +621,9 @@ export const MetadataEditor: React.FC = () => {
           </div>
 
           {/* 13. Letra de la canción (Ubicada de últimas, justo debajo del catálogo) */}
-          <div className="space-y-1 bg-[#050505] p-2 rounded-md border border-white/[0.08]">
+          <div className="space-y-1 bg-slate-50 dark:bg-[#050505] p-2 rounded-md border border-slate-200 dark:border-white/[0.08]">
             <div className="flex items-center justify-between">
-              <label className="text-[11px] font-medium text-slate-300">
+              <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
                 Letra de la canción
               </label>
               {isDirtyLyrics && (
@@ -643,7 +643,7 @@ export const MetadataEditor: React.FC = () => {
                     : "Letra de la canción..."
                   : "Letra de la canción o versos LRC..."
               }
-              className={`w-full bg-[#070a0e] ring-1 px-2.5 py-1.5 rounded-md text-xs font-mono text-slate-200 placeholder-slate-600 focus:outline-none transition resize-y ${
+              className={`w-full bg-white dark:bg-[#070a0e] ring-1 ring-slate-300 dark:ring-white/10 px-2.5 py-1.5 rounded-md text-xs font-mono text-slate-900 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-600 focus:outline-none transition resize-y ${
                 isDirtyLyrics
                   ? "ring-amber-400/60 bg-amber-950/10"
                   : "ring-white/[0.08] focus:ring-emerald-500/50"
@@ -653,7 +653,7 @@ export const MetadataEditor: React.FC = () => {
         </div>
 
         {/* Barra de Progreso y Botón de Guardar Etiquetas */}
-        <div className="pt-2 sticky bottom-0 bg-gradient-to-t from-[#050505] via-[#070a0e] to-transparent pb-1.5 space-y-1.5">
+        <div className="pt-2 sticky bottom-0 bg-gradient-to-t from-white via-white/95 to-transparent dark:from-[#050505] dark:via-[#070a0e] dark:to-transparent pb-1.5 space-y-1.5">
           {/* Indicador de Avance Visual */}
           {isSaving && saveProgress && (
             <div className="bg-[#050505] p-2 rounded-md border border-emerald-500/40 space-y-1 animate-fade-in shadow-lg">

@@ -176,11 +176,11 @@ export const CoverArtDropzone: React.FC<CoverArtDropzoneProps> = ({
   return (
     <div className="flex flex-col items-center justify-center w-full">
       {/* Outer Machined Enclosure (CNC Double-Bezel Architecture) */}
-      <div className="p-1 rounded-lg bg-black/70 ring-1 ring-white/[0.1] shadow-[inset_0_2px_6px_rgba(0,0,0,0.9),0_10px_25px_rgba(0,0,0,0.6)] relative">
+      <div className="p-1 rounded-lg bg-slate-100 dark:bg-black/70 ring-1 ring-slate-200 dark:ring-white/[0.1] shadow-sm dark:shadow-[inset_0_2px_6px_rgba(0,0,0,0.9),0_10px_25px_rgba(0,0,0,0.6)] relative">
         <div
           onDragOver={(e) => e.preventDefault()}
           onDrop={handleDrop}
-          className="w-48 h-48 rounded-md border border-dashed border-white/10 bg-[#070a0e] flex flex-col items-center justify-center relative overflow-hidden group shadow-inner"
+          className="w-48 h-48 rounded-md border border-dashed border-slate-300 dark:border-white/10 bg-white dark:bg-[#070a0e] flex flex-col items-center justify-center relative overflow-hidden group shadow-inner"
         >
           {/* 1. Estado: Optimizando nueva carátula */}
           {isOptimizing ? (
@@ -364,12 +364,12 @@ export const CoverArtDropzone: React.FC<CoverArtDropzoneProps> = ({
             </>
           ) : (
             /* 5. Estado Vacío: Sin carátula */
-            <label className="flex flex-col items-center justify-center text-slate-400 cursor-pointer hover:text-white p-4 text-center group">
+            <label className="flex flex-col items-center justify-center text-slate-500 dark:text-slate-400 cursor-pointer hover:text-slate-900 dark:hover:text-white p-4 text-center group">
               <div className="w-10 h-10 rounded-md bg-white/[0.04] ring-1 ring-white/[0.08] flex items-center justify-center mb-2 group-hover:ring-emerald-500/40 group-hover:text-emerald-400 transition-all">
                 <UploadCloud className="w-5 h-5 text-slate-400 group-hover:text-emerald-400" />
               </div>
-              <span className="text-[11px] font-medium text-slate-300">Arrastra una carátula</span>
-              <span className="text-[10px] text-slate-500 font-mono mt-0.5">
+              <span className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">Arrastra una carátula</span>
+              <span className="text-[10px] text-slate-500 dark:text-slate-400 font-mono mt-0.5">
                 o haz clic para examinar
               </span>
               <input type="file" accept="image/*" onChange={handleFileInput} className="hidden" />
@@ -381,7 +381,7 @@ export const CoverArtDropzone: React.FC<CoverArtDropzoneProps> = ({
       {/* Controles de Navegación Diggin' (si hay varias carátulas distintas) */}
       {isDigginMode && distinctCovers.length > 1 && (
         <div className="mt-2 w-full flex flex-col items-center gap-1.5">
-          <div className="flex items-center justify-between w-full px-2 py-1 bg-[#070a0e] rounded border border-amber-500/30 text-xs font-mono shadow-sm">
+          <div className="flex items-center justify-between w-full px-2 py-1 bg-amber-50 dark:bg-[#070a0e] rounded border border-amber-300 dark:border-amber-500/30 text-xs font-mono shadow-sm">
             <button
               type="button"
               onClick={() =>
@@ -428,7 +428,7 @@ export const CoverArtDropzone: React.FC<CoverArtDropzoneProps> = ({
 
       {/* TagScanner Information Bar: Formato, Resolución y Peso + Botón de Ojo */}
       {currentDisplayBase64 && imageInfo && (
-        <div className="mt-2 w-full flex items-center justify-between px-2.5 py-1 rounded bg-[#070a0e] border border-white/[0.08] text-[11px] font-mono text-slate-300 shadow-sm">
+        <div className="mt-2 w-full flex items-center justify-between px-2.5 py-1 rounded bg-slate-100 dark:bg-[#070a0e] border border-slate-200 dark:border-white/[0.08] text-[11px] font-mono text-slate-700 dark:text-slate-300 shadow-sm">
           <div className="flex items-center gap-1.5 truncate">
             <span className="text-emerald-400 font-bold">{imageInfo.format}</span>
             <span className="text-slate-500">·</span>

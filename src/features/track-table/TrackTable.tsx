@@ -980,7 +980,7 @@ export const TrackTable: React.FC = () => {
                 parentRef.current.scrollLeft += e.deltaY || e.deltaX;
               }
             }}
-            className="overflow-hidden w-full flex-shrink-0 z-10 bg-gradient-to-b from-[#0e141b] to-[#090d12] border-b border-white/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
+            className="overflow-hidden w-full flex-shrink-0 z-10 bg-slate-100 dark:bg-gradient-to-b dark:from-[#0e141b] dark:to-[#090d12] border-b border-slate-300 dark:border-white/[0.08] shadow-sm dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
           >
             <div
               onContextMenu={handleHeaderContextMenu}
@@ -1152,7 +1152,7 @@ export const TrackTable: React.FC = () => {
                           transform: `translateY(${virtualRow.start}px)`,
                         }}
                         onClick={() => toggleMother(item.motherPath)}
-                        className="flex items-center justify-between px-3 text-xs bg-gradient-to-r from-[#0d1e26] via-[#09151c] to-[#071015] hover:from-[#112732] hover:to-[#0a1820] text-teal-100 border-y border-emerald-500/30 ring-1 ring-inset ring-white/[0.05] shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] cursor-pointer transition-colors"
+                        className="flex items-center justify-between px-3 text-xs bg-sky-50 dark:bg-gradient-to-r dark:from-[#0d1e26] dark:via-[#09151c] dark:to-[#071015] hover:bg-sky-100 dark:hover:from-[#112732] dark:hover:to-[#0a1820] text-sky-950 dark:text-teal-100 border-y border-sky-200 dark:border-emerald-500/30 ring-1 ring-inset ring-sky-200/50 dark:ring-white/[0.05] shadow-sm dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] cursor-pointer transition-colors"
                       >
                         <div className="flex items-center gap-2 overflow-hidden">
                           {/* Checkbox for selecting entire mother folder */}
@@ -1271,7 +1271,7 @@ export const TrackTable: React.FC = () => {
                           transform: `translateY(${virtualRow.start}px)`,
                         }}
                         onClick={() => toggleSubfolder(item.subPath)}
-                        className="flex items-center justify-between pl-8 pr-3 text-xs bg-gradient-to-r from-[#0b1721] via-[#081118] to-[#060c12] hover:from-[#10202e] hover:to-[#0a151e] text-sky-100 border-y border-sky-500/25 ring-1 ring-inset ring-white/[0.03] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] cursor-pointer transition-colors"
+                        className="flex items-center justify-between pl-8 pr-3 text-xs bg-slate-100 dark:bg-gradient-to-r dark:from-[#0b1721] dark:via-[#081118] dark:to-[#060c12] hover:bg-slate-200 dark:hover:from-[#10202e] dark:hover:to-[#0a151e] text-slate-800 dark:text-sky-100 border-y border-slate-300 dark:border-sky-500/25 ring-1 ring-inset ring-slate-200 dark:ring-white/[0.03] shadow-sm dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] cursor-pointer transition-colors"
                       >
                         <div className="flex items-center gap-2 overflow-hidden">
                           {/* Checkbox for selecting this album's tracks */}
@@ -1361,12 +1361,12 @@ export const TrackTable: React.FC = () => {
                   const isCurrentlyPlaying = activePlayingTrack?.path === track.path && isPlaying;
 
                   const rowStateClass = isCurrentlyPlaying && isSelected
-                    ? "border-l-4 border-l-yellow-400 bg-yellow-400/[0.22] hover:bg-yellow-400/[0.28] text-white border-b border-yellow-400/40 shadow-[inset_0_0_12px_rgba(250,204,21,0.2)]"
+                    ? "border-l-4 border-l-yellow-500 dark:border-l-yellow-400 bg-yellow-200/70 dark:bg-yellow-400/[0.22] hover:bg-yellow-200/90 dark:hover:bg-yellow-400/[0.28] text-slate-950 dark:text-white border-b border-yellow-400 dark:border-yellow-400/40 shadow-[inset_0_0_12px_rgba(234,179,8,0.25)] dark:shadow-[inset_0_0_12px_rgba(250,204,21,0.2)]"
                     : isCurrentlyPlaying && !isSelected
-                    ? "border-l-2 border-l-emerald-400 bg-emerald-400/[0.04] hover:bg-[#12181D] text-emerald-400 border-b border-white/[0.04]"
+                    ? "border-l-2 border-l-emerald-500 dark:border-l-emerald-400 bg-emerald-500/[0.08] dark:bg-emerald-400/[0.04] hover:bg-slate-100 dark:hover:bg-[#12181D] text-emerald-700 dark:text-emerald-400 border-b border-slate-100 dark:border-white/[0.04]"
                     : !isCurrentlyPlaying && isSelected
-                    ? "border-l-4 border-l-yellow-400 bg-yellow-400/[0.18] hover:bg-yellow-400/[0.25] text-white border-b border-yellow-400/35 shadow-[inset_0_0_12px_rgba(250,204,21,0.18)]"
-                    : "border-l-2 border-l-transparent bg-transparent hover:bg-[#12181D] text-slate-50 border-b border-white/[0.04]";
+                    ? "border-l-4 border-l-yellow-500 dark:border-l-yellow-400 bg-yellow-200/60 dark:bg-yellow-400/[0.18] hover:bg-yellow-200/80 dark:hover:bg-yellow-400/[0.25] text-slate-950 dark:text-white border-b border-yellow-300 dark:border-yellow-400/35 shadow-[inset_0_0_12px_rgba(234,179,8,0.2)] dark:shadow-[inset_0_0_12px_rgba(250,204,21,0.18)]"
+                    : "border-l-2 border-l-transparent bg-transparent hover:bg-slate-50 dark:hover:bg-[#12181D] text-slate-900 dark:text-slate-50 border-b border-slate-100 dark:border-white/[0.04]";
 
                   return (
                     <div
@@ -1435,7 +1435,7 @@ export const TrackTable: React.FC = () => {
           </div>
 
           {/* Barra de Desplazamiento y Estado Inferior de la Tabla */}
-          <div className="h-6 flex-shrink-0 bg-[#070b0e] border-t border-white/[0.08] px-2.5 flex items-center justify-between text-[11px] font-mono text-slate-400 select-none z-10">
+          <div className="h-6 flex-shrink-0 bg-slate-100 dark:bg-[#070b0e] border-t border-slate-300 dark:border-white/[0.08] px-2.5 flex items-center justify-between text-[11px] font-mono text-slate-600 dark:text-slate-400 select-none z-10">
             <div className="flex items-center gap-1.5">
               <button
                 type="button"

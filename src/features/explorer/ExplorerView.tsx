@@ -718,16 +718,16 @@ export const ExplorerView: React.FC = () => {
   }, [contextMenu.visible]);
 
   return (
-    <div className="flex-1 flex overflow-hidden bg-[#050505] text-slate-100 font-sans select-none relative">
+    <div className="flex-1 flex overflow-hidden bg-slate-100 dark:bg-[#050505] text-slate-900 dark:text-slate-100 font-sans select-none relative">
       
       {/* ========================================================================= */}
       {/* COLUMNA 1: DIRECTORIO DE ARTISTAS / CANTANTES (Left Panel Colapsable) */}
       {/* ========================================================================= */}
       {showLeftSidebar && (
-        <aside className={`${isLaptop ? "w-56 md:w-60" : "w-64 md:w-72"} flex-shrink-0 border-r border-white/[0.08] bg-gradient-to-b from-[#080c10] to-[#050505] flex flex-col transition-all duration-300 animate-fade-in z-20`}>
+        <aside className={`${isLaptop ? "w-56 md:w-60" : "w-64 md:w-72"} flex-shrink-0 border-r border-slate-200 dark:border-white/[0.08] bg-slate-50 dark:bg-gradient-to-b dark:from-[#080c10] dark:to-[#050505] flex flex-col transition-all duration-300 animate-fade-in z-20`}>
           
           {/* Menú Desplegable "Navegar Por" y Filtro Secundario de Género Disponible */}
-          <div className="p-2.5 border-b border-white/[0.08] bg-[#090d12] space-y-2">
+          <div className="p-2.5 border-b border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#090d12] space-y-2">
             <div>
               <label className="text-[10px] font-mono text-emerald-400 font-bold mb-1 flex items-center justify-between uppercase tracking-wider">
                 <span className="flex items-center gap-1">
@@ -745,7 +745,7 @@ export const ExplorerView: React.FC = () => {
                     setSelectedArtistKey(null);
                     setSelectedReleaseId(null);
                   }}
-                  className="w-full bg-[#0c1015] border border-white/[0.12] hover:border-white/25 rounded-lg px-2.5 py-1.5 text-xs text-white font-medium focus:outline-none focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400/40 transition shadow-inner cursor-pointer"
+                  className="w-full bg-white dark:bg-[#0c1015] border border-slate-300 dark:border-white/[0.12] hover:border-slate-400 dark:hover:border-white/25 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 dark:text-white font-medium focus:outline-none focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400/40 transition shadow-inner cursor-pointer"
                 >
                   <option value="album_artist">🎤 Cantantes</option>
                   <option value="artist">👥 Grupos</option>
@@ -785,7 +785,7 @@ export const ExplorerView: React.FC = () => {
                   setSelectedArtistKey(null);
                   setSelectedReleaseId(null);
                 }}
-                className="w-full bg-[#0c1015] border border-white/[0.12] hover:border-white/25 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 font-medium focus:outline-none focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400/40 transition shadow-inner cursor-pointer"
+                className="w-full bg-white dark:bg-[#0c1015] border border-slate-300 dark:border-white/[0.12] hover:border-slate-400 dark:hover:border-white/25 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 dark:text-slate-200 font-medium focus:outline-none focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400/40 transition shadow-inner cursor-pointer"
               >
                 <option value="ALL">Todos los géneros ({availableGenres.length})</option>
                 {availableGenres.map((g) => (
@@ -798,7 +798,7 @@ export const ExplorerView: React.FC = () => {
           </div>
 
           {/* Search Bar */}
-          <div className="p-2.5 border-b border-white/[0.08] bg-black/40">
+          <div className="p-2.5 border-b border-slate-200 dark:border-white/[0.08] bg-slate-100 dark:bg-black/40">
             <div className="relative">
               <Search className="w-3.5 h-3.5 absolute left-2.5 top-2 text-slate-500" />
               <input
@@ -806,7 +806,7 @@ export const ExplorerView: React.FC = () => {
                 value={artistSearchQuery}
                 onChange={(e) => setArtistSearchQuery(e.target.value)}
                 placeholder="Buscar en el catálogo..."
-                className="w-full bg-black/80 ring-1 ring-white/[0.08] shadow-[inset_0_2px_4px_rgba(0,0,0,0.8)] pl-8 pr-7 py-1 rounded-lg text-xs text-white focus:outline-none focus:ring-emerald-500/60 font-mono transition placeholder-slate-500"
+                className="w-full bg-white dark:bg-black/80 ring-1 ring-slate-300 dark:ring-white/[0.08] shadow-inner pl-8 pr-7 py-1 rounded-lg text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-emerald-500/60 font-mono transition placeholder-slate-400 dark:placeholder-slate-500"
               />
               {artistSearchQuery && (
                 <button
@@ -821,7 +821,7 @@ export const ExplorerView: React.FC = () => {
           </div>
 
           {/* Sorting Bar: Ordenar por Mayor/Menor (Nombre, Temas, Plays) */}
-          <div className="px-2.5 py-1.5 border-b border-white/[0.08] bg-black/30 flex items-center justify-between text-[11px] font-mono">
+          <div className="px-2.5 py-1.5 border-b border-slate-200 dark:border-white/[0.08] bg-slate-100 dark:bg-black/30 flex items-center justify-between text-[11px] font-mono text-slate-600 dark:text-slate-400">
             <span className="text-slate-500 text-[10px] uppercase">Ordenar:</span>
             <div className="flex items-center gap-1">
               <button
@@ -956,14 +956,14 @@ export const ExplorerView: React.FC = () => {
       {/* ========================================================================= */}
       {/* COLUMNA 2: ÁREA CENTRAL DEL ARTISTA & ESTILO VINILO SHOWCASE */}
       {/* ========================================================================= */}
-      <main className="flex-1 min-w-0 flex flex-col overflow-hidden bg-[#050505]">
+      <main className="flex-1 min-w-0 flex flex-col overflow-hidden bg-slate-100 dark:bg-[#050505]">
         {activeArtist ? (
           <>
             {/* =================================================================== */}
             {/* HEADER DEL ARTISTA: NOMBRE GRANDE + FOTO/AVATAR + STATS DESTACADAS  */}
             {/* Y POR DEBAJO: LAS 3 PESTAÑAS (Discografía, Voces Similares, Estadísticas) */}
             {/* =================================================================== */}
-            <header className="border-b border-white/[0.08] bg-gradient-to-b from-[#0a0f16] via-[#070b10] to-[#050505] flex flex-col flex-shrink-0 z-10 shadow-sm">
+            <header className="border-b border-slate-200 dark:border-white/[0.08] bg-white dark:bg-gradient-to-b dark:from-[#0a0f16] dark:via-[#070b10] dark:to-[#050505] flex flex-col flex-shrink-0 z-10 shadow-sm">
               
               {/* Renglón 1: Foto del Artista + Nombre Grande + Play All + Estadísticas Destacadas */}
               <div className={`px-4 ${isLaptop ? "pt-2 pb-1.5" : "pt-3.5 pb-2.5"} flex items-center justify-between gap-4`}>
@@ -1092,7 +1092,7 @@ export const ExplorerView: React.FC = () => {
               </div>
 
               {/* Renglón 2 (POR DEBAJO DEL NOMBRE E INFORMACIÓN): Las 3 Pestañas */}
-              <nav className="px-4 border-t border-white/[0.06] bg-[#070a0e] flex items-center gap-1">
+              <nav className="px-4 border-t border-slate-200 dark:border-white/[0.06] bg-slate-50 dark:bg-[#070a0e] flex items-center gap-1">
                 <button
                   type="button"
                   onClick={() => setActiveArtistTab("disco")}
@@ -1247,10 +1247,10 @@ export const ExplorerView: React.FC = () => {
                     </div>
 
                     {/* DERECHA: LISTADO DIRECTO DE TEMAS */}
-                    <div className="flex-1 min-w-0 flex flex-col bg-[#070b10] border border-white/[0.08] rounded-lg overflow-hidden shadow-2xl">
+                    <div className="flex-1 min-w-0 flex flex-col bg-white dark:bg-[#070b10] border border-slate-200 dark:border-white/[0.08] rounded-lg overflow-hidden shadow-sm dark:shadow-2xl">
                       
                       {/* Cabecera del Listado con Botón de Reproducción Integrado */}
-                      <div className="p-2.5 sm:p-3 bg-black/40 border-b border-white/[0.08] flex items-center justify-between gap-2 flex-shrink-0">
+                      <div className="p-2.5 sm:p-3 bg-slate-50 dark:bg-black/40 border-b border-slate-200 dark:border-white/[0.08] flex items-center justify-between gap-2 flex-shrink-0">
                         <div className="flex items-center gap-2 min-w-0">
                           <span className="text-xs font-bold text-white truncate">Listado de Canciones</span>
                           <span className="text-[10px] font-mono text-slate-400">
@@ -1281,7 +1281,7 @@ export const ExplorerView: React.FC = () => {
                             <col className="w-14" />
                             <col className="w-12" />
                           </colgroup>
-                          <thead className="sticky top-0 bg-[#0B0F12] text-slate-400 font-mono text-[10px] uppercase border-b border-white/[0.06] z-10 shadow-sm">
+                          <thead className="sticky top-0 bg-slate-100 dark:bg-[#0B0F12] text-slate-700 dark:text-slate-400 font-mono text-[10px] uppercase border-b border-slate-200 dark:border-white/[0.06] z-10 shadow-sm">
                             <tr>
                               <th className={`${isLaptop ? "py-1.5 px-2" : "py-2 px-2.5"} text-center`}>#</th>
                               <th className={`${isLaptop ? "py-1.5 px-2" : "py-2 px-2.5"}`}>Título</th>
@@ -1425,7 +1425,7 @@ export const ExplorerView: React.FC = () => {
                 ) : null}
 
                 {/* CARRUSEL INFERIOR DE ÁLBUMES Y SINGLES */}
-                <div className={`border-t border-white/[0.08] bg-[#07090c] ${isLaptop ? "p-1.5 pb-2" : "p-2.5"} flex-shrink-0 relative`}>
+                <div className={`border-t border-slate-200 dark:border-white/[0.08] bg-slate-50 dark:bg-[#07090c] ${isLaptop ? "p-1.5 pb-2" : "p-2.5"} flex-shrink-0 relative`}>
                   
                   {/* Encabezado del Carrusel con Controles de Desplazamiento */}
                   <div className={`flex items-center justify-between ${isLaptop ? "mb-1" : "mb-1.5"} px-1`}>
@@ -1465,7 +1465,7 @@ export const ExplorerView: React.FC = () => {
                           key={rel.id}
                           onClick={() => setSelectedReleaseId(rel.id)}
                           onDoubleClick={() => handlePlayRelease(rel)}
-                          className={`flex-shrink-0 ${isLaptop ? "w-28 sm:w-32 p-1.5" : "w-44 sm:w-48 md:w-52 lg:w-56 p-2.5"} bg-[#0b1016] border rounded-lg transition-all group cursor-pointer shadow-md active:translate-y-[1px] ${
+                          className={`flex-shrink-0 ${isLaptop ? "w-28 sm:w-32 p-1.5" : "w-44 sm:w-48 md:w-52 lg:w-56 p-2.5"} bg-white dark:bg-[#0b1016] border border-slate-200 dark:border-white/[0.08] rounded-lg transition-all group cursor-pointer shadow-sm dark:shadow-md active:translate-y-[1px] ${
                             isSelectedRel
                               ? "border-emerald-400 ring-2 ring-emerald-500/40 bg-emerald-950/20 scale-[1.02]"
                               : "border-white/[0.08] hover:border-emerald-500/40 hover:scale-[1.01]"

@@ -85,7 +85,7 @@ export const columns: ColumnDef[] = [
       return (
         <div
           onClick={(e) => extra?.onFilenameClick?.(e)}
-          className="truncate text-slate-300 font-mono text-[11px] pr-2 select-text hover:text-white cursor-text flex items-center gap-1.5"
+          className="truncate text-slate-700 dark:text-slate-300 font-mono text-[11px] pr-2 select-text hover:text-slate-900 dark:hover:text-white cursor-text flex items-center gap-1.5"
           title={`${track.filename} (Clic pausado para renombrar)`}
         >
           {coverIcon}
@@ -101,7 +101,7 @@ export const columns: ColumnDef[] = [
     defaultWidth: 150,
     minWidth: 80,
     renderCell: (track) => (
-      <div className="truncate pr-2 text-sky-400 font-sans text-xs" title={track.album_artist}>
+      <div className="truncate pr-2 text-sky-700 dark:text-sky-400 font-sans text-xs font-medium" title={track.album_artist}>
         {track.album_artist || <span className="text-slate-600 italic">-</span>}
       </div>
     ),
@@ -112,7 +112,7 @@ export const columns: ColumnDef[] = [
     defaultWidth: 170,
     minWidth: 80,
     renderCell: (track) => (
-      <div className="truncate pr-2 text-slate-200 font-medium font-sans text-xs">
+      <div className="truncate pr-2 text-slate-800 dark:text-slate-200 font-medium font-sans text-xs">
         {track.artist || <span className="text-slate-600 italic">-</span>}
       </div>
     ),
@@ -127,7 +127,7 @@ export const columns: ColumnDef[] = [
       return (
         <div
           className={`truncate pr-2 font-sans text-xs tracking-[-0.015em] ${
-            isPlaying ? "text-emerald-400 font-semibold" : "text-slate-50 font-semibold"
+            isPlaying ? "text-emerald-600 dark:text-emerald-400 font-semibold" : "text-slate-900 dark:text-slate-50 font-semibold"
           }`}
         >
           {track.title || <span className="text-slate-600 italic">Sin título</span>}
@@ -141,7 +141,7 @@ export const columns: ColumnDef[] = [
     defaultWidth: 170,
     minWidth: 80,
     renderCell: (track) => (
-      <div className="truncate pr-2 text-teal-300 font-sans text-xs font-normal" title={track.album}>
+      <div className="truncate pr-2 text-teal-700 dark:text-teal-300 font-sans text-xs font-medium" title={track.album}>
         {track.album || <span className="text-slate-600 italic">-</span>}
       </div>
     ),
@@ -153,7 +153,7 @@ export const columns: ColumnDef[] = [
     minWidth: 50,
     headerAlign: "center",
     renderCell: (track) => (
-      <div className="text-center font-mono text-slate-400 text-[11px] tabular-nums">
+      <div className="text-center font-mono text-slate-600 dark:text-slate-400 text-[11px] tabular-nums">
         {track.track_number ? (
           track.total_tracks ? `${track.track_number}/${track.total_tracks}` : track.track_number
         ) : (
@@ -169,7 +169,7 @@ export const columns: ColumnDef[] = [
     minWidth: 50,
     headerAlign: "center",
     renderCell: (track) => (
-      <div className="text-center font-mono text-slate-400 text-[11px] tabular-nums">
+      <div className="text-center font-mono text-slate-600 dark:text-slate-400 text-[11px] tabular-nums">
         {track.year || "-"}
       </div>
     ),
@@ -182,7 +182,7 @@ export const columns: ColumnDef[] = [
     renderCell: (track) => (
       <div className="truncate pr-2">
         {track.genre ? (
-          <span className="rounded px-1.5 py-0.5 bg-purple-400/10 text-purple-300 border border-purple-400/25 font-sans text-[10.5px] font-medium">
+          <span className="rounded px-1.5 py-0.5 bg-purple-100 dark:bg-purple-400/10 text-purple-800 dark:text-purple-300 border border-purple-300 dark:border-purple-400/25 font-sans text-[10.5px] font-semibold">
             {track.genre}
           </span>
         ) : (
@@ -197,7 +197,7 @@ export const columns: ColumnDef[] = [
     defaultWidth: 140,
     minWidth: 70,
     renderCell: (track) => (
-      <div className="truncate pr-2 text-slate-400 text-[11px]" title={track.composer}>
+      <div className="truncate pr-2 text-slate-600 dark:text-slate-400 text-[11px]" title={track.composer}>
         {track.composer || <span className="text-slate-600 italic">-</span>}
       </div>
     ),
@@ -208,7 +208,7 @@ export const columns: ColumnDef[] = [
     defaultWidth: 110,
     minWidth: 70,
     renderCell: (track) => (
-      <div className="truncate pr-2 font-mono text-amber-400/90 text-[11px]">
+      <div className="truncate pr-2 font-mono text-amber-800 dark:text-amber-400/90 text-[11px] font-semibold">
         {track.catalog_number || <span className="text-slate-600 italic">-</span>}
       </div>
     ),
@@ -219,7 +219,7 @@ export const columns: ColumnDef[] = [
     defaultWidth: 130,
     minWidth: 70,
     renderCell: (track) => (
-      <div className="truncate pr-2 text-orange-400 font-medium font-sans text-xs" title={track.publisher}>
+      <div className="truncate pr-2 text-orange-700 dark:text-orange-400 font-semibold font-sans text-xs" title={track.publisher}>
         {track.publisher || <span className="text-slate-600 italic">-</span>}
       </div>
     ),
@@ -235,7 +235,7 @@ export const columns: ColumnDef[] = [
         {isAnalyzing ? (
           <Activity className="w-3.5 h-3.5 mx-auto text-amber-400 animate-pulse drop-shadow-[0_0_8px_#FBBF24]" />
         ) : track.bpm ? (
-          <span className="font-mono text-[11px] font-bold tabular-nums text-amber-400">
+          <span className="font-mono text-[11px] font-bold tabular-nums text-amber-700 dark:text-amber-400">
             {track.bpm.toFixed(1)}
           </span>
         ) : (
@@ -306,7 +306,7 @@ export const columns: ColumnDef[] = [
           {hasLyrics ? (
             <span
               title={track.lyrics ? `${track.lyrics.slice(0, 120)}...` : "Letra incrustada"}
-              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-sky-950/70 border border-sky-500/40 text-sky-300 shadow-sm"
+              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-sky-100 dark:bg-sky-950/70 border border-sky-300 dark:border-sky-500/40 text-sky-800 dark:text-sky-300 shadow-sm"
             >
               <ScrollText className="w-3 h-3 text-sky-400" />
               <span>LRC</span>

@@ -154,7 +154,7 @@ export const PlayerView: React.FC = () => {
       {/* ========================================================================= */}
       {/* 1. LEFT HALF: LARGE STATIC COVER IMAGE (Sin recorte, sin zoom, 100% nítida y sin oscurecimiento de esquinas) */}
       {/* ========================================================================= */}
-      <div className="relative w-full md:w-1/2 h-full flex-shrink-0 overflow-hidden bg-[#040404] flex items-center justify-center border-r border-white/[0.08] p-4 sm:p-6 md:p-8">
+      <div className="relative w-full md:w-1/2 h-full flex-shrink-0 overflow-hidden bg-slate-100 dark:bg-[#040404] flex items-center justify-center border-r border-slate-200 dark:border-white/[0.08] p-4 sm:p-6 md:p-8">
         {coverBase64 ? (
           <img
             src={
@@ -166,9 +166,9 @@ export const PlayerView: React.FC = () => {
             className="max-w-full max-h-full object-contain select-none pointer-events-none rounded-lg shadow-[0_20px_50px_rgba(0,0,0,0.9)] ring-1 ring-white/10"
           />
         ) : (
-          <div className="w-full h-full flex flex-col items-center justify-center p-8 bg-gradient-to-br from-[#1c080e] via-[#0d0714] to-[#040810] relative overflow-hidden">
+          <div className="w-full h-full flex flex-col items-center justify-center p-8 bg-gradient-to-br from-slate-100 via-slate-200 to-slate-100 dark:from-[#1c080e] dark:via-[#0d0714] dark:to-[#040810] relative overflow-hidden">
             <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_30%,rgba(244,63,94,0.18),transparent_60%)] pointer-events-none" />
-            <div className="w-36 h-36 rounded-full border border-white/10 flex items-center justify-center shadow-2xl bg-black/40 backdrop-blur-sm relative z-10">
+            <div className="w-36 h-36 rounded-full border border-slate-300 dark:border-white/10 flex items-center justify-center shadow-xl bg-white dark:bg-black/40 backdrop-blur-sm relative z-10">
               <Disc className="w-16 h-16 text-rose-500/70" />
             </div>
             <p className="mt-4 text-xs font-mono tracking-widest text-slate-400 uppercase relative z-10">
@@ -182,14 +182,14 @@ export const PlayerView: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveTab("explorer")}
-            className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/50 hover:bg-black/70 border border-white/20 text-white hover:text-emerald-300 transition-all active:scale-95 text-xs font-bold tracking-wider uppercase backdrop-blur-md shadow-lg group"
+            className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/90 hover:bg-white border border-slate-300 text-slate-800 dark:bg-black/50 dark:hover:bg-black/70 dark:border-white/20 dark:text-white hover:text-emerald-600 dark:hover:text-emerald-300 transition-all active:scale-95 text-xs font-bold tracking-wider uppercase backdrop-blur-md shadow-md group"
             title="Volver a la vista del Explorador"
           >
-            <ArrowLeft className="w-4 h-4 text-white group-hover:-translate-x-0.5 transition-transform" />
+            <ArrowLeft className="w-4 h-4 text-slate-800 dark:text-white group-hover:-translate-x-0.5 transition-transform" />
             <span>Volver</span>
           </button>
 
-          <span className="text-[11px] font-mono font-bold tracking-widest uppercase text-white/70 drop-shadow">
+          <span className="text-[11px] font-mono font-bold tracking-widest uppercase text-slate-700 dark:text-white/70 drop-shadow-sm">
             KumbiaTag
           </span>
         </div>
@@ -252,13 +252,13 @@ export const PlayerView: React.FC = () => {
       {/* ========================================================================= */}
       {/* 2. RIGHT HALF: EDITORIAL TRACK HEADLINE, MINI SUMMARY & LYRICS */}
       {/* ========================================================================= */}
-      <div className="flex-1 h-full flex flex-col overflow-hidden bg-[#07090d] relative">
+      <div className="flex-1 h-full flex flex-col overflow-hidden bg-white dark:bg-[#07090d] relative">
         {/* Subtle Ambient Radial Backlight */}
         <div className="absolute top-0 right-0 w-96 h-96 bg-red-900/10 blur-[100px] pointer-events-none" />
         <div className="absolute bottom-0 left-0 w-80 h-80 bg-emerald-950/15 blur-[90px] pointer-events-none" />
 
         {/* Top Header Bar */}
-        <header className="p-4 sm:p-5 flex items-center justify-between border-b border-white/[0.06] bg-black/20 backdrop-blur-md z-10 flex-shrink-0">
+        <header className="p-4 sm:p-5 flex items-center justify-between border-b border-slate-200 dark:border-white/[0.06] bg-slate-50/80 dark:bg-black/20 backdrop-blur-md z-10 flex-shrink-0">
           {/* Mini Spectrum Visualizer Icon */}
           <div className="flex items-center gap-3">
             <div className="w-24 h-5 flex items-center">
@@ -433,7 +433,7 @@ export const PlayerView: React.FC = () => {
               {/* (Solicitado por el usuario: transparente, ocultable y de 3 temas) */}
               {/* ================================================================= */}
               {showMiniSummary && (
-                <div className="mt-8 rounded-lg bg-white/[0.02] border border-white/[0.08] backdrop-blur-xl p-3 sm:p-4 shadow-[0_15px_35px_rgba(0,0,0,0.6)] animate-fade-in transition-all">
+                <div className="mt-8 rounded-lg bg-slate-50 dark:bg-white/[0.02] border border-slate-200 dark:border-white/[0.08] backdrop-blur-xl p-3 sm:p-4 shadow-sm dark:shadow-[0_15px_35px_rgba(0,0,0,0.6)] animate-fade-in transition-all">
                   <div className="flex items-center justify-between mb-2 px-2 text-[10px] font-mono uppercase text-slate-400 font-bold tracking-wider">
                     <span>Resumen de Pista en Reproductor</span>
                     <span className="text-emerald-400 font-normal">
@@ -474,7 +474,7 @@ export const PlayerView: React.FC = () => {
                     {/* 2. Tema Sonando Ahora (Highlight Activo con Borde y Transparencia) */}
                     <div
                       onClick={togglePlay}
-                      className="py-2.5 px-2.5 my-0.5 rounded-lg bg-emerald-950/20 border border-emerald-500/30 flex items-center justify-between text-white font-semibold cursor-pointer shadow-sm group"
+                      className="py-2.5 px-2.5 my-0.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-300 dark:border-emerald-500/30 flex items-center justify-between text-slate-900 dark:text-white font-semibold cursor-pointer shadow-sm group"
                       title={isPlaying ? "Pausar" : "Reanudar"}
                     >
                       <div className="flex items-center gap-3 truncate pr-4">

@@ -30,7 +30,7 @@ export const Input: React.FC<InputProps> = ({
         <div className="flex items-center justify-between">
           <label
             htmlFor={inputId}
-            className="font-sans text-[11px] font-medium text-slate-400 tracking-[-0.015em]"
+            className="font-sans text-[11px] font-semibold text-slate-700 dark:text-slate-400 tracking-[-0.015em]"
           >
             {label}
           </label>
@@ -46,12 +46,12 @@ export const Input: React.FC<InputProps> = ({
       <input
         id={inputId}
         placeholder={displayPlaceholder}
-        className={`w-full bg-[#050505] text-slate-50 font-sans text-xs font-medium px-3 py-1.5 rounded-md shadow-[inset_0_2px_4px_rgba(0,0,0,0.75)] transition-colors placeholder:text-slate-500 placeholder:italic placeholder:font-mono focus:outline-none ${
+        className={`w-full bg-white dark:bg-[#050505] text-slate-900 dark:text-slate-50 font-sans text-xs font-medium px-3 py-1.5 rounded-md shadow-inner dark:shadow-[inset_0_2px_4px_rgba(0,0,0,0.75)] transition-colors placeholder:text-slate-400 dark:placeholder:text-slate-500 placeholder:italic placeholder:font-mono focus:outline-none ${
           error
             ? "border border-red-500/80 focus:border-red-400 focus:ring-1 focus:ring-red-400/30"
             : isDirty
             ? "border border-amber-400/60 bg-amber-400/[0.02] focus:border-sky-400 focus:ring-1 focus:ring-sky-400/25"
-            : "border border-white/[0.08] focus:border-sky-400/70 focus:ring-1 focus:ring-sky-400/20"
+            : "border border-slate-300 dark:border-white/[0.08] focus:border-sky-500 dark:focus:border-sky-400/70 focus:ring-1 focus:ring-sky-500/20 dark:focus:ring-sky-400/20"
         } ${className}`}
         {...props}
       />

@@ -104,14 +104,14 @@ export const HeaderToolbar: React.FC = () => {
             </div>
 
             {/* Isla Flotante de Pestañas Principales (Floating Double-Bezel Island) */}
-            <nav className="flex items-center gap-1 bg-[#050505] p-0.5 rounded-md border border-white/[0.08] shadow-[inset_0_2px_4px_rgba(0,0,0,0.6)]">
+            <nav className="flex items-center gap-1 bg-slate-100 dark:bg-[#050505] p-0.5 rounded-md border border-slate-200 dark:border-white/[0.08] shadow-inner">
               <button
                 type="button"
                 onClick={() => setActiveTab("editor")}
                 className={`px-3 py-1 rounded-md text-xs font-medium flex items-center gap-1.5 transition-all duration-75 active:translate-y-[1px] ${
                   activeTab === "editor"
-                    ? "bg-[#12181D] text-white border border-emerald-500/50 shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_2px_8px_rgba(16,185,129,0.25)] font-semibold"
-                    : "text-slate-400 hover:text-slate-200 hover:bg-[#12181D]"
+                    ? "bg-white dark:bg-[#12181D] text-slate-900 dark:text-white border border-emerald-500/50 shadow-sm dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_2px_8px_rgba(16,185,129,0.25)] font-semibold"
+                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-[#12181D]"
                 }`}
               >
                 <FileText className="w-3.5 h-3.5 text-emerald-400" />
@@ -123,8 +123,8 @@ export const HeaderToolbar: React.FC = () => {
                 onClick={() => setActiveTab("explorer")}
                 className={`px-3 py-1 rounded-md text-xs font-medium flex items-center gap-1.5 transition-all duration-75 active:translate-y-[1px] ${
                   activeTab === "explorer"
-                    ? "bg-[#12181D] text-white border border-emerald-500/50 shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_2px_8px_rgba(16,185,129,0.25)] font-semibold"
-                    : "text-slate-400 hover:text-slate-200 hover:bg-[#12181D]"
+                    ? "bg-white dark:bg-[#12181D] text-slate-900 dark:text-white border border-emerald-500/50 shadow-sm dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_2px_8px_rgba(16,185,129,0.25)] font-semibold"
+                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-[#12181D]"
                 }`}
               >
                 <Compass className="w-3.5 h-3.5 text-emerald-400" />
@@ -136,8 +136,8 @@ export const HeaderToolbar: React.FC = () => {
                 onClick={() => setActiveTab("player")}
                 className={`px-3 py-1 rounded-md text-xs font-medium flex items-center gap-1.5 transition-all duration-75 active:translate-y-[1px] ${
                   activeTab === "player"
-                    ? "bg-[#12181D] text-white border border-emerald-500/50 shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_2px_8px_rgba(16,185,129,0.25)] font-semibold"
-                    : "text-slate-400 hover:text-slate-200 hover:bg-[#12181D]"
+                    ? "bg-white dark:bg-[#12181D] text-slate-900 dark:text-white border border-emerald-500/50 shadow-sm dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_2px_8px_rgba(16,185,129,0.25)] font-semibold"
+                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-[#12181D]"
                 }`}
               >
                 <Headphones className="w-3.5 h-3.5 text-emerald-400" />
@@ -291,7 +291,7 @@ export const HeaderToolbar: React.FC = () => {
               </form>
             ) : (
               <div
-                className="max-w-[240px] md:max-w-[360px] lg:max-w-[500px] truncate bg-black/70 ring-1 ring-white/[0.08] shadow-[inset_0_2px_4px_rgba(0,0,0,0.7)] px-2.5 py-1 rounded-lg text-[11px] font-mono text-slate-300"
+                className="max-w-[240px] md:max-w-[360px] lg:max-w-[500px] truncate bg-slate-100 dark:bg-black/70 ring-1 ring-slate-200 dark:ring-white/[0.08] shadow-inner px-2.5 py-1 rounded-lg text-[11px] font-mono text-slate-700 dark:text-slate-300"
                 title={currentPath || "Ninguna carpeta seleccionada"}
               >
                 {currentPath ? (
@@ -313,7 +313,7 @@ export const HeaderToolbar: React.FC = () => {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Buscar (cantante, grupo, título, director...)"
-                className="w-full bg-[#050505] border border-white/[0.08] focus:border-emerald-500/50 rounded-md pl-8 pr-7 py-1 text-xs text-white placeholder-slate-500 font-sans shadow-[inset_0_1px_3px_rgba(0,0,0,0.5)] focus:outline-none transition"
+                className="w-full bg-white dark:bg-[#050505] border border-slate-300 dark:border-white/[0.08] focus:border-emerald-500 rounded-md pl-8 pr-7 py-1 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 font-sans shadow-sm dark:shadow-[inset_0_1px_3px_rgba(0,0,0,0.5)] focus:outline-none transition"
               />
               {searchQuery && (
                 <button
