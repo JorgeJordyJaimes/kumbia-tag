@@ -1,5 +1,5 @@
 import React from "react";
-import { Activity, Image as ImageIcon, Mic } from "lucide-react";
+import { Activity, Image as ImageIcon, ScrollText } from "lucide-react";
 import { AudioMetadata } from "../../types";
 import { FormatBadge } from "../../components/FormatBadge";
 
@@ -50,7 +50,7 @@ export const columns: ColumnDef[] = [
       );
       const lyricsIcon = hasLyrics ? (
         <span title="Contiene letra incrustada en metadatos (USLT/SYLT/LRC)" className="flex-shrink-0 flex items-center">
-          <Mic className="w-3.5 h-3.5 text-sky-400 fill-sky-400/20 drop-shadow-[0_0_4px_rgba(56,189,248,0.6)]" />
+          <ScrollText className="w-3.5 h-3.5 text-sky-400 fill-sky-400/20 drop-shadow-[0_0_4px_rgba(56,189,248,0.6)]" />
         </span>
       ) : (
         <span className="w-3.5 h-3.5 flex-shrink-0" />
@@ -292,7 +292,7 @@ export const columns: ColumnDef[] = [
               title={track.lyrics ? `${track.lyrics.slice(0, 120)}...` : "Letra incrustada"}
               className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-sky-950/70 border border-sky-500/40 text-sky-300 shadow-sm"
             >
-              <Mic className="w-3 h-3 text-sky-400" />
+              <ScrollText className="w-3 h-3 text-sky-400" />
               <span>LRC</span>
             </span>
           ) : (

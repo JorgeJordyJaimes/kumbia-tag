@@ -279,16 +279,6 @@ export const CoverArtDropzone: React.FC<CoverArtDropzoneProps> = ({
                               <Wand2 className="w-3.5 h-3.5" />
                             </button>
 
-                            {/* Previsualizar en grande */}
-                            <button
-                              type="button"
-                              onClick={() => setIsPreviewOpen(true)}
-                              className="p-1.5 bg-[#12181D] hover:bg-[#1A2229] border border-white/20 rounded-md text-white shadow-md active:translate-y-[1px] transition-all"
-                              title="Ver en tamaño original"
-                            >
-                              <Eye className="w-3.5 h-3.5 text-sky-400" />
-                            </button>
-
                             {/* Cambiar todas / Subir nueva */}
                             <label
                               className="p-1.5 bg-[#12181D] hover:bg-[#1A2229] border border-white/20 rounded-md text-slate-300 font-bold cursor-pointer shadow-md active:translate-y-[1px] transition-all"
@@ -343,16 +333,6 @@ export const CoverArtDropzone: React.FC<CoverArtDropzoneProps> = ({
                     className="hidden"
                   />
                 </label>
-
-                {/* Previsualizar en Grande (Ojo) */}
-                <button
-                  type="button"
-                  onClick={() => setIsPreviewOpen(true)}
-                  className="p-2 bg-[#12181D] hover:bg-[#1A2229] border border-white/20 rounded-md text-white shadow-[0_2px_8px_rgba(0,0,0,0.5)] active:translate-y-[1px] transition-all"
-                  title="Ver en tamaño original (Previsualización)"
-                >
-                  <Eye className="w-4 h-4 text-sky-400" />
-                </button>
 
                 {/* Guardar solo carátula (si está modificada y callback provisto) */}
                 {onSaveCoverOnly && isCoverModified && (

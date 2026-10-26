@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useMemo } from "react";
-import { ChevronUp, ChevronDown, Folder, Mic, ImageIcon } from "lucide-react";
+import { ChevronUp, ChevronDown, Folder, ScrollText, ImageIcon } from "lucide-react";
 
 interface MotherFolderItem {
   id: string;
@@ -232,7 +232,7 @@ export const FolderQuickScrubber: React.FC<FolderQuickScrubberProps> = ({
             <>
               <span className="text-teal-400/60">•</span>
               <span className="text-sky-300 flex items-center gap-1 text-[11px]">
-                <Mic className="w-3 h-3 text-sky-400" />
+                <ScrollText className="w-3 h-3 text-sky-400" />
                 {hoveredFolder.lyricsCount}
               </span>
             </>

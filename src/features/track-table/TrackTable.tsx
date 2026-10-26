@@ -8,7 +8,8 @@ import {
   FolderOpen,
   Disc,
   Music,
-  Mic,
+  ScrollText,
+  ImageIcon,
   Loader2,
   ChevronsDownUp,
   ChevronsUpDown,
@@ -1132,7 +1133,7 @@ export const TrackTable: React.FC = () => {
 
                             {item.imageCount > 0 && (
                               <span className="bg-amber-950/80 border border-amber-500/40 px-2 py-0.5 rounded text-amber-300 flex items-center gap-1">
-                                <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+                                <ImageIcon className="w-3 h-3 text-amber-400 flex-shrink-0" />
                                 {item.imageCount}{" "}
                                 {item.imageCount === 1 ? "con imagen" : "con imágenes"}
                               </span>
@@ -1140,7 +1141,7 @@ export const TrackTable: React.FC = () => {
 
                             {item.lyricsCount > 0 && (
                               <span className="bg-sky-950/80 border border-sky-500/40 px-2 py-0.5 rounded text-sky-300 flex items-center gap-1 font-semibold">
-                                <Mic className="w-3 h-3 text-sky-400" />
+                                <ScrollText className="w-3 h-3 text-sky-400 flex-shrink-0" />
                                 {item.lyricsCount}{" "}
                                 {item.lyricsCount === 1 ? "con letra" : "con letras"}
                               </span>
@@ -1239,7 +1240,7 @@ export const TrackTable: React.FC = () => {
 
                             {item.imageCount > 0 && (
                               <span className="bg-amber-950/60 border border-amber-500/30 px-1.5 py-0.5 rounded text-amber-300 flex items-center gap-1">
-                                <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+                                <ImageIcon className="w-3 h-3 text-amber-400 flex-shrink-0" />
                                 {item.imageCount}{" "}
                                 {item.imageCount === 1 ? "con imagen" : "con imágenes"}
                               </span>
@@ -1247,7 +1248,7 @@ export const TrackTable: React.FC = () => {
 
                             {item.lyricsCount > 0 && (
                               <span className="bg-sky-950/60 border border-sky-500/30 px-1.5 py-0.5 rounded text-sky-300 flex items-center gap-1 font-semibold">
-                                <Mic className="w-3 h-3 text-sky-400" />
+                                <ScrollText className="w-3 h-3 text-sky-400 flex-shrink-0" />
                                 {item.lyricsCount}{" "}
                                 {item.lyricsCount === 1 ? "con letra" : "con letras"}
                               </span>

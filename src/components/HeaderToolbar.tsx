@@ -14,7 +14,7 @@ import {
   Volume2,
   Search,
   Sparkles,
-  Mic,
+  ScrollText,
 } from "lucide-react";
 import { useLibraryStore } from "../stores/useLibraryStore";
 import { useNavigationStore } from "../stores/useNavigationStore";
@@ -443,7 +443,7 @@ export const HeaderToolbar: React.FC = () => {
                 }`}
                 title="Archivos con letra incrustada en metadatos"
               >
-                <Mic className="w-3 h-3 text-sky-400" />
+                <ScrollText className="w-3 h-3 text-sky-400" />
                 <span>Letras ({coverCounts.withLyrics})</span>
               </button>
             </div>
