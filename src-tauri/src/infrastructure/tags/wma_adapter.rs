@@ -350,11 +350,7 @@ impl TagRepository for WmaAdapter {
     }
 
     fn write(&self, path: &Path, update: &MetadataUpdate) -> Result<(), String> {
-        // Escribir archivo hermano .lrc para WMA
-        if let Some(ref l) = update.lyrics {
-            let lrc_path = path.with_extension("lrc");
-            let _ = std::fs::write(&lrc_path, l);
-        }
+
 
         // Para archivos WMA con tags ID3 embebidos de respaldo
         if let Ok(mut tag) = id3::Tag::read_from_path(path) {
