@@ -4,6 +4,7 @@ import { invoke } from "@tauri-apps/api/core";
 import {
   ChevronDown,
   ChevronRight,
+  ChevronLeft,
   Folder,
   FolderOpen,
   Disc,
@@ -780,6 +781,20 @@ export const TrackTable: React.FC = () => {
     return paths;
   }, [virtualItems]);
 
+  const trackPathToVirtualIndex = useMemo(() => {
+    const map = new Map<string, number>();
+    virtualItems.forEach((item, idx) => {
+      if (item.type === "track") {
+        map.set(item.track.path, idx);
+      }
+    });
+    return map;
+  }, [virtualItems]);
+
+  const focusedPathRef = useRef<string | null>(null);
+
+
+
   const toggleMother = (motherPath: string) => {
     setCollapsedMothers((prev) => {
       const next = new Set(prev);
@@ -835,6 +850,83 @@ export const TrackTable: React.FC = () => {
     overscan: 25,
   });
 
+  // Navegación por teclado con flechas Arriba/Abajo para moverse por canciones
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        if (visibleTrackPaths.length === 0) return;
+        e.preventDefault();
+
+        const currentSelected = useLibraryStore.getState().selectedPaths;
+        let activePath = focusedPathRef.current;
+        if (!activePath || !currentSelected.has(activePath)) {
+          activePath = Array.from(currentSelected)[0] || null;
+        }
+
+        let targetIndex = 0;
+        if (activePath) {
+          const currentIndex = visibleTrackPaths.indexOf(activePath);
+          if (currentIndex !== -1) {
+            if (e.key === "ArrowDown") {
+              targetIndex = Math.min(visibleTrackPaths.length - 1, currentIndex + 1);
+            } else {
+              targetIndex = Math.max(0, currentIndex - 1);
+            }
+          } else {
+            targetIndex = e.key === "ArrowDown" ? 0 : visibleTrackPaths.length - 1;
+          }
+        } else {
+          targetIndex = e.key === "ArrowDown" ? 0 : visibleTrackPaths.length - 1;
+        }
+
+        const targetPath = visibleTrackPaths[targetIndex];
+        if (!targetPath) return;
+
+        focusedPathRef.current = targetPath;
+
+        if (e.shiftKey) {
+          useLibraryStore.getState().toggleSelect(targetPath, true, false, visibleTrackPaths);
+        } else {
+          useLibraryStore.setState({
+            selectedPaths: new Set([targetPath]),
+            selectionAnchorPath: targetPath,
+          });
+        }
+
+        const vIdx = trackPathToVirtualIndex.get(targetPath);
+        if (vIdx !== undefined) {
+          virtualizer.scrollToIndex(vIdx, { align: "auto" });
+        }
+      }
+
+      // Enter para reproducir la canción actualmente seleccionada
+      if (e.key === "Enter" && !e.shiftKey && !e.ctrlKey && !e.altKey) {
+        const currentSelected = useLibraryStore.getState().selectedPaths;
+        const targetPath = focusedPathRef.current || Array.from(currentSelected)[0];
+        if (targetPath) {
+          const targetTrack = tracks.find((t) => t.path === targetPath);
+          if (targetTrack) {
+            e.preventDefault();
+            usePlayerStore.getState().playTrack(targetTrack, sortedTracks);
+          }
+        }
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [visibleTrackPaths, trackPathToVirtualIndex, virtualizer, tracks, sortedTracks]);
+
   const allSelected = sortedTracks.length > 0 && selectedPaths.size === sortedTracks.length;
   const someSelected = selectedPaths.size > 0 && !allSelected;
 
@@ -883,6 +975,11 @@ export const TrackTable: React.FC = () => {
           {/* Synced Table Header Container */}
           <div
             ref={headerContainerRef}
+            onWheel={(e) => {
+              if (parentRef.current) {
+                parentRef.current.scrollLeft += e.deltaY || e.deltaX;
+              }
+            }}
             className="overflow-hidden w-full flex-shrink-0 z-10 bg-gradient-to-b from-[#0e141b] to-[#090d12] border-b border-white/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
           >
             <div
@@ -990,7 +1087,7 @@ export const TrackTable: React.FC = () => {
             </div>
           </div>
 
-          {/* Body Grid with Virtualization: Both overflow-y-auto and overflow-x-auto */}
+          {/* Body Grid with Virtualization: Both overflow-y-auto and overflow-x-auto with prominent visible scrollbars */}
           <div
             ref={parentRef}
             onScroll={(e) => {
@@ -998,7 +1095,7 @@ export const TrackTable: React.FC = () => {
                 headerContainerRef.current.scrollLeft = e.currentTarget.scrollLeft;
               }
             }}
-            className="flex-1 overflow-y-auto overflow-x-auto relative"
+            className="flex-1 overflow-y-auto overflow-x-auto relative [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar]:h-2.5 [&::-webkit-scrollbar-track]:bg-[#070b0e] [&::-webkit-scrollbar-track]:border-t [&::-webkit-scrollbar-track]:border-white/[0.08] [&::-webkit-scrollbar-thumb]:bg-slate-600/80 hover:[&::-webkit-scrollbar-thumb]:bg-emerald-400 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:border [&::-webkit-scrollbar-thumb]:border-black/50"
           >
             {virtualItems.length === 0 ? (
               <div className="h-full flex flex-col items-center justify-center text-studio-textMuted text-xs gap-2 py-12">
@@ -1274,9 +1371,10 @@ export const TrackTable: React.FC = () => {
                   return (
                     <div
                       key={track.path}
-                      onClick={(e) =>
-                        toggleSelect(track.path, e.shiftKey, e.ctrlKey || e.metaKey, visibleTrackPaths)
-                      }
+                      onClick={(e) => {
+                        focusedPathRef.current = track.path;
+                        toggleSelect(track.path, e.shiftKey, e.ctrlKey || e.metaKey, visibleTrackPaths);
+                      }}
                       onDoubleClick={() => usePlayerStore.getState().playTrack(track, sortedTracks)}
                       style={{
                         position: "absolute",
@@ -1334,6 +1432,49 @@ export const TrackTable: React.FC = () => {
                 })}
               </div>
             )}
+          </div>
+
+          {/* Barra de Desplazamiento y Estado Inferior de la Tabla */}
+          <div className="h-6 flex-shrink-0 bg-[#070b0e] border-t border-white/[0.08] px-2.5 flex items-center justify-between text-[11px] font-mono text-slate-400 select-none z-10">
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => parentRef.current?.scrollBy({ left: -250, behavior: "smooth" })}
+                className="p-0.5 hover:text-white hover:bg-white/10 rounded transition text-slate-400"
+                title="Desplazar columnas a la izquierda"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => parentRef.current?.scrollBy({ left: 250, behavior: "smooth" })}
+                className="p-0.5 hover:text-white hover:bg-white/10 rounded transition text-slate-400"
+                title="Desplazar columnas a la derecha"
+              >
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+              <span className="text-[10px] text-slate-500 hidden sm:inline ml-1">
+                Desplazar columnas (Shift + Rueda o arrastrar barra)
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2 text-[10px]">
+              <span className="text-slate-500">
+                {activeColumns.length} columnas activas
+              </span>
+              <span className="text-slate-600">•</span>
+              <span className="text-emerald-400/90 font-semibold">
+                {filteredTracks.length} {filteredTracks.length === 1 ? "tema" : "temas"}
+              </span>
+              {selectedPaths.size > 0 && (
+                <>
+                  <span className="text-slate-600">•</span>
+                  <span className="text-sky-400 font-semibold">
+                    {selectedPaths.size} seleccionados
+                  </span>
+                </>
+              )}
+            </div>
           </div>
         </div>
 

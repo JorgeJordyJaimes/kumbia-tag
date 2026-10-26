@@ -14,22 +14,22 @@
 
 /* Obsidian Glass Custom Minimal Scrollbars */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 9px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #050505;
+  background: #070a0e;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.22);
   border-radius: 9999px;
   border: 1px solid rgba(0, 0, 0, 0.4);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.22);
+  background: rgba(52, 211, 153, 0.6);
 }
 
 /* Double-Bezel helper classes */
