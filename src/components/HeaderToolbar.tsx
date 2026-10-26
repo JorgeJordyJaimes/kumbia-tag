@@ -38,6 +38,8 @@ export const HeaderToolbar: React.FC = () => {
     currentPath,
     tracks,
     selectedPaths,
+    selectAll,
+    clearSelection,
     formatFilter,
     setFormatFilter,
     searchQuery,
@@ -363,6 +365,35 @@ export const HeaderToolbar: React.FC = () => {
                   <Activity className="w-3.5 h-3.5 text-amber-400" />
                   <span className="hidden sm:inline">Analizar BPM</span>
                 </>
+              )}
+            </button>
+
+            {/* Botón Seleccionar Todo */}
+            <button
+              type="button"
+              onClick={() => selectAll(true)}
+              disabled={tracks.length === 0}
+              className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#12181D] hover:bg-[#1A2229] text-sky-600 dark:text-sky-400 hover:text-sky-700 dark:hover:text-sky-300 border border-sky-400/40 dark:border-sky-500/30 hover:border-sky-500/60 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] text-xs font-semibold transition active:translate-y-[1px] disabled:opacity-40 flex-shrink-0"
+              title="Seleccionar todos los archivos visibles (Ctrl+A)"
+            >
+              <CheckSquare className="w-3.5 h-3.5 text-sky-500 dark:text-sky-400" />
+              <span className="hidden sm:inline">Seleccionar todo</span>
+            </button>
+
+            {/* Botón Deseleccionar Todo */}
+            <button
+              type="button"
+              onClick={() => clearSelection()}
+              disabled={selectedPaths.size === 0}
+              className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#12181D] hover:bg-[#1A2229] text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white border border-slate-300 dark:border-white/[0.1] hover:border-slate-400 dark:hover:border-white/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] text-xs font-semibold transition active:translate-y-[1px] disabled:opacity-40 flex-shrink-0"
+              title="Deseleccionar todos los archivos (Esc)"
+            >
+              <Square className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
+              <span className="hidden sm:inline">Deseleccionar</span>
+              {selectedPaths.size > 0 && (
+                <span className="font-mono text-[10px] text-slate-500 dark:text-slate-400 font-normal">
+                  ({selectedPaths.size})
+                </span>
               )}
             </button>
           </div>
