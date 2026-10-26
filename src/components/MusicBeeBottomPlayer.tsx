@@ -385,7 +385,7 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = ({ onOp
                       type="button"
                       onClick={onOpenDspModal}
                       className="font-mono text-[10.5px] font-bold tabular-nums text-sky-400 hover:text-sky-300 hover:underline flex-shrink-0"
-                      title={`Tonalidad Camelot: ${keyDisplay} (clic para abrir analizador DSP)`}
+                      title={`Tonalidad Camelot: ${keyDisplay} (asignada)`}
                     >
                       {keyDisplay}
                     </button>
@@ -399,10 +399,10 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = ({ onOp
                       type="button"
                       onClick={onOpenDspModal}
                       className="font-mono text-[10px] text-sky-400/80 hover:text-sky-300 hover:underline flex items-center gap-1 flex-shrink-0"
-                      title="Analizar BPM y Tonalidad de esta pista"
+                      title="Analizar BPM de esta pista"
                     >
                       <Activity className="w-3 h-3 text-sky-400" />
-                      <span>Analizar DSP</span>
+                      <span>Analizar BPM</span>
                     </button>
                   </>
                 )}

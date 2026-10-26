@@ -322,22 +322,22 @@ export const HeaderToolbar: React.FC = () => {
               disabled={tracks.length === 0 || isAnalyzing}
               className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold transition active:translate-y-[1px] disabled:opacity-40 flex-shrink-0 ${
                 isAnalyzing
-                  ? "bg-sky-950/80 text-sky-300 border border-sky-400/50 shadow-md font-mono animate-pulse"
-                  : "bg-[#12181D] hover:bg-[#1A2229] text-sky-400 hover:text-sky-300 border border-sky-500/30 hover:border-sky-500/60 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]"
+                  ? "bg-amber-950/80 text-amber-300 border border-amber-400/50 shadow-md font-mono animate-pulse"
+                  : "bg-[#12181D] hover:bg-[#1A2229] text-amber-400 hover:text-amber-300 border border-amber-500/30 hover:border-amber-500/60 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]"
               }`}
-              title="Analizar BPM (Tempo) y Tonalidad musical armónica (Camelot / Key) mediante procesamiento DSP"
+              title="Analizar BPM (Tempo de las canciones) mediante procesamiento DSP"
             >
               {isAnalyzing ? (
                 <>
-                  <Loader2 className="w-3.5 h-3.5 animate-spin text-sky-400" />
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-amber-400" />
                   <span className="font-mono">
-                    {currentProgress ? `Analizando DSP ${currentProgress.percentage}%` : "Analizando..."}
+                    {currentProgress ? `Analizando BPM ${currentProgress.percentage}%` : "Analizando..."}
                   </span>
                 </>
               ) : (
                 <>
-                  <Activity className="w-3.5 h-3.5 text-sky-400" />
-                  <span className="hidden sm:inline">Analizar BPM / Key</span>
+                  <Activity className="w-3.5 h-3.5 text-amber-400" />
+                  <span className="hidden sm:inline">Analizar BPM</span>
                 </>
               )}
             </button>

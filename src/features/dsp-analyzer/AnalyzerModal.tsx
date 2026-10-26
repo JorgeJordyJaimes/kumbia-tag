@@ -17,7 +17,6 @@ export const AnalyzerModal: React.FC<AnalyzerModalProps> = ({ isOpen, onClose })
 
   const [minBpm, setMinBpm] = useState("70");
   const [maxBpm, setMaxBpm] = useState("180");
-  const [detectKey, setDetectKey] = useState(true);
   const [detectBpm, setDetectBpm] = useState(true);
 
   const targetTracks = selectedPaths.size > 0
@@ -43,9 +42,9 @@ export const AnalyzerModal: React.FC<AnalyzerModalProps> = ({ isOpen, onClose })
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Configuración de Análisis DSP"
-      subtitle="Extracción de BPM por Flujo Espectral y Tonalidad Camelot con HPCP"
-      icon={<Activity className="w-5 h-5 text-emerald-400" />}
+      title="Configuración de Análisis de BPM"
+      subtitle="Estimación de Tempo (BPM) por Flujo Espectral y Autocorrelación"
+      icon={<Activity className="w-5 h-5 text-amber-400" />}
       footer={
         <div className="flex justify-between items-center w-full">
           <span className="text-xs text-studio-textMuted font-mono">
@@ -61,7 +60,7 @@ export const AnalyzerModal: React.FC<AnalyzerModalProps> = ({ isOpen, onClose })
               isLoading={isAnalyzing}
               icon={<Zap className="w-4 h-4" />}
             >
-              Comenzar Análisis
+              Analizar BPM
             </Button>
           </div>
         </div>
@@ -78,19 +77,13 @@ export const AnalyzerModal: React.FC<AnalyzerModalProps> = ({ isOpen, onClose })
               type="checkbox"
               checked={detectBpm}
               onChange={(e) => setDetectBpm(e.target.checked)}
-              className="accent-emerald-500 rounded"
+              className="accent-amber-500 rounded"
             />
-            <span className="text-white font-medium">Estimación de BPM (Spectral Flux + ACF)</span>
+            <span className="text-white font-medium">Estimación precisa de BPM (Spectral Flux + Autocorrelación)</span>
           </label>
-          <label className="flex items-center gap-2 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={detectKey}
-              onChange={(e) => setDetectKey(e.target.checked)}
-              className="accent-sky-500 rounded"
-            />
-            <span className="text-white font-medium">Detección de Key Armónica (Camelot & Clásica)</span>
-          </label>
+          <div className="text-[11px] text-slate-400 pl-6 border-l-2 border-emerald-500/30 py-0.5">
+            La rueda de Camelot se preserva intacta para asignación manual con Virtual DJ / Mixed In Key.
+          </div>
         </div>
 
         {/* BPM Range settings */}

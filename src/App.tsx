@@ -77,7 +77,7 @@ export function App() {
     updateSingleTrackFeatures(
       payload.path,
       payload.result.bpm,
-      payload.result.key_camelot
+      undefined // Solo analiza BPM; Camelot se introduce manualmente
     );
   });
 

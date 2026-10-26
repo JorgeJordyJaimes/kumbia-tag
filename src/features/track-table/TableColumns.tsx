@@ -2,6 +2,7 @@ import React from "react";
 import { Activity, Image as ImageIcon, ScrollText } from "lucide-react";
 import { AudioMetadata } from "../../types";
 import { FormatBadge } from "../../components/FormatBadge";
+import { getCamelotColor } from "./camelotColors";
 
 export interface ColumnDef {
   key: keyof AudioMetadata | "selection" | "index" | "actions";
@@ -140,7 +141,7 @@ export const columns: ColumnDef[] = [
     defaultWidth: 170,
     minWidth: 80,
     renderCell: (track) => (
-      <div className="truncate pr-2 text-slate-400 italic font-sans text-xs">
+      <div className="truncate pr-2 text-teal-300 font-sans text-xs font-normal" title={track.album}>
         {track.album || <span className="text-slate-600 italic">-</span>}
       </div>
     ),
@@ -218,7 +219,7 @@ export const columns: ColumnDef[] = [
     defaultWidth: 130,
     minWidth: 70,
     renderCell: (track) => (
-      <div className="truncate pr-2 text-slate-400 text-[11px]" title={track.publisher}>
+      <div className="truncate pr-2 text-orange-400 font-medium font-sans text-xs" title={track.publisher}>
         {track.publisher || <span className="text-slate-600 italic">-</span>}
       </div>
     ),
@@ -249,19 +250,36 @@ export const columns: ColumnDef[] = [
     defaultWidth: 70,
     minWidth: 55,
     headerAlign: "center",
-    renderCell: (track, _idx, isAnalyzing) => (
-      <div className="text-center font-mono">
-        {isAnalyzing ? (
-          <Activity className="w-3.5 h-3.5 mx-auto text-sky-400 animate-pulse drop-shadow-[0_0_8px_#38bdf8]" />
-        ) : track.initial_key ? (
-          <span className="inline-block rounded px-1.5 py-0.5 font-mono text-[10.5px] font-bold tabular-nums bg-sky-400/10 text-sky-400 border border-sky-400/25">
-            {track.initial_key}
-          </span>
-        ) : (
-          <span className="text-slate-600">-</span>
-        )}
-      </div>
-    ),
+    renderCell: (track, _idx, isAnalyzing) => {
+      const camelot = getCamelotColor(track.initial_key);
+      return (
+        <div className="text-center font-mono">
+          {isAnalyzing ? (
+            <Activity className="w-3.5 h-3.5 mx-auto text-amber-400 animate-pulse drop-shadow-[0_0_8px_#FBBF24]" />
+          ) : track.initial_key ? (
+            camelot ? (
+              <span
+                style={{
+                  color: camelot.text,
+                  backgroundColor: camelot.bg,
+                  borderColor: camelot.border,
+                  boxShadow: `0 0 8px ${camelot.glow}`,
+                }}
+                className="inline-block rounded px-1.5 py-0.5 font-mono text-[10.5px] font-bold tabular-nums border"
+              >
+                {track.initial_key}
+              </span>
+            ) : (
+              <span className="inline-block rounded px-1.5 py-0.5 font-mono text-[10.5px] font-bold tabular-nums bg-sky-400/10 text-sky-400 border border-sky-400/25">
+                {track.initial_key}
+              </span>
+            )
+          ) : (
+            <span className="text-slate-600">-</span>
+          )}
+        </div>
+      );
+    },
   },
   {
     key: "format",

@@ -1361,11 +1361,11 @@ export const TrackTable: React.FC = () => {
                   const isCurrentlyPlaying = activePlayingTrack?.path === track.path && isPlaying;
 
                   const rowStateClass = isCurrentlyPlaying && isSelected
-                    ? "border-l-2 border-l-sky-400 bg-sky-400/[0.12] hover:bg-[#12181D] text-emerald-400 border-b border-white/[0.04]"
+                    ? "border-l-4 border-l-yellow-400 bg-yellow-400/[0.22] hover:bg-yellow-400/[0.28] text-white border-b border-yellow-400/40 shadow-[inset_0_0_12px_rgba(250,204,21,0.2)]"
                     : isCurrentlyPlaying && !isSelected
                     ? "border-l-2 border-l-emerald-400 bg-emerald-400/[0.04] hover:bg-[#12181D] text-emerald-400 border-b border-white/[0.04]"
                     : !isCurrentlyPlaying && isSelected
-                    ? "border-l-2 border-l-sky-400 bg-sky-400/[0.08] hover:bg-[#12181D] text-slate-50 border-b border-white/[0.04]"
+                    ? "border-l-4 border-l-yellow-400 bg-yellow-400/[0.18] hover:bg-yellow-400/[0.25] text-white border-b border-yellow-400/35 shadow-[inset_0_0_12px_rgba(250,204,21,0.18)]"
                     : "border-l-2 border-l-transparent bg-transparent hover:bg-[#12181D] text-slate-50 border-b border-white/[0.04]";
 
                   return (
@@ -1404,7 +1404,7 @@ export const TrackTable: React.FC = () => {
                           type="checkbox"
                           checked={isSelected}
                           onChange={() => toggleSelect(track.path, false, true, visibleTrackPaths)}
-                          className="w-3.5 h-3.5 rounded bg-[#050505] border border-white/20 accent-sky-400 cursor-pointer"
+                          className="w-3.5 h-3.5 rounded bg-[#050505] border border-white/20 accent-yellow-400 cursor-pointer"
                         />
                       </div>
                       {activeColumns.map((col) => {
