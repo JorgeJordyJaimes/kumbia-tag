@@ -196,13 +196,6 @@ impl TagRepository for Mp4Adapter {
                 } else {
                     tag.add_artwork(Img::jpeg(data.clone()));
                 }
-                if let Some(parent) = path.parent() {
-                    let ext = if mime == "image/png" { "png" } else { "jpg" };
-                    let cover_path = parent.join(format!("cover.{}", ext));
-                    let folder_path = parent.join(format!("folder.{}", ext));
-                    let _ = std::fs::write(&cover_path, &data);
-                    let _ = std::fs::write(&folder_path, &data);
-                }
             }
         }
         if let Some(ref l) = update.lyrics {

@@ -197,13 +197,6 @@ impl TagRepository for FlacAdapter {
                 let (data, mime) = super::decode_image_data(cover_b64)?;
                 tag.remove_blocks(BlockType::Picture);
                 tag.add_picture(mime.clone(), metaflac::block::PictureType::CoverFront, data.clone());
-                if let Some(parent) = path.parent() {
-                    let ext = if mime == "image/png" { "png" } else { "jpg" };
-                    let cover_path = parent.join(format!("cover.{}", ext));
-                    let folder_path = parent.join(format!("folder.{}", ext));
-                    let _ = std::fs::write(&cover_path, &data);
-                    let _ = std::fs::write(&folder_path, &data);
-                }
             }
         }
 

@@ -2,11 +2,11 @@ import React, { useState, useEffect } from "react";
 import { Layers, Music2, Save, Tag, Loader2 } from "lucide-react";
 import { useLibraryStore } from "../../stores/useLibraryStore";
 import { MetadataUpdate, AudioMetadata, BatchOperationReport } from "../../types";
-import { CoverArtDropzone } from "./CoverArtDropzone";
+import { CoverArtDropzone, DistinctCoverItem } from "./CoverArtDropzone";
 import { FormatBadge } from "../../components/FormatBadge";
 import { Button } from "../../components/Button";
 import { Input } from "../../components/Input";
-import { setCachedCover } from "../../services/coverCache";
+import { setCachedCover, getTrackCoverBase64 } from "../../services/coverCache";
 import { useTauriEvent } from "../../hooks/useTauriEvent";
 
 function getCommonValue<T>(
@@ -49,6 +49,8 @@ export const MetadataEditor: React.FC = () => {
   const [publisher, setPublisher] = useState("");
   const [lyrics, setLyrics] = useState("");
   const [coverBase64, setCoverBase64] = useState<string | null>(null);
+  const [distinctCovers, setDistinctCovers] = useState<DistinctCoverItem[]>([]);
+  const [isLoadingCovers, setIsLoadingCovers] = useState(false);
   const [isCoverModified, setIsCoverModified] = useState(false);
 
   // Escuchar eventos en vivo del backend para mostrar el progreso de guardado
@@ -59,10 +61,15 @@ export const MetadataEditor: React.FC = () => {
     }
   );
 
+  const selectionKey = selectedTracks.map((t) => t.path).sort().join("|");
+
   useEffect(() => {
     setIsCoverModified(false);
 
     if (isSingle && current) {
+      setDistinctCovers([]);
+      setIsLoadingCovers(false);
+
       setTitle(current.title || "");
       setArtist(current.artist || "");
       setAlbum(current.album || "");
@@ -87,8 +94,7 @@ export const MetadataEditor: React.FC = () => {
         let cancelled = false;
         (async () => {
           try {
-            const { invoke } = await import("@tauri-apps/api/core");
-            const b64 = await invoke<string | null>("read_track_cover", { path: current.path });
+            const b64 = await getTrackCoverBase64(current.path);
             if (!cancelled && b64) {
               setCoverBase64(b64);
               updateSingleTrackCover(current.path, b64);
@@ -120,12 +126,77 @@ export const MetadataEditor: React.FC = () => {
       setPublisher(getCommonValue(selectedTracks, (t) => t.publisher));
       setLyrics(getCommonValue(selectedTracks, (t) => t.lyrics));
 
-      // No sobreescribir la carátula en lote a menos que el usuario la modifique expresamente
-      setCoverBase64(null);
+      const tracksWithCover = selectedTracks.filter((t) => t.has_cover);
+      if (tracksWithCover.length === 0) {
+        setCoverBase64(null);
+        setDistinctCovers([]);
+        setIsLoadingCovers(false);
+      } else {
+        setCoverBase64(null);
+        setDistinctCovers([]);
+        setIsLoadingCovers(true);
+        let cancelled = false;
+
+        (async () => {
+          try {
+            const sample = tracksWithCover.slice(0, 50);
+            const results = await Promise.all(
+              sample.map(async (t) => {
+                if (t.cover_base64) return { base64: t.cover_base64, path: t.path };
+                const b64 = await getTrackCoverBase64(t.path);
+                return { base64: b64, path: t.path };
+              })
+            );
+
+            if (cancelled) return;
+
+            const map = new Map<string, { base64: string; count: number; samplePath: string }>();
+            for (const item of results) {
+              if (!item.base64) continue;
+              const sig = item.base64.length > 200
+                ? `${item.base64.length}_${item.base64.slice(0, 80)}_${item.base64.slice(-80)}`
+                : item.base64;
+              const existing = map.get(sig);
+              if (existing) {
+                existing.count++;
+              } else {
+                map.set(sig, { base64: item.base64, count: 1, samplePath: item.path });
+              }
+            }
+
+            const unique = Array.from(map.values()).map((v, i) => ({
+              id: `distinct-${i}`,
+              base64: v.base64,
+              trackCount: v.count,
+              samplePath: v.samplePath,
+            }));
+
+            setDistinctCovers(unique);
+
+            if (unique.length === 1) {
+              // Todas las pistas con carátula comparten exactamente la misma
+              setCoverBase64(unique[0].base64);
+            } else {
+              // Existen diferentes carátulas -> Modo Diggin'
+              setCoverBase64(null);
+            }
+          } catch (err) {
+            console.error("Error al cargar carátulas en lote:", err);
+          } finally {
+            if (!cancelled) setIsLoadingCovers(false);
+          }
+        })();
+
+        return () => {
+          cancelled = true;
+        };
+      }
     } else {
       setCoverBase64(null);
+      setDistinctCovers([]);
+      setIsLoadingCovers(false);
     }
-  }, [selectedTracks.length, current?.path, current?.has_cover, current?.cover_base64]);
+  }, [selectionKey, current?.has_cover, current?.cover_base64]);
 
   // Guardado independiente exclusivo para la carátula
   const handleSaveCoverOnly = async () => {
@@ -159,6 +230,18 @@ export const MetadataEditor: React.FC = () => {
       });
 
       setIsCoverModified(false);
+      if (coverBase64) {
+        setDistinctCovers([
+          {
+            id: "distinct-saved",
+            base64: coverBase64,
+            trackCount: selectedTracks.length,
+            samplePath: selectedTracks[0]?.path || "",
+          },
+        ]);
+      } else {
+        setDistinctCovers([]);
+      }
     } catch (err) {
       console.error("Error al guardar carátula:", err);
       alert(`Error al guardar carátula: ${err}`);
@@ -347,8 +430,13 @@ export const MetadataEditor: React.FC = () => {
         {/* Dropzone de Carátula con detalles TagScanner y botón de guardado independiente */}
         <CoverArtDropzone
           coverBase64={coverBase64}
+          distinctCovers={distinctCovers}
+          isLoadingCovers={isLoadingCovers}
           onCoverChange={(val) => {
             setCoverBase64(val);
+            if (val) {
+              setDistinctCovers([]);
+            }
             setIsCoverModified(true);
           }}
           onSaveCoverOnly={handleSaveCoverOnly}

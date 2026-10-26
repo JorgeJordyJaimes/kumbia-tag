@@ -386,11 +386,6 @@ impl TagRepository for WmaAdapter {
                     ).set_encoding(Some(id3::Encoding::Latin1));
                     tag.add_frame(pic_frame);
 
-                    if let Some(parent) = path.parent() {
-                        let ext = if mime == "image/png" { "png" } else { "jpg" };
-                        let _ = std::fs::write(parent.join(format!("cover.{}", ext)), &data);
-                        let _ = std::fs::write(parent.join(format!("folder.{}", ext)), &data);
-                    }
                 }
             }
             let _ = tag.write_to_path(path, id3::Version::Id3v23);

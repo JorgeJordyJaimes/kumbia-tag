@@ -250,15 +250,6 @@ impl TagRepository for Id3Adapter {
                 ).set_encoding(Some(Encoding::Latin1));
                 tag.add_frame(pic_frame);
 
-                // Escribir además cover.jpg y folder.jpg en el directorio del álbum para que
-                // el Explorador de Windows y reproductores externos muestren la portada en la carpeta
-                if let Some(parent) = path.parent() {
-                    let ext = if mime == "image/png" { "png" } else { "jpg" };
-                    let cover_path = parent.join(format!("cover.{}", ext));
-                    let folder_path = parent.join(format!("folder.{}", ext));
-                    let _ = std::fs::write(&cover_path, &data);
-                    let _ = std::fs::write(&folder_path, &data);
-                }
             }
         }
 
