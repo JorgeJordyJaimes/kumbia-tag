@@ -15,6 +15,8 @@ import {
   Sparkles,
   Activity,
   Loader2,
+  Sun,
+  Moon,
 } from "lucide-react";
 import { useLibraryStore } from "../stores/useLibraryStore";
 import { useNavigationStore } from "../stores/useNavigationStore";
@@ -25,10 +27,12 @@ import { getFormatColor } from "./FormatBadge";
 import { DiscrepancyAnalyzerModal } from "../features/discrepancy-analyzer/DiscrepancyAnalyzerModal";
 import { AnalyzerModal } from "../features/dsp-analyzer/AnalyzerModal";
 import { useTaskQueueStore } from "../stores/useTaskQueueStore";
+import { useThemeStore } from "../stores/useThemeStore";
 
 export const HeaderToolbar: React.FC = () => {
   const { activeTab, setActiveTab } = useNavigationStore();
   const { isPlaying, currentTrack } = usePlayerStore();
+  const { theme, toggleTheme } = useThemeStore();
 
   const {
     currentPath,
@@ -178,6 +182,26 @@ export const HeaderToolbar: React.FC = () => {
                 <span className="text-slate-500 ml-1 hidden sm:inline">audios</span>
               </span>
             </div>
+
+            {/* Selector de Modo Claro / Modo Oscuro */}
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#0B0F12] border border-white/[0.1] hover:border-white/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] text-xs font-semibold transition active:translate-y-[1px]"
+              title={theme === "dark" ? "Cambiar a Modo Claro" : "Cambiar a Modo Oscuro"}
+            >
+              {theme === "dark" ? (
+                <>
+                  <Sun className="w-3.5 h-3.5 text-amber-400 drop-shadow-[0_0_6px_rgba(251,191,36,0.6)]" />
+                  <span className="hidden lg:inline text-slate-300">Modo Claro</span>
+                </>
+              ) : (
+                <>
+                  <Moon className="w-3.5 h-3.5 text-indigo-500 drop-shadow-[0_0_6px_rgba(99,102,241,0.6)]" />
+                  <span className="hidden lg:inline text-slate-700">Modo Oscuro</span>
+                </>
+              )}
+            </button>
           </div>
         </div>
 

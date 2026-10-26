@@ -250,13 +250,11 @@ export const columns: ColumnDef[] = [
     defaultWidth: 70,
     minWidth: 55,
     headerAlign: "center",
-    renderCell: (track, _idx, isAnalyzing) => {
+    renderCell: (track) => {
       const camelot = getCamelotColor(track.initial_key);
       return (
         <div className="text-center font-mono">
-          {isAnalyzing ? (
-            <Activity className="w-3.5 h-3.5 mx-auto text-amber-400 animate-pulse drop-shadow-[0_0_8px_#FBBF24]" />
-          ) : track.initial_key ? (
+          {track.initial_key ? (
             camelot ? (
               <span
                 style={{

@@ -12,6 +12,7 @@ import { useLibraryStore } from "./stores/useLibraryStore";
 import { useTaskQueueStore } from "./stores/useTaskQueueStore";
 import { useNavigationStore } from "./stores/useNavigationStore";
 import { usePlayerStore } from "./stores/usePlayerStore";
+import { useThemeStore } from "./stores/useThemeStore";
 import { useTauriEvent } from "./hooks/useTauriEvent";
 import { AnalysisProgressPayload, AudioMetadata, FolderStats } from "./types";
 
@@ -20,6 +21,7 @@ export function App() {
   const [isRenameModalOpen, setIsRenameModalOpen] = useState(false);
 
   const { activeTab } = useNavigationStore();
+  const { theme } = useThemeStore();
 
   const {
     updateSingleTrackFeatures,
@@ -87,7 +89,7 @@ export function App() {
   });
 
   return (
-    <div className="flex flex-col h-screen w-screen overflow-hidden bg-studio-bg text-slate-100 font-sans">
+    <div className={`flex flex-col h-screen w-screen overflow-hidden ${theme === "dark" ? "bg-studio-bg text-slate-100" : "bg-slate-100 text-slate-900"} font-sans`}>
       {/* Top Navigation Toolbar with Tab Switcher */}
       <HeaderToolbar />
 
