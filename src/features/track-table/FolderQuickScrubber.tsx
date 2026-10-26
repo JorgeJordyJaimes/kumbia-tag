@@ -74,8 +74,8 @@ export const FolderQuickScrubber: React.FC<FolderQuickScrubberProps> = ({
     return () => scrollElement.removeEventListener("scroll", onScroll);
   }, [scrollElement]);
 
-  const scrollToFolderFromY = (clientY: number) => {
-    if (!railRef.current || motherFolders.length === 0) return;
+  const getFolderFromY = (clientY: number) => {
+    if (!railRef.current || motherFolders.length === 0) return null;
     const rect = railRef.current.getBoundingClientRect();
     const relativeY = Math.max(0, Math.min(clientY - rect.top, rect.height));
     const ratio = rect.height > 0 ? relativeY / rect.height : 0;
@@ -83,9 +83,26 @@ export const FolderQuickScrubber: React.FC<FolderQuickScrubberProps> = ({
       motherFolders.length - 1,
       Math.floor(ratio * motherFolders.length)
     );
-    const folder = motherFolders[targetFolderIndex];
+    return motherFolders[targetFolderIndex] || null;
+  };
+
+  const scrollToFolderFromY = (clientY: number) => {
+    const folder = getFolderFromY(clientY);
     if (folder) {
       onScrollToIndex(folder.virtualIndex);
+      setHoveredFolder({
+        name: folder.name,
+        audioCount: folder.audioCount,
+        imageCount: folder.imageCount,
+        lyricsCount: folder.lyricsCount,
+        clientY,
+      });
+    }
+  };
+
+  const previewFolderFromY = (clientY: number) => {
+    const folder = getFolderFromY(clientY);
+    if (folder) {
       setHoveredFolder({
         name: folder.name,
         audioCount: folder.audioCount,
@@ -117,12 +134,12 @@ export const FolderQuickScrubber: React.FC<FolderQuickScrubberProps> = ({
   };
 
   const handleMouseEnter = (e: React.MouseEvent) => {
-    scrollToFolderFromY(e.clientY);
+    previewFolderFromY(e.clientY);
   };
 
   const handleMouseMove = (e: React.MouseEvent) => {
     if (!isDragging) {
-      scrollToFolderFromY(e.clientY);
+      previewFolderFromY(e.clientY);
     }
   };
 
