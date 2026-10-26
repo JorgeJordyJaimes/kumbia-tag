@@ -156,7 +156,6 @@ export const TrackTable: React.FC = () => {
     selectAll,
     renameTrack,
     formatFilter,
-    mediaFilter,
     searchQuery,
     isLoading,
     loadingProgress,
@@ -577,11 +576,6 @@ export const TrackTable: React.FC = () => {
         formatFilter === "TODOS" || t.format.toUpperCase() === formatFilter.toUpperCase();
       if (!matchFormat) return false;
 
-      if (mediaFilter === "with_images" && !t.has_cover) return false;
-      if (mediaFilter === "no_cover" && t.has_cover) return false;
-      if (mediaFilter === "with_lyrics" && !(t.has_lyrics || Boolean(t.lyrics && t.lyrics.trim().length > 0))) return false;
-      if (mediaFilter === "no_lyrics" && (t.has_lyrics || Boolean(t.lyrics && t.lyrics.trim().length > 0))) return false;
-
       if (!searchQuery.trim()) return true;
       const q = searchQuery.toLowerCase();
       return (
@@ -602,7 +596,7 @@ export const TrackTable: React.FC = () => {
         (t.filename && t.filename.toLowerCase().includes(q))
       );
     });
-  }, [tracks, formatFilter, mediaFilter, searchQuery]);
+  }, [tracks, formatFilter, searchQuery]);
 
   // 2. Sort tracks according to column selection or default
   const sortedTracks = useMemo(() => {

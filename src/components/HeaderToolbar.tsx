@@ -4,7 +4,6 @@ import {
   RefreshCw,
   Disc3,
   Filter,
-  Image as ImageIcon,
   CheckSquare,
   X,
   Square,
@@ -14,7 +13,8 @@ import {
   Volume2,
   Search,
   Sparkles,
-  ScrollText,
+  Activity,
+  Loader2,
 } from "lucide-react";
 import { useLibraryStore } from "../stores/useLibraryStore";
 import { useNavigationStore } from "../stores/useNavigationStore";
@@ -23,6 +23,8 @@ import { useFileSystem } from "../hooks/useFileSystem";
 import { ConfirmModal } from "./ConfirmModal";
 import { getFormatColor } from "./FormatBadge";
 import { DiscrepancyAnalyzerModal } from "../features/discrepancy-analyzer/DiscrepancyAnalyzerModal";
+import { AnalyzerModal } from "../features/dsp-analyzer/AnalyzerModal";
+import { useTaskQueueStore } from "../stores/useTaskQueueStore";
 
 export const HeaderToolbar: React.FC = () => {
   const { activeTab, setActiveTab } = useNavigationStore();
@@ -34,8 +36,6 @@ export const HeaderToolbar: React.FC = () => {
     selectedPaths,
     formatFilter,
     setFormatFilter,
-    mediaFilter,
-    setMediaFilter,
     searchQuery,
     setSearchQuery,
     isLoading,
@@ -49,6 +49,8 @@ export const HeaderToolbar: React.FC = () => {
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
   const [isReloadModalOpen, setIsReloadModalOpen] = useState(false);
   const [isDiscrepancyModalOpen, setIsDiscrepancyModalOpen] = useState(false);
+  const [isDspModalOpen, setIsDspModalOpen] = useState(false);
+  const { isAnalyzing, currentProgress } = useTaskQueueStore();
 
   // Dynamically compute ONLY audio formats actually present in the scanned library
   const availableAudioFormats = useMemo(() => {
@@ -67,19 +69,6 @@ export const HeaderToolbar: React.FC = () => {
       counts[fmt] = (counts[fmt] || 0) + 1;
     }
     return counts;
-  }, [tracks]);
-
-  // Count tracks with/without covers, and with lyrics
-  const coverCounts = useMemo(() => {
-    let withCover = 0;
-    let withoutCover = 0;
-    let withLyrics = 0;
-    for (const t of tracks) {
-      if (t.has_cover) withCover++;
-      else withoutCover++;
-      if (t.has_lyrics || Boolean(t.lyrics && t.lyrics.trim().length > 0)) withLyrics++;
-    }
-    return { withCover, withoutCover, withLyrics };
   }, [tracks]);
 
   const handleManualSubmit = (e: React.FormEvent) => {
@@ -325,6 +314,33 @@ export const HeaderToolbar: React.FC = () => {
               <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
               <span className="hidden sm:inline">Discrepancias</span>
             </button>
+
+            {/* Botón Analizar BPM y Tonalidad (DSP) */}
+            <button
+              type="button"
+              onClick={() => setIsDspModalOpen(true)}
+              disabled={tracks.length === 0 || isAnalyzing}
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold transition active:translate-y-[1px] disabled:opacity-40 flex-shrink-0 ${
+                isAnalyzing
+                  ? "bg-sky-950/80 text-sky-300 border border-sky-400/50 shadow-md font-mono animate-pulse"
+                  : "bg-[#12181D] hover:bg-[#1A2229] text-sky-400 hover:text-sky-300 border border-sky-500/30 hover:border-sky-500/60 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]"
+              }`}
+              title="Analizar BPM (Tempo) y Tonalidad musical armónica (Camelot / Key) mediante procesamiento DSP"
+            >
+              {isAnalyzing ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-sky-400" />
+                  <span className="font-mono">
+                    {currentProgress ? `Analizando DSP ${currentProgress.percentage}%` : "Analizando..."}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <Activity className="w-3.5 h-3.5 text-sky-400" />
+                  <span className="hidden sm:inline">Analizar BPM / Key</span>
+                </>
+              )}
+            </button>
           </div>
 
           {/* Lado Derecho: Filtros Dinámicos en Bandejas Empotradas */}
@@ -387,68 +403,8 @@ export const HeaderToolbar: React.FC = () => {
                 );
               })}
             </div>
-
-            {/* Bandeja de Filtro de Portadas / Fotos */}
-            <div className="flex items-center gap-1 bg-black/60 ring-1 ring-white/[0.08] p-0.5 rounded-lg shadow-[inset_0_1px_3px_rgba(0,0,0,0.5)]">
-              <div className="px-1 text-slate-500 flex items-center gap-1 text-[11px] font-mono">
-                <ImageIcon className="w-3 h-3 text-sky-400" />
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setMediaFilter("all")}
-                className={`px-2 py-0.5 rounded-md text-[11px] font-mono transition ${
-                  mediaFilter === "all"
-                    ? "bg-sky-500 text-slate-950 font-semibold shadow-[0_1px_4px_rgba(56,189,248,0.3)]"
-                    : "text-slate-400 hover:text-white hover:bg-white/[0.04]"
-                }`}
-                title="Mostrar todos los archivos"
-              >
-                Todo
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setMediaFilter("with_images")}
-                className={`px-2 py-0.5 rounded-md text-[11px] font-mono transition flex items-center gap-1 ${
-                  mediaFilter === "with_images"
-                    ? "bg-sky-500 text-slate-950 font-semibold shadow-[0_1px_4px_rgba(56,189,248,0.3)]"
-                    : "text-slate-400 hover:text-white hover:bg-white/[0.04]"
-                }`}
-                title="Archivos con imagen / carátula"
-              >
-                <span>Fotos ({coverCounts.withCover})</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setMediaFilter("no_cover")}
-                className={`px-2 py-0.5 rounded-md text-[11px] font-mono transition flex items-center gap-1 ${
-                  mediaFilter === "no_cover"
-                    ? "bg-amber-500 text-slate-950 font-semibold shadow-[0_1px_4px_rgba(245,158,11,0.3)]"
-                    : "text-slate-400 hover:text-white hover:bg-white/[0.04]"
-                }`}
-                title="Archivos sin carátula"
-              >
-                <span>Sin Foto ({coverCounts.withoutCover})</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setMediaFilter("with_lyrics")}
-                className={`px-2 py-0.5 rounded-md text-[11px] font-mono transition flex items-center gap-1 ${
-                  mediaFilter === "with_lyrics"
-                    ? "bg-sky-500 text-slate-950 font-semibold shadow-[0_1px_4px_rgba(56,189,248,0.3)]"
-                    : "text-slate-400 hover:text-white hover:bg-white/[0.04]"
-                }`}
-                title="Archivos con letra incrustada en metadatos"
-              >
-                <ScrollText className="w-3 h-3 text-sky-400" />
-                <span>Letras ({coverCounts.withLyrics})</span>
-              </button>
             </div>
           </div>
-        </div>
         )}
       </div>
 
@@ -480,6 +436,12 @@ export const HeaderToolbar: React.FC = () => {
       <DiscrepancyAnalyzerModal
         isOpen={isDiscrepancyModalOpen}
         onClose={() => setIsDiscrepancyModalOpen(false)}
+      />
+
+      {/* Modal Analizador de BPM y Tonalidad DSP */}
+      <AnalyzerModal
+        isOpen={isDspModalOpen}
+        onClose={() => setIsDspModalOpen(false)}
       />
     </>
   );

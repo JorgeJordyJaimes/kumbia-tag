@@ -11,6 +11,7 @@ import {
   Repeat1,
   Shuffle,
   Star,
+  Activity,
 } from "lucide-react";
 import { usePlayerStore } from "../stores/usePlayerStore";
 import { FormatBadge } from "./FormatBadge";
@@ -27,7 +28,7 @@ function formatTime(seconds: number): string {
   return `${mins}:${secs < 10 ? "0" : ""}${secs}`;
 }
 
-export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = () => {
+export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = ({ onOpenDspModal }) => {
   const {
     currentTrack,
     isPlaying,
@@ -366,24 +367,43 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = () => {
                 {bpmDisplay && (
                   <>
                     <span className="text-slate-600 select-none flex-shrink-0">•</span>
-                    <span
-                      className="font-mono text-[10.5px] font-bold tabular-nums text-amber-400 flex-shrink-0"
-                      title={`Tempo: ${bpmDisplay}`}
+                    <button
+                      type="button"
+                      onClick={onOpenDspModal}
+                      className="font-mono text-[10.5px] font-bold tabular-nums text-amber-400 hover:text-amber-300 hover:underline flex-shrink-0"
+                      title={`Tempo: ${bpmDisplay} (clic para abrir analizador DSP)`}
                     >
                       {bpmDisplay}
-                    </span>
+                    </button>
                   </>
                 )}
 
                 {keyDisplay && (
                   <>
                     <span className="text-slate-600 select-none flex-shrink-0">•</span>
-                    <span
-                      className="font-mono text-[10.5px] font-bold tabular-nums text-sky-400 flex-shrink-0"
-                      title={`Tonalidad Camelot: ${keyDisplay}`}
+                    <button
+                      type="button"
+                      onClick={onOpenDspModal}
+                      className="font-mono text-[10.5px] font-bold tabular-nums text-sky-400 hover:text-sky-300 hover:underline flex-shrink-0"
+                      title={`Tonalidad Camelot: ${keyDisplay} (clic para abrir analizador DSP)`}
                     >
                       {keyDisplay}
-                    </span>
+                    </button>
+                  </>
+                )}
+
+                {!bpmDisplay && !keyDisplay && onOpenDspModal && (
+                  <>
+                    <span className="text-slate-600 select-none flex-shrink-0">•</span>
+                    <button
+                      type="button"
+                      onClick={onOpenDspModal}
+                      className="font-mono text-[10px] text-sky-400/80 hover:text-sky-300 hover:underline flex items-center gap-1 flex-shrink-0"
+                      title="Analizar BPM y Tonalidad de esta pista"
+                    >
+                      <Activity className="w-3 h-3 text-sky-400" />
+                      <span>Analizar DSP</span>
+                    </button>
                   </>
                 )}
               </div>

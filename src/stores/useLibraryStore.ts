@@ -84,7 +84,7 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
   setSearchQuery: (searchQuery) => set({ searchQuery }),
 
   toggleSelect: (path, isShift = false, isCtrl = false, orderedPaths) => {
-    const { tracks, selectedPaths, selectionAnchorPath, formatFilter, mediaFilter, searchQuery } = get();
+    const { tracks, selectedPaths, selectionAnchorPath, formatFilter, searchQuery } = get();
 
     // 1. Shift range selection
     if (isShift) {
@@ -99,11 +99,6 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
                 const matchFormat =
                   formatFilter === "TODOS" || t.format.toUpperCase() === formatFilter.toUpperCase();
                 if (!matchFormat) return false;
-
-                if (mediaFilter === "with_images" && !t.has_cover) return false;
-                if (mediaFilter === "no_cover" && t.has_cover) return false;
-                if (mediaFilter === "with_lyrics" && !(t.has_lyrics || Boolean(t.lyrics && t.lyrics.trim().length > 0))) return false;
-                if (mediaFilter === "no_lyrics" && (t.has_lyrics || Boolean(t.lyrics && t.lyrics.trim().length > 0))) return false;
 
                 if (!searchQuery.trim()) return true;
                 const q = searchQuery.toLowerCase();
@@ -169,7 +164,7 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
   },
 
   selectAll: (select) => {
-    const { tracks, formatFilter, mediaFilter, searchQuery } = get();
+    const { tracks, formatFilter, searchQuery } = get();
     if (!select) {
       set({ selectedPaths: new Set(), selectionAnchorPath: null });
       return;
@@ -180,11 +175,6 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
         const matchFormat =
           formatFilter === "TODOS" || t.format.toUpperCase() === formatFilter.toUpperCase();
         if (!matchFormat) return false;
-
-        if (mediaFilter === "with_images" && !t.has_cover) return false;
-        if (mediaFilter === "no_cover" && t.has_cover) return false;
-        if (mediaFilter === "with_lyrics" && !(t.has_lyrics || Boolean(t.lyrics && t.lyrics.trim().length > 0))) return false;
-        if (mediaFilter === "no_lyrics" && (t.has_lyrics || Boolean(t.lyrics && t.lyrics.trim().length > 0))) return false;
 
         if (!searchQuery.trim()) return true;
         const q = searchQuery.toLowerCase();
