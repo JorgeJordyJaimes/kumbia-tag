@@ -1222,7 +1222,7 @@ export const ExplorerView: React.FC = () => {
                         {/* Badge de Formato en la esquina superior izquierda */}
                         <div className={`absolute ${isLaptop ? "top-1.5 left-1.5" : "top-2 left-2"} z-20`}>
                           <span
-                            className={`${isLaptop ? "px-1.5 py-0.2 text-[8px]" : "px-2 py-0.5 text-[9px]"} rounded-md font-mono font-bold backdrop-blur-md border ${
+                            className={`${isLaptop ? "px-1.5 py-0.2 text-[8px]" : "px-2 py-0.5 text-[9px]"} rounded-md font-mono font-bold border ${
                               currentRelease.isSingle
                                 ? "bg-rose-950/80 text-rose-300 border-rose-500/40"
                                 : "bg-black/80 text-amber-300 border-amber-500/30"
@@ -1538,7 +1538,7 @@ export const ExplorerView: React.FC = () => {
 
                             {/* Badge */}
                             <span
-                              className={`absolute ${isLaptop ? "top-1 left-1 px-1.5 py-0.2 text-[8px]" : "top-1.5 left-1.5 px-2 py-0.5 text-[9px]"} rounded font-mono font-bold backdrop-blur-md border ${
+                              className={`absolute ${isLaptop ? "top-1 left-1 px-1.5 py-0.2 text-[8px]" : "top-1.5 left-1.5 px-2 py-0.5 text-[9px]"} rounded font-mono font-bold border ${
                                 rel.isSingle
                                   ? "bg-red-950/90 text-red-300 border-red-500/40"
                                   : "bg-black/80 text-amber-300 border-amber-500/30"

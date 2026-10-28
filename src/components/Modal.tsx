@@ -40,7 +40,7 @@ export const Modal: React.FC<ModalProps> = ({
         className={`bg-white dark:bg-gradient-to-b dark:from-[#0f161f] dark:via-[#0a0f15] dark:to-[#06090d] border border-slate-200 dark:border-white/[0.12] dark:ring-1 dark:ring-white/[0.12] rounded-2xl w-full ${maxWidthClass} max-h-[88vh] flex flex-col shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 text-slate-900 dark:text-slate-100`}
       >
         {/* Header */}
-        <div className="p-4 border-b border-slate-200 dark:border-white/[0.08] flex items-center justify-between bg-slate-50 dark:bg-black/40 backdrop-blur-xl">
+        <div className="p-4 border-b border-slate-200 dark:border-white/[0.08] flex items-center justify-between bg-slate-50 dark:bg-[#0c1016]">
           <div className="flex items-center gap-2.5">
             {icon}
             <div>

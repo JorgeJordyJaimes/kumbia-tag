@@ -489,3 +489,17 @@ html.light .fixed.inset-0.bg-black\/75 {
   transition: none !important;
   box-shadow: none !important;
 }
+
+
+/* =========================================================================
+   A1: UTILIDAD DE SUPERFICIE OPACA (Cero coste de GPU / Sin re-desenfoque)
+   ========================================================================= */
+.surface-glass {
+  background-color: rgba(11, 15, 18, 0.98);
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+html.light .surface-glass {
+  background-color: rgba(248, 250, 252, 0.98);
+  border-top: 1px solid rgba(0, 0, 0, 0.06);
+}

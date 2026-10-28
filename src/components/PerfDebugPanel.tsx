@@ -54,7 +54,7 @@ export const PerfDebugPanel: React.FC<PerfDebugPanelProps> = ({ defaultOpen = fa
       <button
         onClick={() => setIsOpen(true)}
         title="Abrir Panel de Rendimiento (Ctrl+Shift+P)"
-        className="fixed bottom-3 right-3 z-50 flex items-center gap-1.5 px-2.5 py-1 bg-black/80 hover:bg-black text-emerald-400 border border-emerald-500/40 rounded-full shadow-lg text-[11px] font-mono backdrop-blur transition-all"
+        className="fixed bottom-3 right-3 z-50 flex items-center gap-1.5 px-2.5 py-1 bg-black/80 hover:bg-black text-emerald-400 border border-emerald-500/40 rounded-full shadow-lg text-[11px] font-mono transition-all"
       >
         <Activity className="w-3.5 h-3.5 animate-pulse text-emerald-400" />
         <span>{metrics.fps > 0 ? `${metrics.fps} FPS` : "PERF"}</span>
@@ -100,7 +100,7 @@ export const PerfDebugPanel: React.FC<PerfDebugPanelProps> = ({ defaultOpen = fa
       : "text-rose-400";
 
   return (
-    <div className="fixed top-14 right-4 z-50 w-96 max-h-[85vh] bg-[#070a0e]/95 text-slate-200 border border-emerald-500/30 rounded-xl shadow-[0_12px_40px_rgba(0,0,0,0.85)] backdrop-blur-md flex flex-col font-mono text-xs overflow-hidden select-none">
+    <div className="fixed top-14 right-4 z-50 w-96 max-h-[85vh] bg-[#070a0e] text-slate-200 border border-emerald-500/30 rounded-xl shadow-[0_12px_40px_rgba(0,0,0,0.85)] flex flex-col font-mono text-xs overflow-hidden select-none">
       {/* Cabecera del Panel */}
       <div className="flex items-center justify-between px-3.5 py-2.5 bg-black/40 border-b border-white/10">
         <div className="flex items-center gap-2 text-emerald-400 font-bold tracking-wider">

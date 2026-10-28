@@ -168,7 +168,7 @@ export const PlayerView: React.FC = () => {
         ) : (
           <div className="w-full h-full flex flex-col items-center justify-center p-8 bg-gradient-to-br from-slate-100 via-slate-200 to-slate-100 dark:from-[#1c080e] dark:via-[#0d0714] dark:to-[#040810] relative overflow-hidden">
             <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_30%,rgba(244,63,94,0.18),transparent_60%)] pointer-events-none" />
-            <div className="w-36 h-36 rounded-full border border-slate-300 dark:border-white/10 flex items-center justify-center shadow-xl bg-white dark:bg-black/40 backdrop-blur-sm relative z-10">
+            <div className="w-36 h-36 rounded-full border border-slate-300 dark:border-white/10 flex items-center justify-center shadow-xl bg-white dark:bg-[#07090d] relative z-10">
               <Disc className="w-16 h-16 text-rose-500/70" />
             </div>
             <p className="mt-4 text-xs font-mono tracking-widest text-slate-400 uppercase relative z-10">
@@ -182,7 +182,7 @@ export const PlayerView: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveTab("explorer")}
-            className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/90 hover:bg-white border border-slate-300 text-slate-800 dark:bg-black/50 dark:hover:bg-black/70 dark:border-white/20 dark:text-white hover:text-emerald-600 dark:hover:text-emerald-300 transition-all active:scale-95 text-xs font-bold tracking-wider uppercase backdrop-blur-md shadow-md group"
+            className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/90 hover:bg-white border border-slate-300 text-slate-800 dark:bg-black/50 dark:hover:bg-black/70 dark:border-white/20 dark:text-white hover:text-emerald-600 dark:hover:text-emerald-300 transition-all active:scale-95 text-xs font-bold tracking-wider uppercase shadow-md group"
             title="Volver a la vista del Explorador"
           >
             <ArrowLeft className="w-4 h-4 text-slate-800 dark:text-white group-hover:-translate-x-0.5 transition-transform" />
@@ -200,7 +200,7 @@ export const PlayerView: React.FC = () => {
             <button
               type="button"
               onClick={togglePlay}
-              className="flex items-center gap-2 px-4 py-2 rounded-full bg-black/60 hover:bg-black/80 border border-white/25 text-white text-xs font-semibold uppercase tracking-wider backdrop-blur-md transition active:scale-95 shadow-xl hover:border-emerald-400"
+              className="flex items-center gap-2 px-4 py-2 rounded-full bg-black/60 hover:bg-black/80 border border-white/25 text-white text-xs font-semibold uppercase tracking-wider transition active:scale-95 shadow-xl hover:border-emerald-400"
             >
               {isPlaying ? (
                 <>
@@ -257,7 +257,7 @@ export const PlayerView: React.FC = () => {
         <div className="absolute inset-0 bg-radial-gradient from-emerald-500/[0.04] to-transparent pointer-events-none" />
 
         {/* Top Header Bar */}
-        <header className="p-4 sm:p-5 flex items-center justify-between border-b border-slate-200 dark:border-white/[0.06] bg-slate-50/80 dark:bg-black/20 backdrop-blur-md z-10 flex-shrink-0">
+        <header className="p-4 sm:p-5 flex items-center justify-between border-b border-slate-200 dark:border-white/[0.06] bg-slate-50 dark:bg-[#07090d] z-10 flex-shrink-0">
           {/* Mini Spectrum Visualizer Icon */}
           <div className="flex items-center gap-3">
             <div className="w-24 h-5 flex items-center">
@@ -432,7 +432,7 @@ export const PlayerView: React.FC = () => {
               {/* (Solicitado por el usuario: transparente, ocultable y de 3 temas) */}
               {/* ================================================================= */}
               {showMiniSummary && (
-                <div className="mt-8 rounded-lg bg-slate-50 dark:bg-white/[0.02] border border-slate-200 dark:border-white/[0.08] backdrop-blur-xl p-3 sm:p-4 shadow-sm dark:shadow-[0_15px_35px_rgba(0,0,0,0.6)] animate-fade-in transition-all">
+                <div className="mt-8 rounded-lg bg-slate-50 dark:bg-white/[0.02] border border-slate-200 dark:border-white/[0.08] p-3 sm:p-4 shadow-sm dark:shadow-[0_15px_35px_rgba(0,0,0,0.6)] animate-fade-in transition-all">
                   <div className="flex items-center justify-between mb-2 px-2 text-[10px] font-mono uppercase text-slate-400 font-bold tracking-wider">
                     <span>Resumen de Pista en Reproductor</span>
                     <span className="text-emerald-400 font-normal">
@@ -543,11 +543,11 @@ export const PlayerView: React.FC = () => {
           {/* Backdrop semi-transparente para cerrar al hacer clic afuera */}
           <div
             onClick={() => setShowQueueDrawer(false)}
-            className="absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity"
+            className="absolute inset-0 bg-black/60 transition-opacity"
           />
 
           {/* Panel Lateral Desplegable */}
-          <aside className="relative w-80 md:w-96 h-full bg-[#090d12]/95 backdrop-blur-2xl border-l border-white/[0.12] shadow-[-15px_0_40px_rgba(0,0,0,0.85)] flex flex-col z-10 animate-in slide-in-from-right duration-300">
+          <aside className="relative w-80 md:w-96 h-full bg-[#090d12] border-l border-white/[0.12] shadow-[-15px_0_40px_rgba(0,0,0,0.85)] flex flex-col z-10 animate-in slide-in-from-right duration-300">
             {/* Cabecera del Drawer con Botón "+" de Añadir */}
             <div className="p-4 border-b border-white/[0.08] flex items-center justify-between bg-black/40 flex-shrink-0">
               <div className="flex items-center gap-2 text-white font-bold text-xs uppercase tracking-wider font-mono">
