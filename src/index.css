@@ -503,3 +503,14 @@ html.light .surface-glass {
   background-color: rgba(248, 250, 252, 0.98);
   border-top: 1px solid rgba(0, 0, 0, 0.06);
 }
+
+
+/* =========================================================================
+   A5: DESACTIVAR HOVER DURANTE EL SCROLL (Elimina micro-repintados por fila)
+   ========================================================================= */
+.is-scrolling .track-table-body,
+.is-scrolling .track-table-body *,
+.is-scrolling .explorer-list,
+.is-scrolling .explorer-list * {
+  pointer-events: none !important;
+}

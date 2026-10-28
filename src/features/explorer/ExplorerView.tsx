@@ -947,7 +947,7 @@ export const ExplorerView: React.FC = () => {
           </div>
 
           {/* Artists Scroll List */}
-          <div className="flex-1 overflow-y-auto divide-y divide-white/[0.03]">
+          <div className="flex-1 overflow-y-auto divide-y divide-white/[0.03] explorer-list">
             {sortedArtistGroups.length === 0 ? (
               <div className="p-6 text-center text-xs text-slate-500 italic">
                 No se encontraron resultados para "{artistSearchQuery}".

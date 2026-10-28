@@ -26,6 +26,7 @@ import {
 import { ColumnHeaderMenu } from "./ColumnHeaderMenu";
 import { FolderQuickScrubber } from "./FolderQuickScrubber";
 import { useTableHotkeys } from "./useTableHotkeys";
+import { useScrollingClass } from "../../lib/useScrollingClass";
 import { AudioMetadata } from "../../types";
 
 const tableCollator = new Intl.Collator(undefined, {
@@ -146,6 +147,7 @@ type VirtualTableItem =
 
 export const TrackTable: React.FC = () => {
   const parentRef = useRef<HTMLDivElement>(null);
+  useScrollingClass(parentRef);
   const headerContainerRef = useRef<HTMLDivElement>(null);
 
   const {
@@ -1121,6 +1123,7 @@ export const TrackTable: React.FC = () => {
               </div>
             ) : (
               <div
+                className="track-table-body"
                 style={{
                   height: `${virtualizer.getTotalSize()}px`,
                   minWidth: `${totalTableWidth}px`,
