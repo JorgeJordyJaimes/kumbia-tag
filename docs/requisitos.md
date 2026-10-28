@@ -112,5 +112,6 @@ npm run tauri build
 ## 5. 🤖 Instrucciones Mandatorias para Agentes de IA
 
 Si un agente de IA está trabajando en este proyecto:
-1. **Reglas Git:** Lee y cumple estrictamente [GIT_RULES.md](file:///c:/Users/CACTU/Downloads/Proyectos/editor-etiquetas/GIT_RULES.md). Cada tarea finalizada debe cerrarse con compilación previa, commit convencional en español y push inmediato a `origin`.
-2. **Arquitectura:** Respeta la Clean Architecture documentada en [ARCHITECTURE.md](file:///c:/Users/CACTU/Downloads/Proyectos/editor-etiquetas/ARCHITECTURE.md). Mantén el desacoplamiento entre dominio, adaptadores de infraestructura (`src-tauri/src/infrastructure/`), casos de uso (`src-tauri/src/app/`) y componentes modulares de UI.
+1. **Reglas del Proyecto y Documentación Viva:** Lee y cumple estrictamente [docs/lineamientos.md](./lineamientos.md). Cada tarea finalizada debe mantener la documentación actualizada y sincronizada en la carpeta `docs/`.
+2. **Reglas Git:** Cumple rigurosamente el protocolo de [docs/git-rules.md](./git-rules.md). Cada tarea individual debe verificarse (`npm run build` y `cargo check`), confirmarse con commit convencional en español y subirse de inmediato con `git push origin main`.
+3. **Arquitectura:** Respeta la Clean Architecture documentada en [docs/arquitectura-tecnica.md](./arquitectura-tecnica.md). Mantén el desacoplamiento entre dominio, adaptadores de infraestructura (`src-tauri/src/infrastructure/`), casos de uso (`src-tauri/src/app/`) y componentes modulares de UI.

@@ -128,3 +128,25 @@ Para respetar la realidad de la cumbia peruana y la catalogación del proyecto:
 
 ### 5.3. Retardo de Intención en `HoverMarqueeText`:
 Incorpora un retardo estricto de **$350\text{ ms}$** al entrar (`onMouseEnter`) antes de activar el desplazamiento horizontal, previniendo deslizamientos múltiples accidentales al cruzar la tabla con el cursor. Al salir (`onMouseLeave`), la detención y el retorno al origen ($0\text{ px}$) son instantáneos.
+
+---
+
+## 6. 🌓 Modo Claro, Navegación Fluorescente y Armonización Visual
+
+### 6.1. Soporte Dual: Modo Oscuro por Defecto y Modo Claro
+* **Modo Oscuro (Por Defecto):** Superficie *Hardware Maquinado & Obsidian Glass* (`#050505` y `#0B0F12`), diseñada para máxima ergonomía visual y contraste en sesiones prolongadas.
+* **Modo Claro (Light Mode):** Paleta diurna de alta legibilidad (`#ffffff`, `#f8fafc`), bordes suaves (`#e2e8f0`) y tipografía oscura (`#0f172a`), activable desde el botón Sol/Luna en la cabecera.
+* **Armonización de Modales:** Las ventanas emergentes (`AnalyzerModal`, `DiscrepancyAnalyzerModal`, `ConfirmModal`, `BatchRenamerModal`) adaptan sus tarjetas y fondos para eliminar cualquier bloque negro residual en modo claro.
+
+### 6.2. Barra Seleccionadora Amarillo Fluorescente
+* La fila activa en la tabla de pistas adopta un resaltado amarillo fluorescente de alta visibilidad para que el usuario identifique al instante la casilla y pista que está navegando sin confundirse con el fondo.
+
+### 6.3. Rueda Armónica de Camelot (Estilo Virtual DJ)
+* Los valores de clave tonal en la tabla y en la consola muestran la paleta de colores oficial de la **Rueda de Camelot de Virtual DJ** (verde para 8A/8B, rojo para 1A/1B, azul para 4A/4B, etc.), facilitando la mezcla armónica visual para DJs.
+
+### 6.4. Diferenciación Cromática de Sello y Álbum
+* La columna de **Sello (`publisher`)** y la columna de **Álbum (`album`)** cuentan con colores distintivos y contrastados que las diferencian claramente de los títulos y nombres de artistas en tablas densas.
+
+### 6.5. Reproductor Inmersivo: Número de Pista Superior
+* En la vista Reproductor (`PlayerView`), el número de pista se ubica en gran tamaño en la **esquina superior derecha**, mejorando el equilibrio visual frente a la carátula y el vinilo.
+

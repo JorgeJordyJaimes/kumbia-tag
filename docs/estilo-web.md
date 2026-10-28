@@ -23,4 +23,8 @@
   * **AIFF:** Cyan (`bg-cyan-500/20 text-cyan-300 border-cyan-500/40`)
   * **WMA:** Rojo (`bg-rose-500/20 text-rose-300 border-rose-500/40`)
   * **OPUS:** Turquesa (`bg-teal-500/20 text-teal-300 border-teal-500/40`)
-* **Cadena de Metadatos en Reproductor:** Un único flujo horizontal ordenado como `Tema • Grupo • Album • Cantante • Genero • BPM` separado por barras fluorescentes neón.
+* **Temas y Contraste:** Modo Oscuro por defecto (*Obsidian Glass*) y Modo Claro (*Light Mode*) con modales claros armonizados.
+* **Barra Seleccionadora:** Fila activa resaltada en color amarillo fluorescente de alta visibilidad.
+* **Camelot Wheel:** Colores oficiales de la Rueda de Camelot estilo Virtual DJ.
+* **Columnas Diferenciadas:** Colores específicos y contrastados para las columnas de Sello y Álbum.
+* **Cadena de Metadatos en Reproductor:** Un único flujo horizontal ordenado como `Tema • Grupo • Album • Cantante • Genero • BPM` separado por barras fluorescentes neón, con número de pista grande en la esquina superior derecha.

@@ -9,13 +9,15 @@
 Las skills son conjuntos de instrucciones, metodologías de trabajo y herramientas especializadas que guían el comportamiento de los agentes autónomos en el repositorio:
 
 1. **Directivas de Proyecto (`docs/`):**
+   * [`docs/lineamientos.md`](./lineamientos.md): Lineamientos maestros y reglas canónicas del proyecto.
    * [`docs/manual-proyecto.md`](./manual-proyecto.md): Manual maestro de arranque y arquitectura general.
    * [`docs/arquitectura-tecnica.md`](./arquitectura-tecnica.md): Especificación del motor Rust, IPC Tauri v2 y DSP.
+   * [`docs/requisitos.md`](./requisitos.md): Dependencias, compilación e instalación.
+   * [`docs/git-rules.md`](./git-rules.md): Reglas operativas Git y ciclo continuo.
    * [`docs/manifiesto-arquitectura.md`](./manifiesto-arquitectura.md): Manifiesto histórico, patrimonial y musical.
-   * [`docs/lineamientos-desarrollo.md`](./lineamientos-desarrollo.md): Estándares de TypeScript, React, Rust y Git.
    * [`docs/manual-catalogacion-e-ingesta.md`](./manual-catalogacion-e-ingesta.md): Metodología de metadatos, tags y plantillas de renombrado.
    * [`docs/estilo-uiux.md`](./estilo-uiux.md): Sistema de diseño Hardware Maquinado & Obsidian Glass.
-2. **Reglas Operativas Git ([`GIT_RULES.md`](../GIT_RULES.md)):**
+2. **Reglas Operativas Git ([`docs/git-rules.md`](./git-rules.md)):**
    * Verificación obligatoria de compilación antes de cada commit (`npm run build` y `cargo check`).
    * Convención semántica de mensajes en español.
    * Subida inmediata a `origin main`.
