@@ -110,7 +110,18 @@ impl LibraryScanner {
             }
         }
 
-        tracks.sort_by(|a, b| a.filename.to_lowercase().cmp(&b.filename.to_lowercase()));
+        // Ordenar con localidad física: carpeta contenedora primero, luego nombre de archivo
+        tracks.sort_by(|a, b| {
+            let p_a = Path::new(&a.path);
+            let p_b = Path::new(&b.path);
+            let dir_a = p_a.parent().unwrap_or(p_a);
+            let dir_b = p_b.parent().unwrap_or(p_b);
+            match dir_a.cmp(dir_b) {
+                std::cmp::Ordering::Equal => a.filename.to_lowercase().cmp(&b.filename.to_lowercase()),
+                other => other,
+            }
+        });
+
         Ok(ScanResult {
             tracks,
             folder_stats,

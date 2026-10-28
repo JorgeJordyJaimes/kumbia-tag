@@ -20,6 +20,7 @@ import { AnalysisProgressPayload, AudioMetadata, FolderStats } from "./types";
 export function App() {
   const [isDspModalOpen, setIsDspModalOpen] = useState(false);
   const [isRenameModalOpen, setIsRenameModalOpen] = useState(false);
+  const [driveWarning, setDriveWarning] = useState<string | null>(null);
 
   const { activeTab } = useNavigationStore();
   const { theme } = useThemeStore();
@@ -74,6 +75,15 @@ export function App() {
     finishLoading();
   });
 
+  // Listen to drive disconnection/connection status
+  useTauriEvent<{ connected: boolean; message: string }>("library-drive-status", (status) => {
+    if (!status.connected) {
+      setDriveWarning(status.message);
+    } else {
+      setDriveWarning(null);
+    }
+  });
+
   // 2. Listen to DSP progress stream emitted by Rayon backend
   useTauriEvent<AnalysisProgressPayload>("dsp-progress", (payload) => {
     updateProgress(payload.current, payload.total, payload.path);
@@ -93,6 +103,23 @@ export function App() {
     <div className={`flex flex-col h-screen w-screen overflow-hidden ${theme === "dark" ? "bg-studio-bg text-slate-100" : "bg-slate-100 text-slate-900"} font-sans`}>
       {/* Top Navigation Toolbar with Tab Switcher */}
       <HeaderToolbar />
+
+      {/* Banner de unidad externa desconectada */}
+      {driveWarning && (
+        <div className="bg-amber-500/15 border-b border-amber-500/30 text-amber-200 px-4 py-1.5 text-xs flex items-center justify-between flex-shrink-0">
+          <div className="flex items-center gap-2">
+            <span className="font-bold text-amber-400">⚠️ Modo Lectura:</span>
+            <span>{driveWarning}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setDriveWarning(null)}
+            className="text-amber-300 hover:text-white bg-amber-500/20 px-2 py-0.5 rounded text-[11px] transition"
+          >
+            Entendido
+          </button>
+        </div>
+      )}
 
       {/* Main Workspace Body: Dynamic View by Active Tab (Preserves scroll & state across tabs in-session) */}
       <div className="flex flex-1 overflow-hidden relative">

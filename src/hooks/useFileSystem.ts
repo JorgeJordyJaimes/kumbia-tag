@@ -80,6 +80,19 @@ export function useFileSystem() {
     }
   };
 
+  const reindexFolder = async (folderPath: string) => {
+    setCurrentPath(folderPath);
+    startLoading(0);
+    clearSelection();
+
+    try {
+      const { invoke } = await import("@tauri-apps/api/core");
+      await invoke("reindex_library", { path: folderPath });
+    } catch {
+      await loadFolder(folderPath);
+    }
+  };
+
   const cancelScan = async () => {
     try {
       const { invoke } = await import("@tauri-apps/api/core");
@@ -110,6 +123,7 @@ export function useFileSystem() {
 
   return {
     loadFolder,
+    reindexFolder,
     pickFolder,
     cancelScan,
   };

@@ -1,9 +1,13 @@
+use std::collections::HashMap;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::SystemTime;
 use rayon::prelude::*;
 use serde::Serialize;
 use tauri::Emitter;
-use crate::app::LibraryScanner;
+use walkdir::WalkDir;
+
+use crate::app::{LibraryIndex, LibraryScanner, IndexedTrack};
 use crate::domain::metadata::AudioMetadata;
 use crate::domain::track::TrackSummary;
 use crate::infrastructure::tags::TagRepositoryRegistry;
@@ -16,6 +20,12 @@ pub struct LibraryBatchPayload {
     pub tracks: Vec<AudioMetadata>,
     pub current: usize,
     pub total: usize,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct DriveStatusPayload {
+    pub connected: bool,
+    pub message: String,
 }
 
 #[tauri::command]
@@ -34,40 +44,136 @@ pub async fn scan_directory(path: String) -> Result<Vec<TrackSummary>, String> {
     .map_err(|e| e.to_string())?
 }
 
-/// Progressive streaming loader with live track count updates and folder stats
+/// Forzar reindexación completa (invalida el índice en SSD y re-escanea todo)
+#[tauri::command]
+pub async fn reindex_library(path: String, window: tauri::Window) -> Result<(), String> {
+    let p = Path::new(&path);
+    let _ = LibraryIndex::delete_index(p);
+    load_library_stream(path, window).await
+}
+
+/// Cargador con índice persistente en SSD (arranque en < 1s) y rescan incremental en segundo plano
 #[tauri::command]
 pub async fn load_library_stream(path: String, window: tauri::Window) -> Result<(), String> {
     CANCEL_SCAN.store(false, Ordering::SeqCst);
 
     tokio::task::spawn_blocking(move || {
+        let root = Path::new(&path);
         let start_time = std::time::Instant::now();
-        let scan_res = LibraryScanner::scan(Path::new(&path))?;
-        let total = scan_res.tracks.len();
 
-        // Emit folder statistics so UI can group and display accurate folder/audio/image counts
-        let _ = window.emit("library-folder-stats", &scan_res.folder_stats);
-        let _ = window.emit("library-load-started", total);
+        // 1. Intentar cargar el índice persistente desde el SSD del sistema
+        if let Some(cached_index) = LibraryIndex::load(root) {
+            let total = cached_index.tracks.len();
+            if total > 0 {
+                // Emitir estadísticas de carpetas y arranque inmediato
+                let _ = window.emit("library-folder-stats", &cached_index.folder_stats);
+                let _ = window.emit("library-load-started", total);
 
-        if total == 0 {
+                let sorted_tracks = cached_index.get_sorted_tracks();
+                let chunk_size = 500;
+                let mut loaded = 0;
+                let mut chunks_count = 0;
+
+                for chunk in sorted_tracks.chunks(chunk_size) {
+                    if CANCEL_SCAN.load(Ordering::SeqCst) {
+                        let _ = window.emit("library-load-finished", ());
+                        return Ok(());
+                    }
+                    loaded += chunk.len();
+                    chunks_count += 1;
+                    let _ = window.emit(
+                        "library-load-batch",
+                        LibraryBatchPayload {
+                            tracks: chunk.to_vec(),
+                            current: loaded,
+                            total,
+                        },
+                    );
+                }
+
+                let _ = window.emit("library-load-finished", ());
+                record_scan(total, start_time.elapsed().as_millis(), chunks_count);
+
+                // Verificar si la unidad externa está disponible físicamente
+                if !root.exists() {
+                    let _ = window.emit(
+                        "library-drive-status",
+                        DriveStatusPayload {
+                            connected: false,
+                            message: "Unidad externa no conectada (mostrando biblioteca desde índice SSD)".to_string(),
+                        },
+                    );
+                    return Ok(());
+                } else {
+                    let _ = window.emit(
+                        "library-drive-status",
+                        DriveStatusPayload {
+                            connected: true,
+                            message: "Unidad conectada".to_string(),
+                        },
+                    );
+                }
+
+                // 2. Rescan incremental en segundo plano (rápido: solo comprueba tamaño y mtime en disco)
+                run_incremental_rescan(root, cached_index, &window)?;
+                return Ok(());
+            }
+        }
+
+        // 3. Primer escaneo (no existía índice en SSD): escaneo completo con concurrencia adaptativa
+        run_full_scan(root, &window, start_time)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+fn run_full_scan(
+    root: &Path,
+    window: &tauri::Window,
+    start_time: std::time::Instant,
+) -> Result<(), String> {
+    let scan_res = LibraryScanner::scan(root)?;
+    let total = scan_res.tracks.len();
+
+    let _ = window.emit("library-folder-stats", &scan_res.folder_stats);
+    let _ = window.emit("library-load-started", total);
+
+    if total == 0 {
+        let _ = window.emit("library-load-finished", ());
+        record_scan(0, start_time.elapsed().as_millis(), 0);
+        return Ok(());
+    }
+
+    let registry = TagRepositoryRegistry::new();
+    let chunk_size = 200;
+    let mut loaded = 0;
+    let mut chunks_count = 0;
+
+    let mut index = LibraryIndex::new(root);
+    index.folder_stats = scan_res.folder_stats.clone();
+
+    // Concurrencia adaptativa para evitar saturación de discos USB
+    let num_cpus = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4);
+    let mut pool_threads = 2; // Iniciar seguro con 2 hilos para no trabar USB/HDD
+
+    for (idx, chunk) in scan_res.tracks.chunks(chunk_size).enumerate() {
+        if CANCEL_SCAN.load(Ordering::SeqCst) {
             let _ = window.emit("library-load-finished", ());
-            record_scan(0, start_time.elapsed().as_millis(), 0);
+            let _ = index.save();
             return Ok(());
         }
 
-        let registry = TagRepositoryRegistry::new();
-        let chunk_size = 200; // Optimal chunk size: fast streaming without flooding React render loop
-        let mut loaded = 0;
-        let mut chunks_count = 0;
+        let chunk_start = std::time::Instant::now();
+        let chunk_paths: Vec<String> = chunk.iter().map(|s| s.path.clone()).collect();
 
-        for chunk in scan_res.tracks.chunks(chunk_size) {
-            // Check for user-initiated abort/cancel
-            if CANCEL_SCAN.load(Ordering::SeqCst) {
-                let _ = window.emit("library-load-finished", ());
-                return Ok(());
-            }
+        // Crear pool con la cantidad de hilos adaptativa
+        let pool = rayon::ThreadPoolBuilder::new()
+            .num_threads(pool_threads)
+            .build()
+            .map_err(|e| e.to_string())?;
 
-            let chunk_paths: Vec<String> = chunk.iter().map(|s| s.path.clone()).collect();
-            let metas: Vec<AudioMetadata> = chunk_paths
+        let metas: Vec<AudioMetadata> = pool.install(|| {
+            chunk_paths
                 .par_iter()
                 .map(|p| {
                     registry.read_tags(Path::new(p)).unwrap_or_else(|_| AudioMetadata {
@@ -79,26 +185,169 @@ pub async fn load_library_stream(path: String, window: tauri::Window) -> Result<
                         ..Default::default()
                     })
                 })
-                .collect();
+                .collect()
+        });
 
-            loaded += metas.len();
-            chunks_count += 1;
-            let _ = window.emit(
-                "library-load-batch",
-                LibraryBatchPayload {
-                    tracks: metas,
-                    current: loaded,
-                    total,
+        // Heurística de detección de disco tras el primer lote: si pasa de 500 archivos/s es SSD rápido
+        if idx == 0 {
+            let elapsed_ms = chunk_start.elapsed().as_millis();
+            let rate = if elapsed_ms > 0 {
+                (chunk.len() as u128 * 1000) / elapsed_ms
+            } else {
+                1000
+            };
+            if rate > 500 {
+                pool_threads = num_cpus.min(8);
+            }
+        }
+
+        // Agregar al índice en memoria
+        for meta in &metas {
+            let p = Path::new(&meta.path);
+            let (size, mtime) = if let Ok(m) = p.metadata() {
+                let mtime_secs = m.modified()
+                    .ok()
+                    .and_then(|t| t.duration_since(SystemTime::UNIX_EPOCH).ok())
+                    .map(|d| d.as_secs())
+                    .unwrap_or(0);
+                (m.len(), mtime_secs)
+            } else {
+                (0, 0)
+            };
+
+            let rel = p.strip_prefix(root)
+                .map(|r| r.to_string_lossy().to_string())
+                .unwrap_or_default();
+
+            index.tracks.insert(
+                meta.path.clone(),
+                IndexedTrack {
+                    path: meta.path.clone(),
+                    relative_path: rel,
+                    file_size_bytes: size,
+                    mtime_secs: mtime,
+                    metadata: meta.clone(),
                 },
             );
         }
 
+        loaded += metas.len();
+        chunks_count += 1;
+        let _ = window.emit(
+            "library-load-batch",
+            LibraryBatchPayload {
+                tracks: metas,
+                current: loaded,
+                total,
+            },
+        );
+    }
+
+    let _ = window.emit("library-load-finished", ());
+    record_scan(total, start_time.elapsed().as_millis(), chunks_count);
+
+    // Guardar el índice en SSD para arranques futuros instantáneos
+    let _ = index.save();
+    Ok(())
+}
+
+/// Rescan incremental en segundo plano: solo lee etiquetas de archivos nuevos o modificados
+fn run_incremental_rescan(
+    root: &Path,
+    mut cached_index: LibraryIndex,
+    window: &tauri::Window,
+) -> Result<(), String> {
+    let valid_audio = ["mp3", "flac", "m4a", "mp4", "aac", "wav", "ogg", "wma", "aiff", "aif", "opus"];
+    let mut current_disk_files: HashMap<String, (u64, u64)> = HashMap::new();
+    let mut modified_or_new: Vec<String> = Vec::new();
+
+    for entry in WalkDir::new(root).into_iter().filter_map(|e| e.ok()) {
+        if entry.file_type().is_file() {
+            let p = entry.path();
+            if let Some(ext) = p.extension().and_then(|s| s.to_str()) {
+                if valid_audio.contains(&ext.to_lowercase().as_str()) {
+                    let path_str = p.to_string_lossy().to_string();
+                    if let Ok(meta) = entry.metadata() {
+                        let size = meta.len();
+                        let mtime = meta.modified()
+                            .ok()
+                            .and_then(|t| t.duration_since(SystemTime::UNIX_EPOCH).ok())
+                            .map(|d| d.as_secs())
+                            .unwrap_or(0);
+
+                        current_disk_files.insert(path_str.clone(), (size, mtime));
+
+                        if let Some(cached) = cached_index.tracks.get(&path_str) {
+                            if cached.file_size_bytes != size || cached.mtime_secs != mtime {
+                                modified_or_new.push(path_str);
+                            }
+                        } else {
+                            modified_or_new.push(path_str);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Identificar archivos eliminados del disco
+    let removed_keys: Vec<String> = cached_index
+        .tracks
+        .keys()
+        .filter(|k| !current_disk_files.contains_key(*k))
+        .cloned()
+        .collect();
+
+    let has_changes = !modified_or_new.is_empty() || !removed_keys.is_empty();
+
+    if has_changes {
+        for k in removed_keys {
+            cached_index.tracks.remove(&k);
+        }
+
+        if !modified_or_new.is_empty() {
+            let registry = TagRepositoryRegistry::new();
+            for p_str in modified_or_new {
+                let p = Path::new(&p_str);
+                let meta = registry.read_tags(p).unwrap_or_else(|_| AudioMetadata {
+                    path: p_str.clone(),
+                    filename: p.file_name().map(|f| f.to_string_lossy().to_string()).unwrap_or_default(),
+                    ..Default::default()
+                });
+                let (size, mtime) = current_disk_files.get(&p_str).cloned().unwrap_or((0, 0));
+                let rel = p.strip_prefix(root).map(|r| r.to_string_lossy().to_string()).unwrap_or_default();
+                cached_index.tracks.insert(
+                    p_str.clone(),
+                    IndexedTrack {
+                        path: p_str,
+                        relative_path: rel,
+                        file_size_bytes: size,
+                        mtime_secs: mtime,
+                        metadata: meta,
+                    },
+                );
+            }
+        }
+
+        // Guardar el índice actualizado en SSD
+        let _ = cached_index.save();
+
+        // Notificar al frontend con los datos actualizados
+        let sorted = cached_index.get_sorted_tracks();
+        let total = sorted.len();
+        let _ = window.emit("library-load-started", total);
+        let _ = window.emit(
+            "library-load-batch",
+            LibraryBatchPayload {
+                tracks: sorted,
+                current: total,
+                total,
+            },
+        );
         let _ = window.emit("library-load-finished", ());
-        record_scan(total, start_time.elapsed().as_millis(), chunks_count);
-        Ok(())
-    })
-    .await
-    .map_err(|e| e.to_string())?
+    }
+
+    Ok(())
 }
 
 #[tauri::command]
