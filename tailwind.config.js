@@ -61,7 +61,23 @@ export default {
         "double-bezel-hover": "0 0 0 1px rgba(255, 255, 255, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.2)",
         "emerald-glow": "0 0 20px -3px rgba(52, 211, 153, 0.35)",
         "dock-ambient": "0 25px 50px -12px rgba(0, 0, 0, 0.95)",
-      }
+        "slot-recessed": "inset 0 2px 4px rgba(0, 0, 0, 0.75)",
+      },
+      animation: {
+        "spin-slow": "spin 8s linear infinite",
+        "fade-in": "fadeIn 140ms ease-out forwards",
+        "pop-in": "popIn 160ms cubic-bezier(0.16, 1, 0.3, 1) forwards",
+      },
+      keyframes: {
+        fadeIn: {
+          "0%": { opacity: "0" },
+          "100%": { opacity: "1" },
+        },
+        popIn: {
+          "0%": { opacity: "0", transform: "scale(0.98)" },
+          "100%": { opacity: "1", transform: "scale(1)" },
+        },
+      },
     },
   },
   plugins: [],

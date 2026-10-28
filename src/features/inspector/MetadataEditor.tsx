@@ -398,6 +398,45 @@ export const MetadataEditor: React.FC = () => {
   const isMultiplePublisher = isMultiple && !getCommonValue(selectedTracks, (t) => t.publisher);
   const isMultipleLyrics = isMultiple && !getCommonValue(selectedTracks, (t) => t.lyrics);
 
+  const dirtyCount = [
+    isDirtyTitle,
+    isDirtyArtist,
+    isDirtyAlbum,
+    isDirtyAlbumArtist,
+    isDirtyYear,
+    isDirtyGenre,
+    isDirtyTrackNumber,
+    isDirtyTotalTracks,
+    isDirtyComment,
+    isDirtyCatalog,
+    isDirtyBpm,
+    isDirtyKey,
+    isDirtyComposer,
+    isDirtyConductor,
+    isDirtyPublisher,
+    isDirtyLyrics,
+  ].filter(Boolean).length;
+
+  const handleDiscardChanges = () => {
+    if (!current) return;
+    setTitle(current.title || "");
+    setArtist(current.artist || "");
+    setAlbum(current.album || "");
+    setAlbumArtist(current.album_artist || "");
+    setYear(current.year ? current.year.toString() : "");
+    setGenre(current.genre || "");
+    setTrackNumber(current.track_number ? current.track_number.toString() : "");
+    setTotalTracks(current.total_tracks ? current.total_tracks.toString() : "");
+    setComment(current.comment || "");
+    setCatalogNumber(current.catalog_number || "");
+    setBpm(current.bpm ? current.bpm.toFixed(1) : "");
+    setInitialKey(current.initial_key || "");
+    setComposer(current.composer || "");
+    setConductor(current.conductor || "");
+    setPublisher(current.publisher || "");
+    setLyrics(current.lyrics || "");
+  };
+
   // Progreso calculado para el botón de guardado
   const progressPercent = saveProgress && saveProgress.total > 0
     ? Math.round((saveProgress.current / saveProgress.total) * 100)
@@ -461,35 +500,7 @@ export const MetadataEditor: React.FC = () => {
             <span>Principal</span>
           </div>
 
-          {/* 1. Pista # y Total */}
-          <div className="flex items-center gap-2">
-            <div className="flex-1">
-              <Input
-                label="Pista #"
-                type="number"
-                disabled={isMultiple}
-                value={trackNumber}
-                onChange={(e) => setTrackNumber(e.target.value)}
-                isDirty={isDirtyTrackNumber}
-                placeholder="1"
-                className="font-mono text-center"
-              />
-            </div>
-            <span className="text-slate-500 pt-5 font-bold">/</span>
-            <div className="flex-1">
-              <Input
-                label="Total"
-                type="number"
-                value={totalTracks}
-                onChange={(e) => setTotalTracks(e.target.value)}
-                isDirty={isDirtyTotalTracks}
-                placeholder="12"
-                className="font-mono text-center"
-              />
-            </div>
-          </div>
-
-          {/* 2. Título */}
+          {/* 1. Título */}
           <Input
             label={isMultiple ? "Título (deshabilitado en lote)" : "Título"}
             disabled={isMultiple}
@@ -499,17 +510,27 @@ export const MetadataEditor: React.FC = () => {
             placeholder={isMultiple ? "Varios títulos" : "Título de la pista"}
           />
 
-          {/* 3. Grupo (artist) */}
-          <Input
-            label="Grupo"
-            value={artist}
-            onChange={(e) => setArtist(e.target.value)}
-            isDirty={isDirtyArtist}
-            isMultiple={isMultipleArtist}
-            placeholder="Grupo"
-          />
+          {/* 2. Cantante y Grupo (Pares de identidad) */}
+          <div className="grid grid-cols-2 gap-2">
+            <Input
+              label="Cantante"
+              value={albumArtist}
+              onChange={(e) => setAlbumArtist(e.target.value)}
+              isDirty={isDirtyAlbumArtist}
+              isMultiple={isMultipleAlbumArtist}
+              placeholder="Cantante"
+            />
+            <Input
+              label="Grupo"
+              value={artist}
+              onChange={(e) => setArtist(e.target.value)}
+              isDirty={isDirtyArtist}
+              isMultiple={isMultipleArtist}
+              placeholder="Grupo"
+            />
+          </div>
 
-          {/* 4. Álbum (album) */}
+          {/* 3. Álbum */}
           <Input
             label="Álbum"
             value={album}
@@ -519,17 +540,7 @@ export const MetadataEditor: React.FC = () => {
             placeholder="Álbum"
           />
 
-          {/* 5. Cantante (album_artist) */}
-          <Input
-            label="Cantante"
-            value={albumArtist}
-            onChange={(e) => setAlbumArtist(e.target.value)}
-            isDirty={isDirtyAlbumArtist}
-            isMultiple={isMultipleAlbumArtist}
-            placeholder="Cantante"
-          />
-
-          {/* 6. Año y Género */}
+          {/* 4. Año y Pistas en un solo par ergonómico */}
           <div className="grid grid-cols-2 gap-2">
             <Input
               label="Año"
@@ -541,27 +552,56 @@ export const MetadataEditor: React.FC = () => {
               placeholder="1986"
               className="font-mono"
             />
+            <div className="flex items-center gap-1.5">
+              <div className="flex-1">
+                <Input
+                  label="Pista #"
+                  type="number"
+                  disabled={isMultiple}
+                  value={trackNumber}
+                  onChange={(e) => setTrackNumber(e.target.value)}
+                  isDirty={isDirtyTrackNumber}
+                  placeholder="1"
+                  className="font-mono text-center"
+                />
+              </div>
+              <span className="text-slate-400 dark:text-slate-600 pt-5 font-bold">/</span>
+              <div className="flex-1">
+                <Input
+                  label="Total"
+                  type="number"
+                  value={totalTracks}
+                  onChange={(e) => setTotalTracks(e.target.value)}
+                  isDirty={isDirtyTotalTracks}
+                  placeholder="12"
+                  className="font-mono text-center"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* 5. Sello Discográfico y Catálogo (Par de edición física) */}
+          <div className="grid grid-cols-2 gap-2">
             <Input
-              label="Género"
-              value={genre}
-              onChange={(e) => setGenre(e.target.value)}
-              isDirty={isDirtyGenre}
-              isMultiple={isMultipleGenre}
-              placeholder="Cumbia Norteña"
+              label="Sello Discográfico"
+              value={publisher}
+              onChange={(e) => setPublisher(e.target.value)}
+              isDirty={isDirtyPublisher}
+              isMultiple={isMultiplePublisher}
+              placeholder="Infopesa, Horóscopo"
+            />
+            <Input
+              label="Catálogo"
+              value={catalogNumber}
+              onChange={(e) => setCatalogNumber(e.target.value)}
+              isDirty={isDirtyCatalog}
+              isMultiple={isMultipleCatalog}
+              placeholder="INF-1234, LP-9988"
+              className="font-mono text-amber-500 dark:text-amber-300 font-semibold"
             />
           </div>
 
-          {/* 7. Comentario */}
-          <Input
-            label="Comentario"
-            value={comment}
-            onChange={(e) => setComment(e.target.value)}
-            isDirty={isDirtyComment}
-            isMultiple={isMultipleComment}
-            placeholder="Comentario o nota"
-          />
-
-          {/* 8. BPM y Clave / Key */}
+          {/* 6. BPM y Clave Camelot (Par acústico para DJs) */}
           <div className="grid grid-cols-2 gap-2 bg-slate-50 dark:bg-[#050505] p-2 rounded-md border border-slate-200 dark:border-white/[0.08]">
             <Input
               label="BPM"
@@ -572,59 +612,56 @@ export const MetadataEditor: React.FC = () => {
               isDirty={isDirtyBpm}
               isMultiple={isMultipleBpm}
               placeholder="128.0"
-              className="font-mono text-amber-400"
+              className="font-mono text-amber-500 dark:text-amber-400 font-bold"
             />
             <Input
-              label="Clave (Camelot / Key)"
+              label="Camelot / Key"
               value={initialKey}
               onChange={(e) => setInitialKey(e.target.value)}
               isDirty={isDirtyKey}
               isMultiple={isMultipleKey}
               placeholder="8A / Am"
-              className="font-mono text-sky-400"
+              className="font-mono text-sky-500 dark:text-sky-400 font-bold"
             />
           </div>
 
-          {/* 9. Compositor */}
-          <Input
-            label="Compositor"
-            value={composer}
-            onChange={(e) => setComposer(e.target.value)}
-            isDirty={isDirtyComposer}
-            isMultiple={isMultipleComposer}
-            placeholder="Víctor Carrasco Tineo"
-          />
-
-          {/* 10. Conductor / Director */}
-          <Input
-            label="Conductor / Director"
-            value={conductor}
-            onChange={(e) => setConductor(e.target.value)}
-            isDirty={isDirtyConductor}
-            isMultiple={isMultipleConductor}
-            placeholder="Walther Arturo Lozada Floriano"
-          />
-
-          {/* 11. Editor / Sello Discográfico */}
-          <Input
-            label="Editor / Sello Discográfico"
-            value={publisher}
-            onChange={(e) => setPublisher(e.target.value)}
-            isDirty={isDirtyPublisher}
-            isMultiple={isMultiplePublisher}
-            placeholder="Infopesa, Discos Horóscopo"
-          />
-
-          {/* 12. Número de Catálogo (Ubicado justo debajo del Sello Discográfico) */}
-          <div className="bg-amber-50/50 dark:bg-[#050505] p-2 rounded-md border border-amber-300 dark:border-amber-500/30">
+          {/* 7. Género y Comentario */}
+          <div className="grid grid-cols-2 gap-2">
             <Input
-              label="Número de Catálogo (LP / Vinilo / Cassette)"
-              value={catalogNumber}
-              onChange={(e) => setCatalogNumber(e.target.value)}
-              isDirty={isDirtyCatalog}
-              isMultiple={isMultipleCatalog}
-              placeholder="Ej. INF-1234, LP-9988"
-              className="font-mono text-amber-300 font-semibold"
+              label="Género"
+              value={genre}
+              onChange={(e) => setGenre(e.target.value)}
+              isDirty={isDirtyGenre}
+              isMultiple={isMultipleGenre}
+              placeholder="Cumbia Norteña"
+            />
+            <Input
+              label="Comentario"
+              value={comment}
+              onChange={(e) => setComment(e.target.value)}
+              isDirty={isDirtyComment}
+              isMultiple={isMultipleComment}
+              placeholder="Nota o detalle"
+            />
+          </div>
+
+          {/* 8. Compositor y Conductor/Director */}
+          <div className="grid grid-cols-2 gap-2">
+            <Input
+              label="Compositor"
+              value={composer}
+              onChange={(e) => setComposer(e.target.value)}
+              isDirty={isDirtyComposer}
+              isMultiple={isMultipleComposer}
+              placeholder="Autor de la obra"
+            />
+            <Input
+              label="Director Musical"
+              value={conductor}
+              onChange={(e) => setConductor(e.target.value)}
+              isDirty={isDirtyConductor}
+              isMultiple={isMultipleConductor}
+              placeholder="Director / Conductor"
             />
           </div>
 
@@ -683,21 +720,38 @@ export const MetadataEditor: React.FC = () => {
             </div>
           )}
 
-          <Button
-            type="submit"
-            variant="primary"
-            isLoading={isSaving}
-            icon={isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-            className="w-full font-bold shadow-[0_4px_15px_rgba(52,211,153,0.35)]"
-          >
-            {isSaving
-              ? saveProgress
-                ? `Guardando (${saveProgress.current}/${saveProgress.total})...`
-                : "Guardando..."
-              : isMultiple
-              ? `Guardar en Lote (${selectedTracks.length} pistas)`
-              : "Guardar Etiquetas"}
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              type="submit"
+              variant="primary"
+              isLoading={isSaving}
+              icon={isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+              className="flex-1 font-bold shadow-[0_4px_15px_rgba(52,211,153,0.35)]"
+            >
+              {isSaving
+                ? saveProgress
+                  ? `Guardando (${saveProgress.current}/${saveProgress.total})...`
+                  : "Guardando..."
+                : dirtyCount > 0
+                ? isMultiple
+                  ? `Guardar ${dirtyCount} cambios (${selectedTracks.length} pistas)`
+                  : `Guardar ${dirtyCount} cambio${dirtyCount === 1 ? '' : 's'} · Ctrl+S`
+                : isMultiple
+                ? `Guardar en Lote (${selectedTracks.length} pistas)`
+                : "Guardar Etiquetas"}
+            </Button>
+
+            {dirtyCount > 0 && !isMultiple && (
+              <button
+                type="button"
+                onClick={handleDiscardChanges}
+                className="px-2.5 py-2 rounded-md bg-slate-100 dark:bg-[#12181D] hover:bg-slate-200 dark:hover:bg-[#1A2229] border border-slate-200 dark:border-white/10 text-slate-500 hover:text-slate-800 dark:hover:text-white text-xs font-semibold transition active:translate-y-[1px]"
+                title="Descartar cambios y volver a los valores originales del archivo"
+              >
+                Descartar
+              </button>
+            )}
+          </div>
         </div>
       </form>
     </aside>

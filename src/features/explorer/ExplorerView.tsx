@@ -244,6 +244,66 @@ function getTrackGroup(
 // ---------------------------------------------------------------------------
 // Main Explorer View Component
 // ---------------------------------------------------------------------------
+// ---------------------------------------------------------------------------
+// Component: Artist Avatar with Real Cover Art Thumbnail
+// ---------------------------------------------------------------------------
+const ArtistAvatar: React.FC<{
+  tracks: AudioMetadata[];
+  isSelected: boolean;
+  initials: string;
+}> = ({ tracks, isSelected, initials }) => {
+  const [coverUrl, setCoverUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    const coverTrack = tracks.find((t) => t.cover_base64 || t.has_cover);
+    if (!coverTrack) {
+      setCoverUrl(null);
+      return;
+    }
+    if (coverTrack.cover_base64) {
+      setCoverUrl(coverTrack.cover_base64);
+      return;
+    }
+    const cached = coverTrack.path ? getCachedCoverSync(coverTrack.path) : null;
+    if (cached) {
+      setCoverUrl(cached);
+      return;
+    }
+    if (coverTrack.has_cover && coverTrack.path) {
+      (async () => {
+        try {
+          const b64 = await getTrackCoverBase64(coverTrack.path);
+          if (!cancelled && b64) setCoverUrl(b64);
+        } catch {}
+      })();
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [tracks]);
+
+  const src = coverUrl ? (coverUrl.startsWith("data:") ? coverUrl : `data:image/jpeg;base64,${coverUrl}`) : null;
+
+  return (
+    <div
+      className={`w-9 h-9 rounded-md flex-shrink-0 overflow-hidden flex items-center justify-center font-bold text-xs shadow-sm border ${
+        isSelected
+          ? "border-emerald-400/60 shadow-[0_0_8px_rgba(52,211,153,0.3)]"
+          : "border-slate-200 dark:border-white/[0.08] bg-slate-100 dark:bg-[#0d1217]"
+      }`}
+    >
+      {src ? (
+        <img src={src} alt={initials} className="w-full h-full object-cover" />
+      ) : (
+        <span className={isSelected ? "text-emerald-500 dark:text-emerald-300" : "text-slate-500 dark:text-slate-400"}>
+          {initials}
+        </span>
+      )}
+    </div>
+  );
+};
+
 export const ExplorerView: React.FC = () => {
   const { tracks } = useLibraryStore();
   const { playTrack, addToQueue, currentTrack, isPlaying } = usePlayerStore();
@@ -920,16 +980,12 @@ export const ExplorerView: React.FC = () => {
                         : "hover:bg-white/[0.03] text-slate-300"
                     }`}
                   >
-                    {/* Vinyl Avatar */}
-                    <div
-                      className={`w-9 h-9 rounded-full flex-shrink-0 flex items-center justify-center font-bold text-xs shadow-md border ${
-                        isSelected
-                          ? "bg-gradient-to-br from-emerald-950 to-black text-emerald-300 border-emerald-400/50 shadow-[0_0_10px_rgba(52,211,153,0.3)]"
-                          : "bg-[#0d1217] text-slate-400 border-white/[0.08]"
-                      }`}
-                    >
-                      <span>{initials}</span>
-                    </div>
+                    {/* Real Cover Thumbnail or Initials Avatar */}
+                    <ArtistAvatar
+                      tracks={g.tracks}
+                      isSelected={isSelected}
+                      initials={initials}
+                    />
 
                     <div className="min-w-0 flex-1">
                       <div className="truncate font-medium">{g.key}</div>

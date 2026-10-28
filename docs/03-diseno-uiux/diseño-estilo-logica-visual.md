@@ -1895,6 +1895,13 @@ className="bg-white dark:bg-[#0B0F12] rounded-xl border border-slate-200
 
 | # | Tema | Especificación Inicial | Estado Canónico Aprobado | Justificación y Regla |
 | ---: | :--- | :--- | :--- | :--- |
+| 8 | Chip inteligente de selección | Botones fijos redundantes | Chip `✓ n seleccionadas ▾` | Despeja la cabecera y muestra menú con Ctrl+A, Invertir y Esc. |
+| 9 | Miniatura en consola inferior | Sin carátula en barra | Miniatura 44×44 interactiva | Permite ver el disco que suena y abrir el reproductor con un clic. |
+| 10 | Cursor vs Selección en bloque | Misma masa amarilla en todas | Cursor 3px + tinte suave en lote | Evita saturar la tabla y mantiene legibles los colores semánticos. |
+| 11 | Carátula compacta en inspector | Fija de 192×192px | Modo compacto (80×80) y expandido | Ahorra 100+ px verticales para ver el formulario sin scroll. |
+| 12 | Formulario ergonómico | Columna vertical única larga | Pares de 2 columnas | Agrupa Año/Pistas, Sello/Catálogo y BPM/Key lado a lado. |
+| 13 | Ficha editorial en reproductor | 6 colores compitiendo | Monocroma serena + Año destacado | La carátula domina la vista sin distracciones cromáticas en texto. |
+| 14 | Avatares en Explorador | Círculos con iniciales | Portadas reales del artista | Navegación discográfica fidedigna con la carátula del disco. |
 | 1 | Color de selección de fila | Cian (`sky-400`) | Amarillo fluorescente (`yellow-400`) | Máxima visibilidad ergonómica sobre chasis negro OLED y modo claro. |
 | 2 | Pulsación | `translate-y-[1px]` | Hundimiento mecánico CNC | Evita el escalado elástico web ("slop") en favor de tacto de hardware. |
 | 3 | Radio de modales | Preferencia `rounded-md/lg` | `rounded-2xl` (16 px) | Aceptado como excepción para capas flotantes Obsidian Glass. |

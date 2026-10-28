@@ -1,4 +1,4 @@
-import React, { useRef } from "react";
+import React, { useRef, useState, useEffect } from "react";
 import {
   Play,
   Pause,
@@ -12,9 +12,13 @@ import {
   Shuffle,
   Star,
   Activity,
+  Disc,
+  Maximize2,
 } from "lucide-react";
 import { usePlayerStore } from "../stores/usePlayerStore";
+import { useNavigationStore } from "../stores/useNavigationStore";
 import { FormatBadge } from "./FormatBadge";
+import { getCachedCoverSync, getTrackCoverBase64 } from "../services/coverCache";
 
 interface MusicBeeBottomPlayerProps {
   onOpenDspModal?: () => void;
@@ -51,7 +55,46 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = ({ onOp
     toggleRepeat,
   } = usePlayerStore();
 
+  const { setActiveTab } = useNavigationStore();
   const progressBarRef = useRef<HTMLDivElement | null>(null);
+
+  // Cover image thumbnail state
+  const [coverBase64, setCoverBase64] = useState<string | null>(null);
+  const [hoverTime, setHoverTime] = useState<number | null>(null);
+  const [hoverPosition, setHoverPosition] = useState<number>(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (currentTrack) {
+      if (currentTrack.cover_base64) {
+        setCoverBase64(currentTrack.cover_base64);
+        return;
+      }
+      const cached = getCachedCoverSync(currentTrack.path);
+      if (cached) {
+        setCoverBase64(cached);
+        return;
+      }
+      if (currentTrack.has_cover) {
+        (async () => {
+          try {
+            const b64 = await getTrackCoverBase64(currentTrack.path);
+            if (!cancelled && b64) {
+              setCoverBase64(b64);
+            }
+          } catch {
+            if (!cancelled) setCoverBase64(null);
+          }
+        })();
+        return () => {
+          cancelled = true;
+        };
+      }
+      setCoverBase64(null);
+    } else {
+      setCoverBase64(null);
+    }
+  }, [currentTrack?.path, currentTrack?.cover_base64, currentTrack?.has_cover]);
 
   const handleSeekClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!progressBarRef.current || !duration) return;
@@ -59,6 +102,15 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = ({ onOp
     const clickX = e.clientX - rect.left;
     const ratio = Math.max(0, Math.min(1, clickX / rect.width));
     seek(ratio * duration);
+  };
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!progressBarRef.current || !duration) return;
+    const rect = progressBarRef.current.getBoundingClientRect();
+    const clickX = e.clientX - rect.left;
+    const ratio = Math.max(0, Math.min(1, clickX / rect.width));
+    setHoverTime(ratio * duration);
+    setHoverPosition(clickX);
   };
 
   const progressPercent = duration > 0 ? (currentTime / duration) * 100 : 0;
@@ -102,53 +154,83 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = ({ onOp
     }
   }
 
+  const coverSrc = coverBase64
+    ? coverBase64.startsWith("data:")
+      ? coverBase64
+      : `data:image/jpeg;base64,${coverBase64}`
+    : null;
+
   return (
-    <footer className="h-16 bg-[#0B0F12] border-t border-white/[0.08] px-3 sm:px-4 flex flex-col justify-between select-none text-xs z-30 shadow-[0_-15px_35px_rgba(0,0,0,0.9)]">
-      {/* Barra de progreso de audio con límites resaltados */}
+    <footer className="h-16 bg-white dark:bg-[#0B0F12] border-t border-slate-200 dark:border-white/[0.08] px-3 sm:px-4 flex flex-col justify-between select-none text-xs z-30 shadow-[0_-8px_25px_rgba(0,0,0,0.15)] dark:shadow-[0_-15px_35px_rgba(0,0,0,0.9)]">
+      {/* Barra de progreso de audio estilizada (Línea fina que se ensancha al hover) */}
       <div
         ref={progressBarRef}
         onClick={handleSeekClick}
-        className="w-full h-2 bg-[#050505] border-y border-emerald-500/30 hover:h-2.5 transition-all cursor-pointer relative group -mt-0.5 shadow-inner"
+        onMouseMove={handleMouseMove}
+        onMouseLeave={() => setHoverTime(null)}
+        className="w-full h-1.5 hover:h-2 bg-slate-200 dark:bg-[#050505] transition-all cursor-pointer relative group -mt-0.5 shadow-inner"
         title={`${formatTime(currentTime)} / ${formatTime(duration)}`}
       >
-        {/* Delimitador de inicio (0:00) */}
-        <div
-          className="absolute left-0 top-0 bottom-0 w-1 bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)] z-10 pointer-events-none"
-          title="Inicio (0:00)"
-        />
-
-        {/* Delimitador de final de pista */}
-        <div
-          className="absolute right-0 top-0 bottom-0 w-1 bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)] z-10 pointer-events-none"
-          title={`Final (${formatTime(duration)})`}
-        />
-
-        {/* Barra de progreso con gradiente esmeralda */}
+        {/* Barra de progreso con relleno esmeralda elegante */}
         <div
           style={{ width: `${progressPercent}%` }}
-          className="h-full bg-gradient-to-r from-emerald-600 via-emerald-400 to-teal-300 relative shadow-[0_0_12px_rgba(52,211,153,0.6)]"
+          className="h-full bg-emerald-500 relative transition-all"
         >
-          {/* Scrubber Dot */}
-          <div className="absolute right-0 top-1/2 -translate-y-1/2 w-3 h-3 bg-white rounded-full shadow-[0_0_10px_#34d399] border-2 border-slate-950 transition-transform group-hover:scale-125" />
+          {/* Scrubber Dot visible solo en hover */}
+          <div className="absolute right-0 top-1/2 -translate-y-1/2 w-2.5 h-2.5 bg-white rounded-full shadow-md border border-slate-900 opacity-0 group-hover:opacity-100 transition-opacity" />
         </div>
+
+        {/* Tooltip de tiempo al pasar el mouse por encima */}
+        {hoverTime !== null && (
+          <div
+            style={{ left: `${hoverPosition}px` }}
+            className="absolute bottom-3 -translate-x-1/2 px-1.5 py-0.5 rounded bg-slate-900 text-white font-mono text-[10px] pointer-events-none shadow-md border border-white/20 whitespace-nowrap z-50"
+          >
+            {formatTime(hoverTime)}
+          </div>
+        )}
       </div>
 
       {/* Renglón Principal de la Consola de Audio */}
-      <div className="flex-1 flex items-center justify-between gap-3 py-1 overflow-hidden">
+      <div className="flex-1 flex items-center justify-between gap-2.5 py-1 overflow-hidden">
         
         {/* =================================================================== */}
-        {/* ZONA IZQUIERDA: TRANSPORTE + VOLUMEN + BARRA NEÓN + TIEMPO + FORMATO + BARRA NEÓN */}
+        {/* ZONA IZQUIERDA: MINIATURA DE CARÁTULA + TRANSPORTE + VOLUMEN + TIEMPO */}
         {/* =================================================================== */}
         <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
           
+          {/* Miniatura de Carátula 42×42 con Clic para ir al Reproductor */}
+          <div
+            onClick={() => setActiveTab("player")}
+            className="group relative w-10 h-10 rounded-md overflow-hidden bg-slate-100 dark:bg-black/60 border border-slate-200 dark:border-white/[0.1] shadow-sm cursor-pointer flex-shrink-0 flex items-center justify-center transition active:translate-y-[1px]"
+            title="Clic para abrir el Reproductor inmersivo"
+          >
+            {coverSrc ? (
+              <img
+                src={coverSrc}
+                alt="Carátula"
+                className="w-full h-full object-cover transition-transform group-hover:scale-105"
+              />
+            ) : (
+              <Disc className={`w-5 h-5 text-slate-400 group-hover:text-emerald-400 transition-colors ${isPlaying ? "animate-spin-slow" : ""}`} />
+            )}
+            {/* Overlay sutil de hover */}
+            <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+              <Maximize2 className="w-3.5 h-3.5 text-white" />
+            </div>
+          </div>
+
+          {/* Separador fino */}
+          <div className="h-5 w-[1px] bg-slate-200 dark:bg-white/[0.08] mx-0.5" />
+
           {/* Botón Aleatorio */}
           <button
             type="button"
             onClick={toggleShuffle}
-            className={`p-1.5 rounded-md transition-all active:translate-y-[1px] ${
+            className={`p-1.5 rounded-md transition active:translate-y-[1px] ${
               isShuffle
-                ? "text-emerald-400 bg-emerald-500/15 ring-1 ring-emerald-500/30"
-                : "text-slate-400 hover:text-white hover:bg-white/[0.04]"
+                ? "text-emerald-500 dark:text-emerald-400 bg-emerald-500/15"
+                : "text-slate-400 hover:text-slate-700 dark:hover:text-white"
             }`}
             title={isShuffle ? "Aleatorio activado" : "Activar aleatorio"}
           >
@@ -159,23 +241,23 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = ({ onOp
           <button
             type="button"
             onClick={playPrevious}
-            className="p-1.5 text-slate-400 hover:text-white rounded-md hover:bg-white/[0.05] transition-all active:translate-y-[1px]"
+            className="p-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white rounded-md transition active:translate-y-[1px]"
             title="Anterior"
           >
             <SkipBack className="w-4 h-4" />
           </button>
 
-          {/* Botón Play / Pause Joya Maquinado (Mantiene escalado por ser circular aislado) */}
+          {/* Botón Play / Pause Joya Maquinado */}
           <button
             type="button"
             onClick={togglePlay}
-            className="w-9 h-9 rounded-full bg-gradient-to-b from-emerald-400 to-emerald-600 hover:from-emerald-300 hover:to-emerald-500 text-slate-950 flex items-center justify-center transition-all shadow-[0_2px_12px_rgba(52,211,153,0.4),inset_0_1px_0_rgba(255,255,255,0.45)] active:scale-[0.92]"
+            className="w-8 h-8 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 flex items-center justify-center transition shadow-sm active:scale-95"
             title={isPlaying ? "Pausar (Espacio)" : "Reproducir (Espacio)"}
           >
             {isPlaying ? (
-              <Pause className="w-4 h-4 fill-slate-950 text-slate-950" />
+              <Pause className="w-3.5 h-3.5 fill-slate-950 text-slate-950" />
             ) : (
-              <Play className="w-4 h-4 fill-slate-950 text-slate-950 ml-0.5" />
+              <Play className="w-3.5 h-3.5 fill-slate-950 text-slate-950 ml-0.5" />
             )}
           </button>
 
@@ -183,7 +265,7 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = ({ onOp
           <button
             type="button"
             onClick={stopTrack}
-            className="p-1.5 text-slate-400 hover:text-red-400 rounded-md hover:bg-red-500/10 transition-all active:translate-y-[1px]"
+            className="p-1.5 text-slate-500 dark:text-slate-400 hover:text-red-500 rounded-md transition active:translate-y-[1px]"
             title="Detener (Stop)"
           >
             <Square className="w-3.5 h-3.5 fill-current" />
@@ -193,7 +275,7 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = ({ onOp
           <button
             type="button"
             onClick={playNext}
-            className="p-1.5 text-slate-400 hover:text-white rounded-md hover:bg-white/[0.05] transition-all active:translate-y-[1px]"
+            className="p-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white rounded-md transition active:translate-y-[1px]"
             title="Siguiente"
           >
             <SkipForward className="w-4 h-4" />
@@ -203,10 +285,10 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = ({ onOp
           <button
             type="button"
             onClick={toggleRepeat}
-            className={`p-1.5 rounded-md transition-all active:translate-y-[1px] ${
+            className={`p-1.5 rounded-md transition active:translate-y-[1px] ${
               repeatMode !== "off"
-                ? "text-emerald-400 bg-emerald-500/15 ring-1 ring-emerald-500/30"
-                : "text-slate-400 hover:text-white hover:bg-white/[0.04]"
+                ? "text-emerald-500 dark:text-emerald-400 bg-emerald-500/15"
+                : "text-slate-400 hover:text-slate-700 dark:hover:text-white"
             }`}
             title={
               repeatMode === "one"
@@ -224,15 +306,15 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = ({ onOp
           </button>
 
           {/* Control de Volumen */}
-          <div className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-[#050505] ring-1 ring-white/[0.06] ml-0.5 shadow-inner">
+          <div className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-slate-100 dark:bg-[#050505] border border-slate-200 dark:border-white/[0.06] shadow-inner">
             <button
               type="button"
               onClick={toggleMute}
-              className="text-slate-400 hover:text-emerald-300 transition-colors p-0.5"
+              className="text-slate-400 hover:text-slate-700 dark:hover:text-emerald-300 transition-colors p-0.5"
               title={isMuted ? "Activar sonido" : "Silenciar"}
             >
               {isMuted || volume === 0 ? (
-                <VolumeX className="w-3.5 h-3.5 text-red-400" />
+                <VolumeX className="w-3.5 h-3.5 text-red-500" />
               ) : (
                 <Volume2 className="w-3.5 h-3.5" />
               )}
@@ -244,32 +326,29 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = ({ onOp
               step="0.02"
               value={isMuted ? 0 : volume}
               onChange={(e) => setVolume(parseFloat(e.target.value))}
-              className="w-14 sm:w-16 h-1 bg-white/10 accent-emerald-400 rounded-full cursor-pointer hover:bg-white/20 transition-all"
+              className="w-12 sm:w-16 h-1 bg-slate-300 dark:bg-white/10 accent-emerald-500 rounded-full cursor-pointer transition-all"
               title={`Volumen: ${Math.round((isMuted ? 0 : volume) * 100)}%`}
             />
           </div>
 
-          {/* 1ª Barra fluorescente separadora */}
-          <div
-            className="w-[2px] h-5 bg-emerald-400 shadow-[0_0_8px_#34d399,0_0_2px_#ffffff] rounded-full mx-1 flex-shrink-0"
-            title="Separador"
-          />
+          {/* Separador fino */}
+          <div className="h-5 w-[1px] bg-slate-200 dark:bg-white/[0.08] mx-0.5" />
 
-          {/* CONTADOR DE TIEMPO CON LÓGICA DINÁMICA DE ALERTA (< 30s) */}
-          <div className="flex items-center gap-1 font-mono text-[11px] font-bold tabular-nums px-2 py-0.5 rounded-md bg-[#050505] border border-white/[0.08] flex-shrink-0 shadow-inner">
-            <span className="text-emerald-300" title="Tiempo transcurrido">
+          {/* CONTADOR DE TIEMPO CON LÓGICA DE ALERTA SERENA (< 30s sin parpadeo agresivo) */}
+          <div className="flex items-center gap-1 font-mono text-[11px] font-bold tabular-nums px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#050505] border border-slate-200 dark:border-white/[0.08] flex-shrink-0 shadow-inner">
+            <span className="text-emerald-600 dark:text-emerald-400" title="Tiempo transcurrido">
               {formatTime(currentTime)}
             </span>
-            <span className="text-white/20">/</span>
+            <span className="text-slate-400 dark:text-white/20">/</span>
             <span
               className={
                 isWarningRemainingTime
-                  ? "text-red-400 font-mono tabular-nums animate-pulse"
-                  : "text-slate-400 font-mono tabular-nums"
+                  ? "text-red-500 font-bold"
+                  : "text-slate-500 dark:text-slate-400"
               }
               title={
                 isWarningRemainingTime
-                  ? "Alerta: menos de 30 segundos restantes"
+                  ? "Atención: menos de 30 segundos restantes"
                   : "Tiempo restante (-)"
               }
             >
@@ -277,7 +356,7 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = ({ onOp
             </span>
           </div>
 
-          {/* BADGE DEL FORMATO DE AUDIO (Racionalizado a 3 niveles acústicos) */}
+          {/* BADGE DEL FORMATO DE AUDIO */}
           {currentTrack?.format && (
             <div className="flex-shrink-0">
               <FormatBadge
@@ -287,12 +366,6 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = ({ onOp
               />
             </div>
           )}
-
-          {/* 2ª Barra fluorescente separadora (después del formato de audio) */}
-          <div
-            className="w-[2px] h-5 bg-emerald-400 shadow-[0_0_8px_#34d399,0_0_2px_#ffffff] rounded-full mx-1 flex-shrink-0"
-            title="Separador"
-          />
         </div>
 
         {/* =================================================================== */}
@@ -300,13 +373,13 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = ({ onOp
         {/* Piso 1: Título • Grupo • Cantante */}
         {/* Piso 2: Álbum • [Badge Género] • BPM • Key */}
         {/* =================================================================== */}
-        <div className="flex flex-col justify-center min-w-0 flex-1 px-3 border-x border-white/[0.06] h-full overflow-hidden">
+        <div className="flex flex-col justify-center min-w-0 flex-1 px-3 border-x border-slate-200 dark:border-white/[0.06] h-full overflow-hidden">
           {currentTrack ? (
             <>
               {/* Piso 1: Identidad Principal */}
               <div className="flex items-center gap-2 truncate text-xs tracking-[-0.015em]">
                 <span
-                  className="font-sans font-semibold text-slate-50 truncate"
+                  className="font-sans font-semibold text-slate-900 dark:text-slate-50 truncate"
                   title={`Tema: ${title}`}
                 >
                   {title}
@@ -314,9 +387,9 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = ({ onOp
 
                 {groupName && (
                   <>
-                    <span className="text-slate-600 select-none flex-shrink-0">•</span>
+                    <span className="text-slate-400 dark:text-slate-600 select-none flex-shrink-0">•</span>
                     <span
-                      className="font-sans font-medium text-emerald-400 truncate"
+                      className="font-sans font-medium text-emerald-600 dark:text-emerald-400 truncate"
                       title={`Grupo: ${groupName}`}
                     >
                       {groupName}
@@ -326,9 +399,9 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = ({ onOp
 
                 {singerName && (
                   <>
-                    <span className="text-slate-600 select-none flex-shrink-0">•</span>
+                    <span className="text-slate-400 dark:text-slate-600 select-none flex-shrink-0">•</span>
                     <span
-                      className="font-sans text-[11px] text-sky-400 truncate"
+                      className="font-sans text-[11px] text-sky-600 dark:text-sky-400 truncate"
                       title={`Cantante: ${singerName}`}
                     >
                       🎤 {singerName}
@@ -341,22 +414,22 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = ({ onOp
               <div className="flex items-center gap-2 truncate mt-0.5">
                 {albumName ? (
                   <span
-                    className="font-sans text-[11px] text-slate-400 italic truncate"
+                    className="font-sans text-[11px] text-slate-500 dark:text-slate-400 italic truncate"
                     title={`Álbum: ${albumName}`}
                   >
                     {albumName}
                   </span>
                 ) : (
-                  <span className="font-sans text-[11px] text-slate-500 italic truncate">
+                  <span className="font-sans text-[11px] text-slate-400 dark:text-slate-500 italic truncate">
                     Sin Álbum
                   </span>
                 )}
 
                 {genreName && (
                   <>
-                    <span className="text-slate-600 select-none flex-shrink-0">•</span>
+                    <span className="text-slate-400 dark:text-slate-600 select-none flex-shrink-0">•</span>
                     <span
-                      className="rounded px-1.5 py-0.2 bg-purple-400/10 text-purple-300 border border-purple-400/25 font-sans text-[10.5px] font-medium flex-shrink-0"
+                      className="rounded px-1.5 py-0.2 bg-purple-500/10 text-purple-700 dark:text-purple-300 border border-purple-500/20 font-sans text-[10.5px] font-medium flex-shrink-0"
                       title={`Género: ${genreName}`}
                     >
                       {genreName}
@@ -366,11 +439,11 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = ({ onOp
 
                 {bpmDisplay && (
                   <>
-                    <span className="text-slate-600 select-none flex-shrink-0">•</span>
+                    <span className="text-slate-400 dark:text-slate-600 select-none flex-shrink-0">•</span>
                     <button
                       type="button"
                       onClick={onOpenDspModal}
-                      className="font-mono text-[10.5px] font-bold tabular-nums text-amber-400 hover:text-amber-300 hover:underline flex-shrink-0"
+                      className="font-mono text-[10.5px] font-bold tabular-nums text-amber-600 dark:text-amber-400 hover:underline flex-shrink-0"
                       title={`Tempo: ${bpmDisplay} (clic para abrir analizador DSP)`}
                     >
                       {bpmDisplay}
@@ -380,12 +453,12 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = ({ onOp
 
                 {keyDisplay && (
                   <>
-                    <span className="text-slate-600 select-none flex-shrink-0">•</span>
+                    <span className="text-slate-400 dark:text-slate-600 select-none flex-shrink-0">•</span>
                     <button
                       type="button"
                       onClick={onOpenDspModal}
-                      className="font-mono text-[10.5px] font-bold tabular-nums text-sky-400 hover:text-sky-300 hover:underline flex-shrink-0"
-                      title={`Tonalidad Camelot: ${keyDisplay} (asignada)`}
+                      className="font-mono text-[10.5px] font-bold tabular-nums text-sky-600 dark:text-sky-400 hover:underline flex-shrink-0"
+                      title={`Tonalidad Camelot: ${keyDisplay}`}
                     >
                       {keyDisplay}
                     </button>
@@ -394,14 +467,14 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = ({ onOp
 
                 {!bpmDisplay && !keyDisplay && onOpenDspModal && (
                   <>
-                    <span className="text-slate-600 select-none flex-shrink-0">•</span>
+                    <span className="text-slate-400 dark:text-slate-600 select-none flex-shrink-0">•</span>
                     <button
                       type="button"
                       onClick={onOpenDspModal}
-                      className="font-mono text-[10px] text-sky-400/80 hover:text-sky-300 hover:underline flex items-center gap-1 flex-shrink-0"
+                      className="font-mono text-[10px] text-sky-600 dark:text-sky-400/80 hover:underline flex items-center gap-1 flex-shrink-0"
                       title="Analizar BPM de esta pista"
                     >
-                      <Activity className="w-3 h-3 text-sky-400" />
+                      <Activity className="w-3 h-3 text-sky-500" />
                       <span>Analizar BPM</span>
                     </button>
                   </>
@@ -409,18 +482,18 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = ({ onOp
               </div>
             </>
           ) : (
-            <span className="text-slate-500 text-xs italic">
+            <span className="text-slate-400 dark:text-slate-500 text-xs italic">
               Sin pista en reproducción. Haz doble clic en una canción para reproducir.
             </span>
           )}
         </div>
 
         {/* =================================================================== */}
-        {/* ZONA DERECHA: 5 ESTRELLAS DORADAS RESALTADAS (Navegación redundante eliminada) */}
+        {/* ZONA DERECHA: 5 ESTRELLAS DORADAS */}
         {/* =================================================================== */}
         <div className="flex items-center gap-2 flex-shrink-0 justify-end">
           {currentTrack && (
-            <div className="flex items-center gap-0.5 bg-[#050505] px-2 py-1 rounded-md border border-amber-500/40 shadow-[0_0_12px_rgba(245,158,11,0.15)] flex-shrink-0">
+            <div className="flex items-center gap-0.5 bg-slate-100 dark:bg-[#050505] px-2 py-1 rounded-md border border-slate-200 dark:border-amber-500/40 shadow-sm flex-shrink-0">
               {[1, 2, 3, 4, 5].map((star) => (
                 <button
                   key={star}
@@ -432,8 +505,8 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = ({ onOp
                   <Star
                     className={`w-3.5 h-3.5 transition-all ${
                       star <= rating
-                        ? "fill-amber-400 text-amber-400 drop-shadow-[0_0_8px_rgba(251,191,36,0.7)]"
-                        : "fill-transparent text-amber-400/70 hover:text-amber-300"
+                        ? "fill-amber-400 text-amber-400"
+                        : "fill-transparent text-slate-300 dark:text-amber-400/60 hover:text-amber-400"
                     }`}
                     strokeWidth={1.8}
                   />

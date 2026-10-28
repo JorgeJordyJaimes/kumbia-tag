@@ -243,7 +243,7 @@ export const PlayerView: React.FC = () => {
 
         {/* Overlay Superior Derecho: Número de pista estilizado (#02 estilo referencia grande) */}
         <div className="absolute top-5 right-6 md:top-6 md:right-8 z-20 pointer-events-none select-none">
-          <span className="font-serif italic font-black text-5xl sm:text-6xl md:text-7xl lg:text-8xl text-rose-500/85 drop-shadow-[0_4px_16px_rgba(0,0,0,0.95)] tracking-tighter">
+          <span className="font-mono font-black text-5xl sm:text-6xl md:text-7xl lg:text-8xl text-slate-400/50 dark:text-white/25 drop-shadow-[0_4px_16px_rgba(0,0,0,0.8)] tracking-tighter">
             #{currentTrackNumber}
           </span>
         </div>
@@ -253,9 +253,8 @@ export const PlayerView: React.FC = () => {
       {/* 2. RIGHT HALF: EDITORIAL TRACK HEADLINE, MINI SUMMARY & LYRICS */}
       {/* ========================================================================= */}
       <div className="flex-1 h-full flex flex-col overflow-hidden bg-white dark:bg-[#07090d] relative">
-        {/* Subtle Ambient Radial Backlight */}
-        <div className="absolute top-0 right-0 w-96 h-96 bg-red-900/10 blur-[100px] pointer-events-none" />
-        <div className="absolute bottom-0 left-0 w-80 h-80 bg-emerald-950/15 blur-[90px] pointer-events-none" />
+        {/* Subtle Ambient Radial Backlight (Optimizado sin desenfoques pesados de GPU) */}
+        <div className="absolute inset-0 bg-radial-gradient from-emerald-500/[0.04] to-transparent pointer-events-none" />
 
         {/* Top Header Bar */}
         <header className="p-4 sm:p-5 flex items-center justify-between border-b border-slate-200 dark:border-white/[0.06] bg-slate-50/80 dark:bg-black/20 backdrop-blur-md z-10 flex-shrink-0">
@@ -391,11 +390,14 @@ export const PlayerView: React.FC = () => {
                 if (items.length === 0) return null;
 
                 return (
-                  <div className="flex flex-wrap items-center gap-2 text-xs md:text-sm font-mono tracking-widest uppercase font-semibold text-slate-400">
+                  <div className="flex flex-wrap items-center gap-2 text-xs md:text-sm font-mono tracking-widest uppercase text-slate-500 dark:text-slate-400">
                     {items.map((item, idx) => (
                       <React.Fragment key={item.key}>
-                        {idx > 0 && <span className="text-slate-600 select-none">/</span>}
-                        <span className={item.colorClass} title={item.label}>
+                        {idx > 0 && <span className="text-slate-300 dark:text-slate-700 select-none">/</span>}
+                        <span
+                          className={item.key === 'year' || item.key === 'year-fallback' ? 'font-bold text-emerald-600 dark:text-emerald-400' : 'text-slate-700 dark:text-slate-300'}
+                          title={item.label}
+                        >
                           {item.value}
                         </span>
                       </React.Fragment>

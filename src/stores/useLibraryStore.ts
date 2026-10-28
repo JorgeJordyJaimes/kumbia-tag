@@ -32,6 +32,7 @@ interface LibraryState {
   ) => void;
   selectAll: (select: boolean) => void;
   clearSelection: () => void;
+  invertSelection: () => void;
   updateTracksFromUpdates: (updates: MetadataUpdate[]) => void;
   updateSingleTrackFeatures: (path: string, bpm?: number, keyCamelot?: string) => void;
   updateSingleTrackCover: (path: string, coverBase64: string | null) => void;
@@ -202,6 +203,45 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
   },
 
   clearSelection: () => set({ selectedPaths: new Set(), selectionAnchorPath: null }),
+
+  invertSelection: () => {
+    const { tracks, formatFilter, searchQuery, selectedPaths } = get();
+    const visiblePaths = tracks
+      .filter((t) => {
+        const matchFormat =
+          formatFilter === "TODOS" || t.format.toUpperCase() === formatFilter.toUpperCase();
+        if (!matchFormat) return false;
+
+        if (!searchQuery.trim()) return true;
+        const q = searchQuery.toLowerCase();
+        return (
+          (t.title && t.title.toLowerCase().includes(q)) ||
+          (t.artist && t.artist.toLowerCase().includes(q)) ||
+          (t.album && t.album.toLowerCase().includes(q)) ||
+          (t.album_artist && t.album_artist.toLowerCase().includes(q)) ||
+          (t.conductor && t.conductor.toLowerCase().includes(q)) ||
+          (t.composer && t.composer.toLowerCase().includes(q)) ||
+          (t.publisher && t.publisher.toLowerCase().includes(q)) ||
+          (t.catalog_number && t.catalog_number.toLowerCase().includes(q)) ||
+          (t.genre && t.genre.toLowerCase().includes(q)) ||
+          (t.year && t.year.toString().includes(q)) ||
+          (t.comment && t.comment.toLowerCase().includes(q)) ||
+          (t.bpm && t.bpm.toString().includes(q)) ||
+          (t.initial_key && t.initial_key.toLowerCase().includes(q)) ||
+          (t.lyrics && t.lyrics.toLowerCase().includes(q)) ||
+          (t.filename && t.filename.toLowerCase().includes(q))
+        );
+      })
+      .map((t) => t.path);
+
+    const next = new Set<string>();
+    for (const p of visiblePaths) {
+      if (!selectedPaths.has(p)) {
+        next.add(p);
+      }
+    }
+    set({ selectedPaths: next });
+  },
 
   updateTracksFromUpdates: (updates) => {
     set((state) => ({

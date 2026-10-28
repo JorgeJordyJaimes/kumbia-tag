@@ -1,22 +1,24 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useRef, useEffect } from "react";
 import {
   FolderOpen,
   RefreshCw,
   Disc3,
   Filter,
   CheckSquare,
-  X,
   Square,
+  Check,
   FileText,
   Compass,
   Headphones,
-  Volume2,
   Search,
   Sparkles,
   Activity,
   Loader2,
   Sun,
   Moon,
+  ChevronDown,
+  X,
+  SlidersHorizontal,
 } from "lucide-react";
 import { useLibraryStore } from "../stores/useLibraryStore";
 import { useNavigationStore } from "../stores/useNavigationStore";
@@ -31,7 +33,7 @@ import { useThemeStore } from "../stores/useThemeStore";
 
 export const HeaderToolbar: React.FC = () => {
   const { activeTab, setActiveTab } = useNavigationStore();
-  const { isPlaying, currentTrack } = usePlayerStore();
+  const { isPlaying } = usePlayerStore();
   const { theme, toggleTheme } = useThemeStore();
 
   const {
@@ -40,6 +42,7 @@ export const HeaderToolbar: React.FC = () => {
     selectedPaths,
     selectAll,
     clearSelection,
+    invertSelection,
     formatFilter,
     setFormatFilter,
     searchQuery,
@@ -48,17 +51,47 @@ export const HeaderToolbar: React.FC = () => {
   } = useLibraryStore();
 
   const { loadFolder, pickFolder, cancelScan } = useFileSystem();
-  const [showPathInput, setShowPathInput] = useState(false);
+  const [isEditingPath, setIsEditingPath] = useState(false);
   const [manualPath, setManualPath] = useState("");
+  const pathInputRef = useRef<HTMLInputElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
-  // Confirmation & feature modals state
+  // Selection Chip Dropdown state
+  const [isSelectionMenuOpen, setIsSelectionMenuOpen] = useState(false);
+  const selectionMenuRef = useRef<HTMLDivElement>(null);
+
+  // Modals state
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
   const [isReloadModalOpen, setIsReloadModalOpen] = useState(false);
   const [isDiscrepancyModalOpen, setIsDiscrepancyModalOpen] = useState(false);
   const [isDspModalOpen, setIsDspModalOpen] = useState(false);
   const { isAnalyzing, currentProgress } = useTaskQueueStore();
 
-  // Dynamically compute ONLY audio formats actually present in the scanned library
+  // Close selection dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (selectionMenuRef.current && !selectionMenuRef.current.contains(e.target as Node)) {
+        setIsSelectionMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  // Global hotkey Ctrl+F to focus search input
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f") {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+        searchInputRef.current?.select();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
+
+  // Available audio formats present in current collection
   const availableAudioFormats = useMemo(() => {
     const set = new Set<string>();
     for (const t of tracks) {
@@ -77,46 +110,52 @@ export const HeaderToolbar: React.FC = () => {
     return counts;
   }, [tracks]);
 
-  const handleManualSubmit = (e: React.FormEvent) => {
+  const handleManualPathSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (manualPath.trim()) {
       loadFolder(manualPath.trim());
       setManualPath("");
-      setShowPathInput(false);
+      setIsEditingPath(false);
     }
   };
 
+  // Convert current path into nice breadcrumb parts
+  const breadcrumbParts = useMemo(() => {
+    if (!currentPath) return [];
+    return currentPath.replace(/\\/g, "/").split("/").filter(Boolean);
+  }, [currentPath]);
+
   return (
     <>
-      <div className="flex flex-col select-none text-xs z-30 shadow-2xl border-b border-white/[0.08] bg-[#050505]">
+      <div className="flex flex-col select-none text-xs z-30 shadow-2xl border-b border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#050505]">
         {/* =========================================================================
-            RENGLÓN 1: HARDWARE OBSIDIAN APPSHELL — BRAND, ISLA DE PESTAÑAS Y ESTADO
+            RENGLÓN 1: HARDWARE OBSIDIAN APPSHELL — BRAND, ISLA DE PESTAÑAS Y SELECCIÓN
             ========================================================================= */}
-        <div className="bg-[#0B0F12] border-b border-white/[0.08] px-3.5 py-1.5 flex items-center justify-between gap-3">
+        <div className="bg-slate-50 dark:bg-[#0B0F12] border-b border-slate-200 dark:border-white/[0.08] px-3.5 py-1.5 flex items-center justify-between gap-3">
           {/* Lado Izquierdo: Brand Capsule & Floating Tab Island */}
           <div className="flex items-center gap-3">
-            {/* Logo de Hardware Maquinado con efecto Double-Bezel */}
-            <div className="flex items-center gap-2 px-2.5 py-1 rounded-md bg-[#0B0F12] border border-white/[0.1] shadow-[inset_0_1px_0_rgba(255,255,255,0.15)]">
-              <div className="w-5 h-5 rounded-md bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.3)]">
+            {/* Logo de Hardware Maquinado */}
+            <div className="flex items-center gap-2 px-2.5 py-1 rounded-md bg-white dark:bg-[#0B0F12] border border-slate-200 dark:border-white/[0.1] shadow-sm dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.15)]">
+              <div className="w-5 h-5 rounded-md bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
                 <Disc3 className="w-3.5 h-3.5 animate-spin-slow" />
               </div>
-              <span className="font-bold text-xs tracking-tight text-white flex items-center gap-0.5">
-                Kumbia<span className="text-emerald-400 drop-shadow-[0_0_8px_rgba(52,211,153,0.5)]">Tag</span>
+              <span className="font-bold text-xs tracking-tight text-slate-900 dark:text-white flex items-center gap-0.5">
+                Kumbia<span className="text-emerald-500 dark:text-emerald-400">Tag</span>
               </span>
             </div>
 
             {/* Isla Flotante de Pestañas Principales (Floating Double-Bezel Island) */}
-            <nav className="flex items-center gap-1 bg-slate-100 dark:bg-[#050505] p-0.5 rounded-md border border-slate-200 dark:border-white/[0.08] shadow-inner">
+            <nav className="flex items-center gap-1 bg-slate-200/70 dark:bg-[#050505] p-0.5 rounded-md border border-slate-300/80 dark:border-white/[0.08] shadow-inner">
               <button
                 type="button"
                 onClick={() => setActiveTab("editor")}
                 className={`px-3 py-1 rounded-md text-xs font-medium flex items-center gap-1.5 transition-all duration-75 active:translate-y-[1px] ${
                   activeTab === "editor"
-                    ? "bg-white dark:bg-[#12181D] text-slate-900 dark:text-white border border-emerald-500/50 shadow-sm dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_2px_8px_rgba(16,185,129,0.25)] font-semibold"
+                    ? "bg-white dark:bg-[#12181D] text-slate-900 dark:text-white border border-slate-200 dark:border-emerald-500/50 shadow-sm font-semibold"
                     : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-[#12181D]"
                 }`}
               >
-                <FileText className="w-3.5 h-3.5 text-emerald-400" />
+                <FileText className={`w-3.5 h-3.5 ${activeTab === "editor" ? "text-emerald-500 dark:text-emerald-400" : "text-slate-400"}`} />
                 <span>Editor</span>
               </button>
 
@@ -125,11 +164,11 @@ export const HeaderToolbar: React.FC = () => {
                 onClick={() => setActiveTab("explorer")}
                 className={`px-3 py-1 rounded-md text-xs font-medium flex items-center gap-1.5 transition-all duration-75 active:translate-y-[1px] ${
                   activeTab === "explorer"
-                    ? "bg-white dark:bg-[#12181D] text-slate-900 dark:text-white border border-emerald-500/50 shadow-sm dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_2px_8px_rgba(16,185,129,0.25)] font-semibold"
+                    ? "bg-white dark:bg-[#12181D] text-slate-900 dark:text-white border border-slate-200 dark:border-emerald-500/50 shadow-sm font-semibold"
                     : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-[#12181D]"
                 }`}
               >
-                <Compass className="w-3.5 h-3.5 text-emerald-400" />
+                <Compass className={`w-3.5 h-3.5 ${activeTab === "explorer" ? "text-emerald-500 dark:text-emerald-400" : "text-slate-400"}`} />
                 <span>Explorador</span>
               </button>
 
@@ -138,11 +177,11 @@ export const HeaderToolbar: React.FC = () => {
                 onClick={() => setActiveTab("player")}
                 className={`px-3 py-1 rounded-md text-xs font-medium flex items-center gap-1.5 transition-all duration-75 active:translate-y-[1px] ${
                   activeTab === "player"
-                    ? "bg-white dark:bg-[#12181D] text-slate-900 dark:text-white border border-emerald-500/50 shadow-sm dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_2px_8px_rgba(16,185,129,0.25)] font-semibold"
+                    ? "bg-white dark:bg-[#12181D] text-slate-900 dark:text-white border border-slate-200 dark:border-emerald-500/50 shadow-sm font-semibold"
                     : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-[#12181D]"
                 }`}
               >
-                <Headphones className="w-3.5 h-3.5 text-emerald-400" />
+                <Headphones className={`w-3.5 h-3.5 ${activeTab === "player" ? "text-emerald-500 dark:text-emerald-400" : "text-slate-400"}`} />
                 <span>Reproductor</span>
                 {isPlaying && (
                   <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_8px_#34d399] ml-0.5" />
@@ -151,55 +190,92 @@ export const HeaderToolbar: React.FC = () => {
             </nav>
           </div>
 
-          {/* Lado Derecho: Indicador de Reproducción Activa & Contador Global */}
+          {/* Lado Derecho: Chip Inteligente de Selección + Selector de Tema */}
           <div className="flex items-center gap-2.5">
-            {currentTrack && (
-              <button
-                type="button"
-                onClick={() => setActiveTab("player")}
-                className="hidden md:flex items-center gap-2 px-2.5 py-1 rounded-md bg-[#0B0F12] border border-emerald-500/30 hover:border-emerald-500/60 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] text-xs transition active:translate-y-[1px] max-w-xs text-left"
-                title="Clic para ir al Reproductor de Vinilo y Letras"
-              >
-                <Volume2
-                  className={`w-3.5 h-3.5 flex-shrink-0 ${
-                    isPlaying ? "text-emerald-400 animate-pulse drop-shadow-[0_0_6px_rgba(52,211,153,0.6)]" : "text-slate-400"
-                  }`}
-                />
-                <span className="truncate text-slate-200 font-sans">
-                  <span className="font-semibold text-white">{currentTrack.title || currentTrack.filename}</span>
-                  {currentTrack.artist && (
-                    <span className="text-emerald-300/80 ml-1">· {currentTrack.artist}</span>
-                  )}
-                </span>
-              </button>
+            {/* Chip de Selección Unificado (Aparece únicamente cuando hay pistas seleccionadas) */}
+            {selectedPaths.size > 0 && (
+              <div className="relative" ref={selectionMenuRef}>
+                <button
+                  type="button"
+                  onClick={() => setIsSelectionMenuOpen(!isSelectionMenuOpen)}
+                  className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-yellow-400/10 dark:bg-yellow-400/15 border border-yellow-500/30 text-yellow-800 dark:text-yellow-300 font-mono text-[11px] font-semibold transition active:translate-y-[1px] shadow-sm hover:bg-yellow-400/20"
+                  title="Opciones de selección"
+                >
+                  <CheckSquare className="w-3.5 h-3.5 text-yellow-500 dark:text-yellow-400" />
+                  <span>{selectedPaths.size} seleccionada{selectedPaths.size === 1 ? "" : "s"}</span>
+                  <ChevronDown className="w-3 h-3 text-yellow-600 dark:text-yellow-400 ml-0.5" />
+                </button>
+
+                {/* Menú Desplegable de Selección */}
+                {isSelectionMenuOpen && (
+                  <div className="absolute right-0 mt-1 w-56 rounded-md bg-white dark:bg-[#0B0F12] border border-slate-200 dark:border-white/[0.12] shadow-xl z-50 py-1 text-xs animate-pop-in">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        selectAll(true);
+                        setIsSelectionMenuOpen(false);
+                      }}
+                      className="w-full text-left px-3 py-1.5 flex items-center justify-between text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#12181D] transition"
+                    >
+                      <span className="flex items-center gap-2">
+                        <Check className="w-3.5 h-3.5 text-emerald-500" />
+                        Seleccionar todo visible
+                      </span>
+                      <kbd className="text-[10px] font-mono text-slate-400">Ctrl+A</kbd>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        invertSelection();
+                        setIsSelectionMenuOpen(false);
+                      }}
+                      className="w-full text-left px-3 py-1.5 flex items-center justify-between text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#12181D] transition"
+                    >
+                      <span className="flex items-center gap-2">
+                        <SlidersHorizontal className="w-3.5 h-3.5 text-sky-400" />
+                        Invertir selección
+                      </span>
+                    </button>
+                    <div className="h-[1px] bg-slate-200 dark:bg-white/[0.08] my-1" />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        clearSelection();
+                        setIsSelectionMenuOpen(false);
+                      }}
+                      className="w-full text-left px-3 py-1.5 flex items-center justify-between text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 transition"
+                    >
+                      <span className="flex items-center gap-2">
+                        <Square className="w-3.5 h-3.5" />
+                        Deseleccionar todo
+                      </span>
+                      <kbd className="text-[10px] font-mono text-slate-400">Esc</kbd>
+                    </button>
+                  </div>
+                )}
+              </div>
             )}
 
-            {/* Ranura Maquinada: Contador Global de Selección */}
-            <div className="flex items-center gap-1.5 text-[11px] font-mono bg-[#050505] border border-white/[0.08] px-2.5 py-1 rounded-md text-slate-300 shadow-[inset_0_2px_4px_rgba(0,0,0,0.6)]">
-              <CheckSquare className="w-3.5 h-3.5 text-emerald-400 drop-shadow-[0_0_6px_rgba(52,211,153,0.4)]" />
-              <span>
-                <strong className="text-emerald-400 font-bold">{selectedPaths.size}</strong>
-                <span className="text-slate-500 mx-1">/</span>
-                <span className="text-slate-300">{tracks.length}</span>
-                <span className="text-slate-500 ml-1 hidden sm:inline">audios</span>
-              </span>
+            {/* Contador Global discreto */}
+            <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400 hidden sm:inline px-1">
+              <span className="text-slate-700 dark:text-slate-300 font-semibold">{tracks.length}</span> pistas
             </div>
 
             {/* Selector de Modo Claro / Modo Oscuro */}
             <button
               type="button"
               onClick={toggleTheme}
-              className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#0B0F12] border border-white/[0.1] hover:border-white/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] text-xs font-semibold transition active:translate-y-[1px]"
+              className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white dark:bg-[#0B0F12] border border-slate-200 dark:border-white/[0.1] hover:border-slate-300 dark:hover:border-white/25 shadow-sm text-xs font-semibold transition active:translate-y-[1px]"
               title={theme === "dark" ? "Cambiar a Modo Claro" : "Cambiar a Modo Oscuro"}
             >
               {theme === "dark" ? (
                 <>
-                  <Sun className="w-3.5 h-3.5 text-amber-400 drop-shadow-[0_0_6px_rgba(251,191,36,0.6)]" />
+                  <Sun className="w-3.5 h-3.5 text-amber-400" />
                   <span className="hidden lg:inline text-slate-300">Modo Claro</span>
                 </>
               ) : (
                 <>
-                  <Moon className="w-3.5 h-3.5 text-indigo-500 drop-shadow-[0_0_6px_rgba(99,102,241,0.6)]" />
+                  <Moon className="w-3.5 h-3.5 text-indigo-500" />
                   <span className="hidden lg:inline text-slate-700">Modo Oscuro</span>
                 </>
               )}
@@ -211,254 +287,232 @@ export const HeaderToolbar: React.FC = () => {
             RENGLÓN 2: SUB-BARRA DE CHASIS MAQUINADO — BOTONES TÁCTILES Y FILTROS (Visible solo en Editor)
             ========================================================================= */}
         {activeTab === "editor" && (
-          <div className="px-3.5 py-1.5 flex items-center justify-between gap-3 bg-[#0B0F12]">
-          {/* Lado Izquierdo: Examinar, Recargar, Detener y Ranura de Ruta */}
-          <div className="flex items-center gap-2 flex-shrink-0">
-            {/* Botón Principal "Examinar..." con Arquitectura Machined Button-in-Button */}
-            <button
-              type="button"
-              onClick={pickFolder}
-              disabled={isLoading}
-              className="group flex items-center gap-1.5 px-3 py-1 rounded-md bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs shadow-[0_2px_8px_rgba(16,185,129,0.35),inset_0_1px_0_rgba(255,255,255,0.4)] transition active:translate-y-[1px] disabled:opacity-50"
-              title="Examinar carpeta de música..."
-            >
-              <FolderOpen className="w-3.5 h-3.5 text-slate-950" />
-              <span>Examinar...</span>
-            </button>
-
-            {/* Botón Recargar Carpeta con Double-Bezel */}
-            <button
-              type="button"
-              onClick={() => setIsReloadModalOpen(true)}
-              disabled={!currentPath || isLoading}
-              className="p-1.5 text-slate-300 hover:text-white bg-[#0B0F12] hover:bg-[#12181D] rounded-md border border-white/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] transition disabled:opacity-30 active:translate-y-[1px]"
-              title="Recargar carpeta actual"
-            >
-              <RefreshCw
-                className={`w-3.5 h-3.5 ${isLoading ? "animate-spin text-emerald-400" : ""}`}
-              />
-            </button>
-
-            {/* Botón Detener Escaneo (Visible únicamente durante carga) */}
-            {isLoading && (
+          <div className="px-3.5 py-1.5 flex items-center justify-between gap-2.5 bg-slate-50 dark:bg-[#0B0F12]">
+            {/* Lado Izquierdo: Examinar, Recargar, Detener y Ranura de Ruta Unificada */}
+            <div className="flex items-center gap-2 flex-1 min-w-0">
+              {/* Botón Principal "Examinar..." con Arquitectura Machined Button-in-Button */}
               <button
                 type="button"
-                onClick={() => setIsCancelModalOpen(true)}
-                className="flex items-center gap-1 px-2.5 py-1 rounded-md bg-red-950/80 border border-red-500/50 text-red-200 font-semibold text-xs shadow-[0_0_12px_rgba(244,63,94,0.3)] transition active:translate-y-[1px] animate-pulse"
-                title="Detener el escaneo en curso"
+                onClick={pickFolder}
+                disabled={isLoading}
+                className="group flex items-center gap-1.5 px-3 py-1 rounded-md bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs shadow-sm transition active:translate-y-[1px] disabled:opacity-50 flex-shrink-0"
+                title="Examinar carpeta de música..."
               >
-                <Square className="w-3 h-3 fill-red-400 text-red-400" />
-                <span>Detener</span>
+                <FolderOpen className="w-3.5 h-3.5 text-slate-950" />
+                <span>Examinar</span>
               </button>
-            )}
 
-            {/* Toggle de Introducción Manual de Ruta */}
-            <button
-              type="button"
-              onClick={() => setShowPathInput(!showPathInput)}
-              className={`px-2.5 py-1 rounded-md text-[11px] font-mono transition border active:translate-y-[1px] ${
-                showPathInput
-                  ? "bg-[#12181D] text-white border-white/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.15)]"
-                  : "bg-[#0B0F12] text-slate-400 hover:text-white border-white/[0.08] hover:bg-[#12181D]"
-              }`}
-              title="Introducir ruta manualmente"
-            >
-              Ruta
-            </button>
-
-            {/* Ranura de la Ruta Actual en Disco (Slot Recessed) */}
-            {showPathInput ? (
-              <form onSubmit={handleManualSubmit} className="flex items-center gap-1.5">
-                <input
-                  type="text"
-                  value={manualPath}
-                  onChange={(e) => setManualPath(e.target.value)}
-                  placeholder="Ej. F:\Musica\Cumbia Peruana"
-                  className="bg-black/80 ring-1 ring-white/10 px-2.5 py-1 rounded-lg text-xs text-white font-mono w-64 shadow-[inset_0_2px_4px_rgba(0,0,0,0.8)] focus:outline-none focus:ring-emerald-500/60 transition"
-                  autoFocus
+              {/* Botón Recargar Carpeta */}
+              <button
+                type="button"
+                onClick={() => setIsReloadModalOpen(true)}
+                disabled={!currentPath || isLoading}
+                className="p-1.5 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white bg-white dark:bg-[#0B0F12] hover:bg-slate-100 dark:hover:bg-[#12181D] rounded-md border border-slate-200 dark:border-white/[0.08] shadow-sm transition disabled:opacity-30 active:translate-y-[1px] flex-shrink-0"
+                title="Recargar carpeta actual"
+              >
+                <RefreshCw
+                  className={`w-3.5 h-3.5 ${isLoading ? "animate-spin text-emerald-400" : ""}`}
                 />
-                <button
-                  type="submit"
-                  className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-lg text-xs shadow"
-                >
-                  Ir
-                </button>
+              </button>
+
+              {/* Botón Detener Escaneo (Visible únicamente durante carga) */}
+              {isLoading && (
                 <button
                   type="button"
-                  onClick={() => setShowPathInput(false)}
-                  className="p-1 text-slate-400 hover:text-white"
+                  onClick={() => setIsCancelModalOpen(true)}
+                  className="flex items-center gap-1 px-2.5 py-1 rounded-md bg-red-950/80 border border-red-500/50 text-red-200 font-semibold text-xs shadow-sm transition active:translate-y-[1px] animate-pulse flex-shrink-0"
+                  title="Detener el escaneo en curso"
                 >
-                  <X className="w-3.5 h-3.5" />
+                  <Square className="w-3 h-3 fill-red-400 text-red-400" />
+                  <span>Detener</span>
                 </button>
-              </form>
-            ) : (
-              <div
-                className="max-w-[240px] md:max-w-[360px] lg:max-w-[500px] truncate bg-slate-100 dark:bg-black/70 ring-1 ring-slate-200 dark:ring-white/[0.08] shadow-inner px-2.5 py-1 rounded-lg text-[11px] font-mono text-slate-700 dark:text-slate-300"
-                title={currentPath || "Ninguna carpeta seleccionada"}
-              >
-                {currentPath ? (
-                  <span className="flex items-center gap-1.5">
-                    <span className="text-emerald-400 font-bold">📁</span>
-                    <span className="truncate">{currentPath}</span>
-                  </span>
+              )}
+
+              {/* Ranura de Ruta Unificada con Breadcrumb y Clic para Edición Directa */}
+              {isEditingPath ? (
+                <form onSubmit={handleManualPathSubmit} className="flex items-center gap-1 flex-1 max-w-md">
+                  <input
+                    ref={pathInputRef}
+                    type="text"
+                    value={manualPath}
+                    onChange={(e) => setManualPath(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Escape") setIsEditingPath(false);
+                    }}
+                    placeholder="Ej. F:\Musica\Cumbia Peruana"
+                    className="flex-1 bg-white dark:bg-[#050505] border border-emerald-500 px-2.5 py-1 rounded-md text-xs text-slate-900 dark:text-white font-mono shadow-inner focus:outline-none transition"
+                    autoFocus
+                  />
+                  <button
+                    type="submit"
+                    className="px-2 py-1 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-md text-xs shadow"
+                  >
+                    Ir
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsEditingPath(false)}
+                    className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-white"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </form>
+              ) : (
+                <div
+                  onClick={() => {
+                    setManualPath(currentPath);
+                    setIsEditingPath(true);
+                  }}
+                  className="group flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-100 dark:bg-[#050505] border border-slate-200 dark:border-white/[0.08] text-[11px] font-mono text-slate-700 dark:text-slate-300 max-w-[280px] md:max-w-[340px] lg:max-w-[420px] truncate cursor-pointer hover:border-slate-400 dark:hover:border-white/20 transition shadow-inner"
+                  title="Haz clic para editar o pegar una ruta manualmente"
+                >
+                  <span className="text-emerald-500 dark:text-emerald-400 font-bold flex-shrink-0">📁</span>
+                  {breadcrumbParts.length > 0 ? (
+                    <span className="truncate flex items-center gap-1">
+                      {breadcrumbParts.map((part, idx) => (
+                        <React.Fragment key={idx}>
+                          {idx > 0 && <span className="text-slate-400 dark:text-slate-600 select-none">›</span>}
+                          <span className={idx === breadcrumbParts.length - 1 ? "font-bold text-slate-900 dark:text-white" : ""}>
+                            {part}
+                          </span>
+                        </React.Fragment>
+                      ))}
+                    </span>
+                  ) : (
+                    <span className="text-slate-400 italic">Haz clic para examinar o pegar ruta...</span>
+                  )}
+                </div>
+              )}
+
+              {/* Separador vertical fino */}
+              <div className="h-5 w-[1px] bg-slate-200 dark:bg-white/[0.08] mx-0.5 flex-shrink-0" />
+
+              {/* Barra de Búsqueda Global en Todas las Columnas (Ancha + Atajo Ctrl+F) */}
+              <div className="relative flex items-center flex-1 min-w-[200px] max-w-sm">
+                <Search className="w-3.5 h-3.5 absolute left-2.5 text-slate-400 pointer-events-none" />
+                <input
+                  ref={searchInputRef}
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Buscar en todo el catálogo..."
+                  className="w-full bg-white dark:bg-[#050505] border border-slate-300 dark:border-white/[0.08] focus:border-sky-400 rounded-md pl-8 pr-14 py-1 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 font-sans shadow-sm focus:outline-none transition"
+                />
+                {searchQuery ? (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery("")}
+                    className="absolute right-2 p-0.5 text-slate-400 hover:text-slate-600 dark:hover:text-white transition"
+                    title="Limpiar búsqueda"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
                 ) : (
-                  <span className="text-slate-500 italic">Ninguna carpeta cargada</span>
+                  <kbd className="absolute right-2 text-[10px] font-mono text-slate-400 bg-slate-100 dark:bg-white/[0.05] border border-slate-200 dark:border-white/[0.1] px-1 rounded pointer-events-none">
+                    Ctrl+F
+                  </kbd>
                 )}
               </div>
-            )}
 
-            {/* Barra de Búsqueda Global en Todas las Columnas */}
-            <div className="relative flex items-center min-w-[180px] max-w-xs">
-              <Search className="w-3.5 h-3.5 absolute left-2.5 text-slate-400 pointer-events-none" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Buscar (cantante, grupo, título, director...)"
-                className="w-full bg-white dark:bg-[#050505] border border-slate-300 dark:border-white/[0.08] focus:border-emerald-500 rounded-md pl-8 pr-7 py-1 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 font-sans shadow-sm dark:shadow-[inset_0_1px_3px_rgba(0,0,0,0.5)] focus:outline-none transition"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery("")}
-                  className="absolute right-2 p-0.5 text-slate-400 hover:text-white transition"
-                  title="Limpiar búsqueda"
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              )}
-            </div>
+              {/* Separador vertical fino */}
+              <div className="h-5 w-[1px] bg-slate-200 dark:bg-white/[0.08] mx-0.5 flex-shrink-0" />
 
-            {/* Botón Analizador de Discrepancias en Metadatos */}
-            <button
-              type="button"
-              onClick={() => setIsDiscrepancyModalOpen(true)}
-              disabled={tracks.length === 0}
-              className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#12181D] hover:bg-[#1A2229] text-emerald-400 hover:text-emerald-300 border border-emerald-500/30 hover:border-emerald-500/60 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] text-xs font-semibold transition active:translate-y-[1px] disabled:opacity-40 flex-shrink-0"
-              title="Analizar y corregir discrepancias ortográficas, dobles espacios o variantes en metadatos"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
-              <span className="hidden sm:inline">Discrepancias</span>
-            </button>
-
-            {/* Botón Analizar BPM y Tonalidad (DSP) */}
-            <button
-              type="button"
-              onClick={() => setIsDspModalOpen(true)}
-              disabled={tracks.length === 0 || isAnalyzing}
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold transition active:translate-y-[1px] disabled:opacity-40 flex-shrink-0 ${
-                isAnalyzing
-                  ? "bg-amber-950/80 text-amber-300 border border-amber-400/50 shadow-md font-mono animate-pulse"
-                  : "bg-[#12181D] hover:bg-[#1A2229] text-amber-400 hover:text-amber-300 border border-amber-500/30 hover:border-amber-500/60 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]"
-              }`}
-              title="Analizar BPM (Tempo de las canciones) mediante procesamiento DSP"
-            >
-              {isAnalyzing ? (
-                <>
-                  <Loader2 className="w-3.5 h-3.5 animate-spin text-amber-400" />
-                  <span className="font-mono">
-                    {currentProgress ? `Analizando BPM ${currentProgress.percentage}%` : "Analizando..."}
-                  </span>
-                </>
-              ) : (
-                <>
-                  <Activity className="w-3.5 h-3.5 text-amber-400" />
-                  <span className="hidden sm:inline">Analizar BPM</span>
-                </>
-              )}
-            </button>
-
-            {/* Botón Seleccionar Todo */}
-            <button
-              type="button"
-              onClick={() => selectAll(true)}
-              disabled={tracks.length === 0}
-              className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#12181D] hover:bg-[#1A2229] text-sky-600 dark:text-sky-400 hover:text-sky-700 dark:hover:text-sky-300 border border-sky-400/40 dark:border-sky-500/30 hover:border-sky-500/60 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] text-xs font-semibold transition active:translate-y-[1px] disabled:opacity-40 flex-shrink-0"
-              title="Seleccionar todos los archivos visibles (Ctrl+A)"
-            >
-              <CheckSquare className="w-3.5 h-3.5 text-sky-500 dark:text-sky-400" />
-              <span className="hidden sm:inline">Seleccionar todo</span>
-            </button>
-
-            {/* Botón Deseleccionar Todo */}
-            <button
-              type="button"
-              onClick={() => clearSelection()}
-              disabled={selectedPaths.size === 0}
-              className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#12181D] hover:bg-[#1A2229] text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white border border-slate-300 dark:border-white/[0.1] hover:border-slate-400 dark:hover:border-white/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] text-xs font-semibold transition active:translate-y-[1px] disabled:opacity-40 flex-shrink-0"
-              title="Deseleccionar todos los archivos (Esc)"
-            >
-              <Square className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
-              <span className="hidden sm:inline">Deseleccionar</span>
-              {selectedPaths.size > 0 && (
-                <span className="font-mono text-[10px] text-slate-500 dark:text-slate-400 font-normal">
-                  ({selectedPaths.size})
-                </span>
-              )}
-            </button>
-          </div>
-
-          {/* Lado Derecho: Filtros Dinámicos en Bandejas Empotradas */}
-          <div className="flex items-center gap-2 overflow-x-auto py-0.5">
-            {/* Bandeja de Formatos de Audio */}
-            <div className="flex items-center gap-1 bg-black/60 ring-1 ring-white/[0.08] p-0.5 rounded-lg shadow-[inset_0_1px_3px_rgba(0,0,0,0.5)]">
-              <div className="px-1.5 text-slate-500 flex items-center gap-1 text-[11px] font-mono">
-                <Filter className="w-3 h-3 text-emerald-400" />
-                <span className="hidden xl:inline text-[10px] uppercase font-semibold text-slate-400">Audio:</span>
-              </div>
-
+              {/* Botón Analizador de Discrepancias */}
               <button
                 type="button"
-                onClick={() => setFormatFilter("TODOS")}
-                className={`px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold transition ${
-                  formatFilter === "TODOS"
-                    ? "bg-gradient-to-b from-emerald-500 to-emerald-600 text-slate-950 shadow-[0_1px_4px_rgba(16,185,129,0.3)]"
-                    : "text-slate-400 hover:text-white hover:bg-white/[0.04]"
-                }`}
+                onClick={() => setIsDiscrepancyModalOpen(true)}
+                disabled={tracks.length === 0}
+                className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white dark:bg-[#12181D] hover:bg-slate-100 dark:hover:bg-[#1A2229] text-emerald-600 dark:text-emerald-400 border border-slate-200 dark:border-emerald-500/30 text-xs font-semibold transition active:translate-y-[1px] disabled:opacity-40 flex-shrink-0 shadow-sm"
+                title="Analizar discrepancias ortográficas y de nombres"
               >
-                TODOS ({tracks.length})
+                <Sparkles className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400" />
+                <span className="hidden md:inline">Discrepancias</span>
               </button>
 
-              {availableAudioFormats.map((fmt) => {
-                const count = formatCounts[fmt] || 0;
-                const isSelected = formatFilter.toUpperCase() === fmt;
-                const formatColor = getFormatColor(fmt);
-                return (
-                  <button
-                    key={fmt}
-                    type="button"
-                    onClick={() => setFormatFilter(fmt)}
-                    style={
-                      isSelected
-                        ? formatColor.isCustomColor
+              {/* Botón Analizar BPM */}
+              <button
+                type="button"
+                onClick={() => setIsDspModalOpen(true)}
+                disabled={tracks.length === 0 || isAnalyzing}
+                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold transition active:translate-y-[1px] disabled:opacity-40 flex-shrink-0 shadow-sm ${
+                  isAnalyzing
+                    ? "bg-amber-950/80 text-amber-300 border border-amber-400/50 font-mono animate-pulse"
+                    : "bg-white dark:bg-[#12181D] hover:bg-slate-100 dark:hover:bg-[#1A2229] text-amber-600 dark:text-amber-400 border border-slate-200 dark:border-amber-500/30"
+                }`}
+                title="Analizar BPM mediante procesamiento DSP"
+              >
+                {isAnalyzing ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-amber-400" />
+                    <span className="font-mono">
+                      {currentProgress ? `BPM ${currentProgress.percentage}%` : "Analizando..."}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <Activity className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400" />
+                    <span className="hidden md:inline">Analizar BPM</span>
+                  </>
+                )}
+              </button>
+            </div>
+
+            {/* Lado Derecho: Bandeja de Formatos (Oculta si hay <= 1 formato) */}
+            {availableAudioFormats.length > 1 && (
+              <div className="flex items-center gap-1 bg-slate-100 dark:bg-black/60 border border-slate-200 dark:border-white/[0.08] p-0.5 rounded-lg flex-shrink-0 shadow-inner">
+                <div className="px-1.5 text-slate-500 flex items-center gap-1 text-[11px] font-mono">
+                  <Filter className="w-3 h-3 text-emerald-500 dark:text-emerald-400" />
+                  <span className="hidden xl:inline text-[10px] uppercase font-semibold text-slate-400">Audio:</span>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setFormatFilter("TODOS")}
+                  className={`px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold transition active:translate-y-[1px] ${
+                    formatFilter === "TODOS"
+                      ? "bg-emerald-500 text-slate-950 font-bold shadow-sm"
+                      : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                  }`}
+                >
+                  TODOS ({tracks.length})
+                </button>
+
+                {availableAudioFormats.map((fmt) => {
+                  const count = formatCounts[fmt] || 0;
+                  const isSelected = formatFilter.toUpperCase() === fmt;
+                  const formatColor = getFormatColor(fmt);
+                  return (
+                    <button
+                      key={fmt}
+                      type="button"
+                      onClick={() => setFormatFilter(fmt)}
+                      style={
+                        isSelected && formatColor.isCustomColor
                           ? {
                               backgroundColor: formatColor.bg,
                               color: formatColor.text,
-                              boxShadow: `0 1px 6px ${formatColor.bg}66`,
                             }
-                          : {
-                              backgroundColor: "rgba(255, 255, 255, 0.15)",
-                              color: "#ffffff",
-                            }
-                        : undefined
-                    }
-                    className={`px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold transition flex items-center gap-1.5 active:translate-y-[1px] ${
-                      isSelected
-                        ? "ring-1 ring-white/30"
-                        : "text-slate-400 hover:text-white hover:bg-white/[0.04]"
-                    }`}
-                  >
-                    <span
-                      className="w-1.5 h-1.5 rounded-full inline-block flex-shrink-0"
-                      style={{ backgroundColor: formatColor.isCustomColor ? formatColor.bg : "#94A3B8" }}
-                    />
-                    <span>{fmt}</span>
-                    <span className="text-[10px] opacity-75">({count})</span>
-                  </button>
-                );
-              })}
-            </div>
-            </div>
+                          : undefined
+                      }
+                      className={`px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold transition flex items-center gap-1.5 active:translate-y-[1px] ${
+                        isSelected
+                          ? !formatColor.isCustomColor
+                            ? "bg-slate-300 dark:bg-white/20 text-slate-900 dark:text-white"
+                            : ""
+                          : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/50 dark:hover:bg-white/[0.04]"
+                      }`}
+                    >
+                      <span
+                        className="w-1.5 h-1.5 rounded-full inline-block flex-shrink-0"
+                        style={{ backgroundColor: formatColor.isCustomColor ? formatColor.bg : "#94A3B8" }}
+                      />
+                      <span>{fmt}</span>
+                      <span className="text-[10px] opacity-75">({count})</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
         )}
       </div>

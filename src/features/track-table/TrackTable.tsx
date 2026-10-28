@@ -153,6 +153,7 @@ export const TrackTable: React.FC = () => {
     tracks,
     folderStats,
     selectedPaths,
+    selectionAnchorPath,
     toggleSelect,
     selectAll,
     renameTrack,
@@ -1206,35 +1207,31 @@ export const TrackTable: React.FC = () => {
 
                           <span className="text-teal-400/50 font-mono">•</span>
 
-                          {/* Content Counts (Carpetas contenidas, audios, fotos) */}
-                          <div className="flex items-center gap-2 text-[11px] font-mono text-teal-200/90">
+                          {/* Content Counts (Línea compacta mono de precisión) */}
+                          <div className="flex items-center gap-2 text-[11px] font-mono text-slate-600 dark:text-slate-300">
                             {item.subfolderCount > 0 && (
-                              <span className="bg-teal-950/80 border border-teal-500/40 px-2 py-0.5 rounded text-teal-300 flex items-center gap-1 font-semibold">
-                                <Folder className="w-3 h-3 text-teal-300" />
-                                {item.subfolderCount}{" "}
-                                {item.subfolderCount === 1 ? "carpeta" : "carpetas"}
+                              <span className="flex items-center gap-1 text-teal-600 dark:text-teal-300">
+                                <Folder className="w-3.5 h-3.5 text-teal-500" />
+                                <span>{item.subfolderCount} dir</span>
                               </span>
                             )}
 
-                            <span className="bg-emerald-950/80 border border-emerald-500/40 px-2 py-0.5 rounded text-emerald-300 flex items-center gap-1 font-bold">
-                              <Music className="w-3 h-3 text-emerald-400" />
-                              {item.audioCount}{" "}
-                              {item.audioCount === 1 ? "audio" : "audios"}
+                            <span className="flex items-center gap-1 font-semibold text-emerald-600 dark:text-emerald-400">
+                              <Music className="w-3.5 h-3.5 text-emerald-500" />
+                              <span>{item.audioCount}</span>
                             </span>
 
                             {item.imageCount > 0 && (
-                              <span className="bg-amber-950/80 border border-amber-500/40 px-2 py-0.5 rounded text-amber-300 flex items-center gap-1">
-                                <ImageIcon className="w-3 h-3 text-amber-400 flex-shrink-0" />
-                                {item.imageCount}{" "}
-                                {item.imageCount === 1 ? "con imagen" : "con imágenes"}
+                              <span className="flex items-center gap-1 text-amber-600 dark:text-amber-300">
+                                <ImageIcon className="w-3.5 h-3.5 text-amber-500 flex-shrink-0" />
+                                <span>{item.imageCount}</span>
                               </span>
                             )}
 
                             {item.lyricsCount > 0 && (
-                              <span className="bg-sky-950/80 border border-sky-500/40 px-2 py-0.5 rounded text-sky-300 flex items-center gap-1 font-semibold">
-                                <ScrollText className="w-3 h-3 text-sky-400 flex-shrink-0" />
-                                {item.lyricsCount}{" "}
-                                {item.lyricsCount === 1 ? "con letra" : "con letras"}
+                              <span className="flex items-center gap-1 text-sky-600 dark:text-sky-300">
+                                <ScrollText className="w-3.5 h-3.5 text-sky-500 flex-shrink-0" />
+                                <span>{item.lyricsCount}</span>
                               </span>
                             )}
                           </div>
@@ -1321,27 +1318,24 @@ export const TrackTable: React.FC = () => {
 
                           <span className="text-teal-400/50 font-mono">•</span>
 
-                          {/* Counts for this album */}
-                          <div className="flex items-center gap-2 text-[11px] font-mono text-teal-200/90">
-                            <span className="bg-teal-950/60 border border-teal-500/30 px-1.5 py-0.5 rounded text-teal-300 flex items-center gap-1">
-                              <Music className="w-3 h-3 text-teal-300" />
-                              {item.audioCount}{" "}
-                              {item.audioCount === 1 ? "audio" : "audios"}
+                          {/* Counts for this album (Línea compacta mono) */}
+                          <div className="flex items-center gap-2 text-[11px] font-mono text-slate-600 dark:text-slate-300">
+                            <span className="flex items-center gap-1 text-teal-600 dark:text-teal-300 font-semibold">
+                              <Music className="w-3.5 h-3.5 text-teal-500" />
+                              <span>{item.audioCount}</span>
                             </span>
 
                             {item.imageCount > 0 && (
-                              <span className="bg-amber-950/60 border border-amber-500/30 px-1.5 py-0.5 rounded text-amber-300 flex items-center gap-1">
-                                <ImageIcon className="w-3 h-3 text-amber-400 flex-shrink-0" />
-                                {item.imageCount}{" "}
-                                {item.imageCount === 1 ? "con imagen" : "con imágenes"}
+                              <span className="flex items-center gap-1 text-amber-600 dark:text-amber-300">
+                                <ImageIcon className="w-3.5 h-3.5 text-amber-500 flex-shrink-0" />
+                                <span>{item.imageCount}</span>
                               </span>
                             )}
 
                             {item.lyricsCount > 0 && (
-                              <span className="bg-sky-950/60 border border-sky-500/30 px-1.5 py-0.5 rounded text-sky-300 flex items-center gap-1 font-semibold">
-                                <ScrollText className="w-3 h-3 text-sky-400 flex-shrink-0" />
-                                {item.lyricsCount}{" "}
-                                {item.lyricsCount === 1 ? "con letra" : "con letras"}
+                              <span className="flex items-center gap-1 text-sky-600 dark:text-sky-300">
+                                <ScrollText className="w-3.5 h-3.5 text-sky-500 flex-shrink-0" />
+                                <span>{item.lyricsCount}</span>
                               </span>
                             )}
                           </div>
@@ -1360,12 +1354,18 @@ export const TrackTable: React.FC = () => {
                   const isAnalyzing = analyzingPaths.has(track.path);
                   const isCurrentlyPlaying = activePlayingTrack?.path === track.path && isPlaying;
 
+                  const isCursor = focusedPathRef.current === track.path || selectionAnchorPath === track.path;
+                  
                   const rowStateClass = isCurrentlyPlaying && isSelected
-                    ? "border-l-4 border-l-yellow-500 dark:border-l-yellow-400 bg-yellow-200/70 dark:bg-yellow-400/[0.22] hover:bg-yellow-200/90 dark:hover:bg-yellow-400/[0.28] text-slate-950 dark:text-white border-b border-yellow-400 dark:border-yellow-400/40 shadow-[inset_0_0_12px_rgba(234,179,8,0.25)] dark:shadow-[inset_0_0_12px_rgba(250,204,21,0.2)]"
+                    ? isCursor
+                      ? "border-l-[3px] border-l-yellow-400 bg-yellow-100/80 dark:bg-yellow-400/[0.20] hover:bg-yellow-200/90 dark:hover:bg-yellow-400/[0.26] border-b border-yellow-300 dark:border-yellow-400/30"
+                      : "border-l-2 border-l-yellow-400/60 bg-yellow-50/70 dark:bg-yellow-400/[0.08] hover:bg-yellow-100/80 dark:hover:bg-yellow-400/[0.14] border-b border-slate-200 dark:border-white/[0.04]"
                     : isCurrentlyPlaying && !isSelected
-                    ? "border-l-2 border-l-emerald-500 dark:border-l-emerald-400 bg-emerald-500/[0.08] dark:bg-emerald-400/[0.04] hover:bg-slate-100 dark:hover:bg-[#12181D] text-emerald-700 dark:text-emerald-400 border-b border-slate-100 dark:border-white/[0.04]"
+                    ? "border-l-[3px] border-l-emerald-500 dark:border-l-emerald-400 bg-emerald-500/[0.08] dark:bg-emerald-400/[0.05] hover:bg-slate-100 dark:hover:bg-[#12181D] border-b border-slate-100 dark:border-white/[0.04]"
                     : !isCurrentlyPlaying && isSelected
-                    ? "border-l-4 border-l-yellow-500 dark:border-l-yellow-400 bg-yellow-200/60 dark:bg-yellow-400/[0.18] hover:bg-yellow-200/80 dark:hover:bg-yellow-400/[0.25] text-slate-950 dark:text-white border-b border-yellow-300 dark:border-yellow-400/35 shadow-[inset_0_0_12px_rgba(234,179,8,0.2)] dark:shadow-[inset_0_0_12px_rgba(250,204,21,0.18)]"
+                    ? isCursor
+                      ? "border-l-[3px] border-l-yellow-400 bg-yellow-100/70 dark:bg-yellow-400/[0.16] hover:bg-yellow-100/90 dark:hover:bg-yellow-400/[0.22] border-b border-yellow-300 dark:border-yellow-400/25"
+                      : "border-l-2 border-l-yellow-400/50 bg-yellow-50/60 dark:bg-yellow-400/[0.07] hover:bg-yellow-100/70 dark:hover:bg-yellow-400/[0.12] border-b border-slate-200 dark:border-white/[0.04]"
                     : "border-l-2 border-l-transparent bg-transparent hover:bg-slate-50 dark:hover:bg-[#12181D] text-slate-900 dark:text-slate-50 border-b border-slate-100 dark:border-white/[0.04]";
 
                   return (
