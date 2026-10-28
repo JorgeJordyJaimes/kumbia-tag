@@ -1097,7 +1097,7 @@ export const ExplorerView: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setDensityMode("laptop")}
-                      className={`px-2 py-1 rounded-md text-[11px] font-mono flex items-center gap-1.5 transition-all ${
+                      className={`px-2 py-1 rounded-md text-[11px] font-mono flex items-center gap-1.5 transition-colors ${
                         isLaptop
                           ? "bg-emerald-500/25 text-emerald-300 font-bold border border-emerald-500/40 shadow-sm"
                           : "text-slate-400 hover:text-white"
@@ -1110,7 +1110,7 @@ export const ExplorerView: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setDensityMode("monitor")}
-                      className={`px-2 py-1 rounded-md text-[11px] font-mono flex items-center gap-1.5 transition-all ${
+                      className={`px-2 py-1 rounded-md text-[11px] font-mono flex items-center gap-1.5 transition-colors ${
                         !isLaptop
                           ? "bg-emerald-500/25 text-emerald-300 font-bold border border-emerald-500/40 shadow-sm"
                           : "text-slate-400 hover:text-white"
@@ -1521,7 +1521,7 @@ export const ExplorerView: React.FC = () => {
                           key={rel.id}
                           onClick={() => setSelectedReleaseId(rel.id)}
                           onDoubleClick={() => handlePlayRelease(rel)}
-                          className={`flex-shrink-0 ${isLaptop ? "w-28 sm:w-32 p-1.5" : "w-44 sm:w-48 md:w-52 lg:w-56 p-2.5"} bg-white dark:bg-[#0b1016] border border-slate-200 dark:border-white/[0.08] rounded-lg transition-all group cursor-pointer shadow-sm dark:shadow-md active:translate-y-[1px] ${
+                          className={`flex-shrink-0 ${isLaptop ? "w-28 sm:w-32 p-1.5" : "w-44 sm:w-48 md:w-52 lg:w-56 p-2.5"} bg-white dark:bg-[#0b1016] border border-slate-200 dark:border-white/[0.08] rounded-lg transition-colors group cursor-pointer border active:translate-y-[1px] ${
                             isSelectedRel
                               ? "border-emerald-400 ring-2 ring-emerald-500/40 bg-emerald-950/20 scale-[1.02]"
                               : "border-white/[0.08] hover:border-emerald-500/40 hover:scale-[1.01]"

@@ -13,7 +13,7 @@
 | **A1** | **Eliminar `backdrop-filter` de superficies persistentes** | ✅ **Completada** | E3: 49 $\rightarrow$ 58 FPS (enchufada), 38 $\rightarrow$ 54 FPS (batería). GPU 3D cae del 58% al &lt; 35%. | `ExplorerView.tsx`, `PlayerView.tsx`, `Modal.tsx`, `PerfDebugPanel.tsx`, `index.css` |
 | **A2** | **Halos del Reproductor $\rightarrow$ "Ambiente Barato"** | ⏳ *En cola* | E10: 46/35 $\rightarrow$ 58/52 FPS, GPU 3D cae del 68% al &lt; 25%. | `PlayerView.tsx` |
 | **A5** | **Desactivar hover durante scroll (`is-scrolling`)** | ✅ **Completada** | E3: +3 a +4 FPS adicionales al girar rueda de ratón. | `TrackTable.tsx`, `index.css` |
-| **A3-A4**| **Superficies opacas, sombras limitadas y transiciones** | ⏳ *En cola* | Reduce micro-repintados por mezcla de capas en iGPU. | `index.css`, componentes |
+| **A3-A4**| **Superficies opacas, sombras limitadas y transiciones** | ✅ **Completada** | Reduce micro-repintados por mezcla de capas en iGPU. | `index.css`, componentes |
 | **A8** | **Niveles de Efectos (Auto/Completo/Reducido/Mínimo) y Gobernador** | ⏳ *En cola* | Detección automática de hardware modesto y ajuste dinámico de FPS. | `useThemeStore.ts`, `PerfDebugPanel.tsx` |
 | **B1** | **Índice persistente en SSD del sistema + rescan incremental** | ⏳ *En cola* | Arranque Set L de 5–9 min a $\le 3\text{ s}$ sin tocar disco USB. | Backend Rust |
 | **B2-B3**| **Escaneo ligero sin carátulas + concurrencia adaptativa** | ⏳ *En cola* | Escaneo USB de 110 a $\ge 400\text{ pistas/s}$ sin *head thrashing*. | Backend Rust |
@@ -37,4 +37,13 @@
   1. Se implementó el hook `useScrollingClass(parentRef)` (`src/lib/useScrollingClass.ts`), que inyecta la clase `is-scrolling` en `<html>` de forma pasiva y la retira 120 ms después del último evento de scroll.
   2. En `src/index.css`, la regla `.is-scrolling .track-table-body *` aplica `pointer-events: none !important;` durante el desplazamiento, silenciando los disparadores de hover.
   3. Al detener el scroll, los efectos interactivos vuelven instantáneamente sin retardo perceptible ni interferir con la barra de desplazamiento.
+* **Verificación técnica:** `npm run build` y `cargo check` aprobados con 0 errores.
+
+### Tareas A3 y A4: Superficies Opacas en Scroll, Eliminación de Gradientes Repetitivos y Transiciones Instantáneas
+* **Problema resuelto:** Las filas de la tabla de pistas ejecutaban `transition-colors` continuo al seleccionar o al pasar el cursor, forzando interpolación de cuadros en la iGPU. Adicionalmente, las cabeceras repetitivas de carpetas utilizaban gradientes lineales multietapa (`dark:from-[#0d1e26] via-[#09151c] to-[#071015]`) y las tarjetas del explorador poseían sombras y `transition-all`.
+* **Solución aplicada:**
+  1. Se eliminó la transición CSS en las filas de la tabla (`TrackTable.tsx`), haciendo que los cambios de selección y hover sean instantáneos y de coste cero de interpolación para la GPU.
+  2. Las cabeceras de carpeta se transformaron a superficies planas estables (`dark:bg-[#0d1e26]` y `dark:bg-[#0b1721]`), eliminando el fill-rate de cálculo de gradientes por fila.
+  3. En la barra de progreso, se cambió `transition-all` por `transition-[width]`.
+  4. En las tarjetas de discografía del Explorador, se cambió `transition-all` y `shadow-md` por bordes precisos de 1 px y `transition-colors`.
 * **Verificación técnica:** `npm run build` y `cargo check` aprobados con 0 errores.

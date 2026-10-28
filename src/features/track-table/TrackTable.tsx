@@ -952,7 +952,7 @@ export const TrackTable: React.FC = () => {
           </div>
           <div className="w-36 h-1.5 bg-studio-bg rounded-full overflow-hidden border border-emerald-500/20">
             <div
-              className="h-full bg-emerald-400 transition-all duration-150"
+              className="h-full bg-emerald-400 transition-[width] duration-150"
               style={{ width: `${loadPercent}%` }}
             />
           </div>
@@ -1156,7 +1156,7 @@ export const TrackTable: React.FC = () => {
                           transform: `translateY(${virtualRow.start}px)`,
                         }}
                         onClick={() => toggleMother(item.motherPath)}
-                        className="flex items-center justify-between px-3 text-xs bg-sky-50 dark:bg-gradient-to-r dark:from-[#0d1e26] dark:via-[#09151c] dark:to-[#071015] hover:bg-sky-100 dark:hover:from-[#112732] dark:hover:to-[#0a1820] text-sky-950 dark:text-teal-100 border-y border-sky-200 dark:border-emerald-500/30 ring-1 ring-inset ring-sky-200/50 dark:ring-white/[0.05] shadow-sm dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] cursor-pointer transition-colors"
+                        className="flex items-center justify-between px-3 text-xs bg-sky-50 dark:bg-[#0d1e26] hover:bg-sky-100 dark:hover:bg-[#112732] text-sky-950 dark:text-teal-100 border-y border-sky-200 dark:border-emerald-500/30 ring-1 ring-inset ring-sky-200/50 dark:ring-white/[0.05] shadow-sm dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] cursor-pointer transition-colors"
                       >
                         <div className="flex items-center gap-2 overflow-hidden">
                           {/* Checkbox for selecting entire mother folder */}
@@ -1271,7 +1271,7 @@ export const TrackTable: React.FC = () => {
                           transform: `translateY(${virtualRow.start}px)`,
                         }}
                         onClick={() => toggleSubfolder(item.subPath)}
-                        className="flex items-center justify-between pl-8 pr-3 text-xs bg-slate-100 dark:bg-gradient-to-r dark:from-[#0b1721] dark:via-[#081118] dark:to-[#060c12] hover:bg-slate-200 dark:hover:from-[#10202e] dark:hover:to-[#0a151e] text-slate-800 dark:text-sky-100 border-y border-slate-300 dark:border-sky-500/25 ring-1 ring-inset ring-slate-200 dark:ring-white/[0.03] shadow-sm dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] cursor-pointer transition-colors"
+                        className="flex items-center justify-between pl-8 pr-3 text-xs bg-slate-100 dark:bg-[#0b1721] hover:bg-slate-200 dark:hover:bg-[#10202e] text-slate-800 dark:text-sky-100 border-y border-slate-300 dark:border-sky-500/25 ring-1 ring-inset ring-slate-200 dark:ring-white/[0.03] shadow-sm dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] cursor-pointer transition-colors"
                       >
                         <div className="flex items-center gap-2 overflow-hidden">
                           {/* Checkbox for selecting this album's tracks */}
@@ -1389,7 +1389,7 @@ export const TrackTable: React.FC = () => {
                         height: `${virtualRow.size}px`,
                         transform: `translateY(${virtualRow.start}px)`,
                       }}
-                      className={`grid items-center px-2 text-xs cursor-pointer transition-colors ${
+                      className={`grid items-center px-2 text-xs cursor-pointer ${
                         item.isIndented ? "pl-6" : ""
                       } ${rowStateClass}`}
                     >
