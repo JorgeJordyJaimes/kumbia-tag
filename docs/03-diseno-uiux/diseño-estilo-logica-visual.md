@@ -187,7 +187,7 @@ directamente (`bg-[#0B0F12]`, `text-white`, `border-white/[0.08]`). Los override
   Tracking global del `body`: `-0.012em`; en títulos se usa `tracking-tight`.
 - **JetBrains Mono** (`font-mono`): telemetría y datos. BPM, clave, tiempos, contadores, rutas,
   nombres de archivo, badges de formato, claves Camelot, porcentajes, códigos de catálogo.
-- **Serif del sistema** (`font-serif`): solo en el Reproductor, para el nombre del grupo y el número
+- **Serif del sistema** (`font-serif`): solo en el Reproductor, para el nombre del grupo titular
   de pista gigante. Es la única concesión "editorial" del sistema.
 - Carga: `index.html` solicita ambas familias a Google Fonts con `display=swap`.
 - Los textos en mayúscula usan `uppercase` + `tracking-wider`/`tracking-widest` y suelen ser mono.
@@ -1123,7 +1123,7 @@ Archivo: `src/features/player/PlayerView.tsx`.
 - **Overlay inferior izquierdo:** botón "Reproducir todo" tipo píldora `rounded-full bg-black/60
   border-white/25`, icono Play/Pause blanco; hover borde esmeralda. A su lado, badge de formato
   (`FormatBadge`) en cápsula `bg-[#050505] border-white/10`.
-- **Overlay superior derecho:** número de pista gigante, serif itálico black, 48–96 px,
+- **Overlay superior derecho:** número de pista gigante, monoespaciado técnico (`font-mono font-black tracking-tighter`), 48–96 px, preservando su color rosa coral,
   `text-rose-500/85` + sombra profunda. Es el acento editorial más fuerte de la vista.
 - Los overlays usan `backdrop-blur-md` porque flotan sobre arte.
 

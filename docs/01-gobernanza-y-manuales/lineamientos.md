@@ -156,7 +156,7 @@ KumbiaTag está concebido para gestionar bibliotecas de **10.000 a más de 50.00
 4. **Diferenciación Cromática de Columnas:**
    * La columna de **Sello** y la columna de **Álbum** cuentan con estilos de color específicos para facilitar su lectura rápida en listas de miles de canciones.
 5. **Ajuste Ergonómico y Ficha Editorial en Reproductor:**
-   * El **número de pista** se muestra en tamaño grande en la esquina superior derecha del reproductor inmersivo con tipografía serif itálica destacada (`#02`).
+   * El **número de pista** se muestra en tamaño grande en la esquina superior derecha del reproductor inmersivo con tipografía monoespaciada de catálogo (`font-mono font-black tracking-tighter`), preservando su color rosa coral (`#02`).
    * La **Ficha Editorial del Reproductor** conserva estrictamente su **paleta multicolor contrastada** (Cantante en cian `text-sky-400`, Álbum en violeta `text-purple-300`, Año en coral negrita `text-rose-400`, Sello en ámbar `text-amber-400` y Género en naranja `text-orange-400`), respetando la necesidad visual de asociar metadatos por color específico.
 
 ---

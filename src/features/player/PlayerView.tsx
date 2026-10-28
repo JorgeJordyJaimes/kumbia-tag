@@ -243,7 +243,7 @@ export const PlayerView: React.FC = () => {
 
         {/* Overlay Superior Derecho: Número de pista estilizado (#02 estilo referencia grande) */}
         <div className="absolute top-5 right-6 md:top-6 md:right-8 z-20 pointer-events-none select-none">
-          <span className="font-serif italic font-black text-5xl sm:text-6xl md:text-7xl lg:text-8xl text-rose-500/85 drop-shadow-[0_4px_16px_rgba(0,0,0,0.95)] tracking-tighter">
+          <span className="font-mono font-black text-5xl sm:text-6xl md:text-7xl lg:text-8xl text-rose-500/85 drop-shadow-[0_4px_16px_rgba(0,0,0,0.95)] tracking-tighter">
             #{currentTrackNumber}
           </span>
         </div>
