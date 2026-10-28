@@ -4,6 +4,7 @@ use crate::app::BatchTagger;
 use crate::domain::metadata::{AudioMetadata, MetadataUpdate};
 use crate::domain::track::BatchOperationReport;
 use crate::infrastructure::tags::TagRepositoryRegistry;
+use crate::commands::perf::record_save;
 
 #[tauri::command]
 pub async fn read_tracks_metadata(paths: Vec<String>) -> Result<Vec<AudioMetadata>, String> {
@@ -34,8 +35,12 @@ pub async fn save_tracks_metadata(
     updates: Vec<MetadataUpdate>,
 ) -> Result<BatchOperationReport, String> {
     tokio::task::spawn_blocking(move || {
+        let start = std::time::Instant::now();
+        let count = updates.len();
         let tagger = BatchTagger::new();
-        Ok(tagger.save_all(&updates, Some(&window)))
+        let report = tagger.save_all(&updates, Some(&window));
+        record_save(count, start.elapsed().as_millis());
+        Ok(report)
     })
     .await
     .map_err(|e| e.to_string())?

@@ -7,6 +7,7 @@ use crate::app::LibraryScanner;
 use crate::domain::metadata::AudioMetadata;
 use crate::domain::track::TrackSummary;
 use crate::infrastructure::tags::TagRepositoryRegistry;
+use crate::commands::perf::record_scan;
 
 static CANCEL_SCAN: AtomicBool = AtomicBool::new(false);
 
@@ -39,6 +40,7 @@ pub async fn load_library_stream(path: String, window: tauri::Window) -> Result<
     CANCEL_SCAN.store(false, Ordering::SeqCst);
 
     tokio::task::spawn_blocking(move || {
+        let start_time = std::time::Instant::now();
         let scan_res = LibraryScanner::scan(Path::new(&path))?;
         let total = scan_res.tracks.len();
 
@@ -48,12 +50,14 @@ pub async fn load_library_stream(path: String, window: tauri::Window) -> Result<
 
         if total == 0 {
             let _ = window.emit("library-load-finished", ());
+            record_scan(0, start_time.elapsed().as_millis(), 0);
             return Ok(());
         }
 
         let registry = TagRepositoryRegistry::new();
         let chunk_size = 200; // Optimal chunk size: fast streaming without flooding React render loop
         let mut loaded = 0;
+        let mut chunks_count = 0;
 
         for chunk in scan_res.tracks.chunks(chunk_size) {
             // Check for user-initiated abort/cancel
@@ -78,6 +82,7 @@ pub async fn load_library_stream(path: String, window: tauri::Window) -> Result<
                 .collect();
 
             loaded += metas.len();
+            chunks_count += 1;
             let _ = window.emit(
                 "library-load-batch",
                 LibraryBatchPayload {
@@ -89,6 +94,7 @@ pub async fn load_library_stream(path: String, window: tauri::Window) -> Result<
         }
 
         let _ = window.emit("library-load-finished", ());
+        record_scan(total, start_time.elapsed().as_millis(), chunks_count);
         Ok(())
     })
     .await
