@@ -79,6 +79,8 @@ Toda la documentación técnica, manuales, bitácoras y especificaciones del pro
 | [**`protocolo-medicion-rendimiento.md`**](./docs/02-arquitectura-tecnica/protocolo-medicion-rendimiento.md) | **Protocolo Canónico de Medición de Rendimiento:** Escenarios de prueba, métricas de telemetría y matriz de experimentos A/B. |
 | [**`resultados-rendimiento-PC.md`**](./docs/02-arquitectura-tecnica/resultados-rendimiento-PC.md) | **Línea Base en PC de Escritorio:** Ficha técnica explícita (Ryzen 5 5600X, RTX 3070, 32GB RAM, 240 Hz), 16 escenarios probados y comparativa SSD NVMe vs. Disco Extraíble USB mecánico `F:\`. |
 | [**`resultados-rendimiento-laptop.md`**](./docs/02-arquitectura-tecnica/resultados-rendimiento-laptop.md) | **Línea Base en Laptop (Ryzen 5 7520U):** Diagnóstico en entorno portátil Lenovo (Radeon 610M, LPDDR5), doble medición (enchufada vs. batería), aislamiento de cuellos de botella con disco mecánico USB y perfil A/B recomendado. |
+| [**`resultados-rendimiento-laptop-post-optimizacion.md`**](./docs/02-arquitectura-tecnica/resultados-rendimiento-laptop-post-optimizacion.md) | **Resultados Post-Optimización en Laptop:** Verificación empírica completa de las Fases A, B y C: 60 FPS estables en batería, arranque en 0.8 s desde SSD, análisis BPM $4\times$ más rápido y GPU desahogada. |
+| [**`optimizacion-resultados.md`**](./docs/02-arquitectura-tecnica/optimizacion-resultados.md) | **Bitácora de Tareas de Optimización:** Registro técnico paso a paso de cada tarea ejecutada (A1–A8, B1–B5, C1–C2) y estado de verificación. |
 
 ### 3. 🎨 Diseño Visual, UI/UX y Sistema de Diseño (`docs/03-diseno-uiux/`)
 | Documento | Descripción y Propósito |
