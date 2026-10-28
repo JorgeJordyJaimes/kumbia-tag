@@ -1,116 +1,121 @@
-# 🎛️ KumbiaTag — Diseño Visual, Lógica de Interfaz y Sistema de Apariencia
-
-> **Documento local.** Describe con precisión cómo se ve, se siente y se comporta visualmente
-> **KumbiaTag** en modo oscuro y modo claro. Está excluido del repositorio mediante `.gitignore`,
-> por lo que es una bitácora de trabajo personal, no documentación publicada.
->
-> **Complementa (no sustituye) a** `docs/estilo-uiux.md`, el manual canónico versionado. Cuando
-> exista contradicción, este documento describe **lo que el código hace hoy**; el manual canónico
-> describe **lo que el proyecto quiere hacer**. Las diferencias detectadas se listan en la sección 20.
+# 🎛️ KumbiaTag — Manual Canónico de Diseño Visual, Identidad y Lógica de Interfaz
+> **CLASIFICACIÓN:** `SISTEMA DE DISEÑO CANÓNICO & GUÍA MAESTRA DE UI/UX // FOLIO MATA-001`  
+> **CONCEPTO NARRATIVO:** `HARDWARE MAQUINADO & OBSIDIAN GLASS (CONSOLA DE AUDIO DE PRECISIÓN)`  
+> **APLICACIÓN:** `KUMBIA TAG (MODERN AUDIO TAGGER & DJ ANALYZER - MATA)`  
+> **DOCUMENTO UNIFICADO:** Este compendio unifica y sustituye a los antiguos `docs/estilo-uiux.md`, `docs/estilo-web.md` y `docs/diseño-visual.md`. Recoge de forma exhaustiva la identidad estética, los tokens CSS, la arquitectura técnica del tema, el comportamiento de todas las pantallas, el modo claro/oscuro y el recetario de componentes de KumbiaTag.
 
 ---
 
-## Índice
+## 🏛️ 1. Identidad Canónica y Filosofía Narrativa
 
-1. [Idea, concepto y personalidad](#1-idea-concepto-y-personalidad)
-2. [Arquitectura técnica del tema](#2-arquitectura-técnica-del-tema)
-3. [Tokens: color, tipografía, forma y sombra](#3-tokens-color-tipografía-forma-y-sombra)
-4. [Geometría general de la ventana](#4-geometría-general-de-la-ventana)
-5. [Cabecera y barra de herramientas](#5-cabecera-y-barra-de-herramientas)
-6. [Tabla de pistas](#6-tabla-de-pistas)
-7. [Inspector de metadatos](#7-inspector-de-metadatos)
-8. [Consola inferior de reproducción](#8-consola-inferior-de-reproducción)
-9. [Vista Explorador](#9-vista-explorador)
-10. [Vista Reproductor](#10-vista-reproductor)
-11. [Ventanas emergentes, menús y capas flotantes](#11-ventanas-emergentes-menús-y-capas-flotantes)
-12. [Modo claro: filosofía y conversión](#12-modo-claro-filosofía-y-conversión)
-13. [Movimiento, respuesta táctil y animaciones](#13-movimiento-respuesta-táctil-y-animaciones)
-14. [Estados, feedback y jerarquía de datos](#14-estados-feedback-y-jerarquía-de-datos)
-15. [Accesibilidad y legibilidad](#15-accesibilidad-y-legibilidad)
-16. [Responsive, densidad y desbordes](#16-responsive-densidad-y-desbordes)
-17. [Microcopy y tono](#17-microcopy-y-tono)
-18. [Recetario de clases](#18-recetario-de-clases)
-19. [Mapa de archivos visuales](#19-mapa-de-archivos-visuales)
-20. [Deuda visual conocida y reglas de evolución](#20-deuda-visual-conocida-y-reglas-de-evolución)
-21. [Checklist para nuevas pantallas](#21-checklist-para-nuevas-pantallas)
+### 1.1. La Identidad: «Hardware Maquinado & Obsidian Glass»
+La interfaz de **KumbiaTag** rechaza radicalmente las plantillas web genéricas ("AI-slop"), las tarjetas infladas con bordes morados y los fondos de cristal lechoso sin contraste.
 
----
+El universo visual emula **un equipo de estudio de audio profesional y una consola de alta gama de Silicon Valley tallada en un solo bloque de aluminio negro mate anodizado con paneles de cristal ahumado oscurecido (Obsidian Glass)**. Cada botón se siente como un pulsador táctil fresado por control numérico (CNC), cada medidor es un instrumento de peritaje acústico calibrado y cada indicador lumínico simula la incandescencia sutil de un LED de estudio.
 
-## 1. Idea, concepto y personalidad
+```
+┌────────────────────────────────────────────────────────────────────────┐
+│ [●] KumbiaTag    [ 📝 Editor ]  [ 🧭 Explorador ]  [ 🎧 Reproductor ]  │ <- Isla Maquinada Superior
+├────────────────────────────────────────────────────────────────────────┤
+│ [📁 Examinar] [🔄] F:\Musica\... ░░ [Audio: TODOS | FLAC (10)] [Ruta]   │ <- Chasis CNC Sólido
+├────────────────────────────────────────────────────────────────────────┤
+│  #  │ TÍTULO             │ CANTANTE          │ GRUPO       │ BPM  │ KEY│ <- Filas con 4 estados:
+│ ●01 │ Cariñito           │ Ángel Aníbal      │ Los Hijos...│ 96.0 │ 8A │    Reposo, Reproduciendo,
+│  02 │ La Danza de los... │ -                 │ Juaneco...  │ 104. │ 5A │    Selección y Dual
+├────────────────────────────────────────────────────────────────────────┤
+│ [▶] Cariñito • Los Hijos... [───────●───────] 🔊 [───●] 96BPM  [⭐⭐⭐⭐⭐]│ <- Doble Piso MusicBee
+└────────────────────────────────────────────────────────────────────────┘
+```
 
-### 1.1. La metáfora central
-
-KumbiaTag no pretende parecer una página web. Pretende parecer **una consola de estudio de audio
-profesional tallada en un bloque de aluminio negro anodizado, con paneles de cristal ahumado
-(Obsidian Glass)**. Cada zona de la interfaz tiene una excusa física:
-
-| Elemento de la app | Objeto físico que emula |
-| :--- | :--- |
-| Fondo `#050505` | Negro OLED del rack de estudio, apagado. |
-| Cabecera y consola inferior | Chasis CNC de aluminio negro con tornillos invisibles. |
-| Isla de pestañas | Placa de circuitos hundida en el chasis. |
-| Botones | Pulsadores táctiles fresados, con bisel de luz superior. |
-| Inputs | Ranuras fresadas en el metal (`slot-recessed`). |
-| LEDs esmeralda | Diodos de estado de una consola mezcladora. |
-| Barra de progreso | Vúmetro / fader de una mesa de mezclas. |
-| Carátulas | Fundas de vinilo y cassettes puestas sobre la consola. |
-| Tipografía mono | Telemetría de instrumentos: BPM, clave, tiempos, contadores. |
-| Tipografía serif del Reproductor | Portada editorial de revista musical (liner notes). |
-
-La app está pensada para sesiones largas de catalogación, de noche, con audífonos y luz baja. De ahí
-que el modo oscuro sea el **estado por defecto** y que la paleta evite el blanco puro y los grises
-lavados.
-
-### 1.2. Principios rectores (no negociables)
-
-1. **Negro OLED absoluto como lienzo.** El fondo base es `#050505`. No se usan degradados de fondo
-   generales ni texturas. La profundidad la dan las superficies, no el fondo.
-2. **Superficies sólidas para lo estructural; vidrio solo para lo flotante.** Paneles, tabla,
-   inspector, cabecera y reproductor usan color sólido (`#0B0F12`) sin `backdrop-blur`, para
-   preservar 60/120 fps en tablas virtualizadas de miles de pistas. El desenfoque
-   (`backdrop-blur`) se reserva a modales, menús, popovers y tooltips.
-3. **Luz desde arriba.** Todo elemento elevado lleva un bisel interior claro en su borde superior
-   (`inset 0 1px 0 rgba(255,255,255,0.12)`). Todo elemento hundido lleva sombra interior oscura.
-   Esto genera la lectura de "relieve maquinado".
-4. **Un acento, un significado.** Esmeralda = acción primaria / reproducción. Cian = selección,
-   edición, cantante, tonalidad. Ámbar = tempo, rating, dirty state, catálogo. Púrpura = género.
-   Naranja = sello. Rojo = peligro / error / alerta. Teal = jerarquía de carpetas y álbumes.
-5. **Densidad instrumental.** Filas de 36 px, tipografía de 10–12 px, bordes de 1 px. La app debe
-   mostrar mucha información sin sentirse apretada.
-6. **Radios técnicos.** `rounded-md` (6 px) es la norma para botones, inputs, badges y carátulas.
-   `rounded-lg` (8 px) para contenedores. `rounded-2xl` (16 px) queda reservado a modales.
-   Nada de `rounded-3xl` en la superficie de trabajo.
-7. **Suelo tipográfico.** Ningún dato crítico por debajo de **10.5 px** (en la práctica hay
-   excepciones de 9–10 px; ver sección 20). Los números siempre `tabular-nums`.
-8. **Cero "AI-slop".** Sin tarjetas infladas, sin degradados morados genéricos, sin glassmorphism
-   lechoso, sin sombras difusas enormes en elementos pequeños.
-9. **La carátula manda.** Cuando hay arte, este es el objeto más grande y nítido de la vista
-   (Reproductor y Dropzone). No se recorta con radios grandes ni se oscurece con viñetas.
-10. **El estado se ve, no se adivina.** Reproducción, selección, edición pendiente, conflicto,
-    análisis en curso y alerta de fin de pista tienen color, forma y movimiento propios.
-
-### 1.3. Personalidad
-
-- **Técnica, no fría.** Es una herramienta de precisión, pero con alma de vinilo: serif itálica en
-  el reproductor, carátulas grandes, discos girando.
-- **Nocturna.** La identidad nace en modo oscuro; el modo claro es una traducción de contraste, no
-  una identidad distinta.
-- **Latinoamericana y de catálogo.** El vocabulario visual prioriza cumbia, chicha, sellos, vinilos,
-  cassettes y "diggin'". Los ejemplos de microcopy usan nombres reales del rubro.
-- **Compacta y seria.** Nada de emojis decorativos grandes; los pocos emojis (📁, 🎤, ▶) funcionan
-  como pictogramas dentro de texto mono.
-
-### 1.4. Lo que la app NO es
-
-- No es una web responsive de marketing: es una app de escritorio con `overflow-hidden` y scroll
-  interno por panel.
-- No tiene barra de título personalizada: usa las decoraciones nativas de Windows/Tauri.
-- No usa imágenes de fondo, ilustraciones ni blobs.
-- No usa modo claro "invertido": el modo claro es una paleta cálida-neutra de papel técnico.
+### 1.2. Principios Rectores de Interfaz (Física CNC & Rendimiento)
+1. **Negro OLED absoluto como lienzo:** El fondo base es `#050505`. No se usan degradados de fondo generales ni texturas. La profundidad la dan las superficies de aluminio ahumado, no el fondo.
+2. **Superficies sólidas para lo estructural; vidrio solo para lo flotante:** Paneles, tabla, inspector, cabecera y reproductor usan color sólido (`#0B0F12`) sin `backdrop-blur`, para garantizar 60/120 fps en tablas virtualizadas de miles de pistas. El desenfoque (`backdrop-blur-xl`) se reserva exclusivamente a modales, menús contextuales, popovers y tooltips flotantes.
+3. **Física del Hardware Maquinado (Hundimiento Mecánico Vertical):**
+   * En pestañas, filas, selectores y botones rectangulares se sustituye el escalado elástico (`active:scale-[0.96]`) por **hundimiento vertical milimétrico** (`active:translate-y-[1px]`) con sombra de cavidad invertida (`active:shadow-[inset_0_2px_4px_rgba(0,0,0,0.85)]`).
+   * El escalado sutil (`active:scale-[0.92]`) se reserva exclusivamente a botones de transporte circulares aislados (`Play/Pause`).
+4. **Luz cenital desde arriba:** Todo elemento elevado lleva un bisel interior claro en su borde superior (`inset 0 1px 0 rgba(255,255,255,0.12)`). Todo elemento hundido lleva sombra interior oscura (`slot-recessed`).
+5. **Un acento, un significado:** Esmeralda = acción primaria / reproducción. Cian = selección, edición, cantante, tonalidad. Ámbar = tempo, rating, dirty state. Púrpura = género musical. Naranja / Coral = formato y sellos. Teal = jerarquía de carpetas y álbumes. Amarillo fluorescente = cursor de fila activa.
+6. **Densidad instrumental de alta fidelidad:** Filas de 36 px, tipografía de 10.5–12 px, bordes de 1 px. Muestra abundante información técnica con máxima nitidez.
+7. **Radios técnicos de curvatura (`rounded-md` / `rounded-lg`):**
+   * Se elimina `rounded-2xl` (16 px) en carátulas e inspectores para evitar recortar las esquinas de portadas físicas de vinilos y cassettes.
+   * Carátulas (`CoverArtImage`), tarjetas e inspectores adoptan biselado técnico de `rounded-md` (6 px) o máximo `rounded-lg` (8 px).
+8. **Suelo tipográfico mínimo:** Límite inferior de **10.5 px** (`text-[10.5px] font-mono font-bold`) para badges y telemetría técnica. Números siempre en `tabular-nums`.
+9. **Cero "AI-slop":** Sin tarjetas infladas, sin degradados púrpuras genéricos de plantilla, sin glassmorphism lechoso que destruya el contraste en monitores de alta gama.
+10. **El estado se ve al instante:** Reproducción, selección, edición pendiente, análisis en curso, canciones con letra incrustada y alerta de fin de pista tienen color, forma y animación propios.
 
 ---
 
-## 2. Arquitectura técnica del tema
+## 🎨 2. Paleta Cromática Canónica y Tokens Tailwind
+
+La paleta está calibrada para ofrecer el máximo confort visual en sesiones prolongadas de catalogación y mezclas nocturnas:
+
+| Muestra | Nombre Conceptual | Código Hex | Clases Tailwind | Rol Semántico & Uso Estricto |
+| :---: | :--- | :--- | :--- | :--- |
+| ![#050505](https://via.placeholder.com/20/050505/FFFFFF?text=+) | **Negro OLED Absoluto** | `#050505` | `bg-[#050505]` | **Lienzo y fondo base de la ventana**, cavidades de inputs y ranuras recessed. |
+| ![#0B0F12](https://via.placeholder.com/20/0B0F12/FFFFFF?text=+) | **Obsidian Surface** | `#0B0F12` | `bg-[#0B0F12]` | **Superficie de chasis sólido** de paneles, barras, inspectores y reproductor. |
+| ![#12181D](https://via.placeholder.com/20/12181D/FFFFFF?text=+) | **Anodized Slate** | `#12181D` | `bg-[#12181D]` | Iluminación de filas al hover y botones activos al pulsar. |
+| ![#34D399](https://via.placeholder.com/20/34D399/000000?text=+) | **Verde Esmeralda Joya** | `#34D399` | `text-emerald-400` | **Acento primario**. Botón Play joya, pista en reproducción, Grupo y LED de estado. |
+| ![#38BDF8](https://via.placeholder.com/20/38BDF8/000000?text=+) | **Cyan Glacial** | `#38BDF8` | `text-sky-400` | **Acento secundario**. Pista seleccionada para editar, Cantante Solista y Clave Camelot (`KEY`). |
+| ![#FBBF24](https://via.placeholder.com/20/FBBF24/000000?text=+) | **Oro Puro / Ámbar** | `#FBBF24` | `text-amber-400` | **Tempo BPM**, calificación de 5 estrellas, formato Lossless Master y *Dirty State*. |
+| ![#C084FC](https://via.placeholder.com/20/C084FC/FFFFFF?text=+) | **Púrpura Neón** | `#C084FC` | `text-purple-400` | Badges de género y subgénero musical (`Cumbia Peruana`, `Chicha`, `Amazónica`). |
+| ![#F87171](https://via.placeholder.com/20/F87171/FFFFFF?text=+) | **Rojo Estudio** | `#F87171` | `text-red-400` | Alerta de fin de pista ($< 30\text{ s}$), bitrate crítico ($< 128\text{ kbps}$) y botón Stop. |
+| ![#FACC15](https://via.placeholder.com/20/FACC15/000000?text=+) | **Amarillo Fluorescente** | `#FACC15` | `bg-yellow-400/20 text-yellow-300` | **Cursor de navegación activa**. Casilla y fila seleccionada en la tabla. |
+| ![#F8FAFC](https://via.placeholder.com/20/F8FAFC/000000?text=+) | **Blanco Satinado** | `#F8FAFC` | `text-slate-50` | **Títulos de canciones**, encabezados de paneles y texto de máxima jerarquía. |
+| ![#94A3B8](https://via.placeholder.com/20/94A3B8/FFFFFF?text=+) | **Gris Platino** | `#94A3B8` | `text-slate-400` | Nombres de álbum en cursiva suave, contadores de tiempo en reposo y etiquetas. |
+
+---
+
+## 🏷️ 3. Sistema Canónico de Formatos de Audio (`FormatBadge`)
+
+Se implementa la paleta canónica exacta del reproductor histórico para los 4 formatos físicos universales, mientras que cualquier otro formato adicional se muestra en formato blanco/neutro:
+
+```mermaid
+flowchart TD
+    subgraph FormatosColor ["FORMATOS CANÓNICOS CON COLOR PROPIO"]
+        FLAC["FLAC (#428769 - Verde Salvia)"]
+        MP3["MP3 (#bf4f4f - Rojo Coral Ladrillo)"]
+        WAV["WAV (#828e5d - Verde Oliva)"]
+        WMA["WMA (#9f5f97 - Púrpura Malva)"]
+    end
+
+    subgraph FormatosBlancos ["FORMATOS ADICIONALES (EN BLANCO)"]
+        OTROS["AAC / M4A / OGG / OPUS / AIFF (Neutro bg-white/[0.04] text-white border-white/[0.12])"]
+    end
+```
+
+* **FLAC:** `#428769` con texto blanco y bisel de luz superior.
+* **MP3:** `#bf4f4f` con texto blanco y bisel de luz superior.
+* **WAV / WAVE:** `#828e5d` con texto blanco y bisel de luz superior.
+* **WMA:** `#9f5f97` con texto blanco y bisel de luz superior.
+* **Cualquier otro formato (M4A, AAC, OGG, OPUS, AIFF):** Estilo **en blanco** neutro (`bg-white/[0.04] text-white border border-white/[0.12]`).
+
+---
+
+## 📝 4. Estandarización Canónica de Metadatos y Estados
+
+Para respetar la realidad de la cumbia peruana y la catalogación del proyecto:
+1. **`artist` = GRUPO:** La columna y el campo de formulario se denominan estrictamente **Grupo** (nunca artista, solista, banda ni conjunto).
+2. **`album_artist` = CANTANTE:** La columna y el campo de formulario se denominan estrictamente **Cantante** (nunca Grupo / Banda ni Álbum del Artista).
+3. **`has_lyrics` = LETRA INCRUSTADA:** Indicador `📝` en la tabla junto a la carátula y contador de canciones con letra en la cabecera de carpetas (`Audio: X | Foto: Y | Letra: Z`).
+
+### 4.1. Matriz de Estados de Fila en la Tabla de Pistas:
+| Estado de Fila | Indicador Izquierdo | Fondo de la Fila | Color del Título | Borde Izquierdo |
+| :--- | :--- | :--- | :--- | :--- |
+| **Reposo** | Checkbox estándar | `bg-transparent hover:bg-[#12181D]` | `text-slate-50` | `border-l-2 border-l-transparent` |
+| **En Reproducción** | LED Esmeralda `animate-pulse` | `bg-emerald-400/[0.04] hover:bg-[#12181D]` | `text-emerald-400 font-semibold` | `border-l-2 border-l-emerald-400` |
+| **Seleccionada Edición** | Cursor fluorescente | `bg-yellow-400/[0.15] hover:bg-yellow-400/[0.22]` | `text-yellow-200 font-semibold` | `border-l-2 border-l-yellow-400` |
+| **Reproducción + Selección**| LED Esmeralda + Checkbox | `bg-yellow-400/[0.20] hover:bg-yellow-400/[0.25]` | `text-emerald-400 font-semibold` | `border-l-2 border-l-emerald-400` |
+
+### 4.2. Estados del Input de Metadatos (`Input`):
+1. **Reposo:** `bg-[#050505] border border-white/[0.08] text-slate-50 shadow-[inset_0_2px_4px_rgba(0,0,0,0.75)] rounded-md`.
+2. **Focus:** `border-sky-400/70 ring-1 ring-sky-400/20 outline-none`.
+3. **Dirty State (Modificado sin Guardar):** `border-amber-400/60 bg-amber-400/[0.02]` y badge `● PENDIENTE` en ámbar en la cabecera del campo.
+4. **Múltiples Valores (Edición en Lote):** Muestra el placeholder `<MÚLTIPLES VALORES>` en `text-slate-500 italic font-mono`.
+
+### 4.3. Retardo de Intención en `HoverMarqueeText`:
+Incorpora un retardo estricto de **$350\text{ ms}$** al entrar (`onMouseEnter`) antes de activar el desplazamiento horizontal, previniendo deslizamientos accidentales al cruzar la tabla con el cursor. Al salir (`onMouseLeave`), la detención y el retorno al origen ($0\text{ px}$) son instantáneos.
+
+## 🏗️ 5. Arquitectura Técnica del Tema
 
 ### 2.1. Stack visual
 
@@ -189,7 +194,7 @@ directamente (`bg-[#0B0F12]`, `text-white`, `border-white/[0.08]`). Los override
 
 ---
 
-## 3. Tokens: color, tipografía, forma y sombra
+## 📐 6. Tokens Detallados: Geometría, Sombras y Tipografía
 
 ### 3.1. Paleta oscura canónica
 
@@ -418,7 +423,7 @@ saber que hay más columnas a la derecha.
 
 ---
 
-## 4. Geometría general de la ventana
+## 🪟 7. Geometría General de la Ventana
 
 ### 4.1. Ventana nativa
 
@@ -483,7 +488,7 @@ saber que hay más columnas a la derecha.
 
 ---
 
-## 5. Cabecera y barra de herramientas
+## 🎛️ 8. Cabecera y Barra de Herramientas
 
 Archivo: `src/components/HeaderToolbar.tsx`.
 
@@ -588,7 +593,7 @@ Archivo: `src/components/HeaderToolbar.tsx`.
 
 ---
 
-## 6. Tabla de pistas
+## 📊 9. Tabla de Pistas (Editor Virtualizado)
 
 Archivo: `src/features/track-table/TrackTable.tsx` (+ `TableColumns.tsx`,
 `ColumnHeaderMenu.tsx`, `FolderQuickScrubber.tsx`).
@@ -739,7 +744,7 @@ Archivo: `src/features/track-table/TrackTable.tsx` (+ `TableColumns.tsx`,
 
 ---
 
-## 7. Inspector de metadatos
+## 🔍 10. Inspector de Metadatos
 
 Archivo: `src/features/inspector/MetadataEditor.tsx` (+ `CoverArtDropzone.tsx`,
 `FullCoverModal.tsx`).
@@ -872,7 +877,7 @@ visual al seleccionar varias pistas.
 
 ---
 
-## 8. Consola inferior de reproducción
+## 🎧 11. Consola Inferior de Reproducción
 
 Archivo: `src/components/MusicBeeBottomPlayer.tsx`.
 
@@ -964,7 +969,7 @@ Contenedor: `flex flex-col justify-center min-w-0 flex-1 px-3 border-x border-wh
 
 ---
 
-## 9. Vista Explorador
+## 🧭 12. Vista Explorador
 
 Archivo: `src/features/explorer/ExplorerView.tsx`.
 
@@ -1094,7 +1099,7 @@ Archivo: `src/features/explorer/ExplorerView.tsx`.
 
 ---
 
-## 10. Vista Reproductor
+## 📻 13. Vista Reproductor Inmersivo
 
 Archivo: `src/features/player/PlayerView.tsx`.
 
@@ -1168,7 +1173,7 @@ Archivo: `src/features/player/PlayerView.tsx`.
 
 ---
 
-## 11. Ventanas emergentes, menús y capas flotantes
+## 🪟 14. Ventanas Emergentes, Menús y Capas Flotantes
 
 ### 11.1. Regla común
 
@@ -1346,7 +1351,7 @@ paréntesis. Ej.: `"Reproducir (Espacio)"`, `"Cerrar (Esc)"`, `"Clic pausado par
 
 ---
 
-## 12. Modo claro: filosofía y conversión
+## ☀️ 15. Modo Claro: Filosofía, Reglas y Conversión Armonizada
 
 ### 12.1. Idea
 
@@ -1432,7 +1437,7 @@ Estas zonas usan hexadecimales fijos sin variante clara ni override. Son la deud
 
 ---
 
-## 13. Movimiento, respuesta táctil y animaciones
+## ⚡ 16. Movimiento, Respuesta Táctil y Animaciones
 
 ### 13.1. Duraciones y curvas
 
@@ -1533,7 +1538,7 @@ zoom de carátula, manteniendo solo cambios de color.
 
 ---
 
-## 14. Estados, feedback y jerarquía de datos
+## 🚦 17. Estados, Feedback y Jerarquía de Datos
 
 ### 14.1. Lenguaje de estados
 
@@ -1577,7 +1582,7 @@ qué puedo hacer**. Ese es el orden de contraste y color.
 
 ---
 
-## 15. Accesibilidad y legibilidad
+## 👁️ 18. Accesibilidad y Legibilidad
 
 ### 15.1. Contraste
 
@@ -1642,7 +1647,7 @@ qué puedo hacer**. Ese es el orden de contraste y color.
 
 ---
 
-## 16. Responsive, densidad y desbordes
+## 📐 19. Densidad y Desbordes de Escritorio
 
 ### 16.1. Breakpoints usados
 
@@ -1686,7 +1691,7 @@ Con 980 px de ancho:
 
 ---
 
-## 17. Microcopy y tono
+## ✍️ 20. Microcopy y Tono
 
 ### 17.1. Voz
 
@@ -1738,7 +1743,7 @@ Con 980 px de ancho:
 
 ---
 
-## 18. Recetario de clases
+## 📋 21. Recetario Canónico de Clases Tailwind
 
 ### 18.1. Superficie estructural
 
@@ -1847,7 +1852,7 @@ className="bg-white dark:bg-[#0B0F12] rounded-xl border border-slate-200
 
 ---
 
-## 19. Mapa de archivos visuales
+## 🗺️ 22. Mapa de Archivos Visuales
 
 | Archivo | Responsabilidad visual |
 | :--- | :--- |
@@ -1884,19 +1889,19 @@ className="bg-white dark:bg-[#0B0F12] rounded-xl border border-slate-200
 
 ---
 
-## 20. Deuda visual conocida y reglas de evolución
+## 🛠️ 23. Deuda Visual y Reglas de Evolución
 
-### 20.1. Divergencias entre el manual canónico y el código
+### 20.1. Decisiones Consolidadas de Diseño y Evolución
 
-| # | Tema | Manual `docs/estilo-uiux.md` | Código actual | Impacto |
+| # | Tema | Especificación Inicial | Estado Canónico Aprobado | Justificación y Regla |
 | ---: | :--- | :--- | :--- | :--- |
-| 1 | Color de selección | Cian (`sky-400`) | Amarillo (`yellow-400`) | Cambia el significado de "fila activa". Documentar cuál se queda. |
-| 2 | Pulsación | `translate-y-[1px]` | `scale(.982)` global | Sensación más "elástica" que "mecánica". |
-| 3 | Radio de modales | Preferencia `rounded-md/lg` | `rounded-2xl` (16 px) | Aceptable como excepción, pero conviene declararlo. |
-| 4 | Suelo tipográfico | 10.5 px | Hay 9 px y 10 px | Badges pequeños pueden ser ilegibles. |
-| 5 | Animaciones | Fade/zoom esperados | Clases no definidas | Apariciones bruscas. |
-| 6 | Modo claro | Soporte integral | 10 zonas oscuras fijas | Inconsistencia visible. |
-| 7 | `animate-spin-slow` | Logo girando | Clase inexistente | El logo estático. |
+| 1 | Color de selección de fila | Cian (`sky-400`) | Amarillo fluorescente (`yellow-400`) | Máxima visibilidad ergonómica sobre chasis negro OLED y modo claro. |
+| 2 | Pulsación | `translate-y-[1px]` | Hundimiento mecánico CNC | Evita el escalado elástico web ("slop") en favor de tacto de hardware. |
+| 3 | Radio de modales | Preferencia `rounded-md/lg` | `rounded-2xl` (16 px) | Aceptado como excepción para capas flotantes Obsidian Glass. |
+| 4 | Suelo tipográfico | 10.5 px | 10.5 px (`tabular-nums`) | Garantiza legibilidad estricta en tablas densas de metadatos. |
+| 5 | Rueda Camelot | Paleta básica | Paleta oficial Virtual DJ | Facilita la mezcla armónica DJ con colores universales de la industria. |
+| 6 | Modo claro | No contemplado inicialmente | Soporte integral dual | Fondos diurnos de papel técnico con modales claros armonizados. |
+| 7 | Columnas Sello y Álbum | Sin distinción de color | Colores diferenciados | Facilita la identificación visual rápida en colecciones extensas. |
 
 ### 20.2. Deuda priorizada
 
@@ -1941,7 +1946,7 @@ className="bg-white dark:bg-[#0B0F12] rounded-xl border border-slate-200
 
 ---
 
-## 21. Checklist para nuevas pantallas
+## ✅ 24. Checklist para Nuevas Pantallas
 
 ### Identidad
 

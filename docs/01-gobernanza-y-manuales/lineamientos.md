@@ -16,7 +16,7 @@
 
 ---
 
-## 2. 🚀 Reglas de Git y Flujo de Trabajo Continuo (`docs/git-rules.md`)
+## 2. 🚀 Reglas de Git y Flujo de Trabajo Continuo ([`git-rules.md`](./git-rules.md))
 
 El ciclo de desarrollo en KumbiaTag es estrictamente **atómico, continuo y secuencial**:
 
@@ -84,9 +84,8 @@ KumbiaTag está concebido para gestionar bibliotecas de **10.000 a más de 50.00
 1. **Remoción de la Visualización en Tiempo Real:**
    * **Decisión técnica:** La funcionalidad interactiva de visualización de letras en tiempo real (Karaoke con auto-scroll y animaciones reactivas) fue eliminada de la aplicación porque sobrecargaba la GPU/CPU y causaba congelamientos severos en el PC.
 2. **Preservación Documental:**
-   * Toda la experiencia, bitácora de intentos y la guía de arquitectura técnica para una futura implementación nativa $100\%$ local y ultra-optimizada se preservan intactas en:
-     * [`docs/karaoke.md`](./karaoke.md): Bitácora de auditoría y diagnóstico técnico.
-     * [`docs/arquitectura_y_soluciones_para_karaoke_local_en_kumbiatag.md`](./arquitectura_y_soluciones_para_karaoke_local_en_kumbiatag.md): Blueprint de ingeniería con `lofty`, `SYLT`, alineación forzada y aceleración GPU.
+   * Toda la experiencia, bitácora de intentos y la auditoría técnica para una futura implementación nativa $100\%$ local y ultra-optimizada se preservan intactas en:
+     * [`docs/05-letras-y-karaoke/karaoke.md`](../05-letras-y-karaoke/karaoke.md): Bitácora de auditoría y diagnóstico técnico.
 3. **Persistencia Estática de Letras en Metadatos:**
    * La aplicación mantiene soporte completo para almacenar letras en las etiquetas de los archivos (`USLT` en ID3v2, Vorbis `LYRICS` en FLAC, `©lyr` en MP4).
    * **Indicador en Tabla y Carpetas:** Se muestra un símbolo distintivo y un contador en las carpetas que indica cuántos archivos contienen letras incrustadas (`has_lyrics`).
@@ -145,6 +144,7 @@ KumbiaTag está concebido para gestionar bibliotecas de **10.000 a más de 50.00
 ---
 
 ## 10. 🎨 Sistema de Diseño UI/UX: Modo Oscuro por Defecto y Modo Claro Armónico
+> Consulta la especificación exhaustiva en [**`docs/03-diseno-uiux/diseño-estilo-logica-visual.md`**](../03-diseno-uiux/diseño-estilo-logica-visual.md).
 
 1. **Modo Oscuro Canónico (Obsidian Glass & Hardware Maquinado):**
    * Es el tema por defecto de KumbiaTag. Inspirado en consolas de estudio de audio profesional y rack analógico con lienzo `#050505`, tarjetas `#0B0F12` y doble bisel táctil (*Double-Bezel*).

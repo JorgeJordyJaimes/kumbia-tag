@@ -22,7 +22,7 @@
 * **Rust Toolchain** estable (`cargo`, `rustc`).
 * **Node.js** v18+ (recomendado LTS v20 o v24).
 
-Consulta la guía completa paso a paso en [**`docs/requisitos.md`**](./docs/requisitos.md).
+Consulta la guía completa paso a paso en [**`docs/01-gobernanza-y-manuales/requisitos.md`**](./docs/01-gobernanza-y-manuales/requisitos.md).
 
 ### Instalación y Compilación
 ```powershell
@@ -49,21 +49,38 @@ npm run dev
 
 ## 📚 Índice Canónico de Documentación (`docs/`)
 
-Toda la documentación técnica, manuales, bitácoras y especificaciones del proyecto residen centralizadas y vivas en la carpeta [`docs/`](./docs/):
+Toda la documentación técnica, manuales, bitácoras y especificaciones del proyecto residen centralizadas y vivas en la carpeta [`docs/`](./docs/), organizada en **6 categorías temáticas**:
 
+### 1. 🏛️ Gobernanza, Reglas y Manuales Generales (`docs/01-gobernanza-y-manuales/`)
 | Documento | Descripción y Propósito |
 | :--- | :--- |
-| [**`docs/lineamientos.md`**](./docs/lineamientos.md) | **Lineamientos Maestros y Reglas del Proyecto:** Regla de documentación viva, estándares de código, gobernanza de carátulas, BPM, letras, búsqueda, modales y resumen ejecutivo. |
-| [**`docs/manual-proyecto.md`**](./docs/manual-proyecto.md) | **Manual Maestro de KumbiaTag:** Guía de uso de las tres vistas (Editor, Explorador, Reproductor), inspector unificado, analizador de discrepancias y controles de selección. |
-| [**`docs/arquitectura-tecnica.md`**](./docs/arquitectura-tecnica.md) | **Arquitectura Técnica y Motor DSP:** Desacoplamiento Tokio/Rayon, adaptadores de tags, optimizador de imágenes y streaming IPC. |
-| [**`docs/requisitos.md`**](./docs/requisitos.md) | **Guía de Requisitos e Instalación:** SDKs de Windows, C++ Build Tools, dependencias, resolución de problemas y modos de compilación. |
-| [**`docs/git-rules.md`**](./docs/git-rules.md) | **Guía Canónica de Flujo Git:** Ciclo continuo atómico, Conventional Commits en español y ramas de prueba UI/UX. |
-| [**`docs/estilo-uiux.md`**](./docs/estilo-uiux.md) | **Sistema de Diseño Canónico:** Identidad visual *Hardware Maquinado & Obsidian Glass*, tokens CSS y microinteracciones. |
-| [**`docs/diseño-visual.md`**](./docs/diseño-visual.md) | **Bitácora Exhaustiva de Diseño Visual:** Especificación detallada de tokens, geometría, componentes y físicas de interfaz. |
-| [**`docs/pruebas-uiux.md`**](./docs/pruebas-uiux.md) | **Arquetipos Visuales y Ramas de Prueba:** Especificación de las 4 opciones de diseño y reglas de ramificación en Git. |
-| [**`docs/anexo-optimizacion-uiux.md`**](./docs/anexo-optimizacion-uiux.md) | **Anexo de Física CNC y GPU:** Corrección de micro-háptica mecánica, optimización de desenfoques y radios de curvatura. |
-| [**`docs/manual-catalogacion-e-ingesta.md`**](./docs/manual-catalogacion-e-ingesta.md) | **Manual de Catalogación Fonográfica:** Estructura de carpetas en disco, preservación de soporte físico y normalización. |
-| [**`docs/manifiesto-arquitectura.md`**](./docs/manifiesto-arquitectura.md) | **Manifiesto KumbiaTag:** Rescate patrimonial, las 5 vertientes de la cumbia peruana y desambiguación orquestal. |
-| [**`docs/catalogo-skills.md`**](./docs/catalogo-skills.md) | **Catálogo de Skills y Capacidades:** Inventario operativo de pautas y directivas de ingeniería para agentes de IA. |
-| [**`docs/karaoke.md`**](./docs/karaoke.md) | **Bitácora Técnica de Auditoría de Letras:** Diagnóstico de rendimiento del visor en tiempo real y razones de su desactivación. |
-| [**`docs/arquitectura_y_soluciones_para_karaoke_local_en_kumbiatag.md`**](./docs/arquitectura_y_soluciones_para_karaoke_local_en_kumbiatag.md) | **Arquitectura de Referencia para Karaoke Local:** Blueprint de ingeniería nativa futura para letras sincronizadas offline. |
+| [**`lineamientos.md`**](./docs/01-gobernanza-y-manuales/lineamientos.md) | **Lineamientos Maestros y Reglas del Proyecto:** Regla de documentación viva, estándares de código, gobernanza de carátulas, BPM, letras, búsqueda, modales y resumen ejecutivo. |
+| [**`manual-proyecto.md`**](./docs/01-gobernanza-y-manuales/manual-proyecto.md) | **Manual Maestro de KumbiaTag:** Guía de uso de las tres vistas (Editor, Explorador, Reproductor), inspector unificado, analizador de discrepancias y controles de selección. |
+| [**`git-rules.md`**](./docs/01-gobernanza-y-manuales/git-rules.md) | **Guía Canónica de Flujo Git:** Ciclo continuo atómico, Conventional Commits en español y reglas de ramas. |
+| [**`requisitos.md`**](./docs/01-gobernanza-y-manuales/requisitos.md) | **Guía de Requisitos e Instalación:** SDKs de Windows, C++ Build Tools, dependencias, resolución de problemas y modos de compilación. |
+
+### 2. ⚡ Arquitectura Técnica e Infraestructura (`docs/02-arquitectura-tecnica/`)
+| Documento | Descripción y Propósito |
+| :--- | :--- |
+| [**`arquitectura-tecnica.md`**](./docs/02-arquitectura-tecnica/arquitectura-tecnica.md) | **Arquitectura Técnica y Motor DSP:** Desacoplamiento Tokio/Rayon, adaptadores de tags, optimizador de imágenes y streaming IPC. |
+
+### 3. 🎨 Diseño Visual, UI/UX y Sistema de Diseño (`docs/03-diseno-uiux/`)
+| Documento | Descripción y Propósito |
+| :--- | :--- |
+| [**`diseño-estilo-logica-visual.md`**](./docs/03-diseno-uiux/diseño-estilo-logica-visual.md) | **Manual Canónico de Diseño Visual & UI/UX:** Identidad *Hardware Maquinado & Obsidian Glass*, tokens CSS, física CNC, paleta de formatos, modo claro/oscuro armonizado, barra fluorescente y recetario Tailwind. |
+
+### 4. 🪗 Musicología, Curaduría y Catalogación (`docs/04-musicologia-y-catalogacion/`)
+| Documento | Descripción y Propósito |
+| :--- | :--- |
+| [**`manifiesto-arquitectura.md`**](./docs/04-musicologia-y-catalogacion/manifiesto-arquitectura.md) | **Manifiesto KumbiaTag:** Rescate patrimonial, las 5 vertientes de la cumbia peruana y desambiguación orquestal. |
+| [**`manual-catalogacion-e-ingesta.md`**](./docs/04-musicologia-y-catalogacion/manual-catalogacion-e-ingesta.md) | **Manual de Catalogación Fonográfica:** Estructura de carpetas en disco, preservación de soporte físico y normalización. |
+
+### 5. 🎤 Letras, Sincronización y Karaoke (`docs/05-letras-y-karaoke/`)
+| Documento | Descripción y Propósito |
+| :--- | :--- |
+| [**`karaoke.md`**](./docs/05-letras-y-karaoke/karaoke.md) | **Bitácora Técnica de Auditoría de Letras:** Diagnóstico de rendimiento del visor en tiempo real y arquitectura de soporte estático de letras incrustadas. |
+
+### 6. 🤖 Agentes Inteligentes y Skills (`docs/06-agentes-y-skills/`)
+| Documento | Descripción y Propósito |
+| :--- | :--- |
+| [**`catalogo-skills.md`**](./docs/06-agentes-y-skills/catalogo-skills.md) | **Catálogo de Skills y Capacidades:** Inventario operativo de pautas y directivas de ingeniería para agentes de IA. |

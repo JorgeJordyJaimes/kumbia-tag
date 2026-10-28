@@ -8,16 +8,17 @@
 
 Las skills son conjuntos de instrucciones, metodologías de trabajo y herramientas especializadas que guían el comportamiento de los agentes autónomos en el repositorio:
 
-1. **Directivas de Proyecto (`docs/`):**
-   * [`docs/lineamientos.md`](./lineamientos.md): Lineamientos maestros y reglas canónicas del proyecto.
-   * [`docs/manual-proyecto.md`](./manual-proyecto.md): Manual maestro de arranque y arquitectura general.
-   * [`docs/arquitectura-tecnica.md`](./arquitectura-tecnica.md): Especificación del motor Rust, IPC Tauri v2 y DSP.
-   * [`docs/requisitos.md`](./requisitos.md): Dependencias, compilación e instalación.
-   * [`docs/git-rules.md`](./git-rules.md): Reglas operativas Git y ciclo continuo.
-   * [`docs/manifiesto-arquitectura.md`](./manifiesto-arquitectura.md): Manifiesto histórico, patrimonial y musical.
-   * [`docs/manual-catalogacion-e-ingesta.md`](./manual-catalogacion-e-ingesta.md): Metodología de metadatos, tags y plantillas de renombrado.
-   * [`docs/estilo-uiux.md`](./estilo-uiux.md): Sistema de diseño Hardware Maquinado & Obsidian Glass.
-2. **Reglas Operativas Git ([`docs/git-rules.md`](./git-rules.md)):**
+1. **Directivas de Proyecto (`docs/` organizadas en 6 subcarpetas):**
+   * [`docs/01-gobernanza-y-manuales/lineamientos.md`](../01-gobernanza-y-manuales/lineamientos.md): Lineamientos maestros y 12 reglas canónicas del proyecto.
+   * [`docs/01-gobernanza-y-manuales/manual-proyecto.md`](../01-gobernanza-y-manuales/manual-proyecto.md): Manual maestro de características y flujo de trabajo.
+   * [`docs/01-gobernanza-y-manuales/git-rules.md`](../01-gobernanza-y-manuales/git-rules.md): Reglas operativas Git y ciclo continuo atómico.
+   * [`docs/01-gobernanza-y-manuales/requisitos.md`](../01-gobernanza-y-manuales/requisitos.md): Dependencias, compilación e instalación.
+   * [`docs/02-arquitectura-tecnica/arquitectura-tecnica.md`](../02-arquitectura-tecnica/arquitectura-tecnica.md): Especificación del motor Rust, IPC Tauri v2 y DSP.
+   * [`docs/03-diseno-uiux/diseño-estilo-logica-visual.md`](../03-diseno-uiux/diseño-estilo-logica-visual.md): Compendio canónico de diseño visual, identidad, tokens y modo claro/oscuro.
+   * [`docs/04-musicologia-y-catalogacion/manifiesto-arquitectura.md`](../04-musicologia-y-catalogacion/manifiesto-arquitectura.md): Manifiesto histórico, patrimonial y musical.
+   * [`docs/04-musicologia-y-catalogacion/manual-catalogacion-e-ingesta.md`](../04-musicologia-y-catalogacion/manual-catalogacion-e-ingesta.md): Metodología de metadatos, tags y plantillas de renombrado.
+   * [`docs/05-letras-y-karaoke/karaoke.md`](../05-letras-y-karaoke/karaoke.md): Bitácora técnica y gestión de letras incrustadas.
+2. **Reglas Operativas Git ([`docs/01-gobernanza-y-manuales/git-rules.md`](../01-gobernanza-y-manuales/git-rules.md)):**
    * Verificación obligatoria de compilación antes de cada commit (`npm run build` y `cargo check`).
    * Convención semántica de mensajes en español.
    * Subida inmediata a `origin main`.

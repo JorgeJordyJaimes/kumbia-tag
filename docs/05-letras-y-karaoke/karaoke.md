@@ -314,7 +314,7 @@ Al presentarle este documento al siguiente modelo de lenguaje o especialista, pl
 ## 7. ⚠️ Iteración 3: Implementación del Reloj Continuo (RAF) y el Problema de Rendimiento
 
 ### ¿Qué se implementó en la Iteración 3?
-Siguiendo las recomendaciones del documento de arquitectura técnica (`docs/arquitectura_y_soluciones_para_karaoke_local_en_kumbiatag.md`), se llevaron a cabo los siguientes cambios:
+Siguiendo las recomendaciones del análisis previo de arquitectura técnica para karaoke, se llevaron a cabo los siguientes cambios:
 1. **Soporte binario para tramas SYLT en Rust (`id3_adapter.rs`):** Se implementó la lectura de marcos oficiales `SYLT` en ID3v2 para convertir timestamps en milisegundos a líneas formateadas tipo LRC.
 2. **Reloj de Alta Frecuencia (`startHighPrecisionClock`):** Se conectó un ciclo continuo de `requestAnimationFrame` (60 FPS a 120 FPS) que evaluaba el tiempo de reproducción con anticipación de 150ms y actualizaba una variable CSS en el elemento raíz (`--song-time`).
 3. **Escenario Visual de Karaoke Acelerado (`KaraokeStage.tsx`):** Un componente dedicado con desplazamiento por GPU mediante `translateY`, escalado `scale-105`, filtros pesados de composición `backdrop-blur-xl`, sombras dinámicas de texto y modo estudio *Tap-to-Sync*.
@@ -329,4 +329,4 @@ Se determinó **eliminar por completo el código, los relojes y los componentes 
 
 KumbiaTag es prioritariamente un editor de etiquetas y catalogador de audio ágil, veloz y profesional. Toda la lógica de reproducción vuelve a basarse exclusivamente en eventos estándar y ligeros del sistema operativo (0% de uso de CPU en reposo y consumo mínimo durante la reproducción).
 
-La documentación, investigaciones previas y el archivo de arquitectura (`docs/arquitectura_y_soluciones_para_karaoke_local_en_kumbiatag.md`) quedan formalmente preservados en el repositorio para que, en caso de reintentar la funcionalidad en el futuro, se diseñe mediante un hilo independiente en Rust o mediante un lienzo desacoplado en WebGL/Canvas sin sobrecargar el hilo principal de la interfaz.
+La documentación, investigaciones previas y conclusiones técnicas quedan formalmente preservadas en este documento para que, en caso de reintentar la funcionalidad en el futuro, se diseñe mediante un hilo independiente en Rust o mediante un lienzo desacoplado en WebGL/Canvas sin sobrecargar el hilo principal de la interfaz.

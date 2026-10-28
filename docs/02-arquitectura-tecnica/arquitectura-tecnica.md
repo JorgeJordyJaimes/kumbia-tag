@@ -231,21 +231,23 @@ export interface AudioMetadata {
 
 ```text
 editor-etiquetas/
-├── docs/                                # Documentación canónica viva
-│   ├── lineamientos.md                  # Reglas del proyecto, estándares y gobernanza
-│   ├── manual-proyecto.md               # Manual maestro del sistema KumbiaTag
-│   ├── arquitectura-tecnica.md          # Esta especificación técnica profunda
-│   ├── requisitos.md                    # Dependencias, SDKs y compilación en Windows
-│   ├── git-rules.md                     # Convenciones de Git y flujo continuo
-│   ├── estilo-uiux.md                   # Sistema de diseño Hardware Maquinado
-│   ├── estilo-web.md                    # Alias y resumen de diseño visual
-│   ├── diseño-visual.md                 # Bitácora exhaustiva de tokens y componentes
-│   ├── pruebas-uiux.md                  # Arquetipos visuales y ramas de prueba
-│   ├── anexo-optimizacion-uiux.md       # Parches de física CNC y rendimiento GPU
-│   ├── manual-catalogacion-e-ingesta.md # Guía metodológica para discografías
-│   ├── manifiesto-arquitectura.md       # Manifiesto histórico y musicológico
-│   ├── catalogo-skills.md               # Inventario de capacidades para agentes
-│   └── karaoke.md                       # Bitácora técnica del módulo de letras
+├── docs/                                # Documentación canónica viva en 6 subcarpetas
+│   ├── 01-gobernanza-y-manuales/        # Reglas del proyecto, estándares, manual y requisitos
+│   │   ├── lineamientos.md              # 12 reglas maestras, lineamientos y doc viva
+│   │   ├── manual-proyecto.md           # Manual maestro de características de KumbiaTag
+│   │   ├── git-rules.md                 # Convenciones de Git y flujo continuo
+│   │   └── requisitos.md                # Dependencias, SDKs y compilación en Windows
+│   ├── 02-arquitectura-tecnica/         # Especificación técnica profunda de la aplicación
+│   │   └── arquitectura-tecnica.md      # Arquitectura Tokio/Rayon, IPC, streaming y DSP
+│   ├── 03-diseno-uiux/                  # Sistema de diseño unificado y tokens visuales
+│   │   └── diseño-estilo-logica-visual.md # Compendio de identidad, tokens, modos y componentes
+│   ├── 04-musicologia-y-catalogacion/   # Fundamentos musicológicos e ingesta fonográfica
+│   │   ├── manifiesto-arquitectura.md   # Manifiesto histórico y musicológico de cumbia
+│   │   └── manual-catalogacion-e-ingesta.md # Metodología de carpetas y normalización
+│   ├── 05-letras-y-karaoke/             # Estado y arquitectura del subsistema de letras
+│   │   └── karaoke.md                   # Bitácora técnica y soporte estático de letras
+│   └── 06-agentes-y-skills/             # Directivas de IA y catálogo de capacidades
+│       └── catalogo-skills.md           # Inventario operativo de capacidades para agentes
 ├── src/                                 # Frontend de la aplicación (React 19 + TypeScript)
 │   ├── components/                      # Primitivas y componentes transversales
 │   │   ├── Button.tsx, Input.tsx, Modal.tsx, ConfirmModal.tsx
