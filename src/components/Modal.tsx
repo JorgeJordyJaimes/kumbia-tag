@@ -37,7 +37,7 @@ export const Modal: React.FC<ModalProps> = ({
     <div className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
       {/* Outer Shell: Double-Bezel Obsidian Glass Enclosure */}
       <div
-        className={`bg-white dark:bg-gradient-to-b dark:from-[#0f161f] dark:via-[#0a0f15] dark:to-[#06090d] border border-slate-200 dark:border-white/[0.12] dark:ring-1 dark:ring-white/[0.12] rounded-2xl w-full ${maxWidthClass} max-h-[88vh] flex flex-col shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 text-slate-900 dark:text-slate-100`}
+        className={`bg-white dark:bg-[#0a0f15] dark:bg-gradient-to-b dark:from-[#0f161f] dark:via-[#0a0f15] dark:to-[#06090d] border border-slate-200 dark:border-white/[0.12] dark:ring-1 dark:ring-white/[0.12] rounded-2xl w-full ${maxWidthClass} max-h-[88vh] flex flex-col shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 text-slate-900 dark:text-slate-100`}
       >
         {/* Header */}
         <div className="p-4 border-b border-slate-200 dark:border-white/[0.08] flex items-center justify-between bg-slate-50 dark:bg-[#0c1016]">

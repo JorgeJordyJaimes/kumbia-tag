@@ -118,13 +118,13 @@ class PerfMonitor {
           if (recent.length >= 100) {
             const sorted = [...recent].sort((a, b) => a - b);
             const p95 = sorted[Math.floor(sorted.length * 0.95)] || 0;
-            if (p95 > 20.0) {
+            if (p95 > 33.3) {
               this.slowWindows++;
-              if (this.slowWindows >= 2) {
+              if (this.slowWindows >= 4) {
                 this.slowWindows = 0;
                 useFxStore.getState().triggerGovernorDown();
               }
-            } else {
+            } else if (p95 < 20.0) {
               this.slowWindows = 0;
             }
           }

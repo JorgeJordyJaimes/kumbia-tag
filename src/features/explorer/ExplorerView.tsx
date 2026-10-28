@@ -784,7 +784,7 @@ export const ExplorerView: React.FC = () => {
       {/* COLUMNA 1: DIRECTORIO DE ARTISTAS / CANTANTES (Left Panel Colapsable) */}
       {/* ========================================================================= */}
       {showLeftSidebar && (
-        <aside className={`${isLaptop ? "w-56 md:w-60" : "w-64 md:w-72"} flex-shrink-0 border-r border-slate-200 dark:border-white/[0.08] bg-slate-50 dark:bg-gradient-to-b dark:from-[#080c10] dark:to-[#050505] flex flex-col transition-all duration-300 animate-fade-in z-20`}>
+        <aside className={`${isLaptop ? "w-56 md:w-60" : "w-64 md:w-72"} flex-shrink-0 border-r border-slate-200 dark:border-white/[0.08] bg-slate-50 dark:bg-gradient-to-b dark:bg-[#06090d] dark:from-[#080c10] dark:to-[#050505] flex flex-col transition-all duration-300 animate-fade-in z-20`}>
           
           {/* Menú Desplegable "Navegar Por" y Filtro Secundario de Género Disponible */}
           <div className="p-2.5 border-b border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#090d12] space-y-2">
@@ -1019,7 +1019,7 @@ export const ExplorerView: React.FC = () => {
             {/* HEADER DEL ARTISTA: NOMBRE GRANDE + FOTO/AVATAR + STATS DESTACADAS  */}
             {/* Y POR DEBAJO: LAS 3 PESTAÑAS (Discografía, Voces Similares, Estadísticas) */}
             {/* =================================================================== */}
-            <header className="border-b border-slate-200 dark:border-white/[0.08] bg-white dark:bg-gradient-to-b dark:from-[#0a0f16] dark:via-[#070b10] dark:to-[#050505] flex flex-col flex-shrink-0 z-10 shadow-sm">
+            <header className="border-b border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#070b10] dark:bg-gradient-to-b dark:from-[#0a0f16] dark:via-[#070b10] dark:to-[#050505] flex flex-col flex-shrink-0 z-10 shadow-sm">
               
               {/* Renglón 1: Foto del Artista + Nombre Grande + Play All + Estadísticas Destacadas */}
               <div className={`px-4 ${isLaptop ? "pt-2 pb-1.5" : "pt-3.5 pb-2.5"} flex items-center justify-between gap-4`}>

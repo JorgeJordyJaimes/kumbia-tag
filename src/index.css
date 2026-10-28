@@ -475,7 +475,7 @@ html.light .fixed.inset-0.bg-black\/75 {
   -webkit-backdrop-filter: none !important;
 }
 
-.perf-no-gradient, .perf-no-gradient * {
+.perf-no-gradient .decorative-gradient {
   background-image: none !important;
 }
 
@@ -485,9 +485,13 @@ html.light .fixed.inset-0.bg-black\/75 {
 }
 
 .perf-no-hover, .perf-no-hover *:hover {
-  transform: none !important;
   transition: none !important;
   box-shadow: none !important;
+}
+
+/* Blindaje absoluto: el transform translateY virtualizado jamas debe ser anulado */
+.track-table-body [style*="translateY"] {
+  will-change: transform;
 }
 
 
@@ -539,5 +543,5 @@ html[data-fx="min"] * {
    A6: CONTENCIÓN DE PINTURA Y AISLAMIENTO DE PANELES
    ========================================================================= */
 .panel-contained {
-  contain: layout paint style;
+  contain: layout style;
 }

@@ -983,7 +983,7 @@ export const TrackTable: React.FC = () => {
                 parentRef.current.scrollLeft += e.deltaY || e.deltaX;
               }
             }}
-            className="overflow-hidden w-full flex-shrink-0 z-10 bg-slate-100 dark:bg-gradient-to-b dark:from-[#0e141b] dark:to-[#090d12] border-b border-slate-300 dark:border-white/[0.08] shadow-sm dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
+            className="overflow-hidden w-full flex-shrink-0 z-10 bg-slate-100 dark:bg-[#090d12] dark:bg-gradient-to-b dark:from-[#0e141b] dark:to-[#090d12] border-b border-slate-300 dark:border-white/[0.08] shadow-sm dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
           >
             <div
               onContextMenu={handleHeaderContextMenu}

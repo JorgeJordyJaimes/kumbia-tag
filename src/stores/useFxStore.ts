@@ -46,9 +46,9 @@ export function applyFxToDOM(level: EffectiveFx) {
     toggle("perf-no-shadow", true);
     toggle("perf-no-filter", true);
     toggle("perf-no-blur", true);
-    toggle("perf-no-gradient", true);
+    toggle("perf-no-gradient", false);
     toggle("perf-no-anim", true);
-    toggle("perf-no-hover", true);
+    toggle("perf-no-hover", false);
   } else if (level === "reduced") {
     toggle("perf-no-shadow", false);
     toggle("perf-no-filter", true);

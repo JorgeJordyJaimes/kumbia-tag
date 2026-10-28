@@ -28,7 +28,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 dark:bg-black/85 backdrop-blur-md animate-fade-in select-none">
       {/* Container */}
-      <div className="bg-white dark:bg-gradient-to-b dark:from-[#101720] dark:via-[#0b1016] dark:to-[#070a0e] border border-slate-200 dark:border-white/[0.12] dark:ring-1 dark:ring-white/[0.12] rounded-2xl shadow-2xl max-w-md w-full overflow-hidden text-xs text-slate-900 dark:text-white">
+      <div className="bg-white dark:bg-[#0b1016] dark:bg-gradient-to-b dark:from-[#101720] dark:via-[#0b1016] dark:to-[#070a0e] border border-slate-200 dark:border-white/[0.12] dark:ring-1 dark:ring-white/[0.12] rounded-2xl shadow-2xl max-w-md w-full overflow-hidden text-xs text-slate-900 dark:text-white">
         {/* Header */}
         <div className="p-4 border-b border-slate-200 dark:border-white/[0.08] flex items-center justify-between bg-slate-50 dark:bg-black/40">
           <div className="flex items-center gap-2.5">
