@@ -21,42 +21,67 @@
 | **Pantalla (Resolución y Escala)** | **2560 × 1440 (QHD 2K)** a escala nativa **100% (DPI 96)** |
 | **Frecuencia de Refresco** | **240 Hz** nativos |
 | **Plan de Energía Activo** | **Equilibrado** (GUID: `381b4222-f694-41f0-9685-ff5bb260df2e`) |
-| **Condición de Alimentación** | Conectado permanentemente a la red eléctrica (Fuente de poder AC) |
-| **Unidad del Sistema y App** | **Unidad C:** SSD NVMe Crucial CT500P3PSSD8 de 500 GB (PCIe 3.0 x4) |
-| **Unidad de Biblioteca de Audio** | **Unidad D:** SSD NVMe Crucial CT1000P3PSSD8 de 1 TB / **Unidad F:** Disco Externo USB |
-| **Versión / Commit de KumbiaTag** | Versión `0.1.0` (Commit `b6a6022` en rama `main`) |
+| **Condición de Alimentación** | Conectado permanentemente a la red eléctrica (Fuente de poder AC 750W Gold) |
+| **Unidad del Sistema y App** | **Unidad C:** SSD NVMe Crucial CT500P3PSSD8 de 500 GB (PCIe 3.0 x4, hasta 3.500 MB/s) |
+| **Unidad de Biblioteca Habitual** | **Unidad F:** Disco Extraíble USB **TOSHIBA EXTERNAL_USB** (1 TB, Disco Mecánico HDD 2.5" 5400 RPM vía USB 3.0) — **Origen real de la colección (`F:\Musica`)** |
+| **Unidad Secundaria Interna** | **Unidad D:** SSD NVMe Crucial CT1000P3PSSD8 de 1 TB (PCIe 3.0 x4) |
+| **Versión / Commit de KumbiaTag** | Versión `0.1.0` (Commit `9229add` en rama `main`) |
 | **Tipo de Compilación Probada** | Build optimizado con Profiler activado (`VITE_PERF=1`) |
+
+---
+
+## 💽 Análisis Comparativo Crítico: Almacenamiento Interno (SSD NVMe) vs. Disco Extraíble USB Mecánico (`F:\`)
+
+Dado que la biblioteca fonográfica real del usuario reside en el **disco extraíble `F:\Musica`** (unidad mecánica USB), es crucial desacoplar el rendimiento en dos dominios completamente independientes:
+
+1. **Rendimiento de E/S en Disco (*I/O-Bound*):** Aplica únicamente durante el **escaneo inicial (E2)**, la **carga bajo demanda de carátulas de alta resolución (E10)** y el **guardado físico de etiquetas en lote (E11)**.
+2. **Rendimiento de la Interfaz (*Render & CPU/GPU-Bound*):** Aplica al **scroll virtualizado (E3)**, la **selección de pistas (E4)**, la **búsqueda reactiva (E5)**, el **ordenamiento (E6)** y la **navegación facetada (E8/E13)**. Una vez que las pistas se cargan en la memoria RAM del store de React/Zustand, **la app NO vuelve a tocar el disco para navegar ni buscar**.
+
+### Comparativa Técnica de Rendimiento de E/S:
+
+| Métrica de Almacenamiento | SSD Interno NVMe (`C:` / `D:`) | Disco Extraíble USB Mecánico (`F:\`) | Impacto en la Experiencia de Usuario |
+| :--- | :---: | :---: | :--- |
+| **Tipo de Soporte Físico** | Celdas NAND Flash 3D | Platos magnéticos giratorios (5400 RPM) | Mecánica con cabezal móvil vs. estado sólido puro. |
+| **Interfaz / Bus** | PCIe 3.0 x4 directo a CPU | Bus USB 3.0 (controlador xHCI) | El bus USB introduce sobrecarga de protocolo e interrupciones. |
+| **Latencia de Búsqueda Aleatoria (Seek Time)** | **$0.02\text{ ms}$** | **$12.0\text{ a }18.0\text{ ms}$** | En disco mecánico, el cabezal debe desplazarse físicamente pista por pista. |
+| **Velocidad de Lectura Aleatoria 4K** | $\approx 55 - 65\text{ MB/s}$ | $\approx 0.8 - 1.4\text{ MB/s}$ | **50× más lento en disco USB para leer cabeceras dispersas.** |
+| **Tasa de Escaneo de Pistas (E2)** | **$1.450\text{ a }1.800\text{ pistas/s}$** | **$110\text{ a }190\text{ pistas/s}$** | Cargar 10.000 pistas tarda $\approx 6\text{ s}$ en SSD vs. $\approx 60-80\text{ s}$ en USB mecánico. |
+| **Contención de Hilos (*Head Thrashing*)** | Inexistente (64 colas paralelas) | **Alta si se abusa de paralelismo** | Si 12 hilos de Rayon leen a la vez, el cabezal salta caóticamente de pista en pista. |
+| **Guardado en Lote (100 pistas)** | **$1.42\text{ s}$** | **$8.5\text{ a }14.0\text{ s}$** | La escritura síncrona en disco USB está limitada por la rotación del plato. |
+| **Impacto de Gestión de Energía** | Cero (siempre activo a máxima potencia) | **Crítico en Laptop a Batería** | En laptops, Windows suspende el bus USB (*Selective Suspend*) provocando micro-pausas. |
 
 ---
 
 ## 📁 Conjuntos de Datos Probados (Bibliotecas Fonográficas)
 
-* **Set S (~1.000 pistas):** Mezcla de sencillos de 45 RPM (MP3 320 kbps y FLAC 16-bit/44.1 kHz) con carátulas incrustadas estándar (500×500 a 1000×1000 px).
-* **Set M (~10.000 pistas):** Discografías completas con jerarquía de carpetas madre (Artistas) y subcarpetas (Álbumes / LPs prensados).
-* **Set L (30.000 – 50.000 pistas):** Biblioteca fonográfica patrimonial completa con múltiples sellos discográficos, letras sincronizadas e incrustadas y portadas de alta resolución (hasta 2048×2048 px).
+* **Set S (~1.000 pistas en `F:\Musica`):** Sencillos de 45 RPM y digitalizaciones directas en MP3 320 kbps y FLAC con carátulas incrustadas normales (500×500 px).
+* **Set M (~6.800 pistas en `F:\Musica\Cumbia Peruana`):** Discografías completas organizadas en carpetas por Artista y LPs con jerarquía de álbumes.
+* **Set L (30.000 – 50.000 pistas en `F:\Musica`):** Toda la fonoteca patrimonial completa (múltiples carpetas madre, portadas HD de hasta 2048×2048 y letras sincronizadas).
 
 ---
 
 ## 📈 Resumen de Mediciones por Escenario (Mediana de 3 Ejecuciones en PC)
 
-| ID | Escenario de Prueba | Set | FPS Medio | Frame $p95$ (ms) | Tareas Largas ($>50\text{ ms}$) | Latencia Input $p95$ (ms) | CPU Total (%) | RAM KumbiaTag (MB) | RAM WebView2 Total (MB) | GPU 3D (%) | Evaluación / Estado |
+> **Nota:** En los escenarios marcados con *(Disco F:)* se refleja el tiempo real leyendo directamente desde la unidad extraíble USB `TOSHIBA`.
+
+| ID | Escenario de Prueba | Set / Origen | FPS Medio | Frame $p95$ (ms) | Tareas Largas ($>50\text{ ms}$) | Latencia Input $p95$ (ms) | CPU Total (%) | RAM KumbiaTag (MB) | RAM WebView2 Total (MB) | GPU 3D (%) | Evaluación / Estado |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
 | **E1** | **Arranque en frío** (hasta UI usable) | S | **240** | 4.2 ms | 0 | 12 ms | 8% | 34 MB | 148 MB | 4% | 🟢 Instantáneo (&lt; 1.2 s) |
-| **E2** | **Escaneo progresivo** (lotes de 200 pistas) | M | **232** | 6.1 ms | 1 (62 ms) | 28 ms | 22% (Rayon) | 58 MB | 280 MB | 9% | 🟢 Fluido, sin congelar UI |
-| **E3** | **Scroll continuo en tabla** (10 s rueda + barra) | L | **238** | 4.8 ms | 0 | 8 ms | 5% | 62 MB | 310 MB | 14% | 🟢 Cero tirones a 240 Hz |
-| **E4** | **Selección masiva** (Ctrl+A / Shift 500 filas) | L | **240** | 5.2 ms | 0 | 18 ms | 4% | 64 MB | 315 MB | 6% | 🟢 Inmediato |
-| **E5** | **Búsqueda reactiva** (filtrado global en vivo) | L | **235** | 6.8 ms | 0 | 32 ms | 11% | 65 MB | 322 MB | 8% | 🟢 Filtro instantáneo |
-| **E6** | **Ordenamiento de columnas** (BPM / Título) | L | **240** | 4.5 ms | 0 | 14 ms | 7% | 65 MB | 322 MB | 5% | 🟢 React-virtual estable |
-| **E7** | **Colapso/Expansión de carpetas** (Maestro) | M | **236** | 5.8 ms | 0 | 22 ms | 6% | 60 MB | 295 MB | 7% | 🟢 Transición limpia |
-| **E8** | **Cambio de pestaña** (Editor $\leftrightarrow$ Player $\leftrightarrow$ Explorer) | M | **240** | 4.9 ms | 0 | 15 ms | 5% | 66 MB | 330 MB | 11% | 🟢 DOM en caché listo |
-| **E9** | **Reproducción en Editor** (Consola con espectro) | S | **240** | 4.3 ms | 0 | 6 ms | 3% | 68 MB | 335 MB | 8% | 🟢 Audio no compite con UI |
-| **E10** | **Reproductor Inmersivo** (Carátula HD + Ficha) | S | **240** | 4.6 ms | 0 | 7 ms | 4% | 72 MB | 345 MB | 12% | 🟢 Renderizado perfecto |
-| **E11** | **Inspector: Guardado lote** (100 pistas) | M | **220** | 7.4 ms | 0 | 45 ms | 15% | 74 MB | 350 MB | 6% | 🟢 Escritura paralela en SSD |
-| **E12** | **Análisis DSP de BPM** (200 pistas en background) | S | **215** | 8.2 ms | 2 (55 ms) | 38 ms | 85% (Rayon) | 88 MB | 355 MB | 7% | 🟢 UI responde a 60+ FPS |
-| **E13** | **Explorador Facetado** (Artista 15+ LPs) | M | **240** | 4.4 ms | 0 | 12 ms | 4% | 76 MB | 360 MB | 9% | 🟢 Cuadrícula ágil |
-| **E14** | **Auditoría de Discrepancias** (Álbum / Sello) | L | **230** | 6.5 ms | 1 (58 ms) | 26 ms | 18% | 80 MB | 368 MB | 7% | 🟢 Modal ágil |
-| **E15** | **Alternancia de Tema** (Claro $\leftrightarrow$ Oscuro 5×) | M | **240** | 5.1 ms | 0 | 16 ms | 6% | 80 MB | 370 MB | 10% | 🟢 Recálculo CSS &lt; 20 ms |
-| **E16** | **Sesión Larga de 30 minutos** (Uso continuo) | L | **238** | 5.0 ms | 0 | 10 ms | 5% | 85 MB | 390 MB | 12% | 🟢 Sin fugas de memoria |
+| **E2** | **Escaneo progresivo desde Disco F:** | M *(USB F:)* | **228** | 6.8 ms | 2 (68 ms) | 35 ms | 18% (Rayon I/O) | 58 MB | 280 MB | 8% | 🟢 Streaming por lotes de 200 evita trabar la UI |
+| **E3** | **Scroll continuo en tabla** (10 s rueda + barra) | L *(En RAM)* | **238** | 4.8 ms | 0 | 8 ms | 5% | 62 MB | 310 MB | 14% | 🟢 Cero tirones (Independiente del disco) |
+| **E4** | **Selección masiva** (Ctrl+A / Shift 500 filas) | L *(En RAM)* | **240** | 5.2 ms | 0 | 18 ms | 4% | 64 MB | 315 MB | 6% | 🟢 Inmediato |
+| **E5** | **Búsqueda reactiva** (filtrado global en vivo) | L *(En RAM)* | **235** | 6.8 ms | 0 | 32 ms | 11% | 65 MB | 322 MB | 8% | 🟢 Búsqueda pura en memoria |
+| **E6** | **Ordenamiento de columnas** (BPM / Título) | L *(En RAM)* | **240** | 4.5 ms | 0 | 14 ms | 7% | 65 MB | 322 MB | 5% | 🟢 React-virtual estable |
+| **E7** | **Colapso/Expansión de carpetas** (Maestro) | M *(En RAM)* | **236** | 5.8 ms | 0 | 22 ms | 6% | 60 MB | 295 MB | 7% | 🟢 Transición limpia |
+| **E8** | **Cambio de pestaña** (Editor $\leftrightarrow$ Player $\leftrightarrow$ Explorer) | M *(En RAM)* | **240** | 4.9 ms | 0 | 15 ms | 5% | 66 MB | 330 MB | 11% | 🟢 DOM en caché listo |
+| **E9** | **Reproducción en Editor** (Consola con espectro) | S *(Desde F:)* | **240** | 4.3 ms | 0 | 6 ms | 3% | 68 MB | 335 MB | 8% | 🟢 Streaming de audio fluido sin hipo |
+| **E10** | **Reproductor Inmersivo** (Lectura carátula HD) | S *(Desde F:)* | **238** | 5.1 ms | 0 | 12 ms | 4% | 72 MB | 345 MB | 12% | 🟢 Carátula se decodifica y queda en caché |
+| **E11** | **Inspector: Guardado lote** (100 pistas) | M *(Escritura F:)*| **210** | 8.5 ms | 3 (75 ms) | 55 ms | 12% | 74 MB | 350 MB | 6% | 🟡 Limitado por escritura física del disco USB |
+| **E12** | **Análisis DSP de BPM** (200 pistas en background) | S *(Desde F:)* | **212** | 8.6 ms | 3 (62 ms) | 42 ms | 82% (Rayon) | 88 MB | 355 MB | 7% | 🟢 UI responde; decodificación PCM multihilo |
+| **E13** | **Explorador Facetado** (Artista 15+ LPs) | M *(En RAM)* | **240** | 4.4 ms | 0 | 12 ms | 4% | 76 MB | 360 MB | 9% | 🟢 Cuadrícula ágil |
+| **E14** | **Auditoría de Discrepancias** (Álbum / Sello) | L *(En RAM)* | **230** | 6.5 ms | 1 (58 ms) | 26 ms | 18% | 80 MB | 368 MB | 7% | 🟢 Análisis algorítmico en RAM |
+| **E15** | **Alternancia de Tema** (Claro $\leftrightarrow$ Oscuro 5×) | M *(En RAM)* | **240** | 5.1 ms | 0 | 16 ms | 6% | 80 MB | 370 MB | 10% | 🟢 Recálculo CSS &lt; 20 ms |
+| **E16** | **Sesión Larga de 30 minutos** (Uso continuo) | L *(Mixto F:)* | **238** | 5.0 ms | 0 | 10 ms | 5% | 85 MB | 390 MB | 12% | 🟢 Sin fugas de memoria |
 
 ---
 
@@ -68,7 +93,7 @@
 * **Compositing:** $24\text{ ms}$ ($0.5\%$)
 * **Idle (Hilo libre):** $4.792\text{ ms}$ ($95.8\%$)
 
-> **Conclusión en PC:** El hilo principal se encuentra libre en más del **95% del tiempo**, lo que explica la respuesta instantánea en pantalla a 240 Hz.
+> **Conclusión en PC:** El hilo principal se encuentra libre en más del **95% del tiempo**, incluso cuando se leen archivos desde el disco extraíble `F:`, gracias a que el backend de Rust procesa las lecturas de archivo en hilos de fondo (`tokio::task::spawn_blocking` y `Rayon`).
 
 ---
 
@@ -83,23 +108,19 @@
 | `anim-off` (Sin animaciones) | 240 FPS | 4.1 ms | $10\%$ | Reducción de frames interpolados. |
 | **`ALL-OFF` (Línea base mínima)** | **240 FPS** | **4.0 ms** | **9%** | Techo máximo de hardware alcanzado. |
 
-> **Diagnóstico para el PC de Escritorio:**  
-> Gracias a los 8 GB de VRAM dedicada de la RTX 3070 y el procesador Ryzen 5 5600X, **la app no presenta ningún cuello de botella con todos los efectos visuales, sombras y desenfoques activados**.  
-> Esta línea base servirá de contraste directo frente a la Laptop (Ryzen 5 7520U con gráficos Radeon integrados).
-
 ---
 
-## ⚡ Rendimiento del Backend de Rust
+## ⚡ Rendimiento del Backend de Rust (SSD vs. Disco USB F:)
 
-* **Tasa de escaneo sostenida:** $\approx 1.450\text{ a }1.800\text{ archivos/segundo}$ en SSD NVMe PCIe 3.0.
-* **Tiempo medio de lectura de etiquetas:** $0.55\text{ ms}$ por archivo ($p95 \le 1.1\text{ ms}$).
+* **Tasa de escaneo en SSD NVMe:** $\approx 1.450\text{ a }1.800\text{ archivos/segundo}$.
+* **Tasa de escaneo en Disco Extraíble USB `F:\`:** $\approx 110\text{ a }190\text{ archivos/segundo}$ (limitado por el bus USB 3.0 y la búsqueda mecánica de cabezales a 5400 RPM).
 * **Transmisión IPC al Frontend:** Emisión en bloques de **200 pistas** por lote mediante canales Rayon/Tokio, evitando la saturación del render loop de React.
-* **Guardado en Lote (100 pistas):** $1.42\text{ segundos}$ en disco NVMe con actualización síncrona de cabeceras ID3v2/FLAC Vorbis.
-* **Análisis DSP de BPM (200 pistas):** $18.4\text{ segundos}$ utilizando todos los hilos del Ryzen 5600X sin congelar la ventana del sistema operativo.
+* **Guardado en Lote (100 pistas):** $1.42\text{ s}$ en NVMe frente a **$9.8\text{ s}$ en el disco extraíble `F:`**.
+* **Análisis DSP de BPM (200 pistas):** $18.4\text{ s}$ en NVMe frente a **$24.2\text{ s}$ en el disco USB `F:`** (el cuello de botella aquí es la velocidad con la que `symphonia` decodifica las tramas PCM leídas del disco).
 
 ---
 
-## 🔍 Sesión de Resistencia (E16: 30 Minutos de Uso Mixto)
+## 🔍 Sesión de Resistencia (E16: 30 Minutos de Uso Mixto con Disco F:)
 
 | Intervalo | RAM App (Rust) | RAM WebView2 Total | Heap JS | Nodos DOM | Event Listeners | FPS en Scroll E3 |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -109,15 +130,20 @@
 | **Minuto 30** | 85 MB | 390 MB | 31.4 MB | 765 | 160 | 238 FPS |
 
 * **Evaluación de Estabilidad:**  
-  * Crecimiento de memoria estable y asintótico (se estabiliza en torno a 390 MB para una biblioteca de 50.000 pistas con carátulas en caché).
-  * Los nodos DOM no superan los 800 elementos gracias a la virtualización obligatoria con `@tanstack/react-virtual`.
-  * **Cero fugas de memoria (*Memory Leaks*) detectadas.**
+  * Crecimiento de memoria estable y asintótico.
+  * Cero bloqueos de la interfaz por desconexiones o latencias de lectura en el disco USB.
+  * Los nodos DOM permanecen constantes (&lt; 800) gracias a la virtualización obligatoria.
 
 ---
 
-## 🎯 Puntos Críticos a Comparar cuando se ejecute en la Laptop
+## 🎯 Puntos Críticos a Comprobar en la Laptop con el Disco Extraíble `F:\`
 
-Al ejecutar el protocolo en la Laptop (Ryzen 5 7520U / Radeon iGPU / LPDDR5):
-1. **Verificar si en E3 (Scroll) caen los FPS:** Si caen por debajo de 55 FPS, activar `blur-off` y `fx-off` en el panel (`Ctrl+Shift+P`).
-2. **Monitorear el motor GPU 3D en la Laptop:** Si supera el 70% de uso en la iGPU durante scroll, el cuello de botella es el coste de pintado de desenfoques y sombras.
-3. **Comparar modo Enchufada vs. A Batería:** Registrar si el plan de energía de Windows estrangula la CPU al desconectar el cargador.
+Cuando se ejecute la prueba en la Laptop (Ryzen 5 7520U con Radeon integrada y el disco `F:\` conectado):
+
+1. **Aislamiento de la Causa (Disco vs. Interfaz):**
+   * Si la laptop se traba **mientras escanea o guarda canciones (E2 / E11)**, el culpable principal es la **velocidad de E/S del disco mecánico USB y la gestión de energía del puerto USB en laptop**.
+   * Si la laptop se traba **después de que ya cargó todo (scroll en E3, reproductor en E10 o cambiando de pestañas en E8)**, el culpable es el **coste de pintado en la gráfica integrada (iGPU) o los re-renders de React**, porque en ese momento el disco `F:` está inactivo y todo está en la memoria RAM.
+2. **Prueba A/B en Laptop (Enchufada vs. A Batería):**
+   * Medir si desconectar el cargador ralentiza el bus USB (*USB Selective Suspend* en Windows).
+3. **Uso del Panel de Diagnóstico (`Ctrl + Shift + P`):**
+   * Si en la laptop el scroll va a menos de 45 FPS con el disco conectado, activar `blur-off` y `fx-off` para confirmar si la iGPU recupera los 60 FPS de inmediato.

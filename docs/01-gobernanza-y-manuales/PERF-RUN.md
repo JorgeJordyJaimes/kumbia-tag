@@ -60,6 +60,12 @@ En equipos con gráficos integrados (iGPU) o energía limitada, utiliza los boto
 
 ## 4. 📋 Protocolo de Ejecución de Escenarios (E1 a E16)
 
+> **⚠️ Consideración Clave sobre Almacenamiento (Disco Extraíble USB F:\):**  
+> Si tu biblioteca se encuentra en un **disco extraíble USB mecánico** (como `F:\Musica` en el disco TOSHIBA 5400 RPM):  
+> - **Fase I/O-Bound (Lectura y Escritura):** Durante el escaneo inicial (**E2**) y el guardado de etiquetas (**E11**), los tiempos dependerán de la velocidad física de la aguja del disco y del bus USB (unas 110-190 canciones/segundo vs 1.600 en NVMe).  
+> - **Fase Render/GPU-Bound (Navegación e Interfaz):** Durante el scroll (**E3**), búsqueda (**E5**), ordenamiento (**E6**) y reproducción (**E10**), las canciones ya están en la memoria RAM. Si la app se traba aquí en la laptop, **la causa es la pantalla/GPU o re-renders de React, no el disco USB**.  
+> Por tanto, en la laptop realiza la prueba con el disco `F:\` conectado tanto **enchufada** como **a batería** para comprobar si el plan de energía estrangula el puerto USB o la iGPU.
+
 Ejecuta cada escenario 3 veces sobre el set de prueba (**Set S**: ~1.000 pistas, **Set M**: ~10.000 pistas, **Set L**: biblioteca real):
 
 1. **E1 (Arranque):** Abrir la app y medir tiempo hasta ver la tabla lista.
