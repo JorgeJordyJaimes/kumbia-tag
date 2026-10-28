@@ -58,7 +58,7 @@ La aplicación se organiza en **tres vistas principales de trabajo**, una **barr
 * **Botón "Discrepancias":** Abre el Analizador y Corrector Ortográfico de metadatos.
 
 ### 3.3. Panel Inspector de Metadatos Unificado
-* **Formulario Continuo:** Se eliminaron las pestañas "Principal" y "Extendido"; todos los campos se editan en un único formulario vertical.
+* **Formulario Ergonómico en Pares:** Se eliminaron las pestañas "Principal" y "Extendido"; todos los campos se editan en un formulario fluido agrupando campos afines de dos en dos (*Año / Pistas*, *Sello / Catálogo*, *BPM / Clave*) para reducir drásticamente el desplazamiento vertical.
 * **Orden de Campos:**
   * Título, Artista (Grupo/Orquesta), Artista del Álbum (Cantante Solista).
   * Álbum, Año, Género, Pista / Total Pistas.
@@ -72,6 +72,7 @@ La aplicación se organiza en **tres vistas principales de trabajo**, una **barr
 * **Persistencia Física Garantizada:** Al guardar (individual o en lote múltiple), el sistema escribe físicamente el BPM y todos los cambios en el archivo en disco (`ID3v2 TBPM`, `FLAC BPM`, `MP4 tmpo`, `WMA TBPM`).
 
 ### 3.4. Gestor y Optimizador de Carátulas
+* **Selector de Tamaño Compacto y Expandido:** Permite alternar entre miniatura ergonómica compacta (80×80 px) y vista previa grande (192×192 px), ahorrando más de 100 píxeles verticales en el inspector.
 * **Compresión Inteligente Automática:** Al cargar carátulas pesadas (ej. 2048×2048 px de 3 MB), el sistema las optimiza y comprime automáticamente para evitar que el Explorador de Windows colapse o se ralentice al entrar a la carpeta.
 * **Botón Exclusivo "Guardar Carátula":** Permite guardar exclusivamente la carátula sin alterar ni sobreescribir las etiquetas de texto.
 * **Telemetría Técnica y Previsualización HD:** Muestra formato, resolución en píxeles y peso en KB/MB, con un botón modal (icono de ojo) para previsualizar la carátula en tamaño completo con zoom.
@@ -122,7 +123,9 @@ Herramienta diseñada para limpiar y estandarizar bibliotecas con inconsistencia
 ## 8. 🎧 Pestaña [ Reproductor ] y Consola MusicBee
 
 * **Consola Inferior Permanente:** Barra horizontal ergonómica con controles de transporte, fader de volumen, tiempo transcurrido/restante, badge cromático de formato, flujo de metadatos (`Tema • Grupo • Album • Cantante • Genero • BPM`), calificación por estrellas y espectro reactivo.
-* **Vista Reproductor Inmersiva:** Carátula en gran escala, vinilo giratorio y número de pista de gran tamaño reubicado en la esquina superior derecha.
+* **Consola con Miniatura de Carátula:** Muestra la portada en miniatura de la canción que está sonando en la barra inferior fija de la app.
+* **Vista Reproductor Inmersiva:** Carátula en gran escala, vinilo giratorio y número de pista en tamaño gigante reubicado en la esquina superior derecha (`#02`).
+* **Ficha Editorial con Paleta Cromática Mnemotécnica:** Los metadatos de la cabecera en el reproductor conservan su rica diferenciación de colores contrastados (Cantante en cian `text-sky-400`, Álbum en violeta `text-purple-300`, Año en coral negrita `text-rose-400`, Sello en ámbar `text-amber-400` y Género en naranja `text-orange-400`) para una asociación visual instantánea.
 * **Estado del Módulo Karaoke:** El renderizado interactivo en tiempo real de letras fue retirado de la interfaz por saturación de CPU/GPU, pero las letras incrustadas se conservan y se gestionan desde el editor de metadatos.
 
 ---
@@ -132,3 +135,14 @@ Herramienta diseñada para limpiar y estandarizar bibliotecas con inconsistencia
 * **Modo Oscuro (Por Defecto):** Estética *Hardware Maquinado & Obsidian Glass*, con chasis negro OLED (`#050505`), tarjetas `#0B0F12` y acentos joya esmeralda/ámbar/cyan.
 * **Modo Claro (Light Mode):** Paleta luminosa de alta legibilidad (`#ffffff`, `#f8fafc`, bordes `#e2e8f0`, texto `#0f172a`), con todas las ventanas emergentes (modales) totalmente adaptadas y libres de bloques oscuros residuales.
 * **Selector Rápido:** Botón Sol / Luna en la cabecera superior para alternar instantáneamente entre temas.
+
+
+---
+
+## 10. ⚡ Motor de Telemetría y Profiler de Rendimiento (`Ctrl+Shift+P`)
+
+* **Panel de Diagnóstico Flotante:** Accesible globalmente con el atajo de teclado **`Ctrl + Shift + P`** o mediante el badge en la esquina inferior derecha.
+* **Métricas en Vivo:** Muestra FPS en tiempo real (con anillo de 600 fotogramas), percentiles de frame ($p50, p95, p99$), conteo de tareas largas (*Long Tasks* $>50\text{ ms}$) y consumo de memoria Heap de JavaScript.
+* **Interruptores A/B para Aislar Cuellos de Botella:** Permite activar y desactivar instantáneamente capas visuales en la laptop (`fx-off`, `blur-off`, `grad-off`, `anim-off`, `hover-off` y `ALL-OFF`) para descubrir empíricamente si la lentitud proviene del fill-rate de la GPU o de la lógica de React.
+* **Exportación JSON:** Descarga directa de informes de telemetría (`perf-<equipo>-<fecha>.json`) para comparativas de rendimiento documentadas.
+* **Diagnóstico de Almacenamiento (Disco F:\):** Desacoplamiento explícito entre el cuello de botella de E/S física al escanear/guardar en discos extraíbles mecánicos USB (`F:\Musica`) y la velocidad de renderizado de la interfaz en RAM.

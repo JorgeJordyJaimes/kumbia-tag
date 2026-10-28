@@ -47,6 +47,18 @@ npm run dev
 
 ---
 
+
+---
+
+## ⚡ Telemetría y Profiler en Tiempo Real (`Ctrl + Shift + P`)
+
+KumbiaTag cuenta con un **panel de diagnóstico de rendimiento integrado** para monitorear la fluidez y aislar cuellos de botella en laptops o equipos con gráficos integrados:
+
+* **Atajo Global:** Presiona `Ctrl + Shift + P` en cualquier momento para abrir el profiler flotante.
+* **Métricas en Vivo:** FPS medidos con anillo de 600 fotogramas, percentiles de frame time ($p50$, $p95$, $p99$), memoria heap de JavaScript y conteo de tareas largas ($>50\text{ ms}$).
+* **Interruptores A/B de Aislamiento:** Activa o desactiva con un solo clic sombras (`fx-off`), filtros (`filter-off`), desenfoques de fondo (`blur-off`), degradados (`grad-off`) o todo junto (`ALL-OFF`) para saber al instante si la lentitud proviene del fill-rate de la GPU o del hilo principal de React.
+* **Diagnóstico de Almacenamiento:** Análisis desacoplado entre el tiempo de lectura/escritura física en discos mecánicos USB (`F:\Musica`) y la velocidad pura de renderizado en memoria RAM.
+
 ## 📚 Índice Canónico de Documentación (`docs/`)
 
 Toda la documentación técnica, manuales, bitácoras y especificaciones del proyecto residen centralizadas y vivas en la carpeta [`docs/`](./docs/), organizada en **6 categorías temáticas**:
@@ -58,11 +70,14 @@ Toda la documentación técnica, manuales, bitácoras y especificaciones del pro
 | [**`manual-proyecto.md`**](./docs/01-gobernanza-y-manuales/manual-proyecto.md) | **Manual Maestro de KumbiaTag:** Guía de uso de las tres vistas (Editor, Explorador, Reproductor), inspector unificado, analizador de discrepancias y controles de selección. |
 | [**`git-rules.md`**](./docs/01-gobernanza-y-manuales/git-rules.md) | **Guía Canónica de Flujo Git:** Ciclo continuo atómico, Conventional Commits en español y reglas de ramas. |
 | [**`requisitos.md`**](./docs/01-gobernanza-y-manuales/requisitos.md) | **Guía de Requisitos e Instalación:** SDKs de Windows, C++ Build Tools, dependencias, resolución de problemas y modos de compilación. |
+| [**`PERF-RUN.md`**](./docs/01-gobernanza-y-manuales/PERF-RUN.md) | **Manual Operativo de Rendimiento:** Guía de uso del profiler `Ctrl+Shift+P`, ejecución de los escenarios E1 a E16 y diagnóstico de cuellos de botella en laptop vs. PC. |
 
 ### 2. ⚡ Arquitectura Técnica e Infraestructura (`docs/02-arquitectura-tecnica/`)
 | Documento | Descripción y Propósito |
 | :--- | :--- |
 | [**`arquitectura-tecnica.md`**](./docs/02-arquitectura-tecnica/arquitectura-tecnica.md) | **Arquitectura Técnica y Motor DSP:** Desacoplamiento Tokio/Rayon, adaptadores de tags, optimizador de imágenes y streaming IPC. |
+| [**`protocolo-medicion-rendimiento.md`**](./docs/02-arquitectura-tecnica/protocolo-medicion-rendimiento.md) | **Protocolo Canónico de Medición de Rendimiento:** Escenarios de prueba, métricas de telemetría y matriz de experimentos A/B. |
+| [**`resultados-rendimiento-PC.md`**](./docs/02-arquitectura-tecnica/resultados-rendimiento-PC.md) | **Línea Base en PC de Escritorio:** Ficha técnica explícita (Ryzen 5 5600X, RTX 3070, 32GB RAM, 240 Hz), 16 escenarios probados y comparativa SSD NVMe vs. Disco Extraíble USB mecánico `F:\`. |
 
 ### 3. 🎨 Diseño Visual, UI/UX y Sistema de Diseño (`docs/03-diseno-uiux/`)
 | Documento | Descripción y Propósito |
