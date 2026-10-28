@@ -155,8 +155,9 @@ KumbiaTag está concebido para gestionar bibliotecas de **10.000 a más de 50.00
    * La fila activa en la tabla de pistas utiliza un resaltado amarillo fluorescente de alta visibilidad para que el usuario nunca pierda la orientación de qué casilla o fila está navegando.
 4. **Diferenciación Cromática de Columnas:**
    * La columna de **Sello** y la columna de **Álbum** cuentan con estilos de color específicos para facilitar su lectura rápida en listas de miles de canciones.
-5. **Ajuste Ergonómico en Reproductor:**
-   * El **número de pista** se muestra en tamaño grande en la esquina superior derecha del reproductor inmersivo.
+5. **Ajuste Ergonómico y Ficha Editorial en Reproductor:**
+   * El **número de pista** se muestra en tamaño grande en la esquina superior derecha del reproductor inmersivo con tipografía serif itálica destacada (`#02`).
+   * La **Ficha Editorial del Reproductor** conserva estrictamente su **paleta multicolor contrastada** (Cantante en cian `text-sky-400`, Álbum en violeta `text-purple-300`, Año en coral negrita `text-rose-400`, Sello en ámbar `text-amber-400` y Género en naranja `text-orange-400`), respetando la necesidad visual de asociar metadatos por color específico.
 
 ---
 
@@ -189,5 +190,5 @@ La siguiente tabla resume los lineamientos mandatorios de KumbiaTag para consult
 | **Búsqueda** | Búsqueda global que filtra simultáneamente todas las columnas de la tabla. | Encuentra pistas al instante por cantante, director, sello o matriz. |
 | **Selección** | Botones superiores para *Seleccionar todo* (sincronizado) y *Deseleccionar* (con contador). | Control rápido de selecciones masivas con un solo clic. |
 | **Discrepancias** | Auditoría ortográfica y tipográfica por columna con unificación canónica y botón de Deshacer (*Undo*). | Catálogo fonográfico uniforme sin dobles espacios, erratas ni tildes perdidas. |
-| **UI / Temas** | Modo Oscuro por defecto (*Hardware Maquinado*) + Modo Claro integral + fila amarillo fluorescente. | Ergonomía visual de nivel profesional para largas sesiones de trabajo. |
+| **UI / Temas** | Modo Oscuro por defecto (*Hardware Maquinado*) + Modo Claro integral + fila amarillo fluorescente + ficha editorial multicolor en reproductor. | Ergonomía visual de nivel profesional para largas sesiones de trabajo y rápida asociación mnemotécnica. |
 | **Fonografía** | LP $\rightarrow$ 45 RPM $\rightarrow$ EP $\rightarrow$ Cassette $\rightarrow$ CD. Desambiguación Grupo vs. Cantante. | Preservación fidedigna de la historia material de la cumbia peruana y latina. |
