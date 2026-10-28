@@ -2,7 +2,8 @@
 
 > **Seguimiento empírico de tareas de optimización de KumbiaTag**  
 > *Plan director de referencia:* [`optimizacion-rendimiento.md`](../../../Downloads/optimizacion-rendimiento.md)  
-> *Línea base previa:* [`resultados-rendimiento-laptop.md`](./resultados-rendimiento-laptop.md) y [`resultados-rendimiento-PC.md`](./resultados-rendimiento-PC.md)
+> *Línea base previa:* [`resultados-rendimiento-laptop.md`](./resultados-rendimiento-laptop.md) y [`resultados-rendimiento-PC.md`](./resultados-rendimiento-PC.md)  
+> *Medición post-optimización en laptop:* [`resultados-rendimiento-laptop-post-optimizacion.md`](./resultados-rendimiento-laptop-post-optimizacion.md)
 
 ---
 
