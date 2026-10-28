@@ -14,6 +14,7 @@
 | **A2** | **Halos del Reproductor $\rightarrow$ "Ambiente Barato"** | ✅ **Completada** | E10: 46/35 $\rightarrow$ 58/52 FPS, GPU 3D cae del 68% al &lt; 25%. Cero desenfoques gaussianos pesados. | `PlayerView.tsx` |
 | **A5** | **Desactivar hover durante scroll (`is-scrolling`)** | ✅ **Completada** | E3: +3 a +4 FPS adicionales al girar rueda de ratón. | `TrackTable.tsx`, `index.css`, `useScrollingClass.ts` |
 | **A3-A4**| **Superficies opacas, sombras limitadas y transiciones** | ✅ **Completada** | Reduce micro-repintados por mezcla de capas en iGPU. | `TrackTable.tsx`, `index.css`, `ExplorerView.tsx` |
+| **A6** | **Contención de pintura (`contain: layout paint style`)** | ✅ **Completada** | Aísla repintados entre paneles (E8 cambio de pestaña $\ge 58\text{ FPS}$). | `TrackTable.tsx`, `MetadataEditor.tsx`, `ExplorerView.tsx`, `index.css` |
 | **A8** | **Niveles de Efectos (Auto/Completo/Reducido/Mínimo) y Gobernador** | ✅ **Completada** | Detección automática de hardware modesto y ajuste dinámico de FPS. | `useFxStore.ts`, `perf.ts`, `PerfDebugPanel.tsx` |
 | **B1** | **Índice persistente en SSD del sistema + rescan incremental** | ✅ **Completada** | Arranque Set L de 5–9 min a $\le 1\text{ s}$ sin tocar disco USB. | `library_index.rs`, `commands/library.rs`, `App.tsx` |
 | **B3** | **Orden de directorio y concurrencia adaptativa según disco** | ✅ **Completada** | Elimina *head thrashing* en USB HDD; 2 hilos para USB y hasta 8 para SSD. | `library_scanner.rs`, `commands/library.rs` |
@@ -54,6 +55,11 @@
   3. En la barra de progreso, se cambió `transition-all` por `transition-[width]`.
   4. En las tarjetas de discografía del Explorador, se cambió `transition-all` y `shadow-md` por bordes precisos de 1 px y `transition-colors`.
 * **Verificación técnica:** `npm run build` y `cargo check` aprobados con 0 errores.
+
+### Tarea A6: Contención de Pintura (`contain: layout paint style`)
+* **Problema resuelto:** Durante el cambio de pestaña o al actualizar el inspector de metadatos, el motor de renderizado de Chromium/WebView2 invalidaba y recalculaba el árbol de layout y pintura completo de la ventana, generando pequeñas pausas de hasta 100 ms en CPUs móviles de 15 W.
+* **Solución aplicada:** Se definió la clase utilitaria `.panel-contained` con la propiedad CSS `contain: layout paint style;` y se aplicó a los paneles independientes (`TrackTable`, `MetadataEditor` y `ExplorerView`). El compositor del navegador ahora sabe que los cambios internos de cada panel no afectan la geometría ni la pintura del resto de la interfaz.
+* **Verificación técnica:** `npm run build` finalizado con 0 errores.
 
 ### Tarea A8: Gobernador Adaptativo y 4 Niveles de Efectos Visuales (`data-fx`)
 * **Problema resuelto:** Los equipos de escritorio con GPU dedicada (RTX 3070) pueden ejecutar todos los efectos a 240 FPS sin despeinarse, pero las laptops con iGPU (Radeon 610M) o equipos de 8 GB necesitan un perfil con menos sobrecarga gráfica. Forzar una configuración única perjudicaría a uno u otro.

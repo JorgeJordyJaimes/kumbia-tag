@@ -533,3 +533,11 @@ html[data-fx="min"] * {
   animation: none !important;
   transition: none !important;
 }
+
+
+/* =========================================================================
+   A6: CONTENCIÓN DE PINTURA Y AISLAMIENTO DE PANELES
+   ========================================================================= */
+.panel-contained {
+  contain: layout paint style;
+}

@@ -939,7 +939,7 @@ export const TrackTable: React.FC = () => {
       : 0;
 
   return (
-    <div className="flex-1 flex flex-col h-full bg-studio-bg overflow-hidden select-none relative">
+    <div className="flex-1 flex flex-col h-full bg-studio-bg overflow-hidden select-none relative panel-contained">
       {/* Live Loading Banner */}
       {isLoading && loadingProgress && (
         <div className="bg-emerald-950/40 border-b border-emerald-500/30 px-3 py-1.5 flex items-center justify-between text-xs font-mono text-emerald-400 z-20">

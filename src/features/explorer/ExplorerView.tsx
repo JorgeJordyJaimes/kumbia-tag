@@ -778,7 +778,7 @@ export const ExplorerView: React.FC = () => {
   }, [contextMenu.visible]);
 
   return (
-    <div className="flex-1 flex overflow-hidden bg-slate-100 dark:bg-[#050505] text-slate-900 dark:text-slate-100 font-sans select-none relative">
+    <div className="flex-1 flex overflow-hidden bg-slate-100 dark:bg-[#050505] text-slate-900 dark:text-slate-100 font-sans select-none relative panel-contained">
       
       {/* ========================================================================= */}
       {/* COLUMNA 1: DIRECTORIO DE ARTISTAS / CANTANTES (Left Panel Colapsable) */}
