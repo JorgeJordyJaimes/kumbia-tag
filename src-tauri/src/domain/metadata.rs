@@ -77,6 +77,30 @@ pub struct MetadataUpdate {
     pub lyrics: Option<String>,
 }
 
+impl MetadataUpdate {
+    pub fn has_any_change(&self) -> bool {
+        self.title.is_some()
+            || self.artist.is_some()
+            || self.album.is_some()
+            || self.album_artist.is_some()
+            || self.year.is_some()
+            || self.genre.is_some()
+            || self.track_number.is_some()
+            || self.total_tracks.is_some()
+            || self.disc_number.is_some()
+            || self.total_discs.is_some()
+            || self.comment.is_some()
+            || self.catalog_number.is_some()
+            || self.composer.is_some()
+            || self.conductor.is_some()
+            || self.publisher.is_some()
+            || self.bpm.is_some()
+            || self.initial_key.is_some()
+            || self.cover_bytes_base64.is_some()
+            || self.lyrics.is_some()
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AudioAnalysisResult {
     pub path: String,

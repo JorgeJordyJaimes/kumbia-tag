@@ -36,7 +36,25 @@ impl BatchTagger {
             errors: Vec::new(),
         };
 
-        for (i, update) in updates.iter().enumerate() {
+        // B5: Ordenar por directorio contenedor para maximizar localidad física y evitar head thrashing
+        let mut sorted_updates = updates.to_vec();
+        sorted_updates.sort_by(|a, b| {
+            let p_a = Path::new(&a.path);
+            let p_b = Path::new(&b.path);
+            let dir_a = p_a.parent().unwrap_or(p_a);
+            let dir_b = p_b.parent().unwrap_or(p_b);
+            dir_a.cmp(dir_b)
+        });
+
+        let total = sorted_updates.len();
+
+        for (i, update) in sorted_updates.iter().enumerate() {
+            // B5: Si una pista no tiene ningún campo modificado, no se toca el archivo en disco
+            if !update.has_any_change() {
+                report.succeeded += 1;
+                continue;
+            }
+
             let path = Path::new(&update.path);
 
             // En Windows, si el archivo tiene el atributo de 'solo lectura', lo removemos para permitir guardar tags
@@ -62,14 +80,19 @@ impl BatchTagger {
             }
 
             if let Some(w) = window {
-                let _ = w.emit(
-                    "save-metadata-progress",
-                    SaveProgressPayload {
-                        current: i + 1,
-                        total: updates.len(),
-                        path: update.path.clone(),
-                    },
-                );
+                // Limitar eventos de progreso para no saturar el canal IPC
+                let is_last = i + 1 == total;
+                let should_emit = total <= 20 || (i + 1) % 5 == 0 || is_last;
+                if should_emit {
+                    let _ = w.emit(
+                        "save-metadata-progress",
+                        SaveProgressPayload {
+                            current: i + 1,
+                            total,
+                            path: update.path.clone(),
+                        },
+                    );
+                }
             }
         }
 

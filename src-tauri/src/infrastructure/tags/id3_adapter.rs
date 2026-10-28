@@ -411,7 +411,77 @@ fn read_riff_fallback(path: &Path) -> Option<RiffFallback> {
     }
 }
 
+fn fast_mp3_duration(path: &Path) -> Option<f64> {
+    use std::fs::File;
+    use std::io::{Read, Seek, SeekFrom};
+
+    let mut file = File::open(path).ok()?;
+    let file_len = file.metadata().ok()?.len();
+    if file_len < 128 {
+        return None;
+    }
+
+    let mut id3_hdr = [0u8; 10];
+    if file.read_exact(&mut id3_hdr).is_err() {
+        return None;
+    }
+
+    let mut audio_offset: u64 = 0;
+    if &id3_hdr[0..3] == b"ID3" {
+        let tag_size = ((id3_hdr[6] as u64 & 0x7F) << 21)
+            | ((id3_hdr[7] as u64 & 0x7F) << 14)
+            | ((id3_hdr[8] as u64 & 0x7F) << 7)
+            | (id3_hdr[9] as u64 & 0x7F);
+        audio_offset = 10 + tag_size;
+    }
+
+    file.seek(SeekFrom::Start(audio_offset)).ok()?;
+
+    let mut search_buf = [0u8; 4096];
+    let n = file.read(&mut search_buf).ok()?;
+    if n < 4 {
+        return None;
+    }
+
+    for i in 0..(n - 3) {
+        if search_buf[i] == 0xFF && (search_buf[i + 1] & 0xE0) == 0xE0 {
+            let b1 = search_buf[i + 1];
+            let b2 = search_buf[i + 2];
+            let version = (b1 >> 3) & 0x03;
+            let layer = (b1 >> 1) & 0x03;
+            let bitrate_idx = (b2 >> 4) & 0x0F;
+
+            let bitrate_kbps = match (version, layer, bitrate_idx) {
+                (3, 1, idx) => {
+                    const TAB: [u32; 16] = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 0];
+                    TAB[idx as usize]
+                }
+                (2 | 0, 1, idx) => {
+                    const TAB: [u32; 16] = [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160, 0];
+                    TAB[idx as usize]
+                }
+                _ => 0,
+            };
+
+            if bitrate_kbps > 0 {
+                let audio_bytes = file_len.saturating_sub(audio_offset + i as u64);
+                let duration_secs = (audio_bytes as f64 * 8.0) / (bitrate_kbps as f64 * 1000.0);
+                if duration_secs > 1.0 {
+                    return Some((duration_secs * 10.0).round() / 10.0);
+                }
+            }
+        }
+    }
+
+    None
+}
+
 fn read_duration_fallback(path: &Path, ext: &str) -> Option<f64> {
+    if ext.eq_ignore_ascii_case("mp3") {
+        if let Some(d) = fast_mp3_duration(path) {
+            return Some(d);
+        }
+    }
     use symphonia::core::probe::Hint;
     use symphonia::core::io::MediaSourceStream;
     use symphonia::core::formats::FormatOptions;
