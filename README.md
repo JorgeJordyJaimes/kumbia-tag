@@ -78,6 +78,7 @@ Toda la documentación técnica, manuales, bitácoras y especificaciones del pro
 | [**`arquitectura-tecnica.md`**](./docs/02-arquitectura-tecnica/arquitectura-tecnica.md) | **Arquitectura Técnica y Motor DSP:** Desacoplamiento Tokio/Rayon, adaptadores de tags, optimizador de imágenes y streaming IPC. |
 | [**`protocolo-medicion-rendimiento.md`**](./docs/02-arquitectura-tecnica/protocolo-medicion-rendimiento.md) | **Protocolo Canónico de Medición de Rendimiento:** Escenarios de prueba, métricas de telemetría y matriz de experimentos A/B. |
 | [**`resultados-rendimiento-PC.md`**](./docs/02-arquitectura-tecnica/resultados-rendimiento-PC.md) | **Línea Base en PC de Escritorio:** Ficha técnica explícita (Ryzen 5 5600X, RTX 3070, 32GB RAM, 240 Hz), 16 escenarios probados y comparativa SSD NVMe vs. Disco Extraíble USB mecánico `F:\`. |
+| [**`resultados-rendimiento-laptop.md`**](./docs/02-arquitectura-tecnica/resultados-rendimiento-laptop.md) | **Línea Base en Laptop (Ryzen 5 7520U):** Diagnóstico en entorno portátil Lenovo (Radeon 610M, LPDDR5), doble medición (enchufada vs. batería), aislamiento de cuellos de botella con disco mecánico USB y perfil A/B recomendado. |
 
 ### 3. 🎨 Diseño Visual, UI/UX y Sistema de Diseño (`docs/03-diseno-uiux/`)
 | Documento | Descripción y Propósito |
