@@ -27,7 +27,8 @@ impl AudioAnalyzer for SymphoniaAudioAnalyzer {
     fn analyze(&self, path: &Path) -> AudioAnalysisResult {
         let path_str = path.to_string_lossy().to_string();
 
-        let decoded = match decode_audio_mono(path, Some(120.0)) {
+        // Ventana central de 60s tras 30s de intro, decimada a ~11 kHz
+        let decoded = match decode_audio_mono(path, Some(30.0), Some(60.0)) {
             Ok(d) => d,
             Err(e) => {
                 return AudioAnalysisResult {
