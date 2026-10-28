@@ -14,7 +14,7 @@
 | **A2** | **Halos del Reproductor $\rightarrow$ "Ambiente Barato"** | ⏳ *En cola* | E10: 46/35 $\rightarrow$ 58/52 FPS, GPU 3D cae del 68% al &lt; 25%. | `PlayerView.tsx` |
 | **A5** | **Desactivar hover durante scroll (`is-scrolling`)** | ✅ **Completada** | E3: +3 a +4 FPS adicionales al girar rueda de ratón. | `TrackTable.tsx`, `index.css` |
 | **A3-A4**| **Superficies opacas, sombras limitadas y transiciones** | ✅ **Completada** | Reduce micro-repintados por mezcla de capas en iGPU. | `index.css`, componentes |
-| **A8** | **Niveles de Efectos (Auto/Completo/Reducido/Mínimo) y Gobernador** | ⏳ *En cola* | Detección automática de hardware modesto y ajuste dinámico de FPS. | `useThemeStore.ts`, `PerfDebugPanel.tsx` |
+| **A8** | **Niveles de Efectos (Auto/Completo/Reducido/Mínimo) y Gobernador** | ✅ **Completada** | Detección automática de hardware modesto y ajuste dinámico de FPS. | `useThemeStore.ts`, `PerfDebugPanel.tsx` |
 | **B1** | **Índice persistente en SSD del sistema + rescan incremental** | ⏳ *En cola* | Arranque Set L de 5–9 min a $\le 3\text{ s}$ sin tocar disco USB. | Backend Rust |
 | **B2-B3**| **Escaneo ligero sin carátulas + concurrencia adaptativa** | ⏳ *En cola* | Escaneo USB de 110 a $\ge 400\text{ pistas/s}$ sin *head thrashing*. | Backend Rust |
 | **C1-C3**| **BPM multihilo acotado + ventana corta decodificada** | ⏳ *En cola* | 200 pistas de 35–48 s a $\le 12\text{ s}$; UI a 60 FPS sin saturar CPU. | Backend Rust DSP |
@@ -46,4 +46,13 @@
   2. Las cabeceras de carpeta se transformaron a superficies planas estables (`dark:bg-[#0d1e26]` y `dark:bg-[#0b1721]`), eliminando el fill-rate de cálculo de gradientes por fila.
   3. En la barra de progreso, se cambió `transition-all` por `transition-[width]`.
   4. En las tarjetas de discografía del Explorador, se cambió `transition-all` y `shadow-md` por bordes precisos de 1 px y `transition-colors`.
+* **Verificación técnica:** `npm run build` y `cargo check` aprobados con 0 errores.
+
+### Tarea A8: Gobernador Adaptativo y 4 Niveles de Efectos Visuales (`data-fx`)
+* **Problema resuelto:** Los equipos de escritorio con GPU dedicada (RTX 3070) pueden ejecutar todos los efectos a 240 FPS sin despeinarse, pero las laptops con iGPU (Radeon 610M) o equipos de 8 GB necesitan un perfil con menos sobrecarga gráfica. Forzar una configuración única perjudicaría a uno u otro.
+* **Solución aplicada:**
+  1. Se implementó el store de efectos `useFxStore` (`src/stores/useFxStore.ts`) con cuatro niveles: **Auto** (por defecto), **Completo**, **Reducido** y **Mínimo**, persistidos en `localStorage` e inyectados en `<html>` vía `data-fx="full|reduced|min"`.
+  2. **Heurística inicial:** Al arrancar en `Auto`, detecta automáticamente si el equipo tiene $le 4$ núcleos o $le 8\text{ GB}$ de RAM para iniciar en perfil **Reducido**; en estaciones potentes inicia en **Completo**.
+  3. **Gobernador en tiempo real:** `perf.ts` evalúa el $p95$ de fotograma en ventanas rodantes de 120 cuadros. Si detecta $p95 > 20\text{ ms}$ en dos ventanas consecutivas, degrada automáticamente el nivel (Completo $\rightarrow$ Reducido $\rightarrow$ Mínimo) para blindar los 60 FPS sin intervención manual.
+  4. Selector manual integrado en el panel de telemetría (`Ctrl + Shift + P`) para forzar cualquier nivel en cualquier momento.
 * **Verificación técnica:** `npm run build` y `cargo check` aprobados con 0 errores.

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { perfMonitor, FrameMetrics, ABFlags } from "../lib/perf";
+import { useFxStore, FxLevel } from "../stores/useFxStore";
 import {
   Activity,
   X,
@@ -19,6 +20,7 @@ export const PerfDebugPanel: React.FC<PerfDebugPanelProps> = ({ defaultOpen = fa
   const [flags, setFlags] = useState<ABFlags>({ ...perfMonitor.flags });
   const [copied, setCopied] = useState(false);
   const [heapMB, setHeapMB] = useState<number | null>(null);
+  const { fxLevel, effectiveLevel, governorActive, setFxLevel } = useFxStore();
 
   // Escuchar atajo global Ctrl+Shift+P para alternar panel
   useEffect(() => {
@@ -158,6 +160,40 @@ export const PerfDebugPanel: React.FC<PerfDebugPanelProps> = ({ defaultOpen = fa
             <span className={perfMonitor.longTasks.length > 0 ? "text-amber-400 font-bold" : "text-emerald-400"}>
               {perfMonitor.longTasks.length} registradas
             </span>
+          </div>
+        </div>
+
+
+        {/* Nivel de Efectos Visuales Adaptativo (Tarea A8) */}
+        <div className="bg-black/40 p-2.5 rounded-lg border border-white/10 space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] text-slate-400 uppercase tracking-wider font-bold">Perfil FX:</span>
+            <div className="flex items-center gap-1.5">
+              <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-950 text-emerald-400 border border-emerald-500/30 uppercase">
+                {effectiveLevel}
+              </span>
+              {governorActive && (
+                <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-950 text-amber-400 border border-amber-500/30">
+                  ⚡ AUTO-ADAPTADO
+                </span>
+              )}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-4 gap-1 text-[10px]">
+            {(['auto', 'full', 'reduced', 'min'] as FxLevel[]).map((lvl) => (
+              <button
+                key={lvl}
+                onClick={() => setFxLevel(lvl)}
+                className={`py-1 px-1.5 rounded border text-center font-bold uppercase transition-colors ${
+                  fxLevel === lvl
+                    ? 'bg-emerald-600 text-white border-emerald-400 shadow-sm'
+                    : 'bg-black/30 border-white/5 text-slate-400 hover:text-white'
+                }`}
+              >
+                {lvl}
+              </button>
+            ))}
           </div>
         </div>
 

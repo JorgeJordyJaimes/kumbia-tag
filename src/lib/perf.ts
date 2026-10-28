@@ -1,3 +1,4 @@
+import { useFxStore } from "../stores/useFxStore";
 /**
  * Sistema de Instrumentación y Medición de Rendimiento para KumbiaTag
  * Protocolo de telemetría ligero para aislar cuellos de botella (Frontend & WebView2).
@@ -44,6 +45,8 @@ class PerfMonitor {
   private lastFrameTime = performance.now();
   private rafId: number | null = null;
   private isRunning = false;
+  private windowFrames = 0;
+  private slowWindows = 0;
 
   public longTasks: LongTaskRecord[] = [];
   public interactions: InteractionMetric[] = [];
@@ -105,6 +108,26 @@ class PerfMonitor {
         this.frameDeltas.push(delta);
         if (this.frameDeltas.length > this.maxFrameSamples) {
           this.frameDeltas.shift();
+        }
+
+        // Tarea A8: Gobernador adaptativo en ventanas de 120 fotogramas
+        this.windowFrames++;
+        if (this.windowFrames >= 120) {
+          this.windowFrames = 0;
+          const recent = this.frameDeltas.slice(-120);
+          if (recent.length >= 100) {
+            const sorted = [...recent].sort((a, b) => a - b);
+            const p95 = sorted[Math.floor(sorted.length * 0.95)] || 0;
+            if (p95 > 20.0) {
+              this.slowWindows++;
+              if (this.slowWindows >= 2) {
+                this.slowWindows = 0;
+                useFxStore.getState().triggerGovernorDown();
+              }
+            } else {
+              this.slowWindows = 0;
+            }
+          }
         }
       }
 
