@@ -2,12 +2,31 @@ import { create } from "zustand";
 import { AudioMetadata } from "../types";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { useStatsStore } from "./useStatsStore";
+import {
+  initEqualizerEngine,
+  updateEqualizerGains,
+  getAudioFftData,
+  resumeAudioContext,
+} from "../services/equalizerService";
+import { useEqualizerStore } from "./useEqualizerStore";
 
 let hasCountedCurrentPlay = false;
 
 // Audio Engine Singleton
 let globalAudio: HTMLAudioElement | null = null;
 let currentBlobUrl: string | null = null;
+
+function ensureEqualizerAttached(audio: HTMLAudioElement) {
+  try {
+    if (initEqualizerEngine(audio)) {
+      resumeAudioContext();
+      const { gains, isEnabled, preamp } = useEqualizerStore.getState();
+      updateEqualizerGains(gains, isEnabled, preamp);
+    }
+  } catch (err) {
+    console.warn("No se pudo adjuntar ecualizador a elemento de audio:", err);
+  }
+}
 
 function revokeCurrentBlob() {
   if (currentBlobUrl) {
@@ -70,6 +89,7 @@ function getOrCreateAudio(): HTMLAudioElement {
   if (!globalAudio) {
     globalAudio = new Audio();
     globalAudio.preload = "auto";
+    globalAudio.crossOrigin = "anonymous";
   }
   return globalAudio;
 }
@@ -203,6 +223,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
       try {
         audio.pause();
         revokeCurrentBlob();
+        ensureEqualizerAttached(audio);
 
         let src = "";
         try {
@@ -241,6 +262,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
         audio.pause();
         set({ isPlaying: false });
       } else {
+        ensureEqualizerAttached(audio);
         audio.play().then(() => {
           set({ isPlaying: true });
         }).catch(console.error);
@@ -259,6 +281,8 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
     },
 
     resume: () => {
+      ensureEqualizerAttached(audio);
+      resumeAudioContext();
       audio.play().then(() => {
         set({ isPlaying: true });
       }).catch(console.error);
@@ -356,7 +380,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
     },
 
     getFrequencyData: () => {
-      return null;
+      return getAudioFftData();
     },
   };
 });

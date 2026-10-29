@@ -8,6 +8,7 @@ import { ExplorerView } from "./features/explorer/ExplorerView";
 import { PlayerView } from "./features/player/PlayerView";
 import { AnalyzerModal } from "./features/dsp-analyzer/AnalyzerModal";
 import { BatchRenamerModal } from "./features/batch-renamer/BatchRenamerModal";
+import { EqualizerModal } from "./features/equalizer/EqualizerModal";
 import { PerfDebugPanel } from "./components/PerfDebugPanel";
 import { useLibraryStore } from "./stores/useLibraryStore";
 import { useTaskQueueStore } from "./stores/useTaskQueueStore";
@@ -171,6 +172,9 @@ export function App() {
         isOpen={isRenameModalOpen}
         onClose={() => setIsRenameModalOpen(false)}
       />
+
+      {/* Ecualizador Gráfico de 20 Bandas AIMP */}
+      <EqualizerModal />
 
       {/* Panel de Telemetría y Experimentos A/B (Ctrl+Shift+P) */}
       {(import.meta.env.VITE_PERF === "1" || import.meta.env.DEV) && <PerfDebugPanel />}

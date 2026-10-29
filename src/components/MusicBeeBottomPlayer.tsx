@@ -14,9 +14,11 @@ import {
   Activity,
   Disc,
   Maximize2,
+  SlidersHorizontal,
 } from "lucide-react";
 import { usePlayerStore } from "../stores/usePlayerStore";
 import { useNavigationStore } from "../stores/useNavigationStore";
+import { useEqualizerStore } from "../stores/useEqualizerStore";
 import { FormatBadge } from "./FormatBadge";
 import { getCachedCoverSync, getTrackCoverBase64 } from "../services/coverCache";
 
@@ -55,6 +57,7 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = ({ onOp
     toggleRepeat,
   } = usePlayerStore();
 
+  const { setIsOpen: setIsEqOpen, isEnabled: isEqEnabled } = useEqualizerStore();
   const { setActiveTab } = useNavigationStore();
   const progressBarRef = useRef<HTMLDivElement | null>(null);
 
@@ -330,6 +333,21 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = ({ onOp
               title={`Volumen: ${Math.round((isMuted ? 0 : volume) * 100)}%`}
             />
           </div>
+
+          {/* Botón Ecualizador de 20 Bandas AIMP */}
+          <button
+            type="button"
+            onClick={() => setIsEqOpen(true)}
+            className={`px-1.5 py-1 rounded-md transition active:translate-y-[1px] flex items-center gap-1 border ${
+              isEqEnabled
+                ? "bg-amber-500/15 text-amber-500 dark:text-amber-400 border-amber-500/40 shadow-[0_0_8px_rgba(245,158,11,0.25)]"
+                : "bg-transparent text-slate-400 hover:text-slate-700 dark:hover:text-white border-transparent"
+            }`}
+            title="Abrir Ecualizador de 20 bandas (AIMP)"
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5" />
+            <span className="text-[10px] font-mono font-bold tracking-tight">EQ</span>
+          </button>
 
           {/* Separador fino */}
           <div className="h-5 w-[1px] bg-slate-200 dark:bg-white/[0.08] mx-0.5" />

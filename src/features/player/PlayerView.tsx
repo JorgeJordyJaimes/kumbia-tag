@@ -12,10 +12,12 @@ import {
   EyeOff,
   Disc,
   Plus,
+  SlidersHorizontal,
 } from "lucide-react";
 import { usePlayerStore } from "../../stores/usePlayerStore";
 import { useLibraryStore } from "../../stores/useLibraryStore";
 import { useNavigationStore } from "../../stores/useNavigationStore";
+import { useEqualizerStore } from "../../stores/useEqualizerStore";
 import { SpectrumVisualizer } from "../../components/SpectrumVisualizer";
 import { FormatBadge } from "../../components/FormatBadge";
 import { ConfirmModal } from "../../components/ConfirmModal";
@@ -44,6 +46,7 @@ export const PlayerView: React.FC = () => {
 
   const { tracks } = useLibraryStore();
   const { setActiveTab } = useNavigationStore();
+  const { setIsOpen: setIsEqOpen, isEnabled: isEqEnabled } = useEqualizerStore();
 
   // State
   const [coverBase64, setCoverBase64] = useState<string | null>(null);
@@ -277,6 +280,21 @@ export const PlayerView: React.FC = () => {
 
           {/* Action Controls: Switch Mode, Toggle Mini Summary, Open Full Queue */}
           <div className="flex items-center gap-2">
+            {/* Botón Ecualizador de 20 Bandas AIMP */}
+            <button
+              type="button"
+              onClick={() => setIsEqOpen(true)}
+              className={`p-2 rounded-lg border transition flex items-center gap-1.5 shadow-md active:scale-95 ${
+                isEqEnabled
+                  ? "bg-amber-500/20 border-amber-500/40 text-amber-400"
+                  : "bg-black/60 hover:bg-white/10 border-white/15 text-slate-300 hover:text-white"
+              }`}
+              title="Abrir Ecualizador de 20 bandas (AIMP)"
+            >
+              <SlidersHorizontal className="w-4 h-4" />
+              <span className="text-xs font-mono font-bold">EQ</span>
+            </button>
+
             {/* Toggle Mini Summary Button */}
             <button
               type="button"
