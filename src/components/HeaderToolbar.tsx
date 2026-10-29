@@ -3,6 +3,7 @@ import {
   FolderOpen,
   RefreshCw,
   Disc3,
+  Disc,
   Filter,
   CheckSquare,
   Square,
@@ -29,6 +30,7 @@ import { getFormatColor } from "./FormatBadge";
 import { DiscrepancyAnalyzerModal } from "../features/discrepancy-analyzer/DiscrepancyAnalyzerModal";
 import { AnalyzerModal } from "../features/dsp-analyzer/AnalyzerModal";
 import { ExportMetadataModal } from "../features/export/ExportMetadataModal";
+import { VirtualDjModal } from "../features/virtualdj/VirtualDjModal";
 import { useTaskQueueStore } from "../stores/useTaskQueueStore";
 import { useThemeStore } from "../stores/useThemeStore";
 
@@ -68,6 +70,7 @@ export const HeaderToolbar: React.FC = () => {
   const [isDiscrepancyModalOpen, setIsDiscrepancyModalOpen] = useState(false);
   const [isDspModalOpen, setIsDspModalOpen] = useState(false);
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
+  const [isVdjModalOpen, setIsVdjModalOpen] = useState(false);
   const { isAnalyzing, currentProgress } = useTaskQueueStore();
 
   // Close format dropdown when clicking outside
@@ -374,6 +377,18 @@ export const HeaderToolbar: React.FC = () => {
                 )}
               </button>
 
+              {/* Botón 8b: Importar BPM y Tonalidad desde Virtual DJ */}
+              <button
+                type="button"
+                onClick={() => setIsVdjModalOpen(true)}
+                disabled={tracks.length === 0}
+                className="p-1.5 text-sky-600 dark:text-sky-400 hover:text-sky-500 bg-white dark:bg-[#12181D] hover:bg-slate-100 dark:hover:bg-[#1A2229] rounded-md border border-slate-200 dark:border-sky-500/30 shadow-sm transition disabled:opacity-30 active:translate-y-[1px] flex-shrink-0"
+                title="Importar BPM y Tonalidad desde Virtual DJ (database.xml)"
+                aria-label="Importar desde Virtual DJ"
+              >
+                <Disc className="w-4 h-4" />
+              </button>
+
               {/* Botón 9: Exportar Metadatos (Kumbia Sound CSV) */}
               <button
                 type="button"
@@ -614,12 +629,22 @@ export const HeaderToolbar: React.FC = () => {
       <AnalyzerModal
         isOpen={isDspModalOpen}
         onClose={() => setIsDspModalOpen(false)}
+        onOpenVirtualDj={() => {
+          setIsDspModalOpen(false);
+          setIsVdjModalOpen(true);
+        }}
       />
 
       {/* Modal Exportador de Metadatos Kumbia Sound CSV */}
       <ExportMetadataModal
         isOpen={isExportModalOpen}
         onClose={() => setIsExportModalOpen(false)}
+      />
+
+      {/* Modal Importador de BPM y Tonalidad desde Virtual DJ */}
+      <VirtualDjModal
+        isOpen={isVdjModalOpen}
+        onClose={() => setIsVdjModalOpen(false)}
       />
     </>
   );

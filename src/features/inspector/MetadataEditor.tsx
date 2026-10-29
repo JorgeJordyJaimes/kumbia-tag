@@ -963,11 +963,11 @@ export const MetadataEditor: React.FC = () => {
 
               <div className="grid grid-cols-2 gap-2">
                 <Input
-                  label="Grupo Principal (Álbum)"
+                  label="Cantante Principal (Álbum)"
                   value={albumArtist}
                   onChange={(e) => setAlbumArtist(e.target.value)}
                   isDirty={isDirtyAlbumArtist}
-                  placeholder="Los Destellos o Varios Artistas"
+                  placeholder="Nombre del cantante o solista"
                 />
                 <Input
                   label="Año Prensaje"
@@ -1135,15 +1135,6 @@ export const MetadataEditor: React.FC = () => {
                   <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
                     Grupo Intérprete
                   </label>
-                  {albumArtist && (
-                    <button
-                      type="button"
-                      onClick={() => setArtist(albumArtist)}
-                      className="text-[10px] text-emerald-500 hover:underline"
-                    >
-                      Heredar del Álbum
-                    </button>
-                  )}
                 </div>
                 <input
                   type="text"

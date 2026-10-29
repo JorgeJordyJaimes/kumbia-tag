@@ -19,6 +19,8 @@ use commands::{
     read_track_cover,
     read_audio_file,
     perf_export_backend,
+    detect_virtualdj_databases,
+    parse_virtualdj_database,
 };
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -42,6 +44,8 @@ pub fn run() {
             read_track_cover,
             read_audio_file,
             perf_export_backend,
+            detect_virtualdj_databases,
+            parse_virtualdj_database,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

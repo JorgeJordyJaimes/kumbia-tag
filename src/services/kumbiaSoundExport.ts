@@ -6,7 +6,6 @@ export const KUMBIA_SOUND_HEADERS = [
   "SELLO_DISCOGRAFICO",
   "ANO_PUBLICACION",
   "NOMBRE_ALBUM",
-  "GRUPO_ALBUM",
   "LADO_FISICO",
   "PISTA_NUMERO",
   "TITULO_CANCION",
@@ -147,9 +146,8 @@ export function generateKumbiaSoundCsv(options: ExportOptions): string {
       albumName = fallback45Album;
     }
 
-    // Regla GRUPO_INTERPRETE: por defecto hereda GRUPO_ALBUM (album_artist)
-    const grupoAlbum = track.album_artist || "";
-    const grupoInterprete = track.artist || grupoAlbum;
+    // Regla GRUPO_INTERPRETE: Agrupación musical (artist)
+    const grupoInterprete = track.artist || "";
 
     // Regla LADO_FISICO: 'A' o 'B' para vinilos y casetes; vacío para CD
     let ladoFisico = (track.physical_side || "").trim().toUpperCase();
@@ -167,8 +165,8 @@ export function generateKumbiaSoundCsv(options: ExportOptions): string {
       pistaNumero = ladoFisico === "B" ? 2 : 1;
     }
 
-    // Regla VOZ: si está marcado instrumental -> 'Instrumental', si desconocido -> ''
-    let voz = track.vocal_lead || "";
+    // Regla VOZ: si vocal_lead existe se respeta; si no, hereda del Cantante (album_artist)
+    let voz = (track.vocal_lead && track.vocal_lead.trim()) || (track.album_artist && track.album_artist.trim()) || "";
     if (voz.toLowerCase() === "instrumental") {
       voz = "Instrumental";
     }
@@ -199,7 +197,6 @@ export function generateKumbiaSoundCsv(options: ExportOptions): string {
       SELLO_DISCOGRAFICO: track.publisher || "",
       ANO_PUBLICACION: track.year ? String(track.year) : "",
       NOMBRE_ALBUM: albumName,
-      GRUPO_ALBUM: grupoAlbum,
       LADO_FISICO: ladoFisico,
       PISTA_NUMERO: pistaNumero,
       TITULO_CANCION: track.title || "",

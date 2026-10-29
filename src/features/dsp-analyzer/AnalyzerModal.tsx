@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Activity, Sliders, Zap } from "lucide-react";
+import { Activity, Sliders, Zap, Disc } from "lucide-react";
 import { Modal } from "../../components/Modal";
 import { Button } from "../../components/Button";
 import { Input } from "../../components/Input";
@@ -9,9 +9,10 @@ import { useTaskQueueStore } from "../../stores/useTaskQueueStore";
 interface AnalyzerModalProps {
   isOpen: boolean;
   onClose: () => void;
+  onOpenVirtualDj?: () => void;
 }
 
-export const AnalyzerModal: React.FC<AnalyzerModalProps> = ({ isOpen, onClose }) => {
+export const AnalyzerModal: React.FC<AnalyzerModalProps> = ({ isOpen, onClose, onOpenVirtualDj }) => {
   const { tracks, selectedPaths } = useLibraryStore();
   const { startAnalysis, isAnalyzing } = useTaskQueueStore();
 
@@ -73,6 +74,30 @@ export const AnalyzerModal: React.FC<AnalyzerModalProps> = ({ isOpen, onClose })
       }
     >
       <div className="space-y-4 text-xs select-none">
+        {/* Banner de integración directa con Virtual DJ */}
+        {onOpenVirtualDj && (
+          <div className="p-3 rounded-xl bg-sky-500/10 border border-sky-500/30 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <Disc className="w-5 h-5 text-sky-400 flex-shrink-0 animate-spin-slow" />
+              <div>
+                <span className="font-semibold text-sky-300 block text-[11.5px]">
+                  ¿Tienes tus canciones analizadas en Virtual DJ?
+                </span>
+                <span className="text-[10.5px] text-sky-200/80">
+                  Importa el BPM y Tonalidad directamente desde database.xml en segundos sin procesar audio.
+                </span>
+              </div>
+            </div>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={onOpenVirtualDj}
+              className="text-sky-300 border-sky-400/40 hover:bg-sky-500/20 text-[11px] flex-shrink-0 whitespace-nowrap"
+            >
+              Usar Virtual DJ
+            </Button>
+          </div>
+        )}
         {/* R2-5: Optimización para no repetir trabajo */}
         <div className="bg-slate-50 dark:bg-studio-bg/60 p-3.5 rounded-xl border border-slate-200 dark:border-studio-border space-y-2">
           <div className="flex items-center justify-between">

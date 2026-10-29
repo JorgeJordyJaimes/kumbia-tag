@@ -148,3 +148,30 @@ export interface AnalysisProgressPayload {
   path: string;
   result: AudioAnalysisResult;
 }
+
+
+export interface VirtualDjDatabaseInfo {
+  path: string;
+  exists: boolean;
+  file_size_bytes: number;
+  label: string;
+}
+
+export interface VirtualDjTrackMatch {
+  target_path: string;
+  vdj_path: string;
+  bpm: number;
+  musical_key: string;
+  camelot_key: string;
+  title?: string;
+  artist?: string;
+}
+
+export interface VirtualDjParseResult {
+  database_path: string;
+  total_xml_songs: number;
+  total_xml_with_bpm: number;
+  matched_count: number;
+  unmatched_count: number;
+  matches: VirtualDjTrackMatch[];
+}
