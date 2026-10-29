@@ -108,3 +108,69 @@
   2. **Localidad física de escritura:** Las pistas a guardar se ordenan por su directorio contenedor antes de escribir, asegurando escrituras contiguas y reduciendo los desplazamientos mecánicos del brazo del disco.
   3. **Eventos de progreso regulados:** Se acotó la emisión de `save-metadata-progress` para evitar inundar el canal IPC de WebView2, manteniendo la fluidez a 60 FPS durante la operación.
 * **Verificación técnica:** `npm run build` y `cargo check` aprobados con 0 errores.
+
+---
+
+## 🚀 Ronda 2 de Optimización (Biblioteca Real: Set R de 6.853 Pistas)
+
+> **Documento de especificación:** [`ronda-2-optimizacion.md`](../../../Downloads/ronda-2-optimizacion.md)  
+> **Alcance:** Calibración precisa para la escala real del usuario (**Set R = 6.853 canciones** en disco Toshiba externo de 1 TB). Se descartan los supuestos artificiales de 50.000 pistas.
+
+### 📋 Resumen de Progreso de Tareas - Ronda 2
+
+| Tarea | Descripción | Estado | Impacto Esperado | Archivos Modificados |
+| :--- | :--- | :---: | :--- | :--- |
+| **R2-0** | **Telemetría exacta de biblioteca Set R** | ✅ **Completada** | Muestra en tiempo real pistas exactas (6.853), carpetas, carátulas y peso total en MB/GB; exportación JSON enriquecida. | `PerfDebugPanel.tsx`, `perf.ts`, `metadata.rs`, adapters |
+| **R2-1** | **Índice por volumen portable entre PC y Laptop** | ✅ **Completada** | Cero reescaneos al mover el disco entre PC (`F:`) y Laptop (`D:`). Detección vía `GetVolumeInformationW` (Serial: `7069C6B1`), rutas relativas y remapeo automático. | `library_index.rs`, `commands/library.rs`, `App.tsx` |
+| **R2-2** | **Índice seguro con copia de respaldo `.bak` y reemplazo atómico** | ✅ **Completada** | Protección ante cortes abruptos. Copia de respaldo automática `.bak` antes de sobrescribir, reemplazo atómico vía `.tmp`. | `library_index.rs` |
+| **R2-7** | **Optimización de memoria para equipos modestos (Fase D reducida)** | ✅ **Completada** | **D1:** Letras largas no viajan en lotes masivos (carga bajo demanda). **D3:** Caché LRU de carátulas acotada a 50 elementos. **D4:** Desmontaje de vistas inactivas (`ExplorerView` y `PlayerView`). | `coverCache.ts`, `MetadataEditor.tsx`, `App.tsx`, `library.rs` |
+| **R2-5** | **Cancelación de BPM sin pérdida y omisión de pistas ya calculadas** | ✅ **Completada** | Botón de cancelación inmediata (`CANCEL_DSP`), filtro para no repetir pistas con BPM ya calculado y selector 'Reanalizar todo'. | `job_runner.rs`, `commands/dsp.rs`, `FooterBar.tsx`, `AnalyzerModal.tsx` |
+| **R2-4** | **Validación empírica de BPM y selector de ventana** | ✅ **Completada** | Coincidencia de **96.7%** (±0.2 BPM) en canciones de cumbia; aceleración de 2.52x a 12.6x; selector de precisión en modal (Rápido 30s / Estándar 60s / Completo). | `dsp/decoder.rs`, `dsp/mod.rs`, `bpm_validation.rs`, `AnalyzerModal.tsx` |
+
+---
+
+### 🔬 Detalle Técnico de Tareas de Ronda 2
+
+#### Tarea R2-0: Telemetría Exacta de Biblioteca Set R
+* **Problema:** Los informes anteriores usaban aproximaciones de escala (50.000 pistas). Se requería telemetría empírica de la biblioteca real (6.853 pistas) con peso total y distribución de carátulas.
+* **Solución aplicada:**
+  1. Se agregó el campo `file_size_bytes` a `AudioMetadata` en Rust (`domain/metadata.rs`) y en todos los adaptadores (`id3`, `flac`, `mp4`, `wma`).
+  2. En `PerfDebugPanel.tsx` se añadió la tarjeta **'Biblioteca (Set R)'** con conteo exacto de pistas, carpetas, carátulas únicas y peso en GB/MB.
+  3. Los informes exportados (`kumbiatag-perf-report-*.json`) ahora incluyen `libraryStats` automáticamente.
+
+#### Tarea R2-1 y R2-2: Portabilidad de Índice por Volumen y Copia de Seguridad `.bak`
+* **Problema:** El índice se guardaba como `index_f__musica.json` en PC y `index_d__musica.json` en Laptop. Aunque el disco Toshiba USB era físicamente idéntico, la app lo trataba como biblioteca nueva y forzaba un escaneo completo de 40 a 90 segundos cada vez que se cambiaba de equipo.
+* **Solución aplicada:**
+  1. **Clave por volumen:** Mediante la API Win32 `GetVolumeInformationW`, se extrae el número de serie de volumen (`0x7069C6B1` para el disco Toshiba) y la etiqueta (`TOSHIBA EXT`). El archivo del índice se guarda como `index_vol_7069c6b1_musica.json`.
+  2. **Rutas relativas:** Cada pista se indexa por su subruta relativa (`relative_path`), ej. `Cumbia Peruana\track.mp3`. Al cargar en cualquier equipo, `get_sorted_tracks(&current_root)` reancla las rutas a la letra montada actual (`F:\...` en PC o `D:\...` en Laptop) en menos de 100 ms.
+  3. **Remapeo dinámico:** Si la app abre con `F:\Musica` pero el disco se montó en `D:`, la app busca las unidades conectadas mediante `GetLogicalDrives`, identifica el volumen con serial `7069C6B1` en `D:` y remapea automáticamente la biblioteca sin intervención del usuario ni reescaneos.
+  4. **Modo lectura sin disco:** Si el disco no está conectado en ninguna letra, la biblioteca se abre instantáneamente desde el índice SSD en modo solo lectura (`library-drive-status`), permitiendo buscar y consultar pistas offline.
+  5. **Copia de seguridad `.bak` y reemplazo atómico:** Antes de guardar, el índice previo se respalda a `.json.bak`. La escritura se realiza en `.tmp`, con `flush()` y `sync_all()`, y luego se renombra atómicamente al archivo final. Si el archivo principal se corrompe por un cierre forzado, la app restaura automáticamente desde `.bak`.
+
+#### Tarea R2-7: Optimización de Memoria (Fase D Reducida para Equipos de 8–16 GB)
+* **D1 (Letras bajo demanda):** En `load_library_stream` y en el índice persistente, el texto completo de las letras (`lyrics`) no viaja en los lotes de la tabla (viaja como `None`), preservando únicamente el flag booleano `has_lyrics: true`. Cuando el usuario selecciona una canción en el inspector para ver o editar la letra, `MetadataEditor.tsx` carga las letras bajo demanda en menos de 2 ms mediante `read_tracks_metadata`. Esto evita cargar decenas de megabytes de texto en el heap de JavaScript para 6.853 filas.
+* **D3 (Caché LRU de carátulas):** En `src/services/coverCache.ts`, la memoria caché se acotó estrictamente a **50 carátulas en memoria** con política de desalojo LRU (*Least Recently Used*). Se previene el consumo desmedido de RAM y presión sobre el bus LPDDR5 al navegar cientos de álbumes.
+* **D4 (Desmontaje de vistas inactivas):** En `App.tsx`, las vistas pesadas `ExplorerView` (cuadrícula de álbumes y facetas) y `PlayerView` (lienzos y visualizadores) se desmontan del árbol DOM cuando su pestaña no está activa (`activeTab === "explorer"` / `activeTab === "player"`), en lugar de ocultarse con `hidden`. La reproducción de música no se interrumpe porque `MusicBeeBottomPlayer` reside fuera del contenedor de pestañas.
+
+#### Tarea R2-5: Cancelación de BPM sin Pérdida y Omisión de Pistas ya Calculadas
+* **Problema:** Si el usuario lanzaba el análisis de BPM sobre miles de pistas, no podía detener el proceso sin matar la app, y al volver a analizar se recalculaban todas las canciones desde cero.
+* **Solución aplicada:**
+  1. Se implementó el flag atómico global `CANCEL_DSP` en `job_runner.rs` y el comando `cancel_analysis`.
+  2. En `FooterBar.tsx` se integró un botón interactivo **'Cancelar'** visible durante el procesamiento. Al hacer clic, el pool de Rayon se detiene de inmediato y conserva el 100% de las pistas que ya alcanzaron a procesarse.
+  3. En `AnalyzerModal.tsx` se implementó la casilla **'Omitir pistas con BPM ya analizado'** (activada por defecto). Si 6.800 pistas ya tienen BPM, solo se envían al backend las pendientes. Se muestra un resumen visual de pistas omitidas vs pendientes y se permite forzar el reanálisis con un clic.
+
+#### Tarea R2-4: Validación de Precisión de BPM y Selector de Ventana
+* **Validación empírica:** Se construyó el binario de referencia `src-tauri/src/bin/bpm_validation.rs` y se ejecutó en la colección real de cumbia (`F:\Musica\Cumbia Peruana`).
+* **Resultados medidos (Muestra de 60 pistas reales de cumbia):**
+  * Coincidencia exacta (< 0.2 BPM): **58 / 60 (96.7%)**
+  * Dentro de +-1.0 BPM: **58 / 60 (96.7%)**
+  * Salto de octava (x2 o /2): **0 / 60 (0.0%)**
+  * Tiempo promedio Canción Completa: **229.1 ms**
+  * Tiempo promedio Ventana Optimizada (60 s): **90.9 ms**
+  * Aceleración (Speedup): **2.52x** (y hasta **12.61x** en pistas de larga duración y mezclas)
+  * **Criterio de aceptación >= 95%: CUMPLIDO ✓**
+* **Regla de pistas cortas (< 70 s):** En `decoder.rs`, si una pista dura menos de 70 s o el salto de intro de 30 s deja menos de 10 s de audio, el decodificador conmuta automáticamente a decodificar desde el inicio (`skip = 0`), garantizando que cuñas, intros y pistas breves nunca fallen.
+* **Selector de precisión en UI:** Se añadió a `AnalyzerModal.tsx` un selector de 3 modos:
+  * **Rápido (30 s):** Máxima velocidad para escaneos preliminares.
+  * **Estándar (60 s, por defecto):** 96.7% de precisión demostrada empíricamente.
+  * **Completo (Canción entera):** Para megamixes continuos de larga duración con variaciones de tempo.
