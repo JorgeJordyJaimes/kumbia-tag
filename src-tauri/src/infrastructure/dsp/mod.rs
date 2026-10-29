@@ -21,14 +21,17 @@ impl SymphoniaAudioAnalyzer {
     pub fn new() -> Self {
         Self
     }
-}
 
-impl AudioAnalyzer for SymphoniaAudioAnalyzer {
-    fn analyze(&self, path: &Path) -> AudioAnalysisResult {
+    /// Analiza características DSP permitiendo configurar la ventana y salto de intro (R2-4)
+    pub fn analyze_with_window(
+        &self,
+        path: &Path,
+        skip_secs: Option<f64>,
+        max_duration_secs: Option<f64>,
+    ) -> AudioAnalysisResult {
         let path_str = path.to_string_lossy().to_string();
 
-        // Ventana central de 60s tras 30s de intro, decimada a ~11 kHz
-        let decoded = match decode_audio_mono(path, Some(30.0), Some(60.0)) {
+        let decoded = match decode_audio_mono(path, skip_secs, max_duration_secs) {
             Ok(d) => d,
             Err(e) => {
                 return AudioAnalysisResult {
@@ -51,5 +54,12 @@ impl AudioAnalyzer for SymphoniaAudioAnalyzer {
             key_musical: key_res.as_ref().map(|k| k.musical.clone()),
             error: None,
         }
+    }
+}
+
+impl AudioAnalyzer for SymphoniaAudioAnalyzer {
+    fn analyze(&self, path: &Path) -> AudioAnalysisResult {
+        // Ventana central estándar de 60s tras 30s de intro
+        self.analyze_with_window(path, Some(30.0), Some(60.0))
     }
 }

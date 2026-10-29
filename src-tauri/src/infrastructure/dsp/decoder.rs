@@ -15,11 +15,34 @@ pub struct DecodedAudio {
 }
 
 /// Decodifica audio a mono y aplica decimación a ~11 kHz en una ventana central de audio
-/// Optimizaciones C1-C2:
+/// Optimizaciones C1-C2 y R2-4:
 /// 1. Salto de intro (skip_secs, por defecto 30s) para analizar el cuerpo central de la pista.
 /// 2. Ventana acotada (max_duration_secs, por defecto 60s) en lugar de la canción entera.
-/// 3. Decimación anti-aliasing a ~11 kHz (reduce el volumen de cálculo FFT un 75% manteniendo 100% de precisión rítmica).
+/// 3. Regla de pistas cortas (R2-4): si el audio dura < 70s o el salto produce < 10s de audio,
+///    decodifica automáticamente desde el inicio (skip = 0).
+/// 4. Decimación anti-aliasing a ~11 kHz (reduce el volumen de cálculo FFT un 75% manteniendo precisión rítmica).
 pub fn decode_audio_mono(
+    path: &Path,
+    skip_secs: Option<f64>,
+    max_duration_secs: Option<f64>,
+) -> Result<DecodedAudio, String> {
+    let skip = skip_secs.unwrap_or(0.0);
+    let result = decode_audio_mono_raw(path, skip_secs, max_duration_secs);
+
+    if skip > 0.0 {
+        match &result {
+            Ok(d) if d.duration_secs >= 10.0 => return result,
+            _ => {
+                // Fallback para pistas cortas (< 70s): analizar desde el inicio
+                return decode_audio_mono_raw(path, Some(0.0), max_duration_secs);
+            }
+        }
+    }
+
+    result
+}
+
+fn decode_audio_mono_raw(
     path: &Path,
     skip_secs: Option<f64>,
     max_duration_secs: Option<f64>,
@@ -62,8 +85,12 @@ pub fn decode_audio_mono(
     let skip_frames = (skip_target * original_sample_rate as f64) as usize;
     let mut skipped_frames = 0;
 
-    let duration_limit = max_duration_secs.unwrap_or(60.0);
-    let max_frames = (duration_limit * original_sample_rate as f64) as usize;
+    let duration_limit = max_duration_secs.unwrap_or(f64::INFINITY);
+    let max_frames = if duration_limit.is_finite() {
+        (duration_limit * original_sample_rate as f64) as usize
+    } else {
+        usize::MAX
+    };
 
     while let Ok(packet) = format.next_packet() {
         if packet.track_id() != track_id {
