@@ -577,7 +577,9 @@ export const TrackTable: React.FC = () => {
   const filteredTracks = useMemo(() => {
     return tracks.filter((t) => {
       const matchFormat =
-        formatFilter === "TODOS" || t.format.toUpperCase() === formatFilter.toUpperCase();
+        formatFilter.length === 0 ||
+        formatFilter.includes("TODOS") ||
+        formatFilter.some((f) => f.toUpperCase() === t.format?.toUpperCase());
       if (!matchFormat) return false;
 
       if (!searchQuery.trim()) return true;

@@ -63,17 +63,7 @@ export const PerfDebugPanel: React.FC<PerfDebugPanelProps> = ({ defaultOpen = fa
   }, [isOpen]);
 
   if (!isOpen) {
-    // Si no está abierto pero está en modo medición/dev, mostramos un pequeño badge flotante discreto
-    return (
-      <button
-        onClick={() => setIsOpen(true)}
-        title="Abrir Panel de Rendimiento (Ctrl+Shift+P)"
-        className="fixed bottom-3 right-3 z-50 flex items-center gap-1.5 px-2.5 py-1 bg-black/80 hover:bg-black text-emerald-400 border border-emerald-500/40 rounded-full shadow-lg text-[11px] font-mono transition-all"
-      >
-        <Activity className="w-3.5 h-3.5 animate-pulse text-emerald-400" />
-        <span>{metrics.fps > 0 ? `${metrics.fps} FPS` : "PERF"}</span>
-      </button>
-    );
+    return null;
   }
 
   const handleToggle = (key: keyof ABFlags) => {

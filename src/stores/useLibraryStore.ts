@@ -21,7 +21,8 @@ interface LibraryState {
   startLoading: (total?: number) => void;
   appendTracksBatch: (batch: AudioMetadata[], current: number, total: number) => void;
   finishLoading: () => void;
-  setFormatFilter: (filter: AudioFormatFilter) => void;
+  setFormatFilter: (filter: AudioFormatFilter | string) => void;
+  toggleFormatFilter: (format: string, availableFormats?: string[]) => void;
   setMediaFilter: (filter: MediaFilter) => void;
   setSearchQuery: (query: string) => void;
   toggleSelect: (
@@ -45,7 +46,7 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
   folderStats: {},
   selectedPaths: new Set<string>(),
   selectionAnchorPath: null,
-  formatFilter: "TODOS",
+  formatFilter: ["TODOS"],
   mediaFilter: "all",
   searchQuery: "",
   isLoading: false,
@@ -63,7 +64,7 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
       folderStats: {},
       selectedPaths: new Set(),
       selectionAnchorPath: null,
-      formatFilter: "TODOS",
+      formatFilter: ["TODOS"],
       mediaFilter: "all",
       loadingProgress: { current: 0, total },
     }),
@@ -80,7 +81,49 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
       loadingProgress: null,
     }),
 
-  setFormatFilter: (formatFilter) => set({ formatFilter }),
+  setFormatFilter: (formatFilter) => {
+    if (!formatFilter) {
+      set({ formatFilter: ["TODOS"] });
+    } else if (typeof formatFilter === "string") {
+      set({ formatFilter: [formatFilter.toUpperCase()] });
+    } else if (formatFilter.length === 0) {
+      set({ formatFilter: ["TODOS"] });
+    } else {
+      set({ formatFilter: formatFilter.map((f) => f.toUpperCase()) });
+    }
+  },
+  toggleFormatFilter: (format, availableFormats = []) => {
+    const { formatFilter } = get();
+    const upper = format.toUpperCase();
+    if (upper === "TODOS") {
+      set({ formatFilter: ["TODOS"] });
+      return;
+    }
+
+    const isAll = formatFilter.length === 0 || formatFilter.includes("TODOS");
+    if (isAll) {
+      set({ formatFilter: [upper] });
+      return;
+    }
+
+    const exists = formatFilter.map((f) => f.toUpperCase()).includes(upper);
+    let next: string[];
+    if (exists) {
+      next = formatFilter.filter((f) => f.toUpperCase() !== upper);
+      if (next.length === 0) {
+        next = ["TODOS"];
+      }
+    } else {
+      next = [...formatFilter, upper];
+      if (
+        availableFormats.length > 0 &&
+        availableFormats.every((af) => next.map((n) => n.toUpperCase()).includes(af.toUpperCase()))
+      ) {
+        next = ["TODOS"];
+      }
+    }
+    set({ formatFilter: next });
+  },
   setMediaFilter: (mediaFilter) => set({ mediaFilter }),
   setSearchQuery: (searchQuery) => set({ searchQuery }),
 
@@ -98,7 +141,9 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
           : tracks
               .filter((t) => {
                 const matchFormat =
-                  formatFilter === "TODOS" || t.format.toUpperCase() === formatFilter.toUpperCase();
+                  formatFilter.length === 0 ||
+                  formatFilter.includes("TODOS") ||
+                  formatFilter.some((f) => f.toUpperCase() === t.format?.toUpperCase());
                 if (!matchFormat) return false;
 
                 if (!searchQuery.trim()) return true;
@@ -174,7 +219,9 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
     const visiblePaths = tracks
       .filter((t) => {
         const matchFormat =
-          formatFilter === "TODOS" || t.format.toUpperCase() === formatFilter.toUpperCase();
+          formatFilter.length === 0 ||
+          formatFilter.includes("TODOS") ||
+          formatFilter.some((f) => f.toUpperCase() === t.format?.toUpperCase());
         if (!matchFormat) return false;
 
         if (!searchQuery.trim()) return true;
@@ -209,7 +256,9 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
     const visiblePaths = tracks
       .filter((t) => {
         const matchFormat =
-          formatFilter === "TODOS" || t.format.toUpperCase() === formatFilter.toUpperCase();
+          formatFilter.length === 0 ||
+          formatFilter.includes("TODOS") ||
+          formatFilter.some((f) => f.toUpperCase() === t.format?.toUpperCase());
         if (!matchFormat) return false;
 
         if (!searchQuery.trim()) return true;

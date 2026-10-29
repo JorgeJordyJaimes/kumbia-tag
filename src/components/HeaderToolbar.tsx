@@ -6,7 +6,7 @@ import {
   Filter,
   CheckSquare,
   Square,
-  Check,
+  SlidersHorizontal,
   FileText,
   Compass,
   Headphones,
@@ -18,7 +18,6 @@ import {
   Moon,
   ChevronDown,
   X,
-  SlidersHorizontal,
 } from "lucide-react";
 import { useLibraryStore } from "../stores/useLibraryStore";
 import { useNavigationStore } from "../stores/useNavigationStore";
@@ -45,6 +44,7 @@ export const HeaderToolbar: React.FC = () => {
     invertSelection,
     formatFilter,
     setFormatFilter,
+    toggleFormatFilter,
     searchQuery,
     setSearchQuery,
     isLoading,
@@ -56,9 +56,9 @@ export const HeaderToolbar: React.FC = () => {
   const pathInputRef = useRef<HTMLInputElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  // Selection Chip Dropdown state
-  const [isSelectionMenuOpen, setIsSelectionMenuOpen] = useState(false);
-  const selectionMenuRef = useRef<HTMLDivElement>(null);
+  // Format Dropdown Popover state
+  const [isFormatMenuOpen, setIsFormatMenuOpen] = useState(false);
+  const formatMenuRef = useRef<HTMLDivElement>(null);
 
   // Modals state
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
@@ -67,18 +67,18 @@ export const HeaderToolbar: React.FC = () => {
   const [isDspModalOpen, setIsDspModalOpen] = useState(false);
   const { isAnalyzing, currentProgress } = useTaskQueueStore();
 
-  // Close selection dropdown when clicking outside
+  // Close format dropdown when clicking outside
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
-      if (selectionMenuRef.current && !selectionMenuRef.current.contains(e.target as Node)) {
-        setIsSelectionMenuOpen(false);
+      if (formatMenuRef.current && !formatMenuRef.current.contains(e.target as Node)) {
+        setIsFormatMenuOpen(false);
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Global hotkey Ctrl+F to focus search input
+  // Global hotkeys (Ctrl+F for search, Ctrl+O for open folder)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f") {
@@ -86,10 +86,14 @@ export const HeaderToolbar: React.FC = () => {
         searchInputRef.current?.focus();
         searchInputRef.current?.select();
       }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "o") {
+        e.preventDefault();
+        pickFolder();
+      }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, []);
+  }, [pickFolder]);
 
   // Available audio formats present in current collection
   const availableAudioFormats = useMemo(() => {
@@ -125,11 +129,22 @@ export const HeaderToolbar: React.FC = () => {
     return currentPath.replace(/\\/g, "/").split("/").filter(Boolean);
   }, [currentPath]);
 
+  // Check if all formats are active
+  const isAllFormatsActive =
+    formatFilter.length === 0 || formatFilter.includes("TODOS");
+
+  // Determine current format filter button label
+  const formatButtonLabel = useMemo(() => {
+    if (isAllFormatsActive) return "Todos";
+    if (formatFilter.length === 1) return formatFilter[0];
+    return `${formatFilter.length} formatos`;
+  }, [isAllFormatsActive, formatFilter]);
+
   return (
     <>
       <div className="flex flex-col select-none text-xs z-30 shadow-2xl border-b border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#050505]">
         {/* =========================================================================
-            RENGLÓN 1: HARDWARE OBSIDIAN APPSHELL — BRAND, ISLA DE PESTAÑAS Y SELECCIÓN
+            RENGLÓN 1: HARDWARE OBSIDIAN APPSHELL — BRAND, ISLA DE PESTAÑAS Y ESTADO
             ========================================================================= */}
         <div className="bg-slate-50 dark:bg-[#0B0F12] border-b border-slate-200 dark:border-white/[0.08] px-3.5 py-1.5 flex items-center justify-between gap-3">
           {/* Lado Izquierdo: Brand Capsule & Floating Tab Island */}
@@ -190,75 +205,10 @@ export const HeaderToolbar: React.FC = () => {
             </nav>
           </div>
 
-          {/* Lado Derecho: Chip Inteligente de Selección + Selector de Tema */}
+          {/* Lado Derecho: Contador Global y Selector de Tema */}
           <div className="flex items-center gap-2.5">
-            {/* Chip de Selección Unificado (Aparece únicamente cuando hay pistas seleccionadas) */}
-            {selectedPaths.size > 0 && (
-              <div className="relative" ref={selectionMenuRef}>
-                <button
-                  type="button"
-                  onClick={() => setIsSelectionMenuOpen(!isSelectionMenuOpen)}
-                  className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-yellow-400/10 dark:bg-yellow-400/15 border border-yellow-500/30 text-yellow-800 dark:text-yellow-300 font-mono text-[11px] font-semibold transition active:translate-y-[1px] shadow-sm hover:bg-yellow-400/20"
-                  title="Opciones de selección"
-                >
-                  <CheckSquare className="w-3.5 h-3.5 text-yellow-500 dark:text-yellow-400" />
-                  <span>{selectedPaths.size} seleccionada{selectedPaths.size === 1 ? "" : "s"}</span>
-                  <ChevronDown className="w-3 h-3 text-yellow-600 dark:text-yellow-400 ml-0.5" />
-                </button>
-
-                {/* Menú Desplegable de Selección */}
-                {isSelectionMenuOpen && (
-                  <div className="absolute right-0 mt-1 w-56 rounded-md bg-white dark:bg-[#0B0F12] border border-slate-200 dark:border-white/[0.12] shadow-xl z-50 py-1 text-xs animate-pop-in">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        selectAll(true);
-                        setIsSelectionMenuOpen(false);
-                      }}
-                      className="w-full text-left px-3 py-1.5 flex items-center justify-between text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#12181D] transition"
-                    >
-                      <span className="flex items-center gap-2">
-                        <Check className="w-3.5 h-3.5 text-emerald-500" />
-                        Seleccionar todo visible
-                      </span>
-                      <kbd className="text-[10px] font-mono text-slate-400">Ctrl+A</kbd>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        invertSelection();
-                        setIsSelectionMenuOpen(false);
-                      }}
-                      className="w-full text-left px-3 py-1.5 flex items-center justify-between text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#12181D] transition"
-                    >
-                      <span className="flex items-center gap-2">
-                        <SlidersHorizontal className="w-3.5 h-3.5 text-sky-400" />
-                        Invertir selección
-                      </span>
-                    </button>
-                    <div className="h-[1px] bg-slate-200 dark:bg-white/[0.08] my-1" />
-                    <button
-                      type="button"
-                      onClick={() => {
-                        clearSelection();
-                        setIsSelectionMenuOpen(false);
-                      }}
-                      className="w-full text-left px-3 py-1.5 flex items-center justify-between text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 transition"
-                    >
-                      <span className="flex items-center gap-2">
-                        <Square className="w-3.5 h-3.5" />
-                        Deseleccionar todo
-                      </span>
-                      <kbd className="text-[10px] font-mono text-slate-400">Esc</kbd>
-                    </button>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Contador Global discreto */}
-            <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400 hidden sm:inline px-1">
-              <span className="text-slate-700 dark:text-slate-300 font-semibold">{tracks.length}</span> pistas
+            <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400 px-1">
+              <span className="text-slate-700 dark:text-slate-300 font-semibold">{tracks.length.toLocaleString()}</span> pistas
             </div>
 
             {/* Selector de Modo Claro / Modo Oscuro */}
@@ -267,6 +217,7 @@ export const HeaderToolbar: React.FC = () => {
               onClick={toggleTheme}
               className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white dark:bg-[#0B0F12] border border-slate-200 dark:border-white/[0.1] hover:border-slate-300 dark:hover:border-white/25 shadow-sm text-xs font-semibold transition active:translate-y-[1px]"
               title={theme === "dark" ? "Cambiar a Modo Claro" : "Cambiar a Modo Oscuro"}
+              aria-label="Alternar tema"
             >
               {theme === "dark" ? (
                 <>
@@ -284,53 +235,145 @@ export const HeaderToolbar: React.FC = () => {
         </div>
 
         {/* =========================================================================
-            RENGLÓN 2: SUB-BARRA DE CHASIS MAQUINADO — BOTONES TÁCTILES Y FILTROS (Visible solo en Editor)
+            RENGLÓN 2: BARRA DE HERRAMIENTAS MODERNA CON ICONOS, TOOLTIPS Y FILTRO
             ========================================================================= */}
         {activeTab === "editor" && (
-          <div className="px-3.5 py-1.5 flex items-center justify-between gap-2.5 bg-slate-50 dark:bg-[#0B0F12]">
-            {/* Lado Izquierdo: Examinar, Recargar, Detener y Ranura de Ruta Unificada */}
-            <div className="flex items-center gap-2 flex-1 min-w-0">
-              {/* Botón Principal "Examinar..." con Arquitectura Machined Button-in-Button */}
+          <div className="px-3.5 py-1.5 flex items-center justify-between gap-2 bg-slate-50 dark:bg-[#0B0F12]">
+            {/* Lado Izquierdo: Botones de Acción con solo Icono + Tooltips */}
+            <div className="flex items-center gap-1.5 flex-1 min-w-0">
+              {/* Botón 1: Examinar Carpeta */}
               <button
                 type="button"
                 onClick={pickFolder}
                 disabled={isLoading}
-                className="group flex items-center gap-1.5 px-3 py-1 rounded-md bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs shadow-sm transition active:translate-y-[1px] disabled:opacity-50 flex-shrink-0"
-                title="Examinar carpeta de música..."
+                className="p-1.5 rounded-md bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 hover:border-emerald-500/50 shadow-sm transition active:translate-y-[1px] disabled:opacity-40 flex-shrink-0"
+                title="Examinar carpeta de música... (Ctrl+O)"
+                aria-label="Examinar carpeta de música"
               >
-                <FolderOpen className="w-3.5 h-3.5 text-slate-950" />
-                <span>Examinar</span>
+                <FolderOpen className="w-4 h-4" />
               </button>
 
-              {/* Botón Recargar Carpeta */}
+              {/* Botón 2: Recargar Carpeta */}
               <button
                 type="button"
                 onClick={() => setIsReloadModalOpen(true)}
                 disabled={!currentPath || isLoading}
-                className="p-1.5 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white bg-white dark:bg-[#0B0F12] hover:bg-slate-100 dark:hover:bg-[#12181D] rounded-md border border-slate-200 dark:border-white/[0.08] shadow-sm transition disabled:opacity-30 active:translate-y-[1px] flex-shrink-0"
+                className="p-1.5 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white bg-white dark:bg-[#12181D] hover:bg-slate-100 dark:hover:bg-[#1A2229] rounded-md border border-slate-200 dark:border-white/[0.08] shadow-sm transition disabled:opacity-30 active:translate-y-[1px] flex-shrink-0"
                 title="Recargar carpeta actual"
+                aria-label="Recargar carpeta actual"
               >
-                <RefreshCw
-                  className={`w-3.5 h-3.5 ${isLoading ? "animate-spin text-emerald-400" : ""}`}
-                />
+                <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin text-emerald-400" : ""}`} />
               </button>
 
-              {/* Botón Detener Escaneo (Visible únicamente durante carga) */}
+              {/* Botón 3: Detener Escaneo (Visible únicamente durante carga) */}
               {isLoading && (
                 <button
                   type="button"
                   onClick={() => setIsCancelModalOpen(true)}
-                  className="flex items-center gap-1 px-2.5 py-1 rounded-md bg-red-950/80 border border-red-500/50 text-red-200 font-semibold text-xs shadow-sm transition active:translate-y-[1px] animate-pulse flex-shrink-0"
-                  title="Detener el escaneo en curso"
+                  className="p-1.5 rounded-md bg-red-950/80 border border-red-500/50 text-red-400 shadow-sm transition active:translate-y-[1px] animate-pulse flex-shrink-0"
+                  title="Detener escaneo de archivos en curso"
+                  aria-label="Detener escaneo"
                 >
-                  <Square className="w-3 h-3 fill-red-400 text-red-400" />
-                  <span>Detener</span>
+                  <Square className="w-4 h-4 fill-red-400 text-red-400" />
                 </button>
               )}
 
-              {/* Ranura de Ruta Unificada con Breadcrumb y Clic para Edición Directa */}
+              {/* Separador fino */}
+              <div className="h-4 w-[1px] bg-slate-300 dark:bg-white/[0.1] mx-0.5 flex-shrink-0" />
+
+              {/* Botón 4: Seleccionar Todo */}
+              <button
+                type="button"
+                onClick={() => selectAll(true)}
+                disabled={tracks.length === 0}
+                className="p-1.5 text-slate-600 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 bg-white dark:bg-[#12181D] hover:bg-slate-100 dark:hover:bg-[#1A2229] rounded-md border border-slate-200 dark:border-white/[0.08] shadow-sm transition disabled:opacity-30 active:translate-y-[1px] flex-shrink-0"
+                title="Seleccionar todo (Ctrl+A)"
+                aria-label="Seleccionar todo"
+              >
+                <CheckSquare className="w-4 h-4" />
+              </button>
+
+              {/* Botón 5: Deseleccionar Todo */}
+              <button
+                type="button"
+                onClick={clearSelection}
+                disabled={selectedPaths.size === 0}
+                className="p-1.5 text-slate-600 dark:text-slate-300 hover:text-red-500 dark:hover:text-red-400 bg-white dark:bg-[#12181D] hover:bg-slate-100 dark:hover:bg-[#1A2229] rounded-md border border-slate-200 dark:border-white/[0.08] shadow-sm transition disabled:opacity-30 active:translate-y-[1px] flex-shrink-0"
+                title="Deseleccionar todo (Esc)"
+                aria-label="Deseleccionar todo"
+              >
+                <Square className="w-4 h-4" />
+              </button>
+
+              {/* Botón 6: Invertir Selección */}
+              <button
+                type="button"
+                onClick={invertSelection}
+                disabled={tracks.length === 0}
+                className="p-1.5 text-slate-600 dark:text-slate-300 hover:text-sky-500 dark:hover:text-sky-400 bg-white dark:bg-[#12181D] hover:bg-slate-100 dark:hover:bg-[#1A2229] rounded-md border border-slate-200 dark:border-white/[0.08] shadow-sm transition disabled:opacity-30 active:translate-y-[1px] flex-shrink-0"
+                title="Invertir selección"
+                aria-label="Invertir selección"
+              >
+                <SlidersHorizontal className="w-4 h-4" />
+              </button>
+
+              {/* Contador discreto de Selección Activa */}
+              {selectedPaths.size > 0 && (
+                <span
+                  className="px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-amber-400/10 text-amber-600 dark:text-amber-400 border border-amber-500/30 flex-shrink-0 animate-pop-in"
+                  title={`${selectedPaths.size} pistas seleccionadas`}
+                >
+                  {selectedPaths.size}
+                </span>
+              )}
+
+              {/* Separador fino */}
+              <div className="h-4 w-[1px] bg-slate-300 dark:bg-white/[0.1] mx-0.5 flex-shrink-0" />
+
+              {/* Botón 7: Analizar Discrepancias */}
+              <button
+                type="button"
+                onClick={() => setIsDiscrepancyModalOpen(true)}
+                disabled={tracks.length === 0}
+                className="p-1.5 text-emerald-600 dark:text-emerald-400 hover:text-emerald-500 bg-white dark:bg-[#12181D] hover:bg-slate-100 dark:hover:bg-[#1A2229] rounded-md border border-slate-200 dark:border-emerald-500/30 shadow-sm transition disabled:opacity-30 active:translate-y-[1px] flex-shrink-0"
+                title="Analizar discrepancias ortográficas y de nombres"
+                aria-label="Analizar discrepancias"
+              >
+                <Sparkles className="w-4 h-4" />
+              </button>
+
+              {/* Botón 8: Analizar BPM y Tonalidad DSP */}
+              <button
+                type="button"
+                onClick={() => setIsDspModalOpen(true)}
+                disabled={tracks.length === 0 || isAnalyzing}
+                className={`p-1.5 rounded-md border text-xs font-semibold shadow-sm transition active:translate-y-[1px] disabled:opacity-30 flex-shrink-0 ${
+                  isAnalyzing
+                    ? "bg-amber-950/80 text-amber-300 border-amber-400/50 animate-pulse"
+                    : "bg-white dark:bg-[#12181D] hover:bg-slate-100 dark:hover:bg-[#1A2229] text-amber-600 dark:text-amber-400 border-slate-200 dark:border-amber-500/30"
+                }`}
+                title={
+                  isAnalyzing
+                    ? currentProgress
+                      ? `Analizando BPM (${currentProgress.percentage}%)`
+                      : "Analizando BPM..."
+                    : "Analizar BPM y tonalidad por procesamiento DSP"
+                }
+                aria-label="Analizar BPM"
+              >
+                {isAnalyzing ? (
+                  <Loader2 className="w-4 h-4 animate-spin text-amber-400" />
+                ) : (
+                  <Activity className="w-4 h-4" />
+                )}
+              </button>
+
+              {/* Separador fino */}
+              <div className="h-4 w-[1px] bg-slate-300 dark:bg-white/[0.1] mx-0.5 flex-shrink-0" />
+
+              {/* Ranura de Ruta con Breadcrumbs o Edición Manual */}
               {isEditingPath ? (
-                <form onSubmit={handleManualPathSubmit} className="flex items-center gap-1 flex-1 max-w-md">
+                <form onSubmit={handleManualPathSubmit} className="flex items-center gap-1 flex-1 max-w-sm">
                   <input
                     ref={pathInputRef}
                     type="text"
@@ -339,13 +382,13 @@ export const HeaderToolbar: React.FC = () => {
                     onKeyDown={(e) => {
                       if (e.key === "Escape") setIsEditingPath(false);
                     }}
-                    placeholder="Ej. F:\Musica\Cumbia Peruana"
-                    className="flex-1 bg-white dark:bg-[#050505] border border-emerald-500 px-2.5 py-1 rounded-md text-xs text-slate-900 dark:text-white font-mono shadow-inner focus:outline-none transition"
+                    placeholder="Ej. F:\Musica\Cumbia"
+                    className="flex-1 bg-white dark:bg-[#050505] border border-emerald-500 px-2 py-0.5 rounded-md text-xs text-slate-900 dark:text-white font-mono shadow-inner focus:outline-none transition"
                     autoFocus
                   />
                   <button
                     type="submit"
-                    className="px-2 py-1 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-md text-xs shadow"
+                    className="px-2 py-0.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-md text-xs shadow"
                   >
                     Ir
                   </button>
@@ -363,7 +406,7 @@ export const HeaderToolbar: React.FC = () => {
                     setManualPath(currentPath);
                     setIsEditingPath(true);
                   }}
-                  className="group flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-100 dark:bg-[#050505] border border-slate-200 dark:border-white/[0.08] text-[11px] font-mono text-slate-700 dark:text-slate-300 max-w-[280px] md:max-w-[340px] lg:max-w-[420px] truncate cursor-pointer hover:border-slate-400 dark:hover:border-white/20 transition shadow-inner"
+                  className="group flex items-center gap-1.5 px-2 py-1 rounded-md bg-slate-100 dark:bg-[#050505] border border-slate-200 dark:border-white/[0.08] text-[11px] font-mono text-slate-700 dark:text-slate-300 max-w-[240px] md:max-w-[300px] lg:max-w-[360px] truncate cursor-pointer hover:border-slate-400 dark:hover:border-white/20 transition shadow-inner flex-shrink"
                   title="Haz clic para editar o pegar una ruta manualmente"
                 >
                   <span className="text-emerald-500 dark:text-emerald-400 font-bold flex-shrink-0">📁</span>
@@ -379,24 +422,21 @@ export const HeaderToolbar: React.FC = () => {
                       ))}
                     </span>
                   ) : (
-                    <span className="text-slate-400 italic">Haz clic para examinar o pegar ruta...</span>
+                    <span className="text-slate-400 italic">Haz clic para examinar ruta...</span>
                   )}
                 </div>
               )}
 
-              {/* Separador vertical fino */}
-              <div className="h-5 w-[1px] bg-slate-200 dark:bg-white/[0.08] mx-0.5 flex-shrink-0" />
-
-              {/* Barra de Búsqueda Global en Todas las Columnas (Ancha + Atajo Ctrl+F) */}
-              <div className="relative flex items-center flex-1 min-w-[200px] max-w-sm">
+              {/* Barra de Búsqueda Global en Todas las Columnas (Ctrl+F) */}
+              <div className="relative flex items-center flex-1 min-w-[150px] max-w-xs">
                 <Search className="w-3.5 h-3.5 absolute left-2.5 text-slate-400 pointer-events-none" />
                 <input
                   ref={searchInputRef}
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Buscar en todo el catálogo..."
-                  className="w-full bg-white dark:bg-[#050505] border border-slate-300 dark:border-white/[0.08] focus:border-sky-400 rounded-md pl-8 pr-14 py-1 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 font-sans shadow-sm focus:outline-none transition"
+                  placeholder="Buscar pistas..."
+                  className="w-full bg-white dark:bg-[#050505] border border-slate-300 dark:border-white/[0.08] focus:border-sky-400 rounded-md pl-8 pr-12 py-1 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 font-sans shadow-sm focus:outline-none transition"
                 />
                 {searchQuery ? (
                   <button
@@ -413,104 +453,109 @@ export const HeaderToolbar: React.FC = () => {
                   </kbd>
                 )}
               </div>
-
-              {/* Separador vertical fino */}
-              <div className="h-5 w-[1px] bg-slate-200 dark:bg-white/[0.08] mx-0.5 flex-shrink-0" />
-
-              {/* Botón Analizador de Discrepancias */}
-              <button
-                type="button"
-                onClick={() => setIsDiscrepancyModalOpen(true)}
-                disabled={tracks.length === 0}
-                className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white dark:bg-[#12181D] hover:bg-slate-100 dark:hover:bg-[#1A2229] text-emerald-600 dark:text-emerald-400 border border-slate-200 dark:border-emerald-500/30 text-xs font-semibold transition active:translate-y-[1px] disabled:opacity-40 flex-shrink-0 shadow-sm"
-                title="Analizar discrepancias ortográficas y de nombres"
-              >
-                <Sparkles className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400" />
-                <span className="hidden md:inline">Discrepancias</span>
-              </button>
-
-              {/* Botón Analizar BPM */}
-              <button
-                type="button"
-                onClick={() => setIsDspModalOpen(true)}
-                disabled={tracks.length === 0 || isAnalyzing}
-                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold transition active:translate-y-[1px] disabled:opacity-40 flex-shrink-0 shadow-sm ${
-                  isAnalyzing
-                    ? "bg-amber-950/80 text-amber-300 border border-amber-400/50 font-mono animate-pulse"
-                    : "bg-white dark:bg-[#12181D] hover:bg-slate-100 dark:hover:bg-[#1A2229] text-amber-600 dark:text-amber-400 border border-slate-200 dark:border-amber-500/30"
-                }`}
-                title="Analizar BPM mediante procesamiento DSP"
-              >
-                {isAnalyzing ? (
-                  <>
-                    <Loader2 className="w-3.5 h-3.5 animate-spin text-amber-400" />
-                    <span className="font-mono">
-                      {currentProgress ? `BPM ${currentProgress.percentage}%` : "Analizando..."}
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    <Activity className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400" />
-                    <span className="hidden md:inline">Analizar BPM</span>
-                  </>
-                )}
-              </button>
             </div>
 
-            {/* Lado Derecho: Bandeja de Formatos (Oculta si hay <= 1 formato) */}
-            {availableAudioFormats.length > 1 && (
-              <div className="flex items-center gap-1 bg-slate-100 dark:bg-black/60 border border-slate-200 dark:border-white/[0.08] p-0.5 rounded-lg flex-shrink-0 shadow-inner">
-                <div className="px-1.5 text-slate-500 flex items-center gap-1 text-[11px] font-mono">
-                  <Filter className="w-3 h-3 text-emerald-500 dark:text-emerald-400" />
-                  <span className="hidden xl:inline text-[10px] uppercase font-semibold text-slate-400">Audio:</span>
-                </div>
-
+            {/* Lado Derecho: Menú Desplegable con Selección Múltiple de Formatos de Audio */}
+            {availableAudioFormats.length > 0 && (
+              <div className="relative flex-shrink-0" ref={formatMenuRef}>
                 <button
                   type="button"
-                  onClick={() => setFormatFilter("TODOS")}
-                  className={`px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold transition active:translate-y-[1px] ${
-                    formatFilter === "TODOS"
-                      ? "bg-emerald-500 text-slate-950 font-bold shadow-sm"
-                      : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                  onClick={() => setIsFormatMenuOpen(!isFormatMenuOpen)}
+                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-mono font-semibold transition active:translate-y-[1px] border shadow-sm ${
+                    isAllFormatsActive
+                      ? "bg-white dark:bg-[#12181D] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-white/[0.1] hover:bg-slate-100 dark:hover:bg-[#1A2229]"
+                      : "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/40 hover:bg-emerald-500/25"
                   }`}
+                  title="Filtrar por formatos de audio (selección múltiple)"
+                  aria-label="Filtro de formato de audio"
                 >
-                  TODOS ({tracks.length})
+                  <Filter className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400" />
+                  <span>{formatButtonLabel}</span>
+                  <ChevronDown className="w-3 h-3 text-slate-400 ml-0.5" />
                 </button>
 
-                {availableAudioFormats.map((fmt) => {
-                  const count = formatCounts[fmt] || 0;
-                  const isSelected = formatFilter.toUpperCase() === fmt;
-                  const formatColor = getFormatColor(fmt);
-                  return (
+                {/* Menú Desplegable Popover */}
+                {isFormatMenuOpen && (
+                  <div className="absolute right-0 mt-1.5 w-60 rounded-md bg-white dark:bg-[#0B0F12] border border-slate-200 dark:border-white/[0.12] shadow-2xl z-50 py-1.5 text-xs animate-pop-in">
+                    <div className="px-3 py-1 font-semibold text-[11px] text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center justify-between border-b border-slate-200 dark:border-white/[0.08] mb-1">
+                      <span>Formatos de Audio</span>
+                      <span className="text-[10px] font-normal lowercase text-slate-400">multiselección</span>
+                    </div>
+
+                    {/* Opción 1: Todos los formatos */}
                     <button
-                      key={fmt}
                       type="button"
-                      onClick={() => setFormatFilter(fmt)}
-                      style={
-                        isSelected && formatColor.isCustomColor
-                          ? {
-                              backgroundColor: formatColor.bg,
-                              color: formatColor.text,
-                            }
-                          : undefined
-                      }
-                      className={`px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold transition flex items-center gap-1.5 active:translate-y-[1px] ${
-                        isSelected
-                          ? !formatColor.isCustomColor
-                            ? "bg-slate-300 dark:bg-white/20 text-slate-900 dark:text-white"
-                            : ""
-                          : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/50 dark:hover:bg-white/[0.04]"
-                      }`}
+                      onClick={() => setFormatFilter(["TODOS"])}
+                      className="w-full text-left px-3 py-1.5 flex items-center justify-between hover:bg-slate-100 dark:hover:bg-[#12181D] transition"
                     >
-                      <span
-                        className="w-1.5 h-1.5 rounded-full inline-block flex-shrink-0"
-                        style={{ backgroundColor: formatColor.isCustomColor ? formatColor.bg : "#94A3B8" }}
-                      />
-                      <span>{fmt}</span>
-                      <span className="text-[10px] opacity-75">({count})</span>
+                      <span className="flex items-center gap-2 text-slate-800 dark:text-slate-200 font-medium">
+                        <input
+                          type="checkbox"
+                          checked={isAllFormatsActive}
+                          onChange={() => {}}
+                          className="rounded border-slate-300 text-emerald-500 focus:ring-0 pointer-events-none"
+                        />
+                        Todos los formatos
+                      </span>
+                      <span className="text-[10px] font-mono text-slate-400">({tracks.length})</span>
                     </button>
-                  );
-                })}
+
+                    <div className="h-[1px] bg-slate-200 dark:bg-white/[0.08] my-1" />
+
+                    {/* Lista de Formatos Disponibles con Checkboxes */}
+                    <div className="max-h-56 overflow-y-auto">
+                      {availableAudioFormats.map((fmt) => {
+                        const count = formatCounts[fmt] || 0;
+                        const isChecked =
+                          !isAllFormatsActive &&
+                          formatFilter.map((f) => f.toUpperCase()).includes(fmt.toUpperCase());
+                        const formatColor = getFormatColor(fmt);
+
+                        return (
+                          <button
+                            key={fmt}
+                            type="button"
+                            onClick={() => toggleFormatFilter(fmt, availableAudioFormats)}
+                            className="w-full text-left px-3 py-1.5 flex items-center justify-between hover:bg-slate-100 dark:hover:bg-[#12181D] transition"
+                          >
+                            <span className="flex items-center gap-2 text-slate-800 dark:text-slate-200">
+                              <input
+                                type="checkbox"
+                                checked={isChecked}
+                                onChange={() => {}}
+                                className="rounded border-slate-300 text-emerald-500 focus:ring-0 pointer-events-none"
+                              />
+                              <span
+                                className="w-2 h-2 rounded-full inline-block flex-shrink-0"
+                                style={{ backgroundColor: formatColor.isCustomColor ? formatColor.bg : "#94A3B8" }}
+                              />
+                              <span className="font-mono font-semibold">{fmt}</span>
+                            </span>
+                            <span className="text-[10px] font-mono text-slate-400">({count})</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {/* Pie de Menú con Acciones Rápidas */}
+                    <div className="mt-1 pt-1 border-t border-slate-200 dark:border-white/[0.08] px-3 flex justify-between items-center text-[11px]">
+                      <button
+                        type="button"
+                        onClick={() => setFormatFilter(["TODOS"])}
+                        className="text-emerald-600 dark:text-emerald-400 hover:underline font-medium"
+                      >
+                        Ver todos
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setIsFormatMenuOpen(false)}
+                        className="text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 font-medium"
+                      >
+                        Listo
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
           </div>

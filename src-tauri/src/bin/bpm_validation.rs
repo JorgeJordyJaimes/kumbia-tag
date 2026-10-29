@@ -5,6 +5,7 @@ use kumbia_tag_lib::infrastructure::dsp::decoder::decode_audio_mono;
 use kumbia_tag_lib::infrastructure::dsp::tempo::TempoEstimator;
 use kumbia_tag_lib::infrastructure::tags::TagRepositoryRegistry;
 
+#[allow(dead_code)]
 struct ValidationResult {
     filename: String,
     genre: String,

@@ -1,4 +1,4 @@
-export type AudioFormatFilter = string;
+export type AudioFormatFilter = string[];
 
 export type MediaFilter = "all" | "audio_only" | "with_images" | "no_cover" | "with_lyrics" | "no_lyrics";
 

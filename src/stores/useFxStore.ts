@@ -73,6 +73,19 @@ const getInitialFxLevel = (): FxLevel => {
     if (saved === "auto" || saved === "full" || saved === "reduced" || saved === "min") {
       return saved as FxLevel;
     }
+
+    // Detección automática de componentes de hardware en primera instalación o inicio
+    const autoDetected = detectHeuristicLevel();
+    localStorage.setItem(STORAGE_KEY, "auto");
+    localStorage.setItem(
+      "kumbiatag_detected_hardware",
+      JSON.stringify({
+        cores: typeof navigator !== "undefined" ? navigator.hardwareConcurrency || "unknown" : "unknown",
+        memoryGB: typeof navigator !== "undefined" ? (navigator as any).deviceMemory || "unknown" : "unknown",
+        assignedProfile: autoDetected,
+        detectedAt: new Date().toISOString(),
+      })
+    );
   } catch {
     // ignore
   }
