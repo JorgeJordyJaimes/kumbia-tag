@@ -87,6 +87,21 @@ export const MetadataEditor: React.FC = () => {
       setPublisher(current.publisher || "");
       setLyrics(current.lyrics || "");
 
+      // D1: Si la pista tiene letras pero se omitieron en la carga masiva, cargarlas bajo demanda
+      if (current.has_lyrics && !current.lyrics) {
+        let cancelledLyrics = false;
+        (async () => {
+          try {
+            const { invoke } = await import("@tauri-apps/api/core");
+            const res = await invoke<any[]>("read_tracks_metadata", { paths: [current.path] });
+            if (!cancelledLyrics && res && res[0] && res[0].lyrics) {
+              setLyrics(res[0].lyrics);
+              current.lyrics = res[0].lyrics;
+            }
+          } catch {}
+        })();
+      }
+
       if (current.cover_base64) {
         setCoverBase64(current.cover_base64);
       } else if (current.has_cover) {

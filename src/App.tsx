@@ -12,8 +12,8 @@ import { PerfDebugPanel } from "./components/PerfDebugPanel";
 import { useLibraryStore } from "./stores/useLibraryStore";
 import { useTaskQueueStore } from "./stores/useTaskQueueStore";
 import { useNavigationStore } from "./stores/useNavigationStore";
-import { usePlayerStore } from "./stores/usePlayerStore";
 import { useThemeStore } from "./stores/useThemeStore";
+import { usePlayerStore } from "./stores/usePlayerStore";
 import { useTauriEvent } from "./hooks/useTauriEvent";
 import { AnalysisProgressPayload, AudioMetadata, FolderStats } from "./types";
 
@@ -31,6 +31,7 @@ export function App() {
     appendTracksBatch,
     finishLoading,
     setFolderStats,
+    setCurrentPath,
   } = useLibraryStore();
   const { updateProgress, finishAnalysis } = useTaskQueueStore();
 
@@ -84,12 +85,17 @@ export function App() {
     }
   });
 
+  // Listen to library path remapped across volume letters (e.g. F: on PC -> D: on Laptop)
+  useTauriEvent<string>("library-path-remapped", (remappedPath) => {
+    setCurrentPath(remappedPath);
+  });
+
   // 2. Listen to DSP progress stream emitted by Rayon backend
   useTauriEvent<AnalysisProgressPayload>("dsp-progress", (payload) => {
     updateProgress(payload.current, payload.total, payload.path);
     updateSingleTrackFeatures(
       payload.path,
-      payload.result.bpm,
+      payload.result.bpm || undefined,
       undefined // Solo analiza BPM; Camelot se introduce manualmente
     );
   });
@@ -121,7 +127,7 @@ export function App() {
         </div>
       )}
 
-      {/* Main Workspace Body: Dynamic View by Active Tab (Preserves scroll & state across tabs in-session) */}
+      {/* Main Workspace Body: Dynamic View by Active Tab (D4: Unmount inactive heavy views) */}
       <div className="flex flex-1 overflow-hidden relative">
         <div className={`flex flex-1 overflow-hidden ${activeTab === "editor" ? "" : "hidden"}`}>
           <ErrorBoundary fallbackMessage="Error en la tabla de pistas.">
@@ -132,17 +138,21 @@ export function App() {
           </ErrorBoundary>
         </div>
 
-        <div className={`flex flex-1 overflow-hidden ${activeTab === "explorer" ? "" : "hidden"}`}>
-          <ErrorBoundary fallbackMessage="Error en el explorador facetado.">
-            <ExplorerView />
-          </ErrorBoundary>
-        </div>
+        {activeTab === "explorer" && (
+          <div className="flex flex-1 overflow-hidden">
+            <ErrorBoundary fallbackMessage="Error en el explorador facetado.">
+              <ExplorerView />
+            </ErrorBoundary>
+          </div>
+        )}
 
-        <div className={`flex flex-1 overflow-hidden ${activeTab === "player" ? "" : "hidden"}`}>
-          <ErrorBoundary fallbackMessage="Error en el reproductor.">
-            <PlayerView />
-          </ErrorBoundary>
-        </div>
+        {activeTab === "player" && (
+          <div className="flex flex-1 overflow-hidden">
+            <ErrorBoundary fallbackMessage="Error en el reproductor.">
+              <PlayerView />
+            </ErrorBoundary>
+          </div>
+        )}
       </div>
 
       {/* Persistent Bottom Player (MusicBee style, visible in ALL tabs) */}
