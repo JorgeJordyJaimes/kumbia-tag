@@ -1,6 +1,7 @@
 [package]
 name = "kumbia-tag"
 version = "0.1.0"
+default-run = "kumbia-tag"
 description = "Modern Audio Tagger & DJ Analyzer (MATA)"
 authors = ["you"]
 edition = "2021"
