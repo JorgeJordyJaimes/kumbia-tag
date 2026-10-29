@@ -1,5 +1,15 @@
 import React, { useState, useEffect } from "react";
-import { Layers, Music2, Save, Tag, Loader2 } from "lucide-react";
+import {
+  Layers,
+  Music2,
+  Save,
+  Tag,
+  Loader2,
+  Disc3,
+  Mic,
+  Music,
+  Sparkles,
+} from "lucide-react";
 import { useLibraryStore } from "../../stores/useLibraryStore";
 import { MetadataUpdate, AudioMetadata, BatchOperationReport } from "../../types";
 import { CoverArtDropzone, DistinctCoverItem } from "./CoverArtDropzone";
@@ -7,6 +17,7 @@ import { FormatBadge } from "../../components/FormatBadge";
 import { Button } from "../../components/Button";
 import { Input } from "../../components/Input";
 import { setCachedCover, getTrackCoverBase64 } from "../../services/coverCache";
+import { formatDurationMMSS } from "../../services/kumbiaSoundExport";
 import { useTauriEvent } from "../../hooks/useTauriEvent";
 
 function getCommonValue<T>(
@@ -20,18 +31,31 @@ function getCommonValue<T>(
   return allMatch ? String(first) : "";
 }
 
+function getCommonBool(
+  tracks: AudioMetadata[],
+  getter: (t: AudioMetadata) => boolean | undefined | null
+): boolean {
+  if (tracks.length === 0) return false;
+  const first = !!getter(tracks[0]);
+  const allMatch = tracks.every((t) => !!getter(t) === first);
+  return allMatch ? first : false;
+}
+
 export const MetadataEditor: React.FC = () => {
   const { tracks, selectedPaths, updateTracksFromUpdates, updateSingleTrackCover } = useLibraryStore();
   const [isSaving, setIsSaving] = useState(false);
   const [isSavingCover, setIsSavingCover] = useState(false);
   const [saveProgress, setSaveProgress] = useState<{ current: number; total: number } | null>(null);
 
+  // Selector de Pestañas: General vs Avanzadas (Catalogación Fonográfica Kumbia Sound)
+  const [activeInspectorTab, setActiveInspectorTab] = useState<"general" | "advanced">("general");
+
   const selectedTracks = tracks.filter((t) => selectedPaths.has(t.path));
   const isSingle = selectedTracks.length === 1;
   const isMultiple = selectedTracks.length > 1;
   const current = isSingle ? selectedTracks[0] : null;
 
-  // Form state
+  // Form state - Campos Estándar
   const [title, setTitle] = useState("");
   const [artist, setArtist] = useState("");
   const [album, setAlbum] = useState("");
@@ -53,6 +77,26 @@ export const MetadataEditor: React.FC = () => {
   const [isLoadingCovers, setIsLoadingCovers] = useState(false);
   const [isCoverModified, setIsCoverModified] = useState(false);
 
+  // Form state - Campos Avanzados de Catalogación Fonográfica (Kumbia Sound)
+  const [releaseFormat, setReleaseFormat] = useState<string>("45");
+  const [physicalSide, setPhysicalSide] = useState<string>("A");
+  const [vocalLead, setVocalLead] = useState<string>("");
+  const [realComposer, setRealComposer] = useState<string>("");
+  const [supportCredit, setSupportCredit] = useState<string>("");
+  const [isCompilation, setIsCompilation] = useState<boolean>(false);
+  const [isVariousArtists, setIsVariousArtists] = useState<boolean>(false);
+  const [isSplitRelease, setIsSplitRelease] = useState<boolean>(false);
+  const [isReissue, setIsReissue] = useState<boolean>(false);
+  const [originalReleaseCatalog, setOriginalReleaseCatalog] = useState<string>("");
+  const [isMedley, setIsMedley] = useState<boolean>(false);
+  const [is45Only, setIs45Only] = useState<boolean>(false);
+  const [isIncludedInLp, setIsIncludedInLp] = useState<boolean>(false);
+  const [isExtractedFromLp, setIsExtractedFromLp] = useState<boolean>(false);
+  const [relatedLpCatalog, setRelatedLpCatalog] = useState<string>("");
+  const [isUnreleasedRecording, setIsUnreleasedRecording] = useState<boolean>(false);
+  const [origin45Catalog, setOrigin45Catalog] = useState<string>("");
+  const [agentNotes, setAgentNotes] = useState<string>("");
+
   // Escuchar eventos en vivo del backend para mostrar el progreso de guardado
   useTauriEvent<{ current: number; total: number; path: string }>(
     "save-metadata-progress",
@@ -60,8 +104,6 @@ export const MetadataEditor: React.FC = () => {
       setSaveProgress({ current: payload.current, total: payload.total });
     }
   );
-
-  const selectionKey = selectedTracks.map((t) => t.path).sort().join("|");
 
   useEffect(() => {
     setIsCoverModified(false);
@@ -87,7 +129,29 @@ export const MetadataEditor: React.FC = () => {
       setPublisher(current.publisher || "");
       setLyrics(current.lyrics || "");
 
-      // D1: Si la pista tiene letras pero se omitieron en la carga masiva, cargarlas bajo demanda
+      // Campos fonográficos avanzados
+      setReleaseFormat(current.release_format || "45");
+      setPhysicalSide(
+        current.physical_side || (current.release_format === "CD" ? "" : current.track_number === 2 ? "B" : "A")
+      );
+      setVocalLead(current.vocal_lead || "");
+      setRealComposer(current.real_composer || current.composer || "");
+      setSupportCredit(current.support_credit || current.composer || "");
+      setIsCompilation(!!current.is_compilation);
+      setIsVariousArtists(!!current.is_various_artists);
+      setIsSplitRelease(!!current.is_split_release);
+      setIsReissue(!!current.is_reissue);
+      setOriginalReleaseCatalog(current.original_release_catalog || "");
+      setIsMedley(!!current.is_medley);
+      setIs45Only(!!current.is_45_only);
+      setIsIncludedInLp(!!current.is_included_in_lp);
+      setIsExtractedFromLp(!!current.is_extracted_from_lp);
+      setRelatedLpCatalog(current.related_lp_catalog || "");
+      setIsUnreleasedRecording(!!current.is_unreleased_recording);
+      setOrigin45Catalog(current.origin_45_catalog || "");
+      setAgentNotes(current.agent_notes || "");
+
+      // Si la pista tiene letras pero se omitieron en la carga masiva, cargarlas bajo demanda
       if (current.has_lyrics && !current.lyrics) {
         let cancelledLyrics = false;
         (async () => {
@@ -141,6 +205,26 @@ export const MetadataEditor: React.FC = () => {
       setPublisher(getCommonValue(selectedTracks, (t) => t.publisher));
       setLyrics(getCommonValue(selectedTracks, (t) => t.lyrics));
 
+      // Campos fonográficos comunes
+      setReleaseFormat(getCommonValue(selectedTracks, (t) => t.release_format) || "45");
+      setPhysicalSide(getCommonValue(selectedTracks, (t) => t.physical_side));
+      setVocalLead(getCommonValue(selectedTracks, (t) => t.vocal_lead));
+      setRealComposer(getCommonValue(selectedTracks, (t) => t.real_composer));
+      setSupportCredit(getCommonValue(selectedTracks, (t) => t.support_credit));
+      setIsCompilation(getCommonBool(selectedTracks, (t) => t.is_compilation));
+      setIsVariousArtists(getCommonBool(selectedTracks, (t) => t.is_various_artists));
+      setIsSplitRelease(getCommonBool(selectedTracks, (t) => t.is_split_release));
+      setIsReissue(getCommonBool(selectedTracks, (t) => t.is_reissue));
+      setOriginalReleaseCatalog(getCommonValue(selectedTracks, (t) => t.original_release_catalog));
+      setIsMedley(getCommonBool(selectedTracks, (t) => t.is_medley));
+      setIs45Only(getCommonBool(selectedTracks, (t) => t.is_45_only));
+      setIsIncludedInLp(getCommonBool(selectedTracks, (t) => t.is_included_in_lp));
+      setIsExtractedFromLp(getCommonBool(selectedTracks, (t) => t.is_extracted_from_lp));
+      setRelatedLpCatalog(getCommonValue(selectedTracks, (t) => t.related_lp_catalog));
+      setIsUnreleasedRecording(getCommonBool(selectedTracks, (t) => t.is_unreleased_recording));
+      setOrigin45Catalog(getCommonValue(selectedTracks, (t) => t.origin_45_catalog));
+      setAgentNotes(getCommonValue(selectedTracks, (t) => t.agent_notes));
+
       const tracksWithCover = selectedTracks.filter((t) => t.has_cover);
       if (tracksWithCover.length === 0) {
         setCoverBase64(null);
@@ -189,10 +273,8 @@ export const MetadataEditor: React.FC = () => {
             setDistinctCovers(unique);
 
             if (unique.length === 1) {
-              // Todas las pistas con carátula comparten exactamente la misma
               setCoverBase64(unique[0].base64);
             } else {
-              // Existen diferentes carátulas -> Modo Diggin'
               setCoverBase64(null);
             }
           } catch (err) {
@@ -206,59 +288,30 @@ export const MetadataEditor: React.FC = () => {
           cancelled = true;
         };
       }
-    } else {
-      setCoverBase64(null);
-      setDistinctCovers([]);
-      setIsLoadingCovers(false);
     }
-  }, [selectionKey, current?.has_cover, current?.cover_base64, current?.bpm, current?.initial_key]);
+  }, [selectedTracks.length, selectedTracks.map((t) => t.path).sort().join("|")]);
 
-  // Guardado independiente exclusivo para la carátula
   const handleSaveCoverOnly = async () => {
     if (selectedTracks.length === 0) return;
+    const updates: MetadataUpdate[] = selectedTracks.map((track) => ({
+      path: track.path,
+      cover_bytes_base64: coverBase64 || "REMOVE",
+    }));
 
     setIsSavingCover(true);
     try {
-      const updates: MetadataUpdate[] = selectedTracks.map((track) => ({
-        path: track.path,
-        cover_bytes_base64: coverBase64 || "REMOVE",
-      }));
-
       const { invoke } = await import("@tauri-apps/api/core");
-      const report = await invoke<BatchOperationReport>("save_tracks_metadata", { updates });
+      await invoke<BatchOperationReport>("save_tracks_metadata", { updates });
 
-      if (report && report.failed > 0) {
-        console.error("Errores al guardar carátula:", report.errors);
-        alert(`Atención: Hubo problemas al guardar la carátula en ${report.failed} archivo(s).`);
-      }
-
-      const failedPaths = new Set(report?.errors?.map((e) => e.path) || []);
-      const successfulUpdates = updates.filter((u) => !failedPaths.has(u.path));
-
-      updateTracksFromUpdates(successfulUpdates);
-
-      // Actualizar caché de carátulas para las pistas modificadas
-      successfulUpdates.forEach((u) => {
-        const val = u.cover_bytes_base64 === "REMOVE" ? null : u.cover_bytes_base64 || null;
+      updates.forEach((u) => {
+        const val = u.cover_bytes_base64 === "REMOVE" ? null : u.cover_bytes_base64 ?? null;
         setCachedCover(u.path, val);
         updateSingleTrackCover(u.path, val);
       });
 
       setIsCoverModified(false);
-      if (coverBase64) {
-        setDistinctCovers([
-          {
-            id: "distinct-saved",
-            base64: coverBase64,
-            trackCount: selectedTracks.length,
-            samplePath: selectedTracks[0]?.path || "",
-          },
-        ]);
-      } else {
-        setDistinctCovers([]);
-      }
     } catch (err) {
-      console.error("Error al guardar carátula:", err);
+      console.error("Error al guardar solo carátula:", err);
       alert(`Error al guardar carátula: ${err}`);
     } finally {
       setIsSavingCover(false);
@@ -294,8 +347,28 @@ export const MetadataEditor: React.FC = () => {
         if (isCoverModified) {
           update.cover_bytes_base64 = coverBase64 || "REMOVE";
         }
+
+        // Campos fonográficos Kumbia Sound
+        update.release_format = releaseFormat || "45";
+        update.physical_side = releaseFormat === "CD" ? "" : physicalSide || undefined;
+        update.vocal_lead = vocalLead !== undefined ? vocalLead : undefined;
+        update.real_composer = realComposer !== undefined ? realComposer : undefined;
+        update.support_credit = supportCredit !== undefined ? supportCredit : undefined;
+        update.is_compilation = isCompilation;
+        update.is_various_artists = isVariousArtists;
+        update.is_split_release = isSplitRelease;
+        update.is_reissue = isReissue;
+        update.original_release_catalog = originalReleaseCatalog || undefined;
+        update.is_medley = isMedley;
+        update.is_45_only = releaseFormat === "45" ? is45Only : false;
+        update.is_included_in_lp = releaseFormat === "45" ? isIncludedInLp : false;
+        update.is_extracted_from_lp = releaseFormat === "45" ? isExtractedFromLp : false;
+        update.related_lp_catalog = releaseFormat === "45" ? relatedLpCatalog || undefined : undefined;
+        update.is_unreleased_recording = releaseFormat !== "45" ? isUnreleasedRecording : false;
+        update.origin_45_catalog = releaseFormat !== "45" ? origin45Catalog || undefined : undefined;
+        update.agent_notes = agentNotes || undefined;
       } else {
-        // Multi-track batch updates: apply non-empty fields
+        // Multi-track batch updates: apply non-empty or modified fields
         if (artist.trim()) update.artist = artist.trim();
         if (album.trim()) update.album = album.trim();
         if (albumArtist.trim()) update.album_artist = albumArtist.trim();
@@ -321,6 +394,29 @@ export const MetadataEditor: React.FC = () => {
         if (isCoverModified) {
           update.cover_bytes_base64 = coverBase64 || "REMOVE";
         }
+
+        // Batch phonographic updates
+        if (releaseFormat) update.release_format = releaseFormat;
+        if (physicalSide.trim()) update.physical_side = releaseFormat === "CD" ? "" : physicalSide.trim();
+        if (vocalLead.trim()) update.vocal_lead = vocalLead.trim();
+        if (realComposer.trim()) update.real_composer = realComposer.trim();
+        if (supportCredit.trim()) update.support_credit = supportCredit.trim();
+        update.is_compilation = isCompilation;
+        update.is_various_artists = isVariousArtists;
+        update.is_split_release = isSplitRelease;
+        update.is_reissue = isReissue;
+        if (originalReleaseCatalog.trim()) update.original_release_catalog = originalReleaseCatalog.trim();
+        update.is_medley = isMedley;
+        if (releaseFormat === "45") {
+          update.is_45_only = is45Only;
+          update.is_included_in_lp = isIncludedInLp;
+          update.is_extracted_from_lp = isExtractedFromLp;
+          if (relatedLpCatalog.trim()) update.related_lp_catalog = relatedLpCatalog.trim();
+        } else {
+          update.is_unreleased_recording = isUnreleasedRecording;
+          if (origin45Catalog.trim()) update.origin_45_catalog = origin45Catalog.trim();
+        }
+        if (agentNotes.trim()) update.agent_notes = agentNotes.trim();
       }
 
       return update;
@@ -348,10 +444,9 @@ export const MetadataEditor: React.FC = () => {
 
       updateTracksFromUpdates(successfulUpdates);
 
-      // Actualizar caché de carátulas para las pistas guardadas con éxito
       successfulUpdates.forEach((u) => {
         if (u.cover_bytes_base64 !== undefined) {
-          const val = u.cover_bytes_base64 === "REMOVE" ? null : u.cover_bytes_base64;
+          const val = u.cover_bytes_base64 === "REMOVE" ? null : u.cover_bytes_base64 ?? null;
           setCachedCover(u.path, val);
           updateSingleTrackCover(u.path, val);
         }
@@ -399,6 +494,20 @@ export const MetadataEditor: React.FC = () => {
   const isDirtyPublisher = isSingle && current ? publisher !== (current.publisher || "") : isMultiple ? publisher.trim() !== "" && publisher !== getCommonValue(selectedTracks, (t) => t.publisher) : false;
   const isDirtyLyrics = isSingle && current ? lyrics !== (current.lyrics || "") : isMultiple ? lyrics.trim() !== "" && lyrics !== getCommonValue(selectedTracks, (t) => t.lyrics) : false;
 
+  // Estados sucios avanzados
+  const isDirtyReleaseFormat = isSingle && current ? releaseFormat !== (current.release_format || "45") : false;
+  const isDirtyPhysicalSide = isSingle && current ? physicalSide !== (current.physical_side || (current.track_number === 2 ? "B" : "A")) : false;
+  const isDirtyVocalLead = isSingle && current ? vocalLead !== (current.vocal_lead || "") : false;
+  const isDirtyRealComposer = isSingle && current ? realComposer !== (current.real_composer || current.composer || "") : false;
+  const isDirtySupportCredit = isSingle && current ? supportCredit !== (current.support_credit || current.composer || "") : false;
+  const isDirtyCompilation = isSingle && current ? isCompilation !== (!!current.is_compilation) : false;
+  const isDirtyVariousArtists = isSingle && current ? isVariousArtists !== (!!current.is_various_artists) : false;
+  const isDirtySplitRelease = isSingle && current ? isSplitRelease !== (!!current.is_split_release) : false;
+  const isDirtyReissue = isSingle && current ? isReissue !== (!!current.is_reissue) : false;
+  const isDirtyOriginalCatalog = isSingle && current ? originalReleaseCatalog !== (current.original_release_catalog || "") : false;
+  const isDirtyMedley = isSingle && current ? isMedley !== (!!current.is_medley) : false;
+  const isDirtyAgentNotes = isSingle && current ? agentNotes !== (current.agent_notes || "") : false;
+
   const isMultipleArtist = isMultiple && !getCommonValue(selectedTracks, (t) => t.artist);
   const isMultipleAlbum = isMultiple && !getCommonValue(selectedTracks, (t) => t.album);
   const isMultipleAlbumArtist = isMultiple && !getCommonValue(selectedTracks, (t) => t.album_artist);
@@ -430,6 +539,18 @@ export const MetadataEditor: React.FC = () => {
     isDirtyConductor,
     isDirtyPublisher,
     isDirtyLyrics,
+    isDirtyReleaseFormat,
+    isDirtyPhysicalSide,
+    isDirtyVocalLead,
+    isDirtyRealComposer,
+    isDirtySupportCredit,
+    isDirtyCompilation,
+    isDirtyVariousArtists,
+    isDirtySplitRelease,
+    isDirtyReissue,
+    isDirtyOriginalCatalog,
+    isDirtyMedley,
+    isDirtyAgentNotes,
   ].filter(Boolean).length;
 
   const handleDiscardChanges = () => {
@@ -450,12 +571,38 @@ export const MetadataEditor: React.FC = () => {
     setConductor(current.conductor || "");
     setPublisher(current.publisher || "");
     setLyrics(current.lyrics || "");
+
+    setReleaseFormat(current.release_format || "45");
+    setPhysicalSide(current.physical_side || (current.track_number === 2 ? "B" : "A"));
+    setVocalLead(current.vocal_lead || "");
+    setRealComposer(current.real_composer || current.composer || "");
+    setSupportCredit(current.support_credit || current.composer || "");
+    setIsCompilation(!!current.is_compilation);
+    setIsVariousArtists(!!current.is_various_artists);
+    setIsSplitRelease(!!current.is_split_release);
+    setIsReissue(!!current.is_reissue);
+    setOriginalReleaseCatalog(current.original_release_catalog || "");
+    setIsMedley(!!current.is_medley);
+    setIs45Only(!!current.is_45_only);
+    setIsIncludedInLp(!!current.is_included_in_lp);
+    setIsExtractedFromLp(!!current.is_extracted_from_lp);
+    setRelatedLpCatalog(current.related_lp_catalog || "");
+    setIsUnreleasedRecording(!!current.is_unreleased_recording);
+    setOrigin45Catalog(current.origin_45_catalog || "");
+    setAgentNotes(current.agent_notes || "");
   };
 
   // Progreso calculado para el botón de guardado
   const progressPercent = saveProgress && saveProgress.total > 0
     ? Math.round((saveProgress.current / saveProgress.total) * 100)
     : 0;
+
+  // Formatos dinámicos
+  const is45Format = releaseFormat === "45";
+  const isCdFormat = releaseFormat === "CD";
+
+  // Duración formateada en MM:SS
+  const durationMMSS = formatDurationMMSS(current?.duration_secs);
 
   return (
     <aside className="w-80 min-w-[320px] max-w-[320px] flex-shrink-0 bg-white dark:bg-[#0B0F12] border-l border-slate-200 dark:border-white/[0.08] flex flex-col h-full text-xs select-none shadow-sm dark:shadow-[-10px_0_30px_rgba(0,0,0,0.5)] panel-contained">
@@ -487,233 +634,769 @@ export const MetadataEditor: React.FC = () => {
         </div>
       </div>
 
+      {/* Pestañas de Navegación: General vs Avanzadas */}
+      <div className="flex border-b border-slate-200 dark:border-white/[0.08] bg-slate-100 dark:bg-[#070a0e] px-2 pt-1 gap-1 flex-shrink-0">
+        <button
+          type="button"
+          onClick={() => setActiveInspectorTab("general")}
+          className={`flex-1 py-1.5 text-xs font-semibold rounded-t-md border-b-2 transition flex items-center justify-center gap-1.5 ${
+            activeInspectorTab === "general"
+              ? "text-emerald-500 border-emerald-500 bg-white dark:bg-[#0B0F12]"
+              : "text-slate-400 hover:text-slate-200 border-transparent hover:bg-white/[0.03]"
+          }`}
+        >
+          <Tag className="w-3.5 h-3.5" />
+          <span>General</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveInspectorTab("advanced")}
+          className={`flex-1 py-1.5 text-xs font-semibold rounded-t-md border-b-2 transition flex items-center justify-center gap-1.5 ${
+            activeInspectorTab === "advanced"
+              ? "text-emerald-500 border-emerald-500 bg-white dark:bg-[#0B0F12]"
+              : "text-slate-400 hover:text-slate-200 border-transparent hover:bg-white/[0.03]"
+          }`}
+        >
+          <Disc3 className="w-3.5 h-3.5" />
+          <span>Avanzadas</span>
+          <span className="px-1 py-0.2 rounded text-[9px] font-mono font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+            {releaseFormat}
+          </span>
+        </button>
+      </div>
+
       {/* Editor Form */}
       <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-3.5 space-y-3">
-        {/* Dropzone de Carátula con detalles TagScanner y botón de guardado independiente */}
-        <CoverArtDropzone
-          coverBase64={coverBase64}
-          distinctCovers={distinctCovers}
-          isLoadingCovers={isLoadingCovers}
-          onCoverChange={(val) => {
-            setCoverBase64(val);
-            if (val) {
-              setDistinctCovers([]);
-            }
-            setIsCoverModified(true);
-          }}
-          onSaveCoverOnly={handleSaveCoverOnly}
-          isSavingCover={isSavingCover}
-          isCoverModified={isCoverModified}
-          isMultiple={isMultiple}
-          selectedCount={selectedTracks.length}
-        />
-
-        {/* ================= SECCIÓN PRINCIPAL UNIFICADA (Sin separación) ================= */}
-        <div className="space-y-2.5">
-          <div className="flex items-center gap-1.5 text-[11px] font-bold text-teal-700 dark:text-teal-400 uppercase tracking-wider pb-1 border-b border-slate-200 dark:border-studio-border/50">
-            <Tag className="w-3.5 h-3.5" />
-            <span>Principal</span>
-          </div>
-
-          {/* 1. Título */}
-          <Input
-            label={isMultiple ? "Título (deshabilitado en lote)" : "Título"}
-            disabled={isMultiple}
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            isDirty={isDirtyTitle}
-            placeholder={isMultiple ? "Varios títulos" : "Título de la pista"}
-          />
-
-          {/* 2. Cantante y Grupo (Pares de identidad) */}
-          <div className="grid grid-cols-2 gap-2">
-            <Input
-              label="Cantante"
-              value={albumArtist}
-              onChange={(e) => setAlbumArtist(e.target.value)}
-              isDirty={isDirtyAlbumArtist}
-              isMultiple={isMultipleAlbumArtist}
-              placeholder="Cantante"
+        {/* =========================================================================
+            PESTAÑA 1: GENERAL (Convencional)
+        ========================================================================= */}
+        {activeInspectorTab === "general" && (
+          <div className="space-y-3 animate-fade-in">
+            {/* Dropzone de Carátula */}
+            <CoverArtDropzone
+              coverBase64={coverBase64}
+              distinctCovers={distinctCovers}
+              isLoadingCovers={isLoadingCovers}
+              onCoverChange={(val) => {
+                setCoverBase64(val);
+                if (val) setDistinctCovers([]);
+                setIsCoverModified(true);
+              }}
+              onSaveCoverOnly={handleSaveCoverOnly}
+              isSavingCover={isSavingCover}
+              isCoverModified={isCoverModified}
+              isMultiple={isMultiple}
+              selectedCount={selectedTracks.length}
             />
-            <Input
-              label="Grupo"
-              value={artist}
-              onChange={(e) => setArtist(e.target.value)}
-              isDirty={isDirtyArtist}
-              isMultiple={isMultipleArtist}
-              placeholder="Grupo"
-            />
-          </div>
 
-          {/* 3. Álbum */}
-          <Input
-            label="Álbum"
-            value={album}
-            onChange={(e) => setAlbum(e.target.value)}
-            isDirty={isDirtyAlbum}
-            isMultiple={isMultipleAlbum}
-            placeholder="Álbum"
-          />
+            <div className="space-y-2.5">
+              <div className="flex items-center gap-1.5 text-[11px] font-bold text-teal-700 dark:text-teal-400 uppercase tracking-wider pb-1 border-b border-slate-200 dark:border-studio-border/50">
+                <Tag className="w-3.5 h-3.5" />
+                <span>Principal</span>
+              </div>
 
-          {/* 4. Año y Pistas en un solo par ergonómico */}
-          <div className="grid grid-cols-2 gap-2">
-            <Input
-              label="Año"
-              type="number"
-              value={year}
-              onChange={(e) => setYear(e.target.value)}
-              isDirty={isDirtyYear}
-              isMultiple={isMultipleYear}
-              placeholder="1986"
-              className="font-mono"
-            />
-            <div className="flex items-center gap-1.5">
-              <div className="flex-1">
+              {/* 1. Título */}
+              <Input
+                label={isMultiple ? "Título (deshabilitado en lote)" : "Título"}
+                disabled={isMultiple}
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                isDirty={isDirtyTitle}
+                placeholder={isMultiple ? "Varios títulos" : "Título de la pista"}
+              />
+
+              {/* 2. Cantante y Grupo */}
+              <div className="grid grid-cols-2 gap-2">
                 <Input
-                  label="Pista #"
-                  type="number"
-                  disabled={isMultiple}
-                  value={trackNumber}
-                  onChange={(e) => setTrackNumber(e.target.value)}
-                  isDirty={isDirtyTrackNumber}
-                  placeholder="1"
-                  className="font-mono text-center"
+                  label="Cantante"
+                  value={albumArtist}
+                  onChange={(e) => setAlbumArtist(e.target.value)}
+                  isDirty={isDirtyAlbumArtist}
+                  isMultiple={isMultipleAlbumArtist}
+                  placeholder="Cantante"
+                />
+                <Input
+                  label="Grupo"
+                  value={artist}
+                  onChange={(e) => setArtist(e.target.value)}
+                  isDirty={isDirtyArtist}
+                  isMultiple={isMultipleArtist}
+                  placeholder="Grupo"
                 />
               </div>
-              <span className="text-slate-400 dark:text-slate-600 pt-5 font-bold">/</span>
-              <div className="flex-1">
+
+              {/* 3. Álbum */}
+              <Input
+                label="Álbum"
+                value={album}
+                onChange={(e) => setAlbum(e.target.value)}
+                isDirty={isDirtyAlbum}
+                isMultiple={isMultipleAlbum}
+                placeholder="Álbum"
+              />
+
+              {/* 4. Año y Pistas */}
+              <div className="grid grid-cols-2 gap-2">
                 <Input
-                  label="Total"
+                  label="Año"
                   type="number"
-                  value={totalTracks}
-                  onChange={(e) => setTotalTracks(e.target.value)}
-                  isDirty={isDirtyTotalTracks}
-                  placeholder="12"
-                  className="font-mono text-center"
+                  value={year}
+                  onChange={(e) => setYear(e.target.value)}
+                  isDirty={isDirtyYear}
+                  isMultiple={isMultipleYear}
+                  placeholder="1986"
+                  className="font-mono"
+                />
+                <div className="flex items-center gap-1.5">
+                  <div className="flex-1">
+                    <Input
+                      label="Pista #"
+                      type="number"
+                      disabled={isMultiple}
+                      value={trackNumber}
+                      onChange={(e) => setTrackNumber(e.target.value)}
+                      isDirty={isDirtyTrackNumber}
+                      placeholder="1"
+                      className="font-mono text-center"
+                    />
+                  </div>
+                  <span className="text-slate-400 dark:text-slate-600 pt-5 font-bold">/</span>
+                  <div className="flex-1">
+                    <Input
+                      label="Total"
+                      type="number"
+                      value={totalTracks}
+                      onChange={(e) => setTotalTracks(e.target.value)}
+                      isDirty={isDirtyTotalTracks}
+                      placeholder="12"
+                      className="font-mono text-center"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* 5. Sello y Catálogo */}
+              <div className="grid grid-cols-2 gap-2">
+                <Input
+                  label="Sello Discográfico"
+                  value={publisher}
+                  onChange={(e) => setPublisher(e.target.value)}
+                  isDirty={isDirtyPublisher}
+                  isMultiple={isMultiplePublisher}
+                  placeholder="Infopesa, Horóscopo"
+                />
+                <Input
+                  label="Catálogo"
+                  value={catalogNumber}
+                  onChange={(e) => setCatalogNumber(e.target.value)}
+                  isDirty={isDirtyCatalog}
+                  isMultiple={isMultipleCatalog}
+                  placeholder="INF-1234, LP-9988"
+                  className="font-mono text-amber-500 dark:text-amber-300 font-semibold"
+                />
+              </div>
+
+              {/* 6. BPM y Clave Camelot */}
+              <div className="grid grid-cols-2 gap-2 bg-slate-50 dark:bg-[#050505] p-2 rounded-md border border-slate-200 dark:border-white/[0.08]">
+                <Input
+                  label="BPM"
+                  type="number"
+                  step="0.1"
+                  value={bpm}
+                  onChange={(e) => setBpm(e.target.value)}
+                  isDirty={isDirtyBpm}
+                  isMultiple={isMultipleBpm}
+                  placeholder="128.0"
+                  className="font-mono text-amber-500 dark:text-amber-400 font-bold"
+                />
+                <Input
+                  label="Camelot / Key"
+                  value={initialKey}
+                  onChange={(e) => setInitialKey(e.target.value)}
+                  isDirty={isDirtyKey}
+                  isMultiple={isMultipleKey}
+                  placeholder="8A / Am"
+                  className="font-mono text-sky-500 dark:text-sky-400 font-bold"
+                />
+              </div>
+
+              {/* 7. Género y Comentario */}
+              <div className="grid grid-cols-2 gap-2">
+                <Input
+                  label="Género"
+                  value={genre}
+                  onChange={(e) => setGenre(e.target.value)}
+                  isDirty={isDirtyGenre}
+                  isMultiple={isMultipleGenre}
+                  placeholder="Cumbia Norteña"
+                />
+                <Input
+                  label="Comentario"
+                  value={comment}
+                  onChange={(e) => setComment(e.target.value)}
+                  isDirty={isDirtyComment}
+                  isMultiple={isMultipleComment}
+                  placeholder="Nota o detalle"
+                />
+              </div>
+
+              {/* 8. Compositor y Conductor */}
+              <div className="grid grid-cols-2 gap-2">
+                <Input
+                  label="Compositor"
+                  value={composer}
+                  onChange={(e) => setComposer(e.target.value)}
+                  isDirty={isDirtyComposer}
+                  isMultiple={isMultipleComposer}
+                  placeholder="Autor de la obra"
+                />
+                <Input
+                  label="Director Musical"
+                  value={conductor}
+                  onChange={(e) => setConductor(e.target.value)}
+                  isDirty={isDirtyConductor}
+                  isMultiple={isMultipleConductor}
+                  placeholder="Director / Conductor"
+                />
+              </div>
+
+              {/* Letra de la canción */}
+              <div className="space-y-1 bg-slate-50 dark:bg-[#050505] p-2 rounded-md border border-slate-200 dark:border-white/[0.08]">
+                <div className="flex items-center justify-between">
+                  <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                    Letra de la canción
+                  </label>
+                  {isDirtyLyrics && (
+                    <span className="text-[9px] text-amber-400 font-mono font-semibold">
+                      MODIFICADO
+                    </span>
+                  )}
+                </div>
+                <textarea
+                  rows={4}
+                  value={lyrics}
+                  onChange={(e) => setLyrics(e.target.value)}
+                  placeholder={
+                    isMultiple
+                      ? isMultipleLyrics
+                        ? "Varios textos de letra..."
+                        : "Letra de la canción..."
+                      : "Letra de la canción o versos LRC..."
+                  }
+                  className={`w-full bg-white dark:bg-[#070a0e] ring-1 ring-slate-300 dark:ring-white/10 px-2.5 py-1.5 rounded-md text-xs font-mono text-slate-900 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-600 focus:outline-none transition resize-y ${
+                    isDirtyLyrics
+                      ? "ring-amber-400/60 bg-amber-950/10"
+                      : "ring-white/[0.08] focus:ring-emerald-500/50"
+                  }`}
                 />
               </div>
             </div>
           </div>
+        )}
 
-          {/* 5. Sello Discográfico y Catálogo (Par de edición física) */}
-          <div className="grid grid-cols-2 gap-2">
-            <Input
-              label="Sello Discográfico"
-              value={publisher}
-              onChange={(e) => setPublisher(e.target.value)}
-              isDirty={isDirtyPublisher}
-              isMultiple={isMultiplePublisher}
-              placeholder="Infopesa, Horóscopo"
-            />
-            <Input
-              label="Catálogo"
-              value={catalogNumber}
-              onChange={(e) => setCatalogNumber(e.target.value)}
-              isDirty={isDirtyCatalog}
-              isMultiple={isMultipleCatalog}
-              placeholder="INF-1234, LP-9988"
-              className="font-mono text-amber-500 dark:text-amber-300 font-semibold"
-            />
-          </div>
-
-          {/* 6. BPM y Clave Camelot (Par acústico para DJs) */}
-          <div className="grid grid-cols-2 gap-2 bg-slate-50 dark:bg-[#050505] p-2 rounded-md border border-slate-200 dark:border-white/[0.08]">
-            <Input
-              label="BPM"
-              type="number"
-              step="0.1"
-              value={bpm}
-              onChange={(e) => setBpm(e.target.value)}
-              isDirty={isDirtyBpm}
-              isMultiple={isMultipleBpm}
-              placeholder="128.0"
-              className="font-mono text-amber-500 dark:text-amber-400 font-bold"
-            />
-            <Input
-              label="Camelot / Key"
-              value={initialKey}
-              onChange={(e) => setInitialKey(e.target.value)}
-              isDirty={isDirtyKey}
-              isMultiple={isMultipleKey}
-              placeholder="8A / Am"
-              className="font-mono text-sky-500 dark:text-sky-400 font-bold"
-            />
-          </div>
-
-          {/* 7. Género y Comentario */}
-          <div className="grid grid-cols-2 gap-2">
-            <Input
-              label="Género"
-              value={genre}
-              onChange={(e) => setGenre(e.target.value)}
-              isDirty={isDirtyGenre}
-              isMultiple={isMultipleGenre}
-              placeholder="Cumbia Norteña"
-            />
-            <Input
-              label="Comentario"
-              value={comment}
-              onChange={(e) => setComment(e.target.value)}
-              isDirty={isDirtyComment}
-              isMultiple={isMultipleComment}
-              placeholder="Nota o detalle"
-            />
-          </div>
-
-          {/* 8. Compositor y Conductor/Director */}
-          <div className="grid grid-cols-2 gap-2">
-            <Input
-              label="Compositor"
-              value={composer}
-              onChange={(e) => setComposer(e.target.value)}
-              isDirty={isDirtyComposer}
-              isMultiple={isMultipleComposer}
-              placeholder="Autor de la obra"
-            />
-            <Input
-              label="Director Musical"
-              value={conductor}
-              onChange={(e) => setConductor(e.target.value)}
-              isDirty={isDirtyConductor}
-              isMultiple={isMultipleConductor}
-              placeholder="Director / Conductor"
-            />
-          </div>
-
-          {/* 13. Letra de la canción (Ubicada de últimas, justo debajo del catálogo) */}
-          <div className="space-y-1 bg-slate-50 dark:bg-[#050505] p-2 rounded-md border border-slate-200 dark:border-white/[0.08]">
-            <div className="flex items-center justify-between">
-              <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
-                Letra de la canción
+        {/* =========================================================================
+            PESTAÑA 2: AVANZADAS (Sistema de Catalogación Fonográfica Kumbia Sound)
+        ========================================================================= */}
+        {activeInspectorTab === "advanced" && (
+          <div className="space-y-3.5 animate-fade-in">
+            {/* 1. Selector Obligatorio de Formato de Soporte Físico */}
+            <div className="space-y-1 bg-emerald-500/10 p-2.5 rounded-lg border border-emerald-500/30 shadow-sm">
+              <label className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider flex items-center justify-between">
+                <span>Formato de Origen (Soporte Físico)</span>
+                <span className="text-[10px] font-mono font-bold text-emerald-500 uppercase">Obligatorio</span>
               </label>
-              {isDirtyLyrics && (
-                <span className="text-[9px] text-amber-400 font-mono font-semibold">
-                  MODIFICADO
-                </span>
-              )}
+              <div className="grid grid-cols-5 gap-1 bg-white dark:bg-[#050505] p-1 rounded-md border border-slate-200 dark:border-white/10">
+                {(["45", "LP", "EP", "CASSETE", "CD"] as const).map((fmt) => (
+                  <button
+                    key={fmt}
+                    type="button"
+                    onClick={() => {
+                      setReleaseFormat(fmt);
+                      if (fmt === "CD") {
+                        setPhysicalSide("");
+                      } else if (!physicalSide || (physicalSide !== "A" && physicalSide !== "B")) {
+                        setPhysicalSide("A");
+                      }
+                    }}
+                    className={`py-1 text-center font-mono text-[11px] font-bold rounded transition ${
+                      releaseFormat === fmt
+                        ? "bg-emerald-500 text-white shadow"
+                        : "text-slate-500 hover:text-slate-200 hover:bg-white/[0.05]"
+                    }`}
+                  >
+                    {fmt}
+                  </button>
+                ))}
+              </div>
+              <p className="text-[10px] text-slate-500 dark:text-slate-400 pt-0.5">
+                {is45Format
+                  ? "Single 45 RPM: activa banderas de origen y LP relacionado"
+                  : isCdFormat
+                  ? "Disco Compacto: pistas correlativas continuas (Lado Físico vacío)"
+                  : "Álbum en Vinilo / Casete: pistas con división por Lado A y Lado B"}
+              </p>
             </div>
-            <textarea
-              rows={4}
-              value={lyrics}
-              onChange={(e) => setLyrics(e.target.value)}
-              placeholder={
-                isMultiple
-                  ? isMultipleLyrics
-                    ? "Varios textos de letra..."
-                    : "Letra de la canción..."
-                  : "Letra de la canción o versos LRC..."
-              }
-              className={`w-full bg-white dark:bg-[#070a0e] ring-1 ring-slate-300 dark:ring-white/10 px-2.5 py-1.5 rounded-md text-xs font-mono text-slate-900 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-600 focus:outline-none transition resize-y ${
-                isDirtyLyrics
-                  ? "ring-amber-400/60 bg-amber-950/10"
-                  : "ring-white/[0.08] focus:ring-emerald-500/50"
-              }`}
-            />
+
+            {/* SECCIÓN A: Metadatos a nivel de Álbum / Lanzamiento */}
+            <div className="space-y-2.5 p-2.5 rounded-lg bg-slate-50 dark:bg-[#050505] border border-slate-200 dark:border-white/[0.08]">
+              <div className="flex items-center gap-1.5 text-[11px] font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider pb-1 border-b border-slate-200 dark:border-white/10">
+                <Disc3 className="w-3.5 h-3.5" />
+                <span>A. Lanzamiento / Álbum (Sesión)</span>
+              </div>
+
+              {/* Nombre Álbum & Grupo Álbum */}
+              <div className="space-y-1">
+                <Input
+                  label="Nombre del Álbum"
+                  value={album}
+                  onChange={(e) => setAlbum(e.target.value)}
+                  isDirty={isDirtyAlbum}
+                  placeholder={is45Format ? "En 45 RPM: 'Lado A / Lado B' (auto si vacío)" : "Título del álbum"}
+                />
+                {is45Format && !album.trim() && (
+                  <p className="text-[10px] text-amber-500/90 italic pl-1">
+                    ⚡ Se autogenerará como &quot;Tema Lado A / Tema Lado B&quot; al exportar.
+                  </p>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <Input
+                  label="Grupo Principal (Álbum)"
+                  value={albumArtist}
+                  onChange={(e) => setAlbumArtist(e.target.value)}
+                  isDirty={isDirtyAlbumArtist}
+                  placeholder="Los Destellos o Varios Artistas"
+                />
+                <Input
+                  label="Año Prensaje"
+                  type="number"
+                  value={year}
+                  onChange={(e) => setYear(e.target.value)}
+                  isDirty={isDirtyYear}
+                  placeholder="1975"
+                  className="font-mono"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <Input
+                  label="Número Catálogo Físico"
+                  value={catalogNumber}
+                  onChange={(e) => setCatalogNumber(e.target.value)}
+                  isDirty={isDirtyCatalog}
+                  placeholder="LPS-2001, VIR-1024"
+                  className="font-mono text-amber-500 dark:text-amber-300 font-semibold"
+                />
+                <Input
+                  label="Sello Editor"
+                  value={publisher}
+                  onChange={(e) => setPublisher(e.target.value)}
+                  isDirty={isDirtyPublisher}
+                  placeholder="Infopesa, Virrey, Sono Radio"
+                />
+              </div>
+
+              {/* Banderas Booleanas del Álbum */}
+              <div className="space-y-1.5 pt-1 border-t border-slate-200 dark:border-white/10">
+                <span className="text-[10.5px] font-semibold text-slate-700 dark:text-slate-300">
+                  Características de Edición:
+                </span>
+                <div className="grid grid-cols-2 gap-1.5 text-[11px]">
+                  <label className="flex items-center gap-2 cursor-pointer p-1 rounded hover:bg-white/[0.04]">
+                    <input
+                      type="checkbox"
+                      checked={isCompilation}
+                      onChange={(e) => setIsCompilation(e.target.checked)}
+                      className="rounded border-slate-300 text-emerald-500 focus:ring-0"
+                    />
+                    <span className="text-slate-700 dark:text-slate-300">Recopilatorio</span>
+                  </label>
+
+                  <label className="flex items-center gap-2 cursor-pointer p-1 rounded hover:bg-white/[0.04]">
+                    <input
+                      type="checkbox"
+                      checked={isVariousArtists}
+                      onChange={(e) => setIsVariousArtists(e.target.checked)}
+                      className="rounded border-slate-300 text-emerald-500 focus:ring-0"
+                    />
+                    <span className="text-slate-700 dark:text-slate-300">Varios Artistas</span>
+                  </label>
+
+                  <label className="flex items-center gap-2 cursor-pointer p-1 rounded hover:bg-white/[0.04]">
+                    <input
+                      type="checkbox"
+                      checked={isSplitRelease}
+                      onChange={(e) => setIsSplitRelease(e.target.checked)}
+                      className="rounded border-slate-300 text-emerald-500 focus:ring-0"
+                    />
+                    <span className="text-slate-700 dark:text-slate-300">Disco Split (Caras compartidas)</span>
+                  </label>
+
+                  <label className="flex items-center gap-2 cursor-pointer p-1 rounded hover:bg-white/[0.04]">
+                    <input
+                      type="checkbox"
+                      checked={isReissue}
+                      onChange={(e) => setIsReissue(e.target.checked)}
+                      className="rounded border-slate-300 text-emerald-500 focus:ring-0"
+                    />
+                    <span className="text-slate-700 dark:text-slate-300">Es Reedición</span>
+                  </label>
+                </div>
+
+                {/* Si es reedición, mostrar campo de catálogo original */}
+                {isReissue && (
+                  <div className="pt-1 animate-fade-in">
+                    <Input
+                      label="Catálogo Edición Original"
+                      value={originalReleaseCatalog}
+                      onChange={(e) => setOriginalReleaseCatalog(e.target.value)}
+                      isDirty={isDirtyOriginalCatalog}
+                      placeholder="Catálogo de la 1ra edición (ej. LPS-001)"
+                      className="font-mono"
+                    />
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* SECCIÓN B: Metadatos a nivel de Pista */}
+            <div className="space-y-2.5 p-2.5 rounded-lg bg-slate-50 dark:bg-[#050505] border border-slate-200 dark:border-white/[0.08]">
+              <div className="flex items-center gap-1.5 text-[11px] font-bold text-sky-600 dark:text-sky-400 uppercase tracking-wider pb-1 border-b border-slate-200 dark:border-white/10">
+                <Music className="w-3.5 h-3.5" />
+                <span>B. Pista Particular (Fonograma)</span>
+              </div>
+
+              {/* Lado Físico y Pista Número */}
+              <div className="grid grid-cols-2 gap-2">
+                <div className="space-y-1">
+                  <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                    Lado Físico
+                  </label>
+                  {isCdFormat ? (
+                    <div className="px-2 py-1.5 rounded bg-slate-200/60 dark:bg-white/[0.04] text-slate-500 text-[11px] font-mono text-center">
+                      (No aplica en CD)
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-2 gap-1 bg-white dark:bg-[#070a0e] p-0.5 rounded border border-slate-300 dark:border-white/10">
+                      <button
+                        type="button"
+                        onClick={() => setPhysicalSide("A")}
+                        className={`py-1 text-center font-mono font-bold text-xs rounded transition ${
+                          physicalSide === "A"
+                            ? "bg-sky-500 text-white shadow"
+                            : "text-slate-500 hover:text-slate-200"
+                        }`}
+                      >
+                        Lado A
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPhysicalSide("B")}
+                        className={`py-1 text-center font-mono font-bold text-xs rounded transition ${
+                          physicalSide === "B"
+                            ? "bg-sky-500 text-white shadow"
+                            : "text-slate-500 hover:text-slate-200"
+                        }`}
+                      >
+                        Lado B
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                <div>
+                  <Input
+                    label="Pista Número"
+                    type="number"
+                    disabled={isMultiple}
+                    value={trackNumber}
+                    onChange={(e) => setTrackNumber(e.target.value)}
+                    isDirty={isDirtyTrackNumber}
+                    placeholder="1"
+                    className="font-mono text-center"
+                  />
+                </div>
+              </div>
+
+              {/* Título & Grupo Intérprete */}
+              <Input
+                label="Título de la Canción"
+                disabled={isMultiple}
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                isDirty={isDirtyTitle}
+                placeholder="Título de la obra"
+              />
+
+              <div className="space-y-1">
+                <div className="flex items-center justify-between">
+                  <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                    Grupo Intérprete
+                  </label>
+                  {albumArtist && (
+                    <button
+                      type="button"
+                      onClick={() => setArtist(albumArtist)}
+                      className="text-[10px] text-emerald-500 hover:underline"
+                    >
+                      Heredar del Álbum
+                    </button>
+                  )}
+                </div>
+                <input
+                  type="text"
+                  value={artist}
+                  onChange={(e) => setArtist(e.target.value)}
+                  placeholder="Agrupación que ejecuta la pista"
+                  className={`w-full bg-white dark:bg-[#070a0e] ring-1 ring-slate-300 dark:ring-white/10 px-2.5 py-1.5 rounded-md text-xs text-slate-900 dark:text-slate-200 focus:outline-none focus:ring-emerald-500/50 ${
+                    isDirtyArtist ? "ring-amber-400/60 bg-amber-950/10" : ""
+                  }`}
+                />
+              </div>
+
+              {/* Voz (Vocalista Principal / Instrumental) */}
+              <div className="space-y-1 bg-white dark:bg-[#070a0e] p-2 rounded-md border border-slate-200 dark:border-white/10">
+                <div className="flex items-center justify-between">
+                  <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                    <Mic className="w-3.5 h-3.5 text-sky-400" />
+                    <span>Voz (Cantante Principal)</span>
+                  </label>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setVocalLead("Instrumental")}
+                      className={`px-1.5 py-0.5 rounded text-[10px] font-semibold border transition ${
+                        vocalLead.toLowerCase() === "instrumental"
+                          ? "bg-amber-500 text-white border-amber-600"
+                          : "bg-slate-100 dark:bg-white/[0.05] text-slate-600 dark:text-slate-400 border-slate-300 dark:border-white/10 hover:text-white"
+                      }`}
+                    >
+                      Instrumental
+                    </button>
+                    {vocalLead && (
+                      <button
+                        type="button"
+                        onClick={() => setVocalLead("")}
+                        className="px-1 py-0.5 rounded text-[9px] text-slate-400 hover:text-red-400"
+                      >
+                        Limpiar
+                      </button>
+                    )}
+                  </div>
+                </div>
+                <input
+                  type="text"
+                  value={vocalLead}
+                  onChange={(e) => setVocalLead(e.target.value)}
+                  placeholder="Nombre del cantante, o dejar vacío si desconocido"
+                  className={`w-full bg-white dark:bg-[#050505] ring-1 ring-slate-300 dark:ring-white/10 px-2 py-1 rounded text-xs text-slate-900 dark:text-slate-200 focus:outline-none ${
+                    isDirtyVocalLead ? "ring-amber-400/60 bg-amber-950/10" : ""
+                  }`}
+                />
+              </div>
+
+              {/* Compositor Real y Crédito de Soporte */}
+              <div className="space-y-2">
+                <Input
+                  label="Compositor Real (Nombre Biográfico)"
+                  value={realComposer}
+                  onChange={(e) => setRealComposer(e.target.value)}
+                  isDirty={isDirtyRealComposer}
+                  placeholder="ej. Enrique Delgado Montes"
+                />
+                <Input
+                  label="Crédito Soporte (Impreso en Disco)"
+                  value={supportCredit}
+                  onChange={(e) => setSupportCredit(e.target.value)}
+                  isDirty={isDirtySupportCredit}
+                  placeholder="ej. Seudónimos: E. Delgado, V. Casahuamán"
+                />
+              </div>
+
+              {/* Subgénero, Duración MM:SS y Clave Camelot */}
+              <div className="grid grid-cols-2 gap-2">
+                <Input
+                  label="Género / Subgénero"
+                  value={genre}
+                  onChange={(e) => setGenre(e.target.value)}
+                  isDirty={isDirtyGenre}
+                  placeholder="Cumbia Costeña, Cumbia Andina"
+                />
+                <div className="space-y-1">
+                  <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                    Duración MM:SS
+                  </label>
+                  <div className="w-full bg-slate-100 dark:bg-[#070a0e] border border-slate-300 dark:border-white/10 px-2.5 py-1.5 rounded-md text-xs font-mono font-bold text-emerald-500 text-center">
+                    {durationMMSS}
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <Input
+                  label="BPM (Tempo)"
+                  type="number"
+                  step="1"
+                  value={bpm}
+                  onChange={(e) => setBpm(e.target.value)}
+                  isDirty={isDirtyBpm}
+                  placeholder="105"
+                  className="font-mono text-amber-500 font-bold text-center"
+                />
+                <Input
+                  label="Tono Camelot"
+                  value={initialKey}
+                  onChange={(e) => setInitialKey(e.target.value)}
+                  isDirty={isDirtyKey}
+                  placeholder="8A, 11B, 4A"
+                  className="font-mono text-sky-400 font-bold text-center"
+                />
+              </div>
+
+              {/* Banderas Condicionales por Formato */}
+              <div className="pt-2 border-t border-slate-200 dark:border-white/10 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300">
+                    Banderas Especiales ({releaseFormat})
+                  </span>
+                  <label className="flex items-center gap-1.5 text-[11px] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={isMedley}
+                      onChange={(e) => setIsMedley(e.target.checked)}
+                      className="rounded border-slate-300 text-emerald-500 focus:ring-0"
+                    />
+                    <span className="font-semibold text-amber-500">Es Mosaico (Popurrí)</span>
+                  </label>
+                </div>
+
+                {/* Banderas específicas para Singles 45 RPM */}
+                {is45Format && (
+                  <div className="p-2 rounded bg-amber-500/10 border border-amber-500/30 space-y-2 animate-fade-in">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-amber-500">
+                      Banderas Exclusivas de 45 RPM:
+                    </span>
+                    <div className="space-y-1 text-[11px]">
+                      <label className="flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={is45Only}
+                          onChange={(e) => setIs45Only(e.target.checked)}
+                          className="rounded border-slate-300 text-amber-500 focus:ring-0"
+                        />
+                        <span>Solo en 45 (Jamás incluido en LP posterior)</span>
+                      </label>
+                      <label className="flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={isIncludedInLp}
+                          onChange={(e) => setIsIncludedInLp(e.target.checked)}
+                          className="rounded border-slate-300 text-amber-500 focus:ring-0"
+                        />
+                        <span>Incluido en LP (Posteriormente formó parte de LP)</span>
+                      </label>
+                      <label className="flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={isExtractedFromLp}
+                          onChange={(e) => setIsExtractedFromLp(e.target.checked)}
+                          className="rounded border-slate-300 text-amber-500 focus:ring-0"
+                        />
+                        <span>Extraído de LP (Nació en LP, single promocional)</span>
+                      </label>
+                    </div>
+
+                    {(isIncludedInLp || isExtractedFromLp) && (
+                      <div className="pt-1">
+                        <Input
+                          label="LP Relacionado (Catálogo)"
+                          value={relatedLpCatalog}
+                          onChange={(e) => setRelatedLpCatalog(e.target.value)}
+                          placeholder="Catálogo del LP asociado (ej. LPS-005)"
+                          className="font-mono"
+                        />
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Banderas para Álbumes (LP, EP, Cassette, CD) */}
+                {!is45Format && (
+                  <div className="p-2 rounded bg-sky-500/10 border border-sky-500/30 space-y-2 animate-fade-in">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-sky-400">
+                      Banderas Exclusivas de Álbum / CD:
+                    </span>
+                    <label className="flex items-center gap-2 cursor-pointer text-[11px]">
+                      <input
+                        type="checkbox"
+                        checked={isUnreleasedRecording}
+                        onChange={(e) => setIsUnreleasedRecording(e.target.checked)}
+                        className="rounded border-slate-300 text-sky-500 focus:ring-0"
+                      />
+                      <span>Grabación Inédita (Grabado para el álbum, no existía en 45)</span>
+                    </label>
+
+                    {!isUnreleasedRecording && (
+                      <Input
+                        label="Single Origen (Catálogo 45 RPM)"
+                        value={origin45Catalog}
+                        onChange={(e) => setOrigin45Catalog(e.target.value)}
+                        placeholder="Catálogo del 45 RPM previo (si provino de single)"
+                        className="font-mono"
+                      />
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* SECCIÓN C: Documentación y Notas para el Agente */}
+            <div className="space-y-2.5 p-2.5 rounded-lg bg-slate-50 dark:bg-[#050505] border border-slate-200 dark:border-white/[0.08]">
+              <div className="flex items-center gap-1.5 text-[11px] font-bold text-teal-600 dark:text-teal-400 uppercase tracking-wider pb-1 border-b border-slate-200 dark:border-white/10">
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>C. Instrucciones IA e Investigación</span>
+              </div>
+
+              {/* Nota para el Agente */}
+              <div className="space-y-1">
+                <div className="flex items-center justify-between">
+                  <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                    Nota para el Agente de IA
+                  </label>
+                  {isDirtyAgentNotes && (
+                    <span className="text-[9px] text-amber-400 font-mono font-semibold">MODIFICADO</span>
+                  )}
+                </div>
+                <textarea
+                  rows={2}
+                  value={agentNotes}
+                  onChange={(e) => setAgentNotes(e.target.value)}
+                  placeholder="ej. Desglose de mosaico: '1. Colegiala (01:10) / 2. Cariñito (00:55)', advertencias..."
+                  className="w-full bg-white dark:bg-[#070a0e] ring-1 ring-slate-300 dark:ring-white/10 px-2.5 py-1.5 rounded-md text-xs font-mono text-slate-900 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-600 focus:outline-none transition resize-y"
+                />
+              </div>
+
+              {/* Comentarios de Investigación */}
+              <div className="space-y-1">
+                <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                  Comentarios y Notas Históricas
+                </label>
+                <textarea
+                  rows={2}
+                  value={comment}
+                  onChange={(e) => setComment(e.target.value)}
+                  placeholder="Notas de prensaje, matriz, anécdotas..."
+                  className="w-full bg-white dark:bg-[#070a0e] ring-1 ring-slate-300 dark:ring-white/10 px-2.5 py-1.5 rounded-md text-xs font-mono text-slate-900 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-600 focus:outline-none transition resize-y"
+                />
+              </div>
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Barra de Progreso y Botón de Guardar Etiquetas */}
-        <div className="pt-2 sticky bottom-0 bg-gradient-to-t from-white via-white/95 to-transparent dark:from-[#050505] dark:via-[#070a0e] dark:to-transparent pb-1.5 space-y-1.5">
+        <div className="pt-2 sticky bottom-0 bg-gradient-to-t from-white via-white/95 to-transparent dark:from-[#050505] dark:via-[#070a0e] dark:to-transparent pb-1.5 space-y-1.5 z-10">
           {/* Indicador de Avance Visual */}
           {isSaving && saveProgress && (
             <div className="bg-[#050505] p-2 rounded-md border border-emerald-500/40 space-y-1 animate-fade-in shadow-lg">

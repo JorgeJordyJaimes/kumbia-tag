@@ -18,6 +18,7 @@ import {
   Moon,
   ChevronDown,
   X,
+  FileSpreadsheet,
 } from "lucide-react";
 import { useLibraryStore } from "../stores/useLibraryStore";
 import { useNavigationStore } from "../stores/useNavigationStore";
@@ -27,6 +28,7 @@ import { ConfirmModal } from "./ConfirmModal";
 import { getFormatColor } from "./FormatBadge";
 import { DiscrepancyAnalyzerModal } from "../features/discrepancy-analyzer/DiscrepancyAnalyzerModal";
 import { AnalyzerModal } from "../features/dsp-analyzer/AnalyzerModal";
+import { ExportMetadataModal } from "../features/export/ExportMetadataModal";
 import { useTaskQueueStore } from "../stores/useTaskQueueStore";
 import { useThemeStore } from "../stores/useThemeStore";
 
@@ -65,6 +67,7 @@ export const HeaderToolbar: React.FC = () => {
   const [isReloadModalOpen, setIsReloadModalOpen] = useState(false);
   const [isDiscrepancyModalOpen, setIsDiscrepancyModalOpen] = useState(false);
   const [isDspModalOpen, setIsDspModalOpen] = useState(false);
+  const [isExportModalOpen, setIsExportModalOpen] = useState(false);
   const { isAnalyzing, currentProgress } = useTaskQueueStore();
 
   // Close format dropdown when clicking outside
@@ -371,6 +374,18 @@ export const HeaderToolbar: React.FC = () => {
                 )}
               </button>
 
+              {/* Botón 9: Exportar Metadatos (Kumbia Sound CSV) */}
+              <button
+                type="button"
+                onClick={() => setIsExportModalOpen(true)}
+                disabled={tracks.length === 0}
+                className="p-1.5 text-emerald-600 dark:text-emerald-400 hover:text-emerald-500 bg-white dark:bg-[#12181D] hover:bg-slate-100 dark:hover:bg-[#1A2229] rounded-md border border-slate-200 dark:border-emerald-500/30 shadow-sm transition disabled:opacity-30 active:translate-y-[1px] flex-shrink-0"
+                title="Exportar metadatos para Kumbia Sound (CSV)"
+                aria-label="Exportar metadatos para Kumbia Sound"
+              >
+                <FileSpreadsheet className="w-4 h-4" />
+              </button>
+
               {/* Separador fino */}
               <div className="h-4 w-[1px] bg-slate-300 dark:bg-white/[0.1] mx-0.5 flex-shrink-0" />
 
@@ -599,6 +614,12 @@ export const HeaderToolbar: React.FC = () => {
       <AnalyzerModal
         isOpen={isDspModalOpen}
         onClose={() => setIsDspModalOpen(false)}
+      />
+
+      {/* Modal Exportador de Metadatos Kumbia Sound CSV */}
+      <ExportMetadataModal
+        isOpen={isExportModalOpen}
+        onClose={() => setIsExportModalOpen(false)}
       />
     </>
   );

@@ -41,24 +41,79 @@ impl TagRepository for Mp4Adapter {
         let mut conductor = None;
         let mut publisher = None;
 
+        let mut release_format = None;
+        let mut physical_side = None;
+        let mut vocal_lead = None;
+        let mut real_composer = None;
+        let mut support_credit = None;
+        let mut is_compilation = None;
+        let mut is_various_artists = None;
+        let mut is_split_release = None;
+        let mut is_reissue = None;
+        let mut original_release_catalog = None;
+        let mut is_medley = None;
+        let mut is_45_only = None;
+        let mut is_included_in_lp = None;
+        let mut is_extracted_from_lp = None;
+        let mut related_lp_catalog = None;
+        let mut is_unreleased_recording = None;
+        let mut origin_45_catalog = None;
+        let mut agent_notes = None;
+
         for (ident, d) in tag.data() {
-            let ident_str = format!("{:?}", ident).to_lowercase();
-            if ident_str.contains("initialkey") {
+            let ident_str = format!("{:?}", ident).to_uppercase();
+            if ident_str.contains("INITIALKEY") {
                 if let Data::Utf8(s) | Data::Utf16(s) = d {
                     initial_key = Some(s.clone());
                 }
-            } else if ident_str.contains("catalognumber") || ident_str.contains("catalog") {
+            } else if ident_str.contains("CATALOGNUMBER") || ident_str.contains("CATALOG") {
                 if let Data::Utf8(s) | Data::Utf16(s) = d {
                     catalog_number = Some(s.clone());
                 }
-            } else if ident_str.contains("conductor") {
+            } else if ident_str.contains("CONDUCTOR") {
                 if let Data::Utf8(s) | Data::Utf16(s) = d {
                     conductor = Some(s.clone());
                 }
-            } else if ident_str.contains("label") || ident_str.contains("publisher") {
+            } else if ident_str.contains("LABEL") || ident_str.contains("PUBLISHER") {
                 if let Data::Utf8(s) | Data::Utf16(s) = d {
                     publisher = Some(s.clone());
                 }
+            } else if ident_str.contains("FORMATO") {
+                if let Data::Utf8(s) | Data::Utf16(s) = d { release_format = Some(s.clone()); }
+            } else if ident_str.contains("LADO_FISICO") || ident_str.contains("PHYSICAL_SIDE") {
+                if let Data::Utf8(s) | Data::Utf16(s) = d { physical_side = Some(s.clone()); }
+            } else if ident_str.contains("VOZ") || ident_str.contains("VOCAL_LEAD") {
+                if let Data::Utf8(s) | Data::Utf16(s) = d { vocal_lead = Some(s.clone()); }
+            } else if ident_str.contains("COMPOSITOR_REAL") {
+                if let Data::Utf8(s) | Data::Utf16(s) = d { real_composer = Some(s.clone()); }
+            } else if ident_str.contains("CREDITO_SOPORTE") {
+                if let Data::Utf8(s) | Data::Utf16(s) = d { support_credit = Some(s.clone()); }
+            } else if ident_str.contains("ES_RECOPILATORIO") {
+                if let Data::Utf8(s) | Data::Utf16(s) = d { is_compilation = Some(s.eq_ignore_ascii_case("SI") || s == "1"); }
+            } else if ident_str.contains("ES_VARIOS_ARTISTAS") {
+                if let Data::Utf8(s) | Data::Utf16(s) = d { is_various_artists = Some(s.eq_ignore_ascii_case("SI") || s == "1"); }
+            } else if ident_str.contains("ES_DISCO_SPLIT") {
+                if let Data::Utf8(s) | Data::Utf16(s) = d { is_split_release = Some(s.eq_ignore_ascii_case("SI") || s == "1"); }
+            } else if ident_str.contains("ES_REEDICION") {
+                if let Data::Utf8(s) | Data::Utf16(s) = d { is_reissue = Some(s.eq_ignore_ascii_case("SI") || s == "1"); }
+            } else if ident_str.contains("ALBUM_ORIGINAL_CATALOGO") {
+                if let Data::Utf8(s) | Data::Utf16(s) = d { original_release_catalog = Some(s.clone()); }
+            } else if ident_str.contains("ES_MOSAICO") {
+                if let Data::Utf8(s) | Data::Utf16(s) = d { is_medley = Some(s.eq_ignore_ascii_case("SI") || s == "1"); }
+            } else if ident_str.contains("SOLO_EN_45") {
+                if let Data::Utf8(s) | Data::Utf16(s) = d { is_45_only = Some(s.eq_ignore_ascii_case("SI") || s == "1"); }
+            } else if ident_str.contains("INCLUIDO_EN_LP") {
+                if let Data::Utf8(s) | Data::Utf16(s) = d { is_included_in_lp = Some(s.eq_ignore_ascii_case("SI") || s == "1"); }
+            } else if ident_str.contains("EXTRAIDO_DE_LP") {
+                if let Data::Utf8(s) | Data::Utf16(s) = d { is_extracted_from_lp = Some(s.eq_ignore_ascii_case("SI") || s == "1"); }
+            } else if ident_str.contains("LP_RELACIONADO") {
+                if let Data::Utf8(s) | Data::Utf16(s) = d { related_lp_catalog = Some(s.clone()); }
+            } else if ident_str.contains("ES_GRABACION_INEDITA") {
+                if let Data::Utf8(s) | Data::Utf16(s) = d { is_unreleased_recording = Some(s.eq_ignore_ascii_case("SI") || s == "1"); }
+            } else if ident_str.contains("SINGLE_ORIGEN_CATALOGO") {
+                if let Data::Utf8(s) | Data::Utf16(s) = d { origin_45_catalog = Some(s.clone()); }
+            } else if ident_str.contains("NOTA_PARA_EL_AGENTE") {
+                if let Data::Utf8(s) | Data::Utf16(s) = d { agent_notes = Some(s.clone()); }
             }
         }
 
@@ -115,6 +170,24 @@ impl TagRepository for Mp4Adapter {
             has_lyrics: lyrics.as_ref().map_or(false, |l| !l.trim().is_empty()),
             lyrics,
             file_size_bytes: std::fs::metadata(path).ok().map(|m| m.len()),
+            release_format,
+            physical_side,
+            vocal_lead,
+            real_composer,
+            support_credit,
+            is_compilation,
+            is_various_artists,
+            is_split_release,
+            is_reissue,
+            original_release_catalog,
+            is_medley,
+            is_45_only,
+            is_included_in_lp,
+            is_extracted_from_lp,
+            related_lp_catalog,
+            is_unreleased_recording,
+            origin_45_catalog,
+            agent_notes,
         })
     }
 
@@ -203,6 +276,26 @@ impl TagRepository for Mp4Adapter {
             tag.set_lyrics(l);
         }
 
+        // Phonographic Cataloging fields (Kumbia Sound)
+        write_freeform(&mut tag, "FORMATO", &update.release_format);
+        write_freeform(&mut tag, "LADO_FISICO", &update.physical_side);
+        write_freeform(&mut tag, "VOZ", &update.vocal_lead);
+        write_freeform(&mut tag, "COMPOSITOR_REAL", &update.real_composer);
+        write_freeform(&mut tag, "CREDITO_SOPORTE", &update.support_credit);
+        write_freeform_bool(&mut tag, "ES_RECOPILATORIO", update.is_compilation);
+        write_freeform_bool(&mut tag, "ES_VARIOS_ARTISTAS", update.is_various_artists);
+        write_freeform_bool(&mut tag, "ES_DISCO_SPLIT", update.is_split_release);
+        write_freeform_bool(&mut tag, "ES_REEDICION", update.is_reissue);
+        write_freeform(&mut tag, "ALBUM_ORIGINAL_CATALOGO", &update.original_release_catalog);
+        write_freeform_bool(&mut tag, "ES_MOSAICO", update.is_medley);
+        write_freeform_bool(&mut tag, "SOLO_EN_45", update.is_45_only);
+        write_freeform_bool(&mut tag, "INCLUIDO_EN_LP", update.is_included_in_lp);
+        write_freeform_bool(&mut tag, "EXTRAIDO_DE_LP", update.is_extracted_from_lp);
+        write_freeform(&mut tag, "LP_RELACIONADO", &update.related_lp_catalog);
+        write_freeform_bool(&mut tag, "ES_GRABACION_INEDITA", update.is_unreleased_recording);
+        write_freeform(&mut tag, "SINGLE_ORIGEN_CATALOGO", &update.origin_45_catalog);
+        write_freeform(&mut tag, "NOTA_PARA_EL_AGENTE", &update.agent_notes);
+
         tag.write_to_path(path).map_err(|e| e.to_string())
     }
 
@@ -212,5 +305,22 @@ impl TagRepository for Mp4Adapter {
             return Ok(Some(BASE64.encode(img.data)));
         }
         Ok(None)
+    }
+}
+
+fn write_freeform(tag: &mut Tag, name: &'static str, val: &Option<String>) {
+    if let Some(ref v) = val {
+        let trimmed = v.trim();
+        if !trimmed.is_empty() {
+            tag.set_data(FreeformIdent::new_static("com.apple.iTunes", name), Data::Utf8(trimmed.to_string()));
+        }
+    }
+}
+
+fn write_freeform_bool(tag: &mut Tag, name: &'static str, val: Option<bool>) {
+    if let Some(b) = val {
+        if b {
+            tag.set_data(FreeformIdent::new_static("com.apple.iTunes", name), Data::Utf8("SI".to_string()));
+        }
     }
 }

@@ -329,6 +329,89 @@ export const columns: ColumnDef[] = [
       </div>
     ),
   },
+  // Columnas Fonográficas Avanzadas (Kumbia Sound)
+  {
+    key: "release_format",
+    label: "Soporte",
+    defaultWidth: 70,
+    minWidth: 50,
+    headerAlign: "center",
+    renderCell: (track) => (
+      <div className="text-center font-mono">
+        {track.release_format ? (
+          <span className="rounded px-1.5 py-0.5 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25 font-bold text-[10.5px]">
+            {track.release_format}
+          </span>
+        ) : (
+          <span className="text-slate-600">-</span>
+        )}
+      </div>
+    ),
+  },
+  {
+    key: "physical_side",
+    label: "Lado",
+    defaultWidth: 55,
+    minWidth: 45,
+    headerAlign: "center",
+    renderCell: (track) => (
+      <div className="text-center font-mono font-bold text-xs text-sky-600 dark:text-sky-400">
+        {track.physical_side || "-"}
+      </div>
+    ),
+  },
+  {
+    key: "vocal_lead",
+    label: "Voz",
+    defaultWidth: 120,
+    minWidth: 70,
+    renderCell: (track) => (
+      <div className="truncate pr-2 text-xs text-slate-700 dark:text-slate-300" title={track.vocal_lead}>
+        {track.vocal_lead ? (
+          track.vocal_lead.toLowerCase() === "instrumental" ? (
+            <span className="text-amber-500 font-semibold italic">Instrumental</span>
+          ) : (
+            <span>{track.vocal_lead}</span>
+          )
+        ) : (
+          <span className="text-slate-600 italic">-</span>
+        )}
+      </div>
+    ),
+  },
+  {
+    key: "real_composer",
+    label: "Compositor Real",
+    defaultWidth: 150,
+    minWidth: 80,
+    renderCell: (track) => (
+      <div className="truncate pr-2 text-xs text-slate-700 dark:text-slate-300" title={track.real_composer}>
+        {track.real_composer || <span className="text-slate-600 italic">-</span>}
+      </div>
+    ),
+  },
+  {
+    key: "support_credit",
+    label: "Crédito Soporte",
+    defaultWidth: 140,
+    minWidth: 80,
+    renderCell: (track) => (
+      <div className="truncate pr-2 text-xs text-slate-500" title={track.support_credit}>
+        {track.support_credit || <span className="text-slate-600 italic">-</span>}
+      </div>
+    ),
+  },
+  {
+    key: "agent_notes",
+    label: "Notas IA",
+    defaultWidth: 160,
+    minWidth: 80,
+    renderCell: (track) => (
+      <div className="truncate pr-2 text-[11px] text-teal-600 dark:text-teal-400 font-mono" title={track.agent_notes}>
+        {track.agent_notes || "-"}
+      </div>
+    ),
+  },
 ];
 
 export const DEFAULT_COLUMN_KEYS = columns.map((c) => String(c.key));

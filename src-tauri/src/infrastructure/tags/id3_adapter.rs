@@ -45,6 +45,60 @@ impl TagRepository for Id3Adapter {
             }
         });
 
+        // Phonographic Cataloging fields from TXXX extended texts
+        let mut release_format = None;
+        let mut physical_side = None;
+        let mut vocal_lead = None;
+        let mut real_composer = None;
+        let mut support_credit = None;
+        let mut is_compilation = None;
+        let mut is_various_artists = None;
+        let mut is_split_release = None;
+        let mut is_reissue = None;
+        let mut original_release_catalog = None;
+        let mut is_medley = None;
+        let mut is_45_only = None;
+        let mut is_included_in_lp = None;
+        let mut is_extracted_from_lp = None;
+        let mut related_lp_catalog = None;
+        let mut is_unreleased_recording = None;
+        let mut origin_45_catalog = None;
+        let mut agent_notes = None;
+
+        for t in tag.extended_texts() {
+            let desc = t.description.to_uppercase();
+            let val = t.value.trim();
+            match desc.as_str() {
+                "FORMATO" | "RELEASE_FORMAT" => release_format = Some(val.to_string()),
+                "LADO_FISICO" | "PHYSICAL_SIDE" | "LADO" => physical_side = Some(val.to_string()),
+                "VOZ" | "VOCAL_LEAD" | "CANTANTE_PRINCIPAL" => vocal_lead = Some(val.to_string()),
+                "COMPOSITOR_REAL" | "REAL_COMPOSER" => real_composer = Some(val.to_string()),
+                "CREDITO_SOPORTE" | "SUPPORT_CREDIT" => support_credit = Some(val.to_string()),
+                "ES_RECOPILATORIO" | "COMPILATION" => is_compilation = Some(val.eq_ignore_ascii_case("SI") || val == "1" || val.eq_ignore_ascii_case("true")),
+                "ES_VARIOS_ARTISTAS" => is_various_artists = Some(val.eq_ignore_ascii_case("SI") || val == "1" || val.eq_ignore_ascii_case("true")),
+                "ES_DISCO_SPLIT" => is_split_release = Some(val.eq_ignore_ascii_case("SI") || val == "1" || val.eq_ignore_ascii_case("true")),
+                "ES_REEDICION" => is_reissue = Some(val.eq_ignore_ascii_case("SI") || val == "1" || val.eq_ignore_ascii_case("true")),
+                "ALBUM_ORIGINAL_CATALOGO" => original_release_catalog = Some(val.to_string()),
+                "ES_MOSAICO" => is_medley = Some(val.eq_ignore_ascii_case("SI") || val == "1" || val.eq_ignore_ascii_case("true")),
+                "SOLO_EN_45" => is_45_only = Some(val.eq_ignore_ascii_case("SI") || val == "1" || val.eq_ignore_ascii_case("true")),
+                "INCLUIDO_EN_LP" => is_included_in_lp = Some(val.eq_ignore_ascii_case("SI") || val == "1" || val.eq_ignore_ascii_case("true")),
+                "EXTRAIDO_DE_LP" => is_extracted_from_lp = Some(val.eq_ignore_ascii_case("SI") || val == "1" || val.eq_ignore_ascii_case("true")),
+                "LP_RELACIONADO" => related_lp_catalog = Some(val.to_string()),
+                "ES_GRABACION_INEDITA" => is_unreleased_recording = Some(val.eq_ignore_ascii_case("SI") || val == "1" || val.eq_ignore_ascii_case("true")),
+                "SINGLE_ORIGEN_CATALOGO" => origin_45_catalog = Some(val.to_string()),
+                "NOTA_PARA_EL_AGENTE" => agent_notes = Some(val.to_string()),
+                _ => {}
+            }
+        }
+
+        if is_compilation.is_none() {
+            if let Some(tcmp) = tag.get("TCMP").and_then(|f| f.content().text()) {
+                if tcmp == "1" || tcmp.eq_ignore_ascii_case("true") || tcmp.eq_ignore_ascii_case("si") {
+                    is_compilation = Some(true);
+                }
+            }
+        }
+
         // Extended fields: Composer (TCOM), Conductor (TPE3), Publisher (TPUB)
         let mut composer = tag.get("TCOM").and_then(|f| f.content().text()).map(|s| s.to_string());
         let conductor = tag.get("TPE3").and_then(|f| f.content().text()).map(|s| s.to_string());
@@ -160,6 +214,24 @@ impl TagRepository for Id3Adapter {
             has_lyrics: lyrics.as_ref().map_or(false, |l| !l.trim().is_empty()),
             lyrics,
             file_size_bytes: std::fs::metadata(path).ok().map(|m| m.len()),
+            release_format,
+            physical_side,
+            vocal_lead,
+            real_composer,
+            support_credit,
+            is_compilation,
+            is_various_artists,
+            is_split_release,
+            is_reissue,
+            original_release_catalog,
+            is_medley,
+            is_45_only,
+            is_included_in_lp,
+            is_extracted_from_lp,
+            related_lp_catalog,
+            is_unreleased_recording,
+            origin_45_catalog,
+            agent_notes,
         })
     }
 
@@ -303,6 +375,69 @@ impl TagRepository for Id3Adapter {
             }
         }
 
+        // Phonographic Cataloging fields (Kumbia Sound)
+        if update.release_format.is_some() {
+            write_txxx(&mut tag, "FORMATO", update.release_format.as_deref());
+        }
+        if update.physical_side.is_some() {
+            write_txxx(&mut tag, "LADO_FISICO", update.physical_side.as_deref());
+        }
+        if update.vocal_lead.is_some() {
+            write_txxx(&mut tag, "VOZ", update.vocal_lead.as_deref());
+        }
+        if update.real_composer.is_some() {
+            write_txxx(&mut tag, "COMPOSITOR_REAL", update.real_composer.as_deref());
+        }
+        if update.support_credit.is_some() {
+            write_txxx(&mut tag, "CREDITO_SOPORTE", update.support_credit.as_deref());
+        }
+        if update.is_compilation.is_some() {
+            write_txxx_bool(&mut tag, "ES_RECOPILATORIO", update.is_compilation);
+            if let Some(comp) = update.is_compilation {
+                if comp {
+                    tag.set_text("TCMP", "1");
+                } else {
+                    tag.remove("TCMP");
+                }
+            }
+        }
+        if update.is_various_artists.is_some() {
+            write_txxx_bool(&mut tag, "ES_VARIOS_ARTISTAS", update.is_various_artists);
+        }
+        if update.is_split_release.is_some() {
+            write_txxx_bool(&mut tag, "ES_DISCO_SPLIT", update.is_split_release);
+        }
+        if update.is_reissue.is_some() {
+            write_txxx_bool(&mut tag, "ES_REEDICION", update.is_reissue);
+        }
+        if update.original_release_catalog.is_some() {
+            write_txxx(&mut tag, "ALBUM_ORIGINAL_CATALOGO", update.original_release_catalog.as_deref());
+        }
+        if update.is_medley.is_some() {
+            write_txxx_bool(&mut tag, "ES_MOSAICO", update.is_medley);
+        }
+        if update.is_45_only.is_some() {
+            write_txxx_bool(&mut tag, "SOLO_EN_45", update.is_45_only);
+        }
+        if update.is_included_in_lp.is_some() {
+            write_txxx_bool(&mut tag, "INCLUIDO_EN_LP", update.is_included_in_lp);
+        }
+        if update.is_extracted_from_lp.is_some() {
+            write_txxx_bool(&mut tag, "EXTRAIDO_DE_LP", update.is_extracted_from_lp);
+        }
+        if update.related_lp_catalog.is_some() {
+            write_txxx(&mut tag, "LP_RELACIONADO", update.related_lp_catalog.as_deref());
+        }
+        if update.is_unreleased_recording.is_some() {
+            write_txxx_bool(&mut tag, "ES_GRABACION_INEDITA", update.is_unreleased_recording);
+        }
+        if update.origin_45_catalog.is_some() {
+            write_txxx(&mut tag, "SINGLE_ORIGEN_CATALOGO", update.origin_45_catalog.as_deref());
+        }
+        if update.agent_notes.is_some() {
+            write_txxx(&mut tag, "NOTA_PARA_EL_AGENTE", update.agent_notes.as_deref());
+        }
+
         tag.write_to_path(path, Version::Id3v23).map_err(|e| e.to_string())
     }
 
@@ -312,6 +447,31 @@ impl TagRepository for Id3Adapter {
             return Ok(Some(BASE64.encode(&pic.data)));
         }
         Ok(None)
+    }
+}
+
+fn write_txxx(tag: &mut Tag, desc: &str, val: Option<&str>) {
+    tag.remove_extended_text(Some(desc), None);
+    if let Some(v) = val {
+        let trimmed = v.trim();
+        if !trimmed.is_empty() {
+            tag.add_frame(id3::frame::ExtendedText {
+                description: desc.to_string(),
+                value: trimmed.to_string(),
+            });
+        }
+    }
+}
+
+fn write_txxx_bool(tag: &mut Tag, desc: &str, val: Option<bool>) {
+    tag.remove_extended_text(Some(desc), None);
+    if let Some(b) = val {
+        if b {
+            tag.add_frame(id3::frame::ExtendedText {
+                description: desc.to_string(),
+                value: "SI".to_string(),
+            });
+        }
     }
 }
 

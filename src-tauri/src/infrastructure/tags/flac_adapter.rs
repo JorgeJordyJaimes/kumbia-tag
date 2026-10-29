@@ -61,6 +61,87 @@ impl TagRepository for FlacAdapter {
         let initial_key = vorbis.and_then(|v| v.get("INITIALKEY").or_else(|| v.get("KEY")))
             .and_then(|v| v.first().cloned());
 
+        let release_format = vorbis
+            .and_then(|v| v.get("FORMATO").or_else(|| v.get("RELEASE_FORMAT")))
+            .and_then(|v| v.first().cloned());
+
+        let physical_side = vorbis
+            .and_then(|v| v.get("LADO_FISICO").or_else(|| v.get("PHYSICAL_SIDE")).or_else(|| v.get("LADO")))
+            .and_then(|v| v.first().cloned());
+
+        let vocal_lead = vorbis
+            .and_then(|v| v.get("VOZ").or_else(|| v.get("VOCAL_LEAD")))
+            .and_then(|v| v.first().cloned());
+
+        let real_composer = vorbis
+            .and_then(|v| v.get("COMPOSITOR_REAL").or_else(|| v.get("REAL_COMPOSER")))
+            .and_then(|v| v.first().cloned());
+
+        let support_credit = vorbis
+            .and_then(|v| v.get("CREDITO_SOPORTE").or_else(|| v.get("SUPPORT_CREDIT")))
+            .and_then(|v| v.first().cloned());
+
+        let is_compilation = vorbis
+            .and_then(|v| v.get("ES_RECOPILATORIO").or_else(|| v.get("COMPILATION")))
+            .and_then(|v| v.first())
+            .map(|s| s.eq_ignore_ascii_case("SI") || s == "1" || s.eq_ignore_ascii_case("true"));
+
+        let is_various_artists = vorbis
+            .and_then(|v| v.get("ES_VARIOS_ARTISTAS"))
+            .and_then(|v| v.first())
+            .map(|s| s.eq_ignore_ascii_case("SI") || s == "1" || s.eq_ignore_ascii_case("true"));
+
+        let is_split_release = vorbis
+            .and_then(|v| v.get("ES_DISCO_SPLIT"))
+            .and_then(|v| v.first())
+            .map(|s| s.eq_ignore_ascii_case("SI") || s == "1" || s.eq_ignore_ascii_case("true"));
+
+        let is_reissue = vorbis
+            .and_then(|v| v.get("ES_REEDICION"))
+            .and_then(|v| v.first())
+            .map(|s| s.eq_ignore_ascii_case("SI") || s == "1" || s.eq_ignore_ascii_case("true"));
+
+        let original_release_catalog = vorbis
+            .and_then(|v| v.get("ALBUM_ORIGINAL_CATALOGO"))
+            .and_then(|v| v.first().cloned());
+
+        let is_medley = vorbis
+            .and_then(|v| v.get("ES_MOSAICO"))
+            .and_then(|v| v.first())
+            .map(|s| s.eq_ignore_ascii_case("SI") || s == "1" || s.eq_ignore_ascii_case("true"));
+
+        let is_45_only = vorbis
+            .and_then(|v| v.get("SOLO_EN_45"))
+            .and_then(|v| v.first())
+            .map(|s| s.eq_ignore_ascii_case("SI") || s == "1" || s.eq_ignore_ascii_case("true"));
+
+        let is_included_in_lp = vorbis
+            .and_then(|v| v.get("INCLUIDO_EN_LP"))
+            .and_then(|v| v.first())
+            .map(|s| s.eq_ignore_ascii_case("SI") || s == "1" || s.eq_ignore_ascii_case("true"));
+
+        let is_extracted_from_lp = vorbis
+            .and_then(|v| v.get("EXTRAIDO_DE_LP"))
+            .and_then(|v| v.first())
+            .map(|s| s.eq_ignore_ascii_case("SI") || s == "1" || s.eq_ignore_ascii_case("true"));
+
+        let related_lp_catalog = vorbis
+            .and_then(|v| v.get("LP_RELACIONADO"))
+            .and_then(|v| v.first().cloned());
+
+        let is_unreleased_recording = vorbis
+            .and_then(|v| v.get("ES_GRABACION_INEDITA"))
+            .and_then(|v| v.first())
+            .map(|s| s.eq_ignore_ascii_case("SI") || s == "1" || s.eq_ignore_ascii_case("true"));
+
+        let origin_45_catalog = vorbis
+            .and_then(|v| v.get("SINGLE_ORIGEN_CATALOGO"))
+            .and_then(|v| v.first().cloned());
+
+        let agent_notes = vorbis
+            .and_then(|v| v.get("NOTA_PARA_EL_AGENTE"))
+            .and_then(|v| v.first().cloned());
+
         let mut has_cover = false;
         let mut cover_mime = None;
 
@@ -119,6 +200,24 @@ impl TagRepository for FlacAdapter {
             has_lyrics: lyrics.as_ref().map_or(false, |l| !l.trim().is_empty()),
             lyrics,
             file_size_bytes: std::fs::metadata(path).ok().map(|m| m.len()),
+            release_format,
+            physical_side,
+            vocal_lead,
+            real_composer,
+            support_credit,
+            is_compilation,
+            is_various_artists,
+            is_split_release,
+            is_reissue,
+            original_release_catalog,
+            is_medley,
+            is_45_only,
+            is_included_in_lp,
+            is_extracted_from_lp,
+            related_lp_catalog,
+            is_unreleased_recording,
+            origin_45_catalog,
+            agent_notes,
         })
     }
 
@@ -180,6 +279,62 @@ impl TagRepository for FlacAdapter {
             }
             if let Some(ref l) = update.lyrics {
                 vorbis.set("LYRICS", vec![l.clone()]);
+            }
+
+            // Phonographic Cataloging fields (Kumbia Sound)
+            if let Some(ref v) = update.release_format {
+                if !v.trim().is_empty() { vorbis.set("FORMATO", vec![v.trim().to_string()]); } else { vorbis.remove("FORMATO"); }
+            }
+            if let Some(ref v) = update.physical_side {
+                if !v.trim().is_empty() { vorbis.set("LADO_FISICO", vec![v.trim().to_string()]); } else { vorbis.remove("LADO_FISICO"); }
+            }
+            if let Some(ref v) = update.vocal_lead {
+                if !v.trim().is_empty() { vorbis.set("VOZ", vec![v.trim().to_string()]); } else { vorbis.remove("VOZ"); }
+            }
+            if let Some(ref v) = update.real_composer {
+                if !v.trim().is_empty() { vorbis.set("COMPOSITOR_REAL", vec![v.trim().to_string()]); } else { vorbis.remove("COMPOSITOR_REAL"); }
+            }
+            if let Some(ref v) = update.support_credit {
+                if !v.trim().is_empty() { vorbis.set("CREDITO_SOPORTE", vec![v.trim().to_string()]); } else { vorbis.remove("CREDITO_SOPORTE"); }
+            }
+            if let Some(b) = update.is_compilation {
+                if b { vorbis.set("ES_RECOPILATORIO", vec!["SI".to_string()]); } else { vorbis.remove("ES_RECOPILATORIO"); }
+            }
+            if let Some(b) = update.is_various_artists {
+                if b { vorbis.set("ES_VARIOS_ARTISTAS", vec!["SI".to_string()]); } else { vorbis.remove("ES_VARIOS_ARTISTAS"); }
+            }
+            if let Some(b) = update.is_split_release {
+                if b { vorbis.set("ES_DISCO_SPLIT", vec!["SI".to_string()]); } else { vorbis.remove("ES_DISCO_SPLIT"); }
+            }
+            if let Some(b) = update.is_reissue {
+                if b { vorbis.set("ES_REEDICION", vec!["SI".to_string()]); } else { vorbis.remove("ES_REEDICION"); }
+            }
+            if let Some(ref v) = update.original_release_catalog {
+                if !v.trim().is_empty() { vorbis.set("ALBUM_ORIGINAL_CATALOGO", vec![v.trim().to_string()]); } else { vorbis.remove("ALBUM_ORIGINAL_CATALOGO"); }
+            }
+            if let Some(b) = update.is_medley {
+                if b { vorbis.set("ES_MOSAICO", vec!["SI".to_string()]); } else { vorbis.remove("ES_MOSAICO"); }
+            }
+            if let Some(b) = update.is_45_only {
+                if b { vorbis.set("SOLO_EN_45", vec!["SI".to_string()]); } else { vorbis.remove("SOLO_EN_45"); }
+            }
+            if let Some(b) = update.is_included_in_lp {
+                if b { vorbis.set("INCLUIDO_EN_LP", vec!["SI".to_string()]); } else { vorbis.remove("INCLUIDO_EN_LP"); }
+            }
+            if let Some(b) = update.is_extracted_from_lp {
+                if b { vorbis.set("EXTRAIDO_DE_LP", vec!["SI".to_string()]); } else { vorbis.remove("EXTRAIDO_DE_LP"); }
+            }
+            if let Some(ref v) = update.related_lp_catalog {
+                if !v.trim().is_empty() { vorbis.set("LP_RELACIONADO", vec![v.trim().to_string()]); } else { vorbis.remove("LP_RELACIONADO"); }
+            }
+            if let Some(b) = update.is_unreleased_recording {
+                if b { vorbis.set("ES_GRABACION_INEDITA", vec!["SI".to_string()]); } else { vorbis.remove("ES_GRABACION_INEDITA"); }
+            }
+            if let Some(ref v) = update.origin_45_catalog {
+                if !v.trim().is_empty() { vorbis.set("SINGLE_ORIGEN_CATALOGO", vec![v.trim().to_string()]); } else { vorbis.remove("SINGLE_ORIGEN_CATALOGO"); }
+            }
+            if let Some(ref v) = update.agent_notes {
+                if !v.trim().is_empty() { vorbis.set("NOTA_PARA_EL_AGENTE", vec![v.trim().to_string()]); } else { vorbis.remove("NOTA_PARA_EL_AGENTE"); }
             }
         }
 

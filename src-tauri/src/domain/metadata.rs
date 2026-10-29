@@ -52,6 +52,26 @@ pub struct AudioMetadata {
     pub lyrics: Option<String>,
     #[serde(default)]
     pub has_lyrics: bool,
+
+    // Phonographic Cataloging fields (Kumbia Sound)
+    pub release_format: Option<String>,           // '45' | 'LP' | 'EP' | 'CASSETE' | 'CD'
+    pub physical_side: Option<String>,            // 'A' | 'B' (empty for CD)
+    pub vocal_lead: Option<String>,               // Main singer, or 'Instrumental'
+    pub real_composer: Option<String>,            // Legal/biographical author name
+    pub support_credit: Option<String>,           // Physical label credit
+    pub is_compilation: Option<bool>,             // ES_RECOPILATORIO
+    pub is_various_artists: Option<bool>,         // ES_VARIOS_ARTISTAS
+    pub is_split_release: Option<bool>,           // ES_DISCO_SPLIT
+    pub is_reissue: Option<bool>,                 // ES_REEDICION
+    pub original_release_catalog: Option<String>, // ALBUM_ORIGINAL_CATALOGO
+    pub is_medley: Option<bool>,                  // ES_MOSAICO
+    pub is_45_only: Option<bool>,                 // SOLO_EN_45
+    pub is_included_in_lp: Option<bool>,          // INCLUIDO_EN_LP
+    pub is_extracted_from_lp: Option<bool>,       // EXTRAIDO_DE_LP
+    pub related_lp_catalog: Option<String>,       // LP_RELACIONADO
+    pub is_unreleased_recording: Option<bool>,    // ES_GRABACION_INEDITA
+    pub origin_45_catalog: Option<String>,        // SINGLE_ORIGEN_CATALOGO
+    pub agent_notes: Option<String>,              // NOTA_PARA_EL_AGENTE
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -76,6 +96,26 @@ pub struct MetadataUpdate {
     pub initial_key: Option<String>,
     pub cover_bytes_base64: Option<String>,
     pub lyrics: Option<String>,
+
+    // Phonographic Cataloging fields
+    pub release_format: Option<String>,
+    pub physical_side: Option<String>,
+    pub vocal_lead: Option<String>,
+    pub real_composer: Option<String>,
+    pub support_credit: Option<String>,
+    pub is_compilation: Option<bool>,
+    pub is_various_artists: Option<bool>,
+    pub is_split_release: Option<bool>,
+    pub is_reissue: Option<bool>,
+    pub original_release_catalog: Option<String>,
+    pub is_medley: Option<bool>,
+    pub is_45_only: Option<bool>,
+    pub is_included_in_lp: Option<bool>,
+    pub is_extracted_from_lp: Option<bool>,
+    pub related_lp_catalog: Option<String>,
+    pub is_unreleased_recording: Option<bool>,
+    pub origin_45_catalog: Option<String>,
+    pub agent_notes: Option<String>,
 }
 
 impl MetadataUpdate {
@@ -99,6 +139,24 @@ impl MetadataUpdate {
             || self.initial_key.is_some()
             || self.cover_bytes_base64.is_some()
             || self.lyrics.is_some()
+            || self.release_format.is_some()
+            || self.physical_side.is_some()
+            || self.vocal_lead.is_some()
+            || self.real_composer.is_some()
+            || self.support_credit.is_some()
+            || self.is_compilation.is_some()
+            || self.is_various_artists.is_some()
+            || self.is_split_release.is_some()
+            || self.is_reissue.is_some()
+            || self.original_release_catalog.is_some()
+            || self.is_medley.is_some()
+            || self.is_45_only.is_some()
+            || self.is_included_in_lp.is_some()
+            || self.is_extracted_from_lp.is_some()
+            || self.related_lp_catalog.is_some()
+            || self.is_unreleased_recording.is_some()
+            || self.origin_45_catalog.is_some()
+            || self.agent_notes.is_some()
     }
 }
 

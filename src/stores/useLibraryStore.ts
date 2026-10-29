@@ -163,6 +163,11 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
                   (t.bpm && t.bpm.toString().includes(q)) ||
                   (t.initial_key && t.initial_key.toLowerCase().includes(q)) ||
                   (t.lyrics && t.lyrics.toLowerCase().includes(q)) ||
+                  (t.vocal_lead && t.vocal_lead.toLowerCase().includes(q)) ||
+                  (t.real_composer && t.real_composer.toLowerCase().includes(q)) ||
+                  (t.support_credit && t.support_credit.toLowerCase().includes(q)) ||
+                  (t.release_format && t.release_format.toLowerCase().includes(q)) ||
+                  (t.agent_notes && t.agent_notes.toLowerCase().includes(q)) ||
                   (t.filename && t.filename.toLowerCase().includes(q))
                 );
               })
@@ -241,6 +246,11 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
           (t.bpm && t.bpm.toString().includes(q)) ||
           (t.initial_key && t.initial_key.toLowerCase().includes(q)) ||
           (t.lyrics && t.lyrics.toLowerCase().includes(q)) ||
+          (t.vocal_lead && t.vocal_lead.toLowerCase().includes(q)) ||
+          (t.real_composer && t.real_composer.toLowerCase().includes(q)) ||
+          (t.support_credit && t.support_credit.toLowerCase().includes(q)) ||
+          (t.release_format && t.release_format.toLowerCase().includes(q)) ||
+          (t.agent_notes && t.agent_notes.toLowerCase().includes(q)) ||
           (t.filename && t.filename.toLowerCase().includes(q))
         );
       })
@@ -278,6 +288,11 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
           (t.bpm && t.bpm.toString().includes(q)) ||
           (t.initial_key && t.initial_key.toLowerCase().includes(q)) ||
           (t.lyrics && t.lyrics.toLowerCase().includes(q)) ||
+          (t.vocal_lead && t.vocal_lead.toLowerCase().includes(q)) ||
+          (t.real_composer && t.real_composer.toLowerCase().includes(q)) ||
+          (t.support_credit && t.support_credit.toLowerCase().includes(q)) ||
+          (t.release_format && t.release_format.toLowerCase().includes(q)) ||
+          (t.agent_notes && t.agent_notes.toLowerCase().includes(q)) ||
           (t.filename && t.filename.toLowerCase().includes(q))
         );
       })
@@ -329,6 +344,24 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
             update.cover_bytes_base64 === "REMOVE"
               ? false
               : !!(update.cover_bytes_base64 ?? track.has_cover),
+          release_format: update.release_format !== undefined ? update.release_format : track.release_format,
+          physical_side: update.physical_side !== undefined ? update.physical_side : track.physical_side,
+          vocal_lead: update.vocal_lead !== undefined ? update.vocal_lead : track.vocal_lead,
+          real_composer: update.real_composer !== undefined ? update.real_composer : track.real_composer,
+          support_credit: update.support_credit !== undefined ? update.support_credit : track.support_credit,
+          is_compilation: update.is_compilation !== undefined ? update.is_compilation : track.is_compilation,
+          is_various_artists: update.is_various_artists !== undefined ? update.is_various_artists : track.is_various_artists,
+          is_split_release: update.is_split_release !== undefined ? update.is_split_release : track.is_split_release,
+          is_reissue: update.is_reissue !== undefined ? update.is_reissue : track.is_reissue,
+          original_release_catalog: update.original_release_catalog !== undefined ? update.original_release_catalog : track.original_release_catalog,
+          is_medley: update.is_medley !== undefined ? update.is_medley : track.is_medley,
+          is_45_only: update.is_45_only !== undefined ? update.is_45_only : track.is_45_only,
+          is_included_in_lp: update.is_included_in_lp !== undefined ? update.is_included_in_lp : track.is_included_in_lp,
+          is_extracted_from_lp: update.is_extracted_from_lp !== undefined ? update.is_extracted_from_lp : track.is_extracted_from_lp,
+          related_lp_catalog: update.related_lp_catalog !== undefined ? update.related_lp_catalog : track.related_lp_catalog,
+          is_unreleased_recording: update.is_unreleased_recording !== undefined ? update.is_unreleased_recording : track.is_unreleased_recording,
+          origin_45_catalog: update.origin_45_catalog !== undefined ? update.origin_45_catalog : track.origin_45_catalog,
+          agent_notes: update.agent_notes !== undefined ? update.agent_notes : track.agent_notes,
         };
       }),
     }));

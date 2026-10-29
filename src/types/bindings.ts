@@ -53,6 +53,26 @@ export interface AudioMetadata {
   // Lyrics
   lyrics?: string;
   has_lyrics?: boolean;
+
+  // Phonographic Cataloging fields (Kumbia Sound)
+  release_format?: "45" | "LP" | "EP" | "CASSETE" | "CD" | string;
+  physical_side?: "A" | "B" | string;
+  vocal_lead?: string;
+  real_composer?: string;
+  support_credit?: string;
+  is_compilation?: boolean;
+  is_various_artists?: boolean;
+  is_split_release?: boolean;
+  is_reissue?: boolean;
+  original_release_catalog?: string;
+  is_medley?: boolean;
+  is_45_only?: boolean;
+  is_included_in_lp?: boolean;
+  is_extracted_from_lp?: boolean;
+  related_lp_catalog?: string;
+  is_unreleased_recording?: boolean;
+  origin_45_catalog?: string;
+  agent_notes?: string;
 }
 
 export interface MetadataUpdate {
@@ -76,6 +96,26 @@ export interface MetadataUpdate {
   initial_key?: string;
   cover_bytes_base64?: string;
   lyrics?: string;
+
+  // Phonographic Cataloging fields (Kumbia Sound)
+  release_format?: "45" | "LP" | "EP" | "CASSETE" | "CD" | string;
+  physical_side?: "A" | "B" | string;
+  vocal_lead?: string;
+  real_composer?: string;
+  support_credit?: string;
+  is_compilation?: boolean;
+  is_various_artists?: boolean;
+  is_split_release?: boolean;
+  is_reissue?: boolean;
+  original_release_catalog?: string;
+  is_medley?: boolean;
+  is_45_only?: boolean;
+  is_included_in_lp?: boolean;
+  is_extracted_from_lp?: boolean;
+  related_lp_catalog?: string;
+  is_unreleased_recording?: boolean;
+  origin_45_catalog?: string;
+  agent_notes?: string;
 }
 
 export interface BatchOperationReport {
