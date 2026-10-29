@@ -345,6 +345,7 @@ impl TagRepository for WmaAdapter {
             has_cover,
             cover_base64,
             lyrics,
+            file_size_bytes: std::fs::metadata(path).ok().map(|m| m.len()),
             ..Default::default()
         })
     }

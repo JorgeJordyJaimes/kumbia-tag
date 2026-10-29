@@ -159,6 +159,7 @@ impl TagRepository for Id3Adapter {
             cover_base64: None,
             has_lyrics: lyrics.as_ref().map_or(false, |l| !l.trim().is_empty()),
             lyrics,
+            file_size_bytes: std::fs::metadata(path).ok().map(|m| m.len()),
         })
     }
 

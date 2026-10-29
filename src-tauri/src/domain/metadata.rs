@@ -37,6 +37,7 @@ pub struct AudioMetadata {
     pub initial_key: Option<String>, // e.g. "8A" or "Am"
     
     // Technical metadata
+    pub file_size_bytes: Option<u64>,
     pub duration_secs: Option<f64>,
     pub bitrate_kbps: Option<u32>,
     pub sample_rate: Option<u32>,

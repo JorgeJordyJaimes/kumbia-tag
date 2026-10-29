@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { perfMonitor, FrameMetrics, ABFlags } from "../lib/perf";
 import { useFxStore, FxLevel } from "../stores/useFxStore";
+import { useLibraryStore } from "../stores/useLibraryStore";
 import {
   Activity,
   X,
@@ -21,6 +22,17 @@ export const PerfDebugPanel: React.FC<PerfDebugPanelProps> = ({ defaultOpen = fa
   const [copied, setCopied] = useState(false);
   const [heapMB, setHeapMB] = useState<number | null>(null);
   const { fxLevel, effectiveLevel, governorActive, setFxLevel } = useFxStore();
+  const { tracks, folderStats } = useLibraryStore();
+
+  const libraryStats = useMemo(() => {
+    const trackCount = tracks.length;
+    const folderCount = Object.keys(folderStats).length;
+    const distinctCovers = new Set(
+      tracks.filter((t) => t.has_cover).map((t) => t.album || t.path)
+    ).size;
+    const totalSizeBytes = tracks.reduce((acc, t) => acc + (t.file_size_bytes || 0), 0);
+    return { trackCount, folderCount, distinctCovers, totalSizeBytes };
+  }, [tracks, folderStats]);
 
   // Escuchar atajo global Ctrl+Shift+P para alternar panel
   useEffect(() => {
@@ -71,14 +83,14 @@ export const PerfDebugPanel: React.FC<PerfDebugPanelProps> = ({ defaultOpen = fa
   };
 
   const handleCopyJson = () => {
-    const json = perfMonitor.exportReportJson("PC");
+    const json = perfMonitor.exportReportJson("PC", libraryStats);
     navigator.clipboard.writeText(json);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
 
   const handleDownloadJson = () => {
-    const json = perfMonitor.exportReportJson("PC");
+    const json = perfMonitor.exportReportJson("PC", libraryStats);
     const blob = new Blob([json], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -121,6 +133,19 @@ export const PerfDebugPanel: React.FC<PerfDebugPanelProps> = ({ defaultOpen = fa
       </div>
 
       <div className="p-3.5 space-y-3.5 overflow-y-auto custom-scrollbar flex-1">
+        {/* Tarjeta de Datos Reales de Biblioteca (R2-0) */}
+        <div className="bg-black/60 p-2.5 rounded-lg border border-emerald-500/20 text-[11px] space-y-1">
+          <div className="flex justify-between items-center text-slate-300">
+            <span className="text-[10px] uppercase tracking-wider text-emerald-400 font-bold">Biblioteca (Set R):</span>
+            <span className="font-bold text-white text-xs">{libraryStats.trackCount.toLocaleString()} pistas</span>
+          </div>
+          <div className="flex justify-between text-slate-400 text-[10px]">
+            <span>Carpetas: {libraryStats.folderCount}</span>
+            <span>Carátulas: {libraryStats.distinctCovers}</span>
+            <span>Peso: {Math.round((libraryStats.totalSizeBytes / 1048576) * 10) / 10} MB</span>
+          </div>
+        </div>
+
         {/* Métricas Principales (FPS / Frame Times / Heap) */}
         <div className="grid grid-cols-3 gap-2">
           <div className="bg-black/50 p-2 rounded-lg border border-white/5 text-center">

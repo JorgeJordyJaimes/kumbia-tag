@@ -39,6 +39,7 @@ export interface AudioMetadata {
   initial_key?: string; // e.g. "8A" or "Am"
   
   // Technical fields
+  file_size_bytes?: number;
   duration_secs?: number;
   bitrate_kbps?: number;
   sample_rate?: number;

@@ -260,7 +260,15 @@ class PerfMonitor {
     toggle("perf-no-hover", this.flags.hoverOff || this.flags.allOff);
   }
 
-  public exportReportJson(equipo: string = "PC"): string {
+  public exportReportJson(
+    equipo: string = "PC",
+    libraryStats?: {
+      trackCount: number;
+      folderCount: number;
+      distinctCovers: number;
+      totalSizeBytes: number;
+    }
+  ): string {
     const memory = (performance as any).memory
       ? {
           usedJSHeapSizeMB: Math.round(((performance as any).memory.usedJSHeapSize / 1048576) * 10) / 10,
@@ -272,6 +280,14 @@ class PerfMonitor {
     const report = {
       timestamp: new Date().toISOString(),
       equipo,
+      biblioteca: libraryStats
+        ? {
+            pistasCargadas: libraryStats.trackCount,
+            totalCarpetas: libraryStats.folderCount,
+            caratulasDistintas: libraryStats.distinctCovers,
+            tamanoTotalMB: Math.round((libraryStats.totalSizeBytes / 1048576) * 10) / 10,
+          }
+        : null,
       hardware: {
         hardwareConcurrency: navigator.hardwareConcurrency || "N/A",
         deviceMemory: (navigator as any).deviceMemory || "N/A",
