@@ -461,16 +461,16 @@ html.light .fixed.inset-0.bg-black\/75 {
 /* =========================================================================
    PERFORMANCE A/B BENCHMARK OVERRIDES (Instrumentación de aislamiento)
    ========================================================================= */
-.perf-no-shadow, .perf-no-shadow * {
+.perf-no-shadow [class*="shadow"] {
   box-shadow: none !important;
   text-shadow: none !important;
 }
 
-.perf-no-filter, .perf-no-filter * {
+.perf-no-filter [class*="blur"] {
   filter: none !important;
 }
 
-.perf-no-blur, .perf-no-blur * {
+.perf-no-blur [class*="backdrop-blur"] {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
@@ -479,14 +479,14 @@ html.light .fixed.inset-0.bg-black\/75 {
   background-image: none !important;
 }
 
-.perf-no-anim, .perf-no-anim * {
+.perf-no-anim [class*="animate-"],
+.perf-no-anim [class*="transition-"] {
   animation: none !important;
   transition: none !important;
 }
 
-.perf-no-hover, .perf-no-hover *:hover {
+.perf-no-hover [class*="hover:"] {
   transition: none !important;
-  box-shadow: none !important;
 }
 
 /* Blindaje absoluto: el transform translateY virtualizado jamas debe ser anulado */

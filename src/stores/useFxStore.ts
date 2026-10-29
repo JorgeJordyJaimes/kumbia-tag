@@ -70,26 +70,14 @@ export function applyFxToDOM(level: EffectiveFx) {
 const getInitialFxLevel = (): FxLevel => {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved === "auto" || saved === "full" || saved === "reduced" || saved === "min") {
+    if (saved === "full" || saved === "reduced" || saved === "min") {
       return saved as FxLevel;
     }
-
-    // Detección automática de componentes de hardware en primera instalación o inicio
-    const autoDetected = detectHeuristicLevel();
-    localStorage.setItem(STORAGE_KEY, "auto");
-    localStorage.setItem(
-      "kumbiatag_detected_hardware",
-      JSON.stringify({
-        cores: typeof navigator !== "undefined" ? navigator.hardwareConcurrency || "unknown" : "unknown",
-        memoryGB: typeof navigator !== "undefined" ? (navigator as any).deviceMemory || "unknown" : "unknown",
-        assignedProfile: autoDetected,
-        detectedAt: new Date().toISOString(),
-      })
-    );
   } catch {
     // ignore
   }
-  return "auto";
+  // En PC arrancamos por defecto en modo FULL para máxima fidelidad y velocidad nativa
+  return "full";
 };
 
 const initialLevel = getInitialFxLevel();

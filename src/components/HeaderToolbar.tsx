@@ -78,6 +78,9 @@ export const HeaderToolbar: React.FC = () => {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
+  const pickFolderRef = useRef(pickFolder);
+  pickFolderRef.current = pickFolder;
+
   // Global hotkeys (Ctrl+F for search, Ctrl+O for open folder)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -88,12 +91,12 @@ export const HeaderToolbar: React.FC = () => {
       }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "o") {
         e.preventDefault();
-        pickFolder();
+        pickFolderRef.current();
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [pickFolder]);
+  }, []);
 
   // Available audio formats present in current collection
   const availableAudioFormats = useMemo(() => {

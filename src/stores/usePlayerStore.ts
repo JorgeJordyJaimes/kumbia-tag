@@ -44,9 +44,23 @@ function getAudioMimeType(filePath: string): string {
 
 async function loadViaBlob(filePath: string, audio: HTMLAudioElement): Promise<void> {
   revokeCurrentBlob();
+  const mime = getAudioMimeType(filePath);
+
+  // Intentar lectura binaria instantánea con plugin-fs (evita serializar megabytes en JSON)
+  try {
+    const { readFile } = await import("@tauri-apps/plugin-fs");
+    const uint8 = await readFile(filePath);
+    const blob = new Blob([uint8], { type: mime });
+    currentBlobUrl = URL.createObjectURL(blob);
+    audio.src = currentBlobUrl;
+    return;
+  } catch (fsErr) {
+    console.warn("Lectura binaria con plugin-fs falló, intentando read_audio_file:", fsErr);
+  }
+
+  // Respaldo secundario mediante comando Tauri
   const { invoke } = await import("@tauri-apps/api/core");
   const bytes = await invoke<number[]>("read_audio_file", { path: filePath });
-  const mime = getAudioMimeType(filePath);
   const blob = new Blob([new Uint8Array(bytes)], { type: mime });
   currentBlobUrl = URL.createObjectURL(blob);
   audio.src = currentBlobUrl;
@@ -140,19 +154,11 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
     }
   });
 
-  // Fallback if direct asset protocol fails (e.g. drive letter scope or 403)
-  audio.addEventListener("error", async () => {
+  // Listener de errores para telemetría sin carreras de revocación de blob
+  audio.addEventListener("error", () => {
     const state = get();
-    if (state.currentTrack && audio.src && !audio.src.startsWith("blob:")) {
-      console.warn("El audio falló con convertFileSrc, intentando respaldo con Blob...", audio.error);
-      try {
-        await loadViaBlob(state.currentTrack.path, audio);
-        await audio.play();
-        set({ isPlaying: true });
-      } catch (err) {
-        console.error("Error en respaldo Blob de audio:", err);
-        set({ isPlaying: false });
-      }
+    if (state.currentTrack && audio.error) {
+      console.warn("Aviso en elemento de audio:", audio.error.message, "código:", audio.error.code);
     }
   });
 
@@ -195,6 +201,9 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
 
       // Prepare audio source with robust fallback
       try {
+        audio.pause();
+        revokeCurrentBlob();
+
         let src = "";
         try {
           src = convertFileSrc(track.path);
@@ -205,21 +214,18 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
         let success = false;
         if (src) {
           try {
-            revokeCurrentBlob();
             audio.src = src;
-            audio.currentTime = 0;
             await audio.play();
             success = true;
             set({ isPlaying: true });
           } catch (playErr) {
-            console.warn("Fallo reproducción directa, activando Blob fallback:", playErr);
+            console.warn("Fallo reproducción directa, activando respaldo binario rápido...", playErr);
             success = false;
           }
         }
 
         if (!success) {
           await loadViaBlob(track.path, audio);
-          audio.currentTime = 0;
           await audio.play();
           set({ isPlaying: true });
         }
