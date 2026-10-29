@@ -3,11 +3,20 @@ use crate::app::DspJobRunner;
 use crate::commands::perf::record_dsp;
 
 #[tauri::command]
-pub async fn analyze_batch(paths: Vec<String>, window: tauri::Window) -> Result<(), String> {
+pub fn cancel_analysis() {
+    DspJobRunner::cancel();
+}
+
+#[tauri::command]
+pub async fn analyze_batch(
+    paths: Vec<String>,
+    window: tauri::Window,
+    precision_mode: Option<String>,
+) -> Result<(), String> {
     tokio::task::spawn(async move {
         let start = std::time::Instant::now();
         let total = paths.len();
-        let receiver = DspJobRunner::run_analysis_stream(paths);
+        let receiver = DspJobRunner::run_analysis_stream(paths, precision_mode);
 
         // Process streamed results without blocking UI
         while let Ok(progress) = receiver.recv() {
@@ -24,6 +33,10 @@ pub async fn analyze_batch(paths: Vec<String>, window: tauri::Window) -> Result<
 
 // Backward-compatible alias for frontend
 #[tauri::command]
-pub async fn analyze_audio_features(paths: Vec<String>, window: tauri::Window) -> Result<(), String> {
-    analyze_batch(paths, window).await
+pub async fn analyze_audio_features(
+    paths: Vec<String>,
+    window: tauri::Window,
+    precision_mode: Option<String>,
+) -> Result<(), String> {
+    analyze_batch(paths, window, precision_mode).await
 }

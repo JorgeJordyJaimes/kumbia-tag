@@ -1,10 +1,12 @@
 use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
 use crossbeam_channel::{unbounded, Receiver, Sender};
 use rayon::prelude::*;
 use serde::Serialize;
 use crate::domain::metadata::AudioAnalysisResult;
-use crate::domain::traits::AudioAnalyzer;
 use crate::infrastructure::dsp::SymphoniaAudioAnalyzer;
+
+pub static CANCEL_DSP: AtomicBool = AtomicBool::new(false);
 
 #[derive(Debug, Clone, Serialize)]
 pub struct AnalysisProgress {
@@ -17,9 +19,18 @@ pub struct AnalysisProgress {
 pub struct DspJobRunner;
 
 impl DspJobRunner {
+    /// Cancela la ejecución de análisis DSP en curso
+    pub fn cancel() {
+        CANCEL_DSP.store(true, Ordering::SeqCst);
+    }
+
     /// Ejecuta análisis DSP en paralelo acotando la concurrencia a (núcleos - 1)
     /// para blindar los 60 FPS de la interfaz gráfica y evitar saturación de CPU.
-    pub fn run_analysis_stream(paths: Vec<String>) -> Receiver<AnalysisProgress> {
+    pub fn run_analysis_stream(
+        paths: Vec<String>,
+        precision_mode: Option<String>,
+    ) -> Receiver<AnalysisProgress> {
+        CANCEL_DSP.store(false, Ordering::SeqCst);
         let (tx, rx): (Sender<AnalysisProgress>, Receiver<AnalysisProgress>) = unbounded();
         let total = paths.len();
 
@@ -40,10 +51,23 @@ impl DspJobRunner {
 
             let analyzer = SymphoniaAudioAnalyzer::new();
 
-            // Ejecución paralela controlada sin competir con la UI
+            // R2-4: Configurar ventana según el modo de precisión
+            let (skip_secs, max_duration_secs) = match precision_mode.as_deref() {
+                Some("fast") => (Some(15.0), Some(30.0)),
+                Some("full") => (Some(0.0), None),
+                _ => (Some(30.0), Some(60.0)), // "standard" por defecto
+            };
+
+            // Ejecución paralela controlada sin competir con la UI y con cancelación inmediata
             pool.install(|| {
                 paths.par_iter().enumerate().for_each(|(idx, path)| {
-                    let res = analyzer.analyze(Path::new(path));
+                    if CANCEL_DSP.load(Ordering::SeqCst) {
+                        return;
+                    }
+                    let res = analyzer.analyze_with_window(Path::new(path), skip_secs, max_duration_secs);
+                    if CANCEL_DSP.load(Ordering::SeqCst) {
+                        return;
+                    }
                     let progress = AnalysisProgress {
                         current: idx + 1,
                         total,
