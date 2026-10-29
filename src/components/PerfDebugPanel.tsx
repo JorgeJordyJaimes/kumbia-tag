@@ -63,19 +63,7 @@ export const PerfDebugPanel: React.FC<PerfDebugPanelProps> = ({ defaultOpen = fa
   }, [isOpen]);
 
   if (!isOpen) {
-    return (
-      <button
-        onClick={() => setIsOpen(true)}
-        title="Panel de Rendimiento (Ctrl+Shift+P) - Clic para cambiar perfil"
-        className="fixed bottom-3 right-3 z-50 flex items-center gap-1.5 px-2.5 py-1 bg-black/85 hover:bg-black text-emerald-400 border border-emerald-500/40 rounded-full shadow-lg text-[11px] font-mono transition-all cursor-pointer select-none active:scale-95"
-      >
-        <Activity className="w-3.5 h-3.5 text-emerald-400" />
-        <span>{metrics.fps > 0 ? `${metrics.fps} FPS` : "PERF"}</span>
-        <span className="text-[9px] uppercase px-1 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-500/30">
-          {effectiveLevel}
-        </span>
-      </button>
-    );
+    return null;
   }
 
   const handleToggle = (key: keyof ABFlags) => {
