@@ -65,11 +65,21 @@ pub async fn load_library_stream(path: String, window: tauri::Window) -> Result<
         if let Some(cached_index) = LibraryIndex::load(root) {
             let total = cached_index.tracks.len();
             if total > 0 {
+                let effective_root = if std::path::Path::new(&cached_index.root_path).exists() {
+                    std::path::PathBuf::from(&cached_index.root_path)
+                } else {
+                    root.to_path_buf()
+                };
+
+                if effective_root.to_string_lossy() != path {
+                    let _ = window.emit("library-path-remapped", effective_root.to_string_lossy().to_string());
+                }
+
                 // Emitir estadísticas de carpetas y arranque inmediato
                 let _ = window.emit("library-folder-stats", &cached_index.folder_stats);
                 let _ = window.emit("library-load-started", total);
 
-                let sorted_tracks = cached_index.get_sorted_tracks();
+                let sorted_tracks = cached_index.get_sorted_tracks(&effective_root);
                 let chunk_size = 500;
                 let mut loaded = 0;
                 let mut chunks_count = 0;
@@ -95,7 +105,7 @@ pub async fn load_library_stream(path: String, window: tauri::Window) -> Result<
                 record_scan(total, start_time.elapsed().as_millis(), chunks_count);
 
                 // Verificar si la unidad externa está disponible físicamente
-                if !root.exists() {
+                if !effective_root.exists() {
                     let _ = window.emit(
                         "library-drive-status",
                         DriveStatusPayload {
@@ -115,7 +125,7 @@ pub async fn load_library_stream(path: String, window: tauri::Window) -> Result<
                 }
 
                 // 2. Rescan incremental en segundo plano (rápido: solo comprueba tamaño y mtime en disco)
-                run_incremental_rescan(root, cached_index, &window)?;
+                run_incremental_rescan(&effective_root, cached_index, &window)?;
                 return Ok(());
             }
         }
@@ -202,7 +212,7 @@ fn run_full_scan(
         }
 
         // Agregar al índice en memoria
-        for meta in &metas {
+        for mut meta in metas.clone() {
             let p = Path::new(&meta.path);
             let (size, mtime) = if let Ok(m) = p.metadata() {
                 let mtime_secs = m.modified()
@@ -219,14 +229,18 @@ fn run_full_scan(
                 .map(|r| r.to_string_lossy().to_string())
                 .unwrap_or_default();
 
+            // D1: No almacenar ni enviar letras en streaming masivo para no inflar la memoria
+            meta.lyrics = None;
+
             index.tracks.insert(
-                meta.path.clone(),
+                rel.clone(),
                 IndexedTrack {
                     path: meta.path.clone(),
                     relative_path: rel,
                     file_size_bytes: size,
                     mtime_secs: mtime,
-                    metadata: meta.clone(),
+                    bpm_analyzed: meta.bpm.is_some() && meta.bpm.unwrap_or(0.0) > 0.0,
+                    metadata: meta,
                 },
             );
         }
@@ -259,7 +273,7 @@ fn run_incremental_rescan(
 ) -> Result<(), String> {
     let valid_audio = ["mp3", "flac", "m4a", "mp4", "aac", "wav", "ogg", "wma", "aiff", "aif", "opus"];
     let mut current_disk_files: HashMap<String, (u64, u64)> = HashMap::new();
-    let mut modified_or_new: Vec<String> = Vec::new();
+    let mut modified_or_new: Vec<(String, String)> = Vec::new(); // (rel, abs)
 
     for entry in WalkDir::new(root).into_iter().filter_map(|e| e.ok()) {
         if entry.file_type().is_file() {
@@ -275,14 +289,18 @@ fn run_incremental_rescan(
                             .map(|d| d.as_secs())
                             .unwrap_or(0);
 
-                        current_disk_files.insert(path_str.clone(), (size, mtime));
+                        let rel = p.strip_prefix(root)
+                            .map(|r| r.to_string_lossy().to_string())
+                            .unwrap_or_else(|_| path_str.clone());
 
-                        if let Some(cached) = cached_index.tracks.get(&path_str) {
+                        current_disk_files.insert(rel.clone(), (size, mtime));
+
+                        if let Some(cached) = cached_index.tracks.get(&rel) {
                             if cached.file_size_bytes != size || cached.mtime_secs != mtime {
-                                modified_or_new.push(path_str);
+                                modified_or_new.push((rel, path_str));
                             }
                         } else {
-                            modified_or_new.push(path_str);
+                            modified_or_new.push((rel, path_str));
                         }
                     }
                 }
@@ -307,22 +325,24 @@ fn run_incremental_rescan(
 
         if !modified_or_new.is_empty() {
             let registry = TagRepositoryRegistry::new();
-            for p_str in modified_or_new {
+            for (rel, p_str) in modified_or_new {
                 let p = Path::new(&p_str);
-                let meta = registry.read_tags(p).unwrap_or_else(|_| AudioMetadata {
+                let mut meta = registry.read_tags(p).unwrap_or_else(|_| AudioMetadata {
                     path: p_str.clone(),
                     filename: p.file_name().map(|f| f.to_string_lossy().to_string()).unwrap_or_default(),
                     ..Default::default()
                 });
-                let (size, mtime) = current_disk_files.get(&p_str).cloned().unwrap_or((0, 0));
-                let rel = p.strip_prefix(root).map(|r| r.to_string_lossy().to_string()).unwrap_or_default();
+                let (size, mtime) = current_disk_files.get(&rel).cloned().unwrap_or((0, 0));
+                // D1: No enviar letras completas en streaming masivo
+                meta.lyrics = None;
                 cached_index.tracks.insert(
-                    p_str.clone(),
+                    rel.clone(),
                     IndexedTrack {
                         path: p_str,
                         relative_path: rel,
                         file_size_bytes: size,
                         mtime_secs: mtime,
+                        bpm_analyzed: meta.bpm.is_some() && meta.bpm.unwrap_or(0.0) > 0.0,
                         metadata: meta,
                     },
                 );
@@ -333,7 +353,7 @@ fn run_incremental_rescan(
         let _ = cached_index.save();
 
         // Notificar al frontend con los datos actualizados
-        let sorted = cached_index.get_sorted_tracks();
+        let sorted = cached_index.get_sorted_tracks(root);
         let total = sorted.len();
         let _ = window.emit("library-load-started", total);
         let _ = window.emit(
