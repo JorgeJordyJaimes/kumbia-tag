@@ -97,9 +97,9 @@ export interface MetadataUpdate {
   cover_bytes_base64?: string;
   lyrics?: string;
 
-  // Phonographic Cataloging fields (Kumbia Sound)
-  release_format?: "45" | "LP" | "EP" | "CASSETE" | "CD" | string;
-  physical_side?: "A" | "B" | string;
+  // Phonographic Cataloging fields
+  release_format?: string;
+  physical_side?: string;
   vocal_lead?: string;
   real_composer?: string;
   support_credit?: string;
@@ -149,7 +149,6 @@ export interface AnalysisProgressPayload {
   result: AudioAnalysisResult;
 }
 
-
 export interface VirtualDjDatabaseInfo {
   path: string;
   exists: boolean;
@@ -167,6 +166,13 @@ export interface VirtualDjTrackMatch {
   artist?: string;
 }
 
+export interface VirtualDjUnmatchedTrack {
+  path: string;
+  filename: string;
+  extension: string;
+  folder: string;
+}
+
 export interface VirtualDjParseResult {
   database_path: string;
   total_xml_songs: number;
@@ -174,4 +180,5 @@ export interface VirtualDjParseResult {
   matched_count: number;
   unmatched_count: number;
   matches: VirtualDjTrackMatch[];
+  unmatched_tracks: VirtualDjUnmatchedTrack[];
 }

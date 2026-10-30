@@ -23,6 +23,14 @@ pub struct VirtualDjTrackMatch {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct VirtualDjUnmatchedTrack {
+    pub path: String,
+    pub filename: String,
+    pub extension: String,
+    pub folder: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct VirtualDjParseResult {
     pub database_path: String,
     pub total_xml_songs: usize,
@@ -30,6 +38,7 @@ pub struct VirtualDjParseResult {
     pub matched_count: usize,
     pub unmatched_count: usize,
     pub matches: Vec<VirtualDjTrackMatch>,
+    pub unmatched_tracks: Vec<VirtualDjUnmatchedTrack>,
 }
 
 /// Detecta bases de datos de Virtual DJ en unidades y carpetas del usuario
@@ -127,7 +136,6 @@ pub fn musical_key_to_camelot(key: &str) -> String {
         "E" => "12B".to_string(),
 
         other => {
-            // Si ya viene en formato Camelot (ej. "8A", "10B")
             if (other.ends_with('A') || other.ends_with('B'))
                 && other.len() <= 3
                 && other[..other.len() - 1].chars().all(|c| c.is_ascii_digit())
@@ -165,15 +173,10 @@ pub fn parse_virtualdj_database(
     let mut total_xml_songs = 0usize;
     let mut total_xml_with_bpm = 0usize;
 
-    // Mapas para cruce:
-    // 1. Ruta relativa sin letra de unidad (ej. "musica/cumbia peruana/artista/tema.mp3")
     let mut relative_map: HashMap<String, VdjEntry> = HashMap::new();
-    // 2. Subruta desde última carpeta (ej. "artista/tema.mp3")
     let mut subfolder_map: HashMap<String, VdjEntry> = HashMap::new();
-    // 3. Nombre de archivo único (ej. "tema.mp3")
     let mut filename_map: HashMap<String, VdjEntry> = HashMap::new();
 
-    // Parseo ultra-rápido por bloques <Song ... </Song>
     let mut cursor = 0;
     while let Some(start_song) = content[cursor..].find("<Song ") {
         let abs_start = cursor + start_song;
@@ -187,13 +190,11 @@ pub fn parse_virtualdj_database(
 
         let block = &content[abs_start..end_song];
 
-        // 1. Extraer FilePath="..."
         let raw_filepath = match extract_attribute(block, "FilePath=\"") {
             Some(fp) => unescape_xml(&fp),
             None => continue,
         };
 
-        // 2. Extraer Scan Bpm="..." y Key="..."
         let scan_tag = match block.find("<Scan ") {
             Some(s) => {
                 let rest = &block[s..];
@@ -216,7 +217,6 @@ pub fn parse_virtualdj_database(
 
                     total_xml_with_bpm += 1;
 
-                    // Extraer Tags opcionales
                     let (title, artist) = if let Some(tags_start) = block.find("<Tags ") {
                         let rest = &block[tags_start..];
                         let tag_end = rest.find("/>").or_else(|| rest.find('>')).unwrap_or(rest.len());
@@ -240,7 +240,6 @@ pub fn parse_virtualdj_database(
 
                     let norm_path = raw_filepath.replace('\\', "/").to_lowercase();
 
-                    // Clave 1: Subruta sin letra de unidad (ej. "/musica/cumbia peruana/...")
                     if let Some(pos) = norm_path.find(":/") {
                         let sub = norm_path[pos + 2..].to_string();
                         relative_map.insert(sub, entry);
@@ -248,11 +247,11 @@ pub fn parse_virtualdj_database(
                         relative_map.insert(norm_path.clone(), entry);
                     }
 
-                    // Clave 2: Subruta de 2 niveles ("carpeta/archivo.mp3")
                     let parts: Vec<&str> = norm_path.split('/').collect();
                     if parts.len() >= 2 {
                         let two_levels = format!("{}/{}", parts[parts.len() - 2], parts[parts.len() - 1]);
-                        if let Some(e) = relative_map.get(&norm_path[norm_path.find(":/").map(|p| p + 2).unwrap_or(0)..]) {
+                        let sub_key = norm_path.find(":/").map(|p| &norm_path[p + 2..]).unwrap_or(&norm_path);
+                        if let Some(e) = relative_map.get(sub_key) {
                             subfolder_map.insert(two_levels, VdjEntry {
                                 vdj_path: e.vdj_path.clone(),
                                 bpm: e.bpm,
@@ -264,9 +263,9 @@ pub fn parse_virtualdj_database(
                         }
                     }
 
-                    // Clave 3: Solo nombre de archivo
                     if let Some(filename) = parts.last() {
-                        if let Some(e) = relative_map.get(&norm_path[norm_path.find(":/").map(|p| p + 2).unwrap_or(0)..]) {
+                        let sub_key = norm_path.find(":/").map(|p| &norm_path[p + 2..]).unwrap_or(&norm_path);
+                        if let Some(e) = relative_map.get(sub_key) {
                             filename_map.insert(filename.to_string(), VdjEntry {
                                 vdj_path: e.vdj_path.clone(),
                                 bpm: e.bpm,
@@ -284,6 +283,7 @@ pub fn parse_virtualdj_database(
 
     // 4. Cruzar con target_paths
     let mut matches = Vec::new();
+    let mut unmatched_tracks = Vec::new();
     let mut matched_count = 0usize;
     let mut unmatched_count = 0usize;
 
@@ -320,6 +320,16 @@ pub fn parse_virtualdj_database(
             });
         } else {
             unmatched_count += 1;
+            let p = Path::new(&target);
+            let fname = p.file_name().map(|f| f.to_string_lossy().to_string()).unwrap_or_else(|| filename.clone());
+            let ext = p.extension().map(|e| e.to_string_lossy().to_string()).unwrap_or_default().to_uppercase();
+            let folder = p.parent().and_then(|pr| pr.file_name()).map(|f| f.to_string_lossy().to_string()).unwrap_or_default();
+            unmatched_tracks.push(VirtualDjUnmatchedTrack {
+                path: target,
+                filename: fname,
+                extension: ext,
+                folder,
+            });
         }
     }
 
@@ -330,6 +340,7 @@ pub fn parse_virtualdj_database(
         matched_count,
         unmatched_count,
         matches,
+        unmatched_tracks,
     })
 }
 
