@@ -1,0 +1,88 @@
+# Especificación de Pantallas, Vistas y Ventanas Modales
+
+> **Propósito:** Describir la composición visual, distribución de elementos, estados interactivos y ventanas modales de KumbiaTag.  
+> **Responde a:** ¿Cómo está organizada cada pantalla de la aplicación? ¿Qué elementos contiene la barra de herramientas y la consola de reproducción? ¿Cómo se comportan los modales?  
+> **Fuente principal de:** Especificación anatómica de las 3 vistas principales (Editor, Explorador, Reproductor), la consola inferior MusicBee y las 6 ventanas modales.  
+> **No contiene (ver):** Tokens de diseño y colores → [04-diseno/sistema-visual.md](./sistema-visual.md); Atajos de teclado y flujos → [02-requisitos/flujos-de-usuario.md](../02-requisitos/flujos-de-usuario.md).  
+> **Depende de:** [04-diseno/sistema-visual.md](./sistema-visual.md).  
+> **Entregar a otra IA para:** Maquetar nuevas vistas, refactorizar componentes de interfaz o diseñar pruebas de regresión visual.  
+> **Estado:** VIGENTE · **Última revisión:** 2026-10-31 · **Describe la versión:** v0.1.0 / commit 600bbca  
+
+---
+
+## 1. 🖥️ Arquitectura General del AppShell
+
+La ventana de KumbiaTag se estructura verticalmente en cuatro estratos inmutables:
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────────────┐
+│  KumbiaTag   [ 📝 Editor ]   [ 🧭 Explorador ]   [ 🎧 Reproductor ]       [ ☀️ / 🌙 ]  │ <- Renglón 1: Isla de Navegación
+├────────────────────────────────────────────────────────────────────────────────────────┤
+│  [📁] [🔄] | [☑️] [⬜] [🎛️] | [✨] [📈] [📊] [🎧 VDJ] | 📁 F:\Musica... [🔍 Buscar...]  │ <- Renglón 2: Barra de Acciones y Filtros
+├────────────────────────────────────────────────────────────────────────────────────────┤
+│                                                                                        │
+│                               ÁREA DE CONTENIDO ACTIVO                                 │
+│        (Tabla Virtualizada + Inspector / Explorador Facetado / Reproductor)            │
+│                                                                                        │
+├────────────────────────────────────────────────────────────────────────────────────────┤
+│  [🖼️] [🔀] [⏮] [▶] [⏹] [⏭] [🔁] 🔊 [===●] [EQ] 02:15/-01:10 [FLAC] • "Cariñito"... ⭐ │ <- Consola Inferior MusicBee
+└────────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## 2. 📝 Pestaña [ Editor ]: Tabla Virtualizada e Inspector
+
+### 2.1. Tabla de Pistas Virtualizada
+- **Cursor Activo Amarillo Fluorescente (`#FACC15`):** Barra indicadora de 3 px a la izquierda y fondo ligeramente iluminado en la fila activa, permitiendo al usuario saber exactamente dónde está parado.
+- **Selección en Bloque:** Tinte translúcido suave que preserva la legibilidad cromática de las columnas (Camelot, Sello, Formato).
+- **Pista en Reproducción:** Destacada con un LED esmeralda pulsante y texto verde brillante sobre cualquier nivel de selección.
+- **Cabeceras de Carpeta Compactas:** Fila separadora con información sintética: `♪ Conteo pistas · 🖼 Conteo fotos · ≡ Conteo letras`.
+
+### 2.2. Panel Inspector de Metadatos (Columna Derecha)
+- **Tarjeta de Carátula Ergonómica:** Alterna entre modo compacto (80×80 px) y expandido (192×192 px). Incluye formato, resolución, peso en KB, botón modal HD (icono de ojo) y botón exclusivo *Guardar Carátula*.
+- **Formulario en Pares:** Disposición en dos columnas para campos complementarios (*Grupo / Cantante*, *Año / Pista*, *Sello / Catálogo*, *BPM / Camelot*, *Género / Comentario*).
+- **Pestaña Desplegable "Avanzadas":** Se activa contextualmente según el formato físico seleccionado (`45`, `LP`, `EP`, `CASSETE`, `CD`) para catalogación fonográfica especializada.
+- **Botón de Guardado:** Muestra el número exacto de cambios pendientes (`Guardar n cambios · Ctrl+S`) junto al botón *Descartar*.
+
+---
+
+## 3. 📻 Consola Inferior Permanente de Reproducción (MusicBee)
+
+- **Miniatura Interactiva (40×40 px):** Muestra la carátula real del disco sonando. Al hacer clic, navega de inmediato a la vista del Reproductor Inmersivo.
+- **Controles Joya:** Botones maquinados con pulsación táctil (`active:translate-y-[1px]`) para Play/Pause, Stop, Anterior, Siguiente, Aleatorio y Repetición.
+- **Contador de Tiempo con Alerta Serena:** Formato `MM:SS / -MM:SS`. Cuando restan menos de 30 segundos, el tiempo restante adopta un color rojo nítido y fijo, eliminando animaciones parpadeantes molestas.
+- **Botón Ecualizador (EQ):** Acceso directo a la ventana AIMP con badge iluminado si está activo.
+- **Zona Central en Dos Pisos:**
+  - *Piso 1:* Título de la obra • Grupo orquestal • Cantante solista.
+  - *Piso 2:* Álbum • Badge de género • BPM • Clave Camelot coloreada.
+- **Calificación por Estrellas:** Selector interactivo de 1 a 5 estrellas doradas con hover y deselección al clic repetido.
+
+---
+
+## 4. 🎧 Vista Reproductor Inmersivo
+
+- **Mitad Izquierda:** Carátula estática de gran tamaño al $100\%$ de nitidez, sin recortes ni zoom distorsionado. En la esquina superior derecha se proyecta el número de pista gigante (`#01`, `#02`).
+- **Mitad Derecha:** Nombre del grupo en gran tipografía itálica verde esmeralda, ficha editorial con colores de alto contraste (Cantante en cian, Álbum en violeta, Año en coral, Sello en ámbar, Género en naranja) y visualizador de espectro FFT de 16 barras reactivas.
+- **Drawer de Cola de Reproducción:** Panel lateral deslizable para buscar temas en la cola, agregar canciones de la biblioteca o vaciar la lista.
+
+---
+
+## 5. 🪟 Catálogo de Ventanas Modales
+
+| Modal | Componente React | Propósito y Contenido |
+| :--- | :--- | :--- |
+| **Ecualizador AIMP** | `EqualizerModal.tsx` | Ventana Obsidian Glass de 20 bandas (31 Hz a 22 kHz), curva spline interactiva, faders intercalados, preamplificación, selector de presets y reinicio con clic derecho. |
+| **Sincronizador VirtualDJ** | `VirtualDjModal.tsx` | Selector de `database.xml`, barra de progreso con tiempo restante, visor de coincidencias y discrepancias de ruta de audio. |
+| **Exportador Kumbia Sound** | `ExportMetadataModal.tsx`| Generador de CSV RFC 4180 de 32 columnas para ingesta fonográfica masiva con validación previa de invariantes. |
+| **Analizador de Tempo DSP** | `AnalyzerModal.tsx` | Configuración y ejecución de análisis rítmico multihilo Rayon para BPM con barra de avance porcentual. |
+| **Renombrador Masivo** | `BatchRenamerModal.tsx` | Renombrador en dos fases con previsualización en vivo, tokens de formato y prevención de colisiones. |
+| **Analizador de Discrepancias** | `DiscrepancyAnalyzerModal.tsx` | Auditoría ortográfica por columnas críticas con unificación canónica y pila de Deshacer (*Undo*). |
+
+---
+
+## 6. Actualizar cuando
+
+- Se agregue una nueva pestaña principal o ventana modal a la aplicación.
+- Se modifique la distribución de controles en la barra de herramientas o consola de audio.
+- Cambie la anatomía visual del inspector de metadatos o reproductor inmersivo.

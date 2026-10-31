@@ -1,8 +1,8 @@
 # 📊 Resultados de Medición de Rendimiento — PC de Escritorio
 
 > **Documento Canónico de Constancia Técnica y Línea Base de Rendimiento**  
-> *Protocolo de referencia:* [`protocolo-medicion-rendimiento.md`](./protocolo-medicion-rendimiento.md)  
-> *Manual de ejecución:* [`PERF-RUN.md`](../01-gobernanza-y-manuales/PERF-RUN.md)
+> *Protocolo de referencia:* [`rendimiento.md`](../rendimiento.md)  
+> *Manual de ejecución:* [`instalacion-y-entorno.md`](../../05-entorno-y-operacion/instalacion-y-entorno.md)
 
 ---
 

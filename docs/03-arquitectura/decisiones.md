@@ -1,0 +1,114 @@
+# Registro Canónico de Decisiones de Arquitectura y Producto
+
+> **Propósito:** Registrar formalmente las decisiones técnicas, de arquitectura y de diseño de producto tomadas en KumbiaTag, con su contexto, justificación y consecuencias.  
+> **Responde a:** ¿Por qué el sistema está construido así? ¿Qué alternativas se evaluaron y por qué se descartaron? ¿Qué decisiones están vigentes o reemplazadas?  
+> **Fuente principal de:** Registro de decisiones (`DEC-001` a `DEC-012`).  
+> **No contiene (ver):** Arquitectura técnica del sistema → [03-arquitectura/arquitectura.md](./arquitectura.md); Requisitos del producto → [02-requisitos/requisitos.md](../02-requisitos/requisitos.md).  
+> **Depende de:** [03-arquitectura/arquitectura.md](./arquitectura.md).  
+> **Entregar a otra IA para:** Comprender el porqué detrás del código antes de proponer refactorizaciones o cambios estructurales que violen decisiones previas.  
+> **Estado:** VIGENTE · **Última revisión:** 2026-10-31 · **Describe la versión:** v0.1.0 / commit 600bbca  
+
+---
+
+## 1. 📜 Catálogo de Decisiones de Arquitectura (`DEC-NNN`)
+
+### `DEC-001` · Adopción de Tauri v2 + Rust en sustitución de Electron
+- **Fecha:** 2026-10-15 · **Estado:** `CONFIRMADA · IMPLEMENTADO`
+- **Contexto:** Las herramientas de escritorio basadas en Electron consumen habitualmente más de 1 GB de RAM al manejar 20.000 canciones y sufren latencia perceptible en la interacción con el sistema de archivos.
+- **Decisión:** Utilizar **Tauri v2** con backend nativo en **Rust** y frontend web ligero en React.
+- **Consecuencias:** Consumo de memoria reducido en más de un $70\%$, acceso seguro a librerías de bajo nivel y ejecución de código nativo sin sobrecarga de NodeJS en producción.
+
+---
+
+### `DEC-002` · Virtualización Obligatoria con `@tanstack/react-virtual`
+- **Fecha:** 2026-10-18 · **Estado:** `CONFIRMADA · IMPLEMENTADO`
+- **Contexto:** Renderizar 50.000 nodos de fila en el DOM saturaba el subárbol de React, congelando la interfaz por más de 10 segundos al hacer scroll.
+- **Decisión:** Adoptar `@tanstack/react-virtual` para renderizar única y exclusivamente las filas visibles en pantalla (ventana activa de ~30 elementos).
+- **Consecuencias:** Tasa de refresco constante a 60 FPS con memoria DOM plana sin importar si la biblioteca tiene 1.000 o 50.000 temas.
+
+---
+
+### `DEC-003` · Desactivación de Visualización de Karaoke en Tiempo Real
+- **Fecha:** 2026-10-22 · **Estado:** `CONFIRMADA · IMPLEMENTADO`
+- **Contexto:** El renderizado de letras sincronizadas con auto-scroll y animaciones reactivas demandaba ciclos continuos de GPU/CPU, causando congelamientos severos en el PC.
+- **Decisión:** Retirar la pantalla interactiva de karaoke en tiempo real. Preservar la persistencia estática de letras en las etiquetas de los archivos (`has_lyrics` y campo en inspector).
+- **Consecuencias:** Estabilidad absoluta del reproductor; deuda técnica registrada como `TD-001` para una futura implementación nativa ultraliviana.
+
+---
+
+### `DEC-004` · Análisis DSP Exclusivo para BPM y Preservación de Camelot
+- **Fecha:** 2026-10-24 · **Estado:** `CONFIRMADA · IMPLEMENTADO`
+- **Contexto:** Los algoritmos automáticos de estimación de tonalidad matemática fallan frecuentemente ante guitarras distorsionadas de chicha con afinaciones no estándar.
+- **Decisión:** El motor DSP analiza exclusivamente el **BPM**; la clave armónica **Camelot** se preserva intacta y se sincroniza desde bases de datos especializadas para DJs (VirtualDJ) o se ingresa manualmente.
+- **Consecuencias:** Cero sobreescritura accidental de clasificaciones armónicas profesionales de DJs.
+
+---
+
+### `DEC-005` · Desacoplamiento Estricto de Concurrencia: Tokio vs. Rayon
+- **Fecha:** 2026-10-25 · **Estado:** `CONFIRMADA · IMPLEMENTADO`
+- **Contexto:** La ejecución simultánea de escaneo de archivos en disco y cálculo de FFT bloqueaba los hilos del sistema operativo.
+- **Decisión:** Asignar las tareas de E/S al runtime asíncrono **Tokio** y las tareas de cálculo matemático matemático al threadpool paralelo **Rayon**, comunicándolos mediante `crossbeam-channel`.
+- **Consecuencias:** Cero bloqueos de ventana (*zero-freeze*) y cancelación instantánea de operaciones.
+
+---
+
+### `DEC-006` · Inspector Unificado en Pares Ergonómicos
+- **Fecha:** 2026-10-26 · **Estado:** `CONFIRMADA · IMPLEMENTADO`
+- **Contexto:** La división del inspector en pestañas "Principal" y "Extendido" obligaba al usuario a realizar múltiples clics innecesarios para editar un catálogo o sello.
+- **Decisión:** Unificar todos los campos en un formulario fluido agrupando campos afines de dos en dos (*Año/Pistas*, *Sello/Catálogo*, *BPM/Clave*).
+- **Consecuencias:** Reducción de más de un $50\%$ en clics y desplazamiento vertical en el panel lateral.
+
+---
+
+### `DEC-007` · Compresión y Optimización Automática de Carátulas
+- **Fecha:** 2026-10-27 · **Estado:** `CONFIRMADA · IMPLEMENTADO`
+- **Contexto:** La inclusión de fotos de portada sin comprimir (3 a 5 MB) colapsaba el Explorador de Windows al generar miniaturas en carpetas con álbumes editados.
+- **Decisión:** Redimensionar y comprimir automáticamente las imágenes incrustadas antes de escribirlas en las cabeceras de audio.
+- **Consecuencias:** Cargas instantáneas en Windows Explorer y prevención de corrupción de tags por imágenes sobredimensionadas.
+
+---
+
+### `DEC-008` · Diferimiento de la Detección de Hardware al Instalador Asistido
+- **Fecha:** 2026-10-29 · **Estado:** `CONFIRMADA · IMPLEMENTADO`
+- **Contexto:** El botón flotante de rendimiento en la esquina inferior derecha saturaba visualmente la interfaz y no correspondía al flujo de trabajo del usuario.
+- **Decisión:** Retirar el botón flotante de la UI. La auto-detección de componentes de hardware se ejecutará automáticamente durante el instalador final (.msi / setup wizard). En desarrollo y PC la app opera por defecto en perfil `FULL`.
+- **Consecuencias:** Barra de herramientas limpia y diseño despejado.
+
+---
+
+### `DEC-009` · Ecualizador Gráfico de 20 Bandas estilo AIMP con Web Audio API
+- **Fecha:** 2026-10-29 · **Estado:** `CONFIRMADA · IMPLEMENTADO`
+- **Contexto:** El usuario requería una herramienta de modelado sonoro de alta precisión con la estética clásica de AIMP para sintonizar vinilos históricos.
+- **Decisión:** Implementar un ecualizador de 20 bandas (LowShelf 31Hz, HighShelf 22kHz, 18 Peaking con Q=1.4) con curva spline SVG interactiva, rampa lineal de ganancia y presets musicales.
+- **Consecuencias:** Cero latencia, respuesta sonora cálida y visualización en tiempo real sin impacto en la CPU.
+
+---
+
+### `DEC-010` · Sistema de Catalogación Fonográfica y Exportador Kumbia Sound (CSV RFC 4180)
+- **Fecha:** 2026-10-29 · **Estado:** `CONFIRMADA · IMPLEMENTADO`
+- **Contexto:** Se realizaba doble trabajo manual al ingresar metadatos en los archivos de audio y luego transcribirlos en hojas de cálculo para la ingesta musicológica.
+- **Decisión:** Implementar pestaña desplegable *Avanzadas* con activación contextual según formato físico (`45`, `LP`, `EP`, etc.) y exportador directo a CSV unificado de 32 encabezados estrictos.
+- **Consecuencias:** Eliminación del doble trabajo manual e integración directa con Kumbia Sound.
+
+---
+
+### `DEC-011` · Barra de Herramientas Superior con Iconos y Menú Multiformato
+- **Fecha:** 2026-10-29 · **Estado:** `CONFIRMADA · IMPLEMENTADO`
+- **Contexto:** Los botones con texto largo ocupaban demasiado espacio horizontal impidiendo visualizar la ruta de la carpeta.
+- **Decisión:** Convertir los botones a solo icono con tooltips descriptivos al pasar el ratón, agregar botones de selección masiva directa (`Ctrl+A`, `Esc`) e implementar menú desplegable multiselección de formatos de audio.
+- **Consecuencias:** Barra moderna, limpia y funcional idéntica a consolas de edición profesionales.
+
+---
+
+### `DEC-012` · Regla de Reporte: Guía de Comprobación Visual Directa (Antes vs. Ahora)
+- **Fecha:** 2026-10-30 · **Estado:** `CONFIRMADA · IMPLEMENTADO`
+- **Contexto:** El propietario necesita validar de inmediato en pantalla cada cambio sin tener que descifrar explicaciones abstractas de código.
+- **Decisión:** Toda entrega de cambios importantes por parte del agente debe incluir obligatoriamente en el chat un reporte estructurado por módulos con contraste exacto **Antes vs. Ahora** (tamaños en px, colores, atajos y ubicación).
+- **Consecuencias:** Verificación visual y funcional en segundos garantizada.
+
+---
+
+## 2. Actualizar cuando
+
+- Se tome una nueva decisión técnica, de arquitectura o de diseño de interfaz.
+- Una decisión previa sea reemplazada (marcar como `OBSOLETA` e indicar cuál la sustituye).

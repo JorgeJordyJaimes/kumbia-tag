@@ -1,0 +1,55 @@
+# Hoja de Ruta del Proyecto: KumbiaTag (Roadmap)
+
+> **Propósito:** Trazar la evolución del software, los hitos completados y las funcionalidades planificadas para KumbiaTag.  
+> **Responde a:** ¿En qué estado se encuentra el proyecto? ¿Qué capacidades ya están implementadas? ¿Qué sigue en el plan de desarrollo antes de construir el instalador final?  
+> **Fuente principal de:** Estado de hitos de desarrollo, características planificadas y hoja de ruta del instalador asistido.  
+> **No contiene (ver):** Historial cronológico de cambios pasados → [07-gestion/changelog.md](./changelog.md); Problemas conocidos y deuda técnica → [07-gestion/problemas-conocidos.md](./problemas-conocidos.md).  
+> **Depende de:** [02-requisitos/requisitos.md](../02-requisitos/requisitos.md).  
+> **Entregar a otra IA para:** Planificar la siguiente iteración de desarrollo, estimar esfuerzos o alinear prioridades con el propietario.  
+> **Estado:** VIGENTE · **Última revisión:** 2026-10-31 · **Describe la versión:** v0.1.0 / commit 600bbca  
+
+---
+
+## 1. 🏁 Hito 1: Núcleo MATA y Catalogación Fonográfica (100% COMPLETADO)
+
+- [x] **Arquitectura Base:** Tauri v2 + Rust + React 19 + TypeScript con desacoplamiento Tokio/Rayon.
+- [x] **Tabla Virtualizada:** Despliegue a 60 FPS con `@tanstack/react-virtual` para colecciones de hasta 50.000 pistas.
+- [x] **Inspector de Metadatos Unificado:** Formulario ergonómico en dos columnas y persistencia física en disco.
+- [x] **Catalogación Fonográfica Avanzada:** Sección *Avanzadas* con activación contextual según formato físico (`45`, `LP`, `EP`, `CASSETE`, `CD`).
+- [x] **Exportación Kumbia Sound:** Generador de CSV unificado RFC 4180 de 32 columnas para ingesta directa.
+- [x] **Motor de Audio y Reproductor:** Consola permanente MusicBee y vista de Reproductor Inmersivo.
+- [x] **Ecualizador de 20 Bandas AIMP:** Curva spline interactiva, cascada de 20 filtros biquad, preamplificación y presets musicales.
+- [x] **Sincronizador VirtualDJ:** Importación masiva de BPM y clave armónica Camelot desde `database.xml`.
+- [x] **Gestor de Carátulas:** Extracción, visor HD con zoom y compresión automática preventiva.
+- [x] **Analizador de Discrepancias:** Corrección ortográfica y tipográfica por columnas con botón Deshacer (*Undo*).
+- [x] **Renombrador Masivo:** Renombrado transaccional en dos fases con plantillas de tokens.
+
+---
+
+## 2. 🚀 Hito 2: Enriquecimiento de Herramientas y Ajustes de Audio (ACTUAL)
+
+- [ ] **Efectos de Audio Complementarios en AIMP:** Implementación de simulación acústica de sala/reverberación para vinilos históricos mediante convolución Web Audio.
+- [ ] **Control de Pitch / Velocidad Fina:** Ajuste de velocidad de reproducción para corregir transferencias de 45 RPM aceleradas o ralentizadas.
+- [ ] **Refinamiento de Filtros Facetados:** Mejoras adicionales en el explorador por décadas y sellos discográficos.
+
+---
+
+## 3. 📦 Hito 3: Instalador Asistido y Auto-Detección de Hardware
+
+- [ ] **Setup Wizard Nativo (MSI / NSIS):** Construcción del asistente de instalación interactivo para Windows.
+- [ ] **Auto-Detección Silenciosa de Hardware en Instalador:** Detección de núcleos de CPU y memoria RAM durante la instalación, asignando el perfil óptimo (`FULL`, `REDUCED` o `MIN`) sin botones invasivos en la interfaz.
+- [ ] **Configuración de Iconos y Rutas de Sistema:** Registro de accesos directos y configuración inicial de bibliotecas.
+
+---
+
+## 4. 🔮 Hito 4: Exploración de Letras Nativas Ultralivianas
+
+- [ ] **Motor de Letras en Rust / WebAssembly:** Evaluación de un visor de letras sincronizadas con cero impacto en la GPU, reimplementando la idea original de forma nativa sin los problemas de sobrecarga documentados en `TD-001`.
+
+---
+
+## 5. Actualizar cuando
+
+- Se complete un hito de desarrollo o se entregue una funcionalidad planificada.
+- Se agregue un nuevo requerimiento prioritario a la hoja de ruta.
+- Se inicie la fase de construcción del instalador final.

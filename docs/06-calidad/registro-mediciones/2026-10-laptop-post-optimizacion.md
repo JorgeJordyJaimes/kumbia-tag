@@ -1,9 +1,9 @@
 # 📊 Resultados de Medición de Rendimiento Post-Optimización — Laptop (Lenovo 82YU / Ryzen 5 7520U)
 
 > **Documento Canónico de Verificación Técnica de las Fases A, B y C del Plan de Optimización**  
-> *Línea base previa:* [`resultados-rendimiento-laptop.md`](./resultados-rendimiento-laptop.md)  
-> *Bitácora general de tareas:* [`optimizacion-resultados.md`](./optimizacion-resultados.md)  
-> *Protocolo de medición:* [`protocolo-medicion-rendimiento.md`](./protocolo-medicion-rendimiento.md) y [`PERF-RUN.md`](../01-gobernanza-y-manuales/PERF-RUN.md)
+> *Línea base previa:* [`2026-10-laptop-linea-base.md`](./2026-10-laptop-linea-base.md)  
+> *Bitácora general de tareas:* [`rendimiento.md`](../rendimiento.md)  
+> *Protocolo de medición:* [`rendimiento.md`](../rendimiento.md) y [`instalacion-y-entorno.md`](../../05-entorno-y-operacion/instalacion-y-entorno.md)
 
 ---
 

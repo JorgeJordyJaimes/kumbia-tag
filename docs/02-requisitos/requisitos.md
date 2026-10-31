@@ -1,0 +1,55 @@
+# Especificación de Requisitos del Sistema: KumbiaTag
+
+> **Propósito:** Definir los requisitos funcionales (`RF-NNN`) y no funcionales (`RNF-NNN`) verificables de KumbiaTag.  
+> **Responde a:** ¿Qué hace exactamente la aplicación? ¿Cuáles son los criterios de aceptación medibles de cada función? ¿Qué garantías de rendimiento y memoria debe cumplir?  
+> **Fuente principal de:** Catálogo oficial de requisitos funcionales (`RF-001` a `RF-018`) y no funcionales (`RNF-001` a `RNF-006`).  
+> **No contiene (ver):** Casos de uso y atajos de teclado → [02-requisitos/flujos-de-usuario.md](./flujos-de-usuario.md); Arquitectura interna de software → [03-arquitectura/arquitectura.md](../03-arquitectura/arquitectura.md).  
+> **Depende de:** [01-proyecto/glosario.md](../01-proyecto/glosario.md), [01-proyecto/dominio.md](../01-proyecto/dominio.md).  
+> **Entregar a otra IA para:** Verificar cumplimiento de funcionalidad, diseñar pruebas de aceptación automatizadas o evaluar el impacto de un cambio.  
+> **Estado:** VIGENTE · **Última revisión:** 2026-10-31 · **Describe la versión:** v0.1.0 / commit 600bbca  
+
+---
+
+## 1. ⚙️ Requisitos Funcionales (`RF-NNN`)
+
+| ID | Nombre | Descripción y Criterio de Aceptación | Estado |
+| :--- | :--- | :--- | :--- |
+| **`RF-001`** | **Carga Progresiva de Biblioteca** | El sistema escanea recursivamente una carpeta seleccionada mediante diálogo nativo o ruta manual, emitiendo lotes continuos de pistas y estadísticas de carpetas vía IPC streaming sin congelar la ventana. | CONFIRMADA · IMPLEMENTADO |
+| **`RF-002`** | **Tabla Virtualizada de Pistas** | Despliegue de colecciones masivas de hasta 50.000 pistas mediante virtualización del DOM, soportando ordenamiento multicriterio y desplazamiento fluido a 60 FPS. | CONFIRMADA · IMPLEMENTADO |
+| **`RF-003`** | **Búsqueda Global Omnipresente** | Filtrado en tiempo real activable con `Ctrl+F` que evalúa simultáneamente todas las columnas de metadatos (título, grupo, cantante, sello, año, BPM, Camelot, catálogo, letra). | CONFIRMADA · IMPLEMENTADO |
+| **`RF-004`** | **Filtro Desplegable Multiformato** | Menú emergente de selección múltiple que permite filtrar la colección por uno, varios o todos los formatos de audio presentes (FLAC, MP3, WAV, etc.). | CONFIRMADA · IMPLEMENTADO |
+| **`RF-005`** | **Selección Masiva Directa** | Botones superiores para seleccionar todo visible (`Ctrl+A`), deseleccionar (`Esc`) con contador dinámico e invertir selección activa. | CONFIRMADA · IMPLEMENTADO |
+| **`RF-006`** | **Inspector de Metadatos Unificado** | Formulario ergonómico en pares para edición individual y por lote múltiple, con persistencia física garantizada en las cabeceras de los archivos de audio. | CONFIRMADA · IMPLEMENTADO |
+| **`RF-007`** | **Catalogación Fonográfica Avanzada** | Pestaña desplegable *Avanzadas* con activación contextual según formato físico (`45`, `LP`, `EP`, `CASSETE`, `CD`) para catalogación fonográfica completa. | CONFIRMADA · IMPLEMENTADO |
+| **`RF-008`** | **Exportación Kumbia Sound (CSV RFC 4180)** | Generación de un único archivo CSV unificado codificado en UTF-8 con delimitador coma/punto y coma y 32 encabezados estrictos para ingesta musicológica. | CONFIRMADA · IMPLEMENTADO |
+| **`RF-009`** | **Gestor y Optimizador de Carátulas** | Extracción, visualización HD (modal con zoom) y compresión automática de imágenes incrustadas para evitar saturación del Explorador de Windows. Botón de guardado independiente de carátula. | CONFIRMADA · IMPLEMENTADO |
+| **`RF-010`** | **Análisis DSP de BPM** | Motor de análisis de tempo por autocorrelación y flujo espectral en segundo plano mediante Rayon multihilo. Preserva intacta la tonalidad Camelot. | CONFIRMADA · IMPLEMENTADO |
+| **`RF-011`** | **Importador de Metadatos VirtualDJ** | Módulo para parsear el archivo `database.xml` de VirtualDJ, comparar rutas con normalización de volúmenes e importar masivamente BPM y clave Camelot. | CONFIRMADA · IMPLEMENTADO |
+| **`RF-012`** | **Ecualizador de 20 Bandas estilo AIMP** | Ventana modal de ecualización gráfica Web Audio API con 20 filtros biquad, preamplificación (-15 a +15 dB), curva spline SVG interactiva, presets y bypass. | CONFIRMADA · IMPLEMENTADO |
+| **`RF-013`** | **Consola Inferior MusicBee** | Barra permanente de reproducción en dos niveles con miniatura de carátula interactiva, transporte joya, volumen, contador de tiempo con alerta serena y calificación de 5 estrellas. | CONFIRMADA · IMPLEMENTADO |
+| **`RF-014`** | **Vista Reproductor Inmersivo** | Pantalla completa con arte de carátula nítido sin recortes, número de pista gigante, ficha editorial contrastada y visualizador de espectro FFT. | CONFIRMADA · IMPLEMENTADO |
+| **`RF-015`** | **Analizador de Discrepancias** | Detección de variaciones ortográficas indeseadas, dobles espacios y erratas con unificación canónica y pila de Deshacer (*Undo*). | CONFIRMADA · IMPLEMENTADO |
+| **`RF-016`** | **Renombrador Masivo de Archivos** | Módulo de renombrado en dos fases con plantillas de tokens (`{track} - {title}`) que garantiza transaccionalidad sin colisiones. | CONFIRMADA · IMPLEMENTADO |
+| **`RF-017`** | **Remapeo Automático de Volúmenes** | Detección de cambios de letra de unidad en discos externos (`F:` en PC vs. `D:` en Laptop), actualizando las rutas de la biblioteca sin reiniciar el escaneo. | CONFIRMADA · IMPLEMENTADO |
+| **`RF-018`** | **Persistencia de Letras Estáticas** | Soporte para almacenar y leer letras de canciones en metadatos (`USLT` en ID3, `LYRICS` en FLAC, `©lyr` en MP4) con indicador de presencia `has_lyrics`. | CONFIRMADA · IMPLEMENTADO |
+
+---
+
+## 2. ⚡ Requisitos No Funcionales (`RNF-NNN`)
+
+| ID | Nombre | Especificación Cuantitativa y Criterio de Aceptación |
+| :--- | :--- | :--- |
+| **`RNF-001`** | **Rendimiento de Renderizado** | Tasa de refresco **≥ 55 FPS sostenidos** durante scroll vertical rápido en la tabla con 50.000 pistas cargadas en hardware de referencia (Ryzen 7 y Core i5). |
+| **`RNF-002`** | **Cero Bloqueo de Interfaz (Zero-Freeze)** | Ninguna operación de lectura de archivos, guardado por lote o análisis matemático DSP puede bloquear el hilo principal de React por más de **16 ms**. |
+| **`RNF-003`** | **Consumo de Memoria Controlado** | Consumo de memoria RAM del proceso frontend **< 500 MB** al cargar bibliotecas de 30.000 canciones gracias a virtualización estricta. |
+| **`RNF-004`** | **Soporte Offline Absoluto** | Todas las funcionalidades (escaneo, etiquetado, reproducción, DSP, exportación) deben operar **100% offline** sin conexión a internet ni telemetría externa. |
+| **`RNF-005`** | **Resiliencia ante Desconexión** | Si una unidad de disco externa se desconecta durante la sesión, la app pasa a **modo solo lectura** con banner amigable sin abortar ni corromper el estado. |
+| **`RNF-006`** | **Escritura Física Atómica** | Las operaciones de escritura en disco deben asegurar la integridad de la cabecera del archivo de audio mediante librerías nativas probadas (`id3`, `metaflac`, `mp4ameta`), preservando el flujo de audio intacto. |
+
+---
+
+## 3. Actualizar cuando
+
+- Se agregue, modifique o retire una funcionalidad del sistema.
+- Cambien los umbrales cuantitativos de rendimiento o memoria.
+- Se implemente una nueva integración con software externo.

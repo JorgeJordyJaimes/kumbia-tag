@@ -1,14 +1,37 @@
 # Reglas y Lineamientos del Proyecto (Kumbia Tag)
 
-## 1. Presentación Obligatoria de Cambios Significativos: Guía de Comprobación Visual Directa
+> **Documento Vinculante para Agentes de Inteligencia Artificial (Antigravity u otros)**  
+> **Ubicación Canónica de Documentación:** Toda la documentación del proyecto reside en [`docs/`](./docs/README.md).
+
+---
+
+## 1. 📢 Presentación Obligatoria de Cambios Significativos: Guía de Comprobación Visual Directa
 
 Siempre que se realicen uno o varios cambios grandes, nuevas funcionalidades, rediseños de interfaz o refactorizaciones clave en el proyecto, el asistente **DEBE presentar obligatoriamente en su respuesta final de chat al usuario** un desglose estructurado bajo el formato de **"Guía de comprobación visual directa"**.
 
 ### Criterios y Estructura Mandatoria:
-1. **Canal de comunicación**: Debe entregarse directamente en el mensaje de respuesta al usuario, no limitándose a notas técnicas o documentación interna en archivos secundarios.
-2. **Agrupación por Módulos y Secciones**: El reporte debe estructurarse jerárquicamente por componentes de la aplicación con numeración clara e iconos emoji alusivos (ejemplo: `1. 🎛️ Consola Inferior Permanente de Reproducción`, `2. 🧭 Cabecera y Barra de Herramientas Superior`, `3. 🔍 Panel Inspector de Metadatos`, `4. 📊 Tabla de Pistas del Editor`, `5. 📻 Vista Reproductor Inmersivo`, etc.).
-3. **Contraste "Antes" vs "Ahora"**: Cada elemento o interacción modificada dentro de cada sección debe contrastarse obligatoriamente de la siguiente manera:
+1. **Canal de comunicación:** Debe entregarse directamente en el mensaje de respuesta al usuario, no limitándose a notas técnicas o documentación interna en archivos secundarios.
+2. **Agrupación por Módulos y Secciones:** El reporte debe estructurarse jerárquicamente por componentes de la aplicación con numeración clara e iconos emoji alusivos (ejemplo: `1. 🎛️ Consola Inferior Permanente de Reproducción`, `2. 🧭 Cabecera y Barra de Herramientas Superior`, `3. 🔍 Panel Inspector de Metadatos`, `4. 📊 Tabla de Pistas del Editor`, `5. 📻 Vista Reproductor Inmersivo`, etc.).
+3. **Contraste "Antes" vs "Ahora":** Cada elemento o interacción modificada dentro de cada sección debe contrastarse obligatoriamente de la siguiente manera:
    - **Nombre del elemento / funcionalidad**:
-     - **Antes**: Cómo funcionaba, cómo se veía, qué limitación tenía o qué aspecto visual presentaba antes del cambio.
-     - **Ahora**: Cómo funciona o cómo se ve ahora, especificando con exactitud detalles observables: tamaños aproximados o píxeles, colores, atajos de teclado, estados de interacción (*hover*, *click*, *focus*), comportamientos dinámicos y su ubicación exacta.
-4. **Finalidad**: La guía debe estar redactada en lenguaje humano, claro y didáctico para que el usuario pueda abrir la aplicación y comprobar visual y funcionalmente en segundos cada elemento nuevo o modificado.
+     - **Antes:** Cómo funcionaba, cómo se veía, qué limitación tenía o qué aspecto visual presentaba antes del cambio.
+     - **Ahora:** Cómo funciona o cómo se ve ahora, especificando con exactitud detalles observables: tamaños aproximados o píxeles, colores, atajos de teclado, estados de interacción (*hover*, *click*, *focus*), comportamientos dinámicos y su ubicación exacta.
+4. **Finalidad:** La guía debe estar redactada en lenguaje humano, claro y didáctico para que el usuario pueda abrir la aplicación y comprobar visual y funcionalmente en segundos cada elemento nuevo o modificado.
+
+---
+
+## 2. 📚 Sistema Documental Maestro (Docs-as-Code)
+
+1. **Gobernanza:** Toda la documentación del proyecto sigue estrictamente el sistema documental maestro v1.0 especificado en [`docs/_sistema/00-INSTRUCCION-MAESTRA.md`](./docs/_sistema/00-INSTRUCCION-MAESTRA.md).
+2. **Actualización Inmediata:** Cada cambio de código, decisión de arquitectura o nueva pantalla exige la actualización sincronizada de su documento correspondiente en `docs/` en el mismo commit o en un commit `docs:` inmediato posterior (§ 8 de la Instrucción Maestra).
+3. **Consulta de Fuentes:** Consulta el mapa de consulta maestro en [`docs/README.md`](./docs/README.md).
+
+---
+
+## 3. 🔄 Flujo de Trabajo Git Mandatorio ([`docs/07-gestion/git.md`](./docs/07-gestion/git.md))
+
+1. **Atomicidad:** Un commit por cambio terminado; prohibido acumular múltiples requerimientos heterogéneos.
+2. **Verificación Previa Obligatoria:** Ejecutar `npm run build` (0 errores TS/Vite) y `cargo check --manifest-path src-tauri/Cargo.toml` (0 errores Rust) antes de cada commit.
+3. **Conventional Commits en Español:** `<tipo>(<alcance>): <descripción>` en minúsculas y sin punto final.
+4. **Publicación Inmediata:** Ejecutar `git push origin main` inmediatamente después de commitear.
+5. **Protección:** Prohibido `--force` en `main` y prohibido commitear archivos de credenciales o secretos (`.env*`).

@@ -1,9 +1,9 @@
 # 📊 Resultados de Medición de Rendimiento — Laptop (Lenovo 82YU / Ryzen 5 7520U)
 
 > **Documento Canónico de Constancia Técnica y Línea Base de Rendimiento en Entorno Portátil**  
-> *Protocolo de referencia:* [`protocolo-medicion-rendimiento.md`](./protocolo-medicion-rendimiento.md)  
-> *Manual de ejecución:* [`PERF-RUN.md`](../01-gobernanza-y-manuales/PERF-RUN.md)  
-> *Documento complementario de referencia:* [`resultados-rendimiento-PC.md`](./resultados-rendimiento-PC.md)
+> *Protocolo de referencia:* [`rendimiento.md`](../rendimiento.md)  
+> *Manual de ejecución:* [`instalacion-y-entorno.md`](../../05-entorno-y-operacion/instalacion-y-entorno.md)  
+> *Documento complementario de referencia:* [`2026-10-pc-linea-base.md`](./2026-10-pc-linea-base.md)
 
 ---
 

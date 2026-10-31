@@ -1,0 +1,78 @@
+# Sistema de Diseño Visual y Tokens UI/UX: Obsidian Glass
+
+> **Propósito:** Definir los tokens de diseño, paletas cromáticas, tipografía, componentes y comportamiento táctil de la interfaz gráfica de KumbiaTag.  
+> **Responde a:** ¿Cuáles son los colores y valores hexadecimales oficiales? ¿Qué tipografías y escalas se utilizan? ¿Cómo se implementa el estilo Obsidian Glass y el doble bisel?  
+> **Fuente principal de:** Tokens de diseño visual, paletas de modo oscuro y claro, tokens de formato de audio, tipografía y reglas de animación.  
+> **No contiene (ver):** Flujos de usuario y atajos → [02-requisitos/flujos-de-usuario.md](../02-requisitos/flujos-de-usuario.md); Especificación de pantallas y modales → [04-diseno/pantallas.md](./pantallas.md).  
+> **Depende de:** Ninguno.  
+> **Entregar a otra IA para:** Crear nuevos componentes visuales, implementar ventanas modales coherentes o migrar estilos sin romper la identidad de hardware maquinado.  
+> **Estado:** VIGENTE · **Última revisión:** 2026-10-31 · **Describe la versión:** v0.1.0 / commit 600bbca  
+
+---
+
+## 1. 🎨 Concepto Visual: Obsidian Glass & Hardware Maquinado
+
+KumbiaTag se inspira en el diseño industrial de las consolas de estudio analógicas y racks de procesamiento de audio profesional:
+- **Lienzo Profundo:** Superficies oscuras táctiles en `#050505` con tarjetas en `#0B0F12` y `#12181D` que eliminan la fatiga visual en sesiones prolongadas de catalogación.
+- **Técnica del Doble Bisel (Double-Bezel):** Combinación de bordes exteriores tenues (`border-white/[0.08]`) con sombras interiores (`shadow-inner`) y realces de luz superior (`shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]`).
+- **Pulsación Mecánica Realista:** Los botones no se escalan elásticamente; se hunden verticalmente **1 píxel** (`active:translate-y-[1px]`) emulando pulsadores físicos de una consola.
+
+---
+
+## 2. 🌈 Paleta Cromática y Tokens de Color
+
+### 2.1. Superficies y Fondos en Modo Oscuro (Canónico)
+- **Fondo Base de Aplicación:** `#050505`
+- **Módulos y Tarjetas Elevadas:** `#0B0F12`
+- **Paneles Interactivos y Modales:** `#12181D` / `#16181B`
+- **Bordes y Divisores de Precisión:** `rgba(255, 255, 255, 0.08)` / `#23272E`
+
+### 2.2. Acentos Funcionales
+- **Acento Primario (Verde Esmeralda):** `#10B981` / `#34D399` (indicadores de reproducción, estado activo, badges positivos).
+- **Acento Secundario (Ámbar AIMP):** `#F59E0B` / `#FBBF24` (ecualizador de 20 bandas, estrellas de calificación).
+- **Fila Activa en Tabla (Amarillo Fluorescente):** `#FACC15` (cursor activo y barra lateral de alta visibilidad).
+- **Alerta Serena (Rojo Coral):** `#EF4444` / `#F43F5E` (tiempo restante menor a 30s sin parpadeos, cancelaciones).
+
+### 2.3. Paleta Oficial de Formatos de Audio (`FormatBadge`)
+- **FLAC:** `#F59E0B` (Dorado)
+- **MP3:** `#3B82F6` (Azul Rey)
+- **WAV:** `#A855F7` (Púrpura)
+- **M4A / AAC:** `#10B981` (Verde Esmeralda)
+- **OGG:** `#F97316` (Naranja)
+- **AIFF:** `#06B6D4` (Cian Neón)
+- **WMA:** `#EF4444` (Rojo Coral)
+- **OPUS:** `#14B8A6` (Turquesa)
+
+### 2.4. Ficha Editorial en Reproductor Inmersivo
+- **Cantante:** `text-sky-400` (Azul Cielo Neón)
+- **Álbum:** `text-purple-300` (Violeta Orquídea)
+- **Año:** `text-rose-400 font-bold` (Rojo Coral Neón)
+- **Sello:** `text-amber-400` (Dorado Ámbar)
+- **Género:** `text-orange-400` (Naranja Mandarina)
+
+---
+
+## 3. 🔤 Tipografía y Jerarquía
+
+| Familia Tipográfica | Aplicación en la Interfaz | Ejemplo |
+| :--- | :--- | :--- |
+| **Sans-serif (Inter / System)** | Textos de navegación, títulos de pista, botones y etiquetas de formulario. | `KumbiaTag`, `Cariñito` |
+| **Monospace (JetBrains Mono)** | Tiempos de audio, BPM, Clave Camelot, códigos de catálogo y faders de frecuencia. | `03:45`, `105 BPM`, `8A`, `31 Hz` |
+| **Serif Italic (Editorial)** | Nombre de la agrupación u orquesta titular en la vista inmersiva del reproductor. | *Los Destellos*, *Los Mirlos* |
+
+---
+
+## 4. ☀️ Modo Claro de Alto Contraste
+
+KumbiaTag cuenta con un interruptor sol/luna en la cabecera que conmuta al Modo Claro:
+- Fondo base en `#F8FAFC` (Slate 50) con tarjetas en `#FFFFFF`.
+- Tipografía oscura de máxima legibilidad en `#0F172A` (Slate 900).
+- Todos los modales y paneles mantienen el mismo contraste armonizado sin parches oscuros discordantes.
+
+---
+
+## 5. Actualizar cuando
+
+- Se introduzca un nuevo componente base al sistema de diseño.
+- Se modifique la paleta de colores de un formato de audio o de Camelot.
+- Se ajuste la escala tipográfica o los tokens de espaciado.
