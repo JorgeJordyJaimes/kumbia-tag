@@ -24,11 +24,11 @@ export const Button: React.FC<ButtonProps> = ({
     primary:
       "bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold border border-emerald-400/50 shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_2px_8px_rgba(52,211,153,0.35)]",
     secondary:
-      "bg-[#0B0F12] text-slate-50 border border-white/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_2px_4px_rgba(0,0,0,0.6)] hover:bg-[#12181D] hover:border-white/[0.15]",
+      "bg-white dark:bg-[#0B0F12] text-slate-700 dark:text-slate-50 border border-slate-300 dark:border-white/[0.08] shadow-sm dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_2px_4px_rgba(0,0,0,0.6)] hover:bg-slate-100 dark:hover:bg-[#12181D] hover:border-slate-400 dark:hover:border-white/[0.15]",
     danger:
-      "bg-red-950/60 text-red-300 border border-red-500/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_2px_6px_rgba(239,68,68,0.3)] hover:bg-red-900/60 hover:text-white",
+      "bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-300 border border-red-300 dark:border-red-500/40 shadow-sm dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_2px_6px_rgba(239,68,68,0.3)] hover:bg-red-100 dark:hover:bg-red-900/60 hover:text-red-900 dark:hover:text-white",
     ghost:
-      "bg-transparent hover:bg-[#12181D] text-slate-400 hover:text-white border border-transparent hover:border-white/[0.08]",
+      "bg-transparent hover:bg-slate-100 dark:hover:bg-[#12181D] text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-transparent hover:border-slate-300 dark:hover:border-white/[0.08]",
   }[variant];
 
   const sizeClasses = {

@@ -66,8 +66,10 @@ KumbiaTag se inspira en el diseño industrial de las consolas de estudio analóg
 
 KumbiaTag cuenta con un interruptor sol/luna en la cabecera que conmuta al Modo Claro:
 - Fondo base en `#F8FAFC` (Slate 50) con tarjetas en `#FFFFFF`.
-- Tipografía oscura de máxima legibilidad en `#0F172A` (Slate 900).
-- Todos los modales y paneles mantienen el mismo contraste armonizado sin parches oscuros discordantes.
+- Tipografía oscura de máxima legibilidad en `#0F172A` (Slate 900) y grises medios balanceados (`#334155`, `#475569`).
+- Pista de navegación rápida (*FolderQuickScrubber*): Raíl en `#E2E8F0` con deslizador esmeralda brillante y globo flotante con fondo blanco níveo, bordes de precisión e iconos de alto contraste.
+- Barras de desplazamiento virtualizadas: Pistas en `#F1F5F9` y tiradores en `#CBD5E1` (`hover:#94A3B8`).
+- Todos los modales, menús contextuales y paneles laterales (Drawer de Cola de Reproducción, Ecualizador AIMP, Inspector y Menú de Columnas) mantienen el mismo contraste armonizado sin parches oscuros discordantes.
 
 ---
 

@@ -1052,7 +1052,7 @@ export const TrackTable: React.FC = () => {
                     }}
                     onDrop={(e) => handleDrop(e, colKeyStr)}
                     onClick={() => handleSort(col.key)}
-                    className={`relative group font-sans font-semibold text-slate-300 truncate cursor-pointer hover:text-white transition-colors flex items-center justify-between select-none px-2 h-7 ${
+                    className={`relative group font-sans font-semibold text-slate-700 dark:text-slate-300 truncate cursor-pointer hover:text-slate-900 dark:hover:text-white transition-colors flex items-center justify-between select-none px-2 h-7 ${
                       isOver
                         ? "bg-emerald-950/90 border-l-4 border-emerald-400 shadow-md shadow-emerald-500/20"
                         : isDragging
@@ -1100,14 +1100,14 @@ export const TrackTable: React.FC = () => {
                 headerContainerRef.current.scrollLeft = e.currentTarget.scrollLeft;
               }
             }}
-            className="flex-1 overflow-y-auto overflow-x-auto relative [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar]:h-2.5 [&::-webkit-scrollbar-track]:bg-[#070b0e] [&::-webkit-scrollbar-track]:border-t [&::-webkit-scrollbar-track]:border-white/[0.08] [&::-webkit-scrollbar-thumb]:bg-slate-600/80 hover:[&::-webkit-scrollbar-thumb]:bg-emerald-400 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:border [&::-webkit-scrollbar-thumb]:border-black/50"
+            className="flex-1 overflow-y-auto overflow-x-auto relative [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar]:h-2.5 [&::-webkit-scrollbar-track]:bg-slate-100 dark:[&::-webkit-scrollbar-track]:bg-[#070b0e] [&::-webkit-scrollbar-track]:border-t [&::-webkit-scrollbar-track]:border-slate-200 dark:[&::-webkit-scrollbar-track]:border-white/[0.08] [&::-webkit-scrollbar-thumb]:bg-slate-300 dark:[&::-webkit-scrollbar-thumb]:bg-slate-600/80 hover:[&::-webkit-scrollbar-thumb]:bg-emerald-500 dark:hover:[&::-webkit-scrollbar-thumb]:bg-emerald-400 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:border [&::-webkit-scrollbar-thumb]:border-slate-200 dark:[&::-webkit-scrollbar-thumb]:border-black/50"
           >
             {virtualItems.length === 0 ? (
               <div className="h-full flex flex-col items-center justify-center text-studio-textMuted text-xs gap-2 py-12">
                 {isLoading ? (
                   <div className="flex flex-col items-center gap-2">
                     <Loader2 className="w-6 h-6 animate-spin text-emerald-400" />
-                    <p className="font-semibold text-slate-300">Escaneando archivos de audio...</p>
+                    <p className="font-semibold text-slate-700 dark:text-slate-300">Escaneando archivos de audio...</p>
                     {loadingProgress && (
                       <p className="text-[11px] font-mono text-emerald-400">
                         Cargadas {loadingProgress.current} de {loadingProgress.total}
@@ -1206,7 +1206,7 @@ export const TrackTable: React.FC = () => {
                           )}
 
                           {/* Mother Folder Name */}
-                          <span className="font-bold text-white font-mono truncate text-[13px] tracking-wide">
+                          <span className="font-bold text-slate-900 dark:text-white font-mono truncate text-[13px] tracking-wide">
                             {item.displayName}
                           </span>
 
@@ -1409,7 +1409,7 @@ export const TrackTable: React.FC = () => {
                           type="checkbox"
                           checked={isSelected}
                           onChange={() => toggleSelect(track.path, false, true, visibleTrackPaths)}
-                          className="w-3.5 h-3.5 rounded bg-[#050505] border border-white/20 accent-yellow-400 cursor-pointer"
+                          className="w-3.5 h-3.5 rounded bg-white dark:bg-[#050505] border border-slate-300 dark:border-white/20 accent-yellow-500 cursor-pointer"
                         />
                       </div>
                       {activeColumns.map((col) => {
@@ -1445,7 +1445,7 @@ export const TrackTable: React.FC = () => {
               <button
                 type="button"
                 onClick={() => parentRef.current?.scrollBy({ left: -250, behavior: "smooth" })}
-                className="p-0.5 hover:text-white hover:bg-white/10 rounded transition text-slate-400"
+                className="p-0.5 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-white/10 rounded transition text-slate-500 dark:text-slate-400"
                 title="Desplazar columnas a la izquierda"
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
@@ -1453,7 +1453,7 @@ export const TrackTable: React.FC = () => {
               <button
                 type="button"
                 onClick={() => parentRef.current?.scrollBy({ left: 250, behavior: "smooth" })}
-                className="p-0.5 hover:text-white hover:bg-white/10 rounded transition text-slate-400"
+                className="p-0.5 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-white/10 rounded transition text-slate-500 dark:text-slate-400"
                 title="Desplazar columnas a la derecha"
               >
                 <ChevronRight className="w-3.5 h-3.5" />

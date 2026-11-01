@@ -229,14 +229,14 @@ export const PlayerView: React.FC = () => {
           )}
 
           {currentTrack?.format && (
-            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#050505] border border-white/10 shadow-inner">
+            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white dark:bg-[#050505] border border-slate-200 dark:border-white/10 shadow-sm">
               <FormatBadge
                 format={currentTrack.format}
                 bitrateKbps={currentTrack.bitrate_kbps}
                 size="xs"
               />
               {currentTrack.bitrate_kbps && (
-                <span className="text-[10px] font-mono text-slate-300">
+                <span className="text-[10px] font-mono text-slate-600 dark:text-slate-300">
                   {currentTrack.bitrate_kbps} kbps
                 </span>
               )}
@@ -565,11 +565,11 @@ export const PlayerView: React.FC = () => {
           />
 
           {/* Panel Lateral Desplegable */}
-          <aside className="relative w-80 md:w-96 h-full bg-[#090d12] border-l border-white/[0.12] shadow-[-15px_0_40px_rgba(0,0,0,0.85)] flex flex-col z-10 animate-in slide-in-from-right duration-300">
+          <aside className="relative w-80 md:w-96 h-full bg-slate-50 dark:bg-[#090d12] border-l border-slate-200 dark:border-white/[0.12] shadow-xl dark:shadow-[-15px_0_40px_rgba(0,0,0,0.85)] flex flex-col z-10 animate-in slide-in-from-right duration-300">
             {/* Cabecera del Drawer con Botón "+" de Añadir */}
-            <div className="p-4 border-b border-white/[0.08] flex items-center justify-between bg-black/40 flex-shrink-0">
-              <div className="flex items-center gap-2 text-white font-bold text-xs uppercase tracking-wider font-mono">
-                <ListMusic className="w-4 h-4 text-emerald-400" />
+            <div className="p-4 border-b border-slate-200 dark:border-white/[0.08] flex items-center justify-between bg-white dark:bg-black/40 flex-shrink-0">
+              <div className="flex items-center gap-2 text-slate-900 dark:text-white font-bold text-xs uppercase tracking-wider font-mono">
+                <ListMusic className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                 <span>Cola en Curso ({queue.length})</span>
               </div>
 
@@ -580,8 +580,8 @@ export const PlayerView: React.FC = () => {
                   onClick={() => setShowAddPanel(!showAddPanel)}
                   className={`p-1.5 rounded-lg border transition active:scale-95 ${
                     showAddPanel
-                      ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
-                      : "text-slate-400 hover:text-white border-white/[0.08] bg-black/40 hover:bg-white/[0.08]"
+                      ? "bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 border-emerald-500/40"
+                      : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border-slate-200 dark:border-white/[0.08] bg-white dark:bg-black/40 hover:bg-slate-100 dark:hover:bg-white/[0.08]"
                   }`}
                   title={showAddPanel ? "Cerrar buscador de música" : "Añadir temas desde la biblioteca"}
                 >
@@ -592,7 +592,7 @@ export const PlayerView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setIsConfirmClearOpen(true)}
-                    className="p-1.5 hover:text-rose-400 text-slate-500 rounded-lg hover:bg-white/[0.05] transition active:scale-95"
+                    className="p-1.5 hover:text-rose-500 text-slate-400 dark:text-slate-500 rounded-lg hover:bg-slate-100 dark:hover:bg-white/[0.05] transition active:scale-95"
                     title="Vaciar cola de reproducción"
                   >
                     <Trash2 className="w-4 h-4" />
@@ -601,7 +601,7 @@ export const PlayerView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowQueueDrawer(false)}
-                  className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-white/[0.08] transition active:scale-95"
+                  className="p-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white rounded-lg hover:bg-slate-100 dark:hover:bg-white/[0.08] transition active:scale-95"
                   title="Cerrar barra lateral"
                 >
                   <X className="w-4 h-4" />
@@ -611,10 +611,10 @@ export const PlayerView: React.FC = () => {
 
             {/* Panel Desplegable para Buscar y Añadir Temas Escaneados a la Cola */}
             {showAddPanel && (
-              <div className="p-3 border-b border-white/[0.08] bg-[#0a0f15] flex flex-col gap-2 flex-shrink-0 animate-fade-in">
-                <div className="flex items-center justify-between text-[11px] font-mono text-emerald-300 font-bold">
+              <div className="p-3 border-b border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#0a0f15] flex flex-col gap-2 flex-shrink-0 animate-fade-in shadow-inner">
+                <div className="flex items-center justify-between text-[11px] font-mono text-emerald-700 dark:text-emerald-300 font-bold">
                   <div className="flex items-center gap-1.5">
-                    <Plus className="w-3.5 h-3.5 text-emerald-400" />
+                    <Plus className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                     <span>Añadir Música Escaneada</span>
                   </div>
                   <span className="text-slate-500 font-normal">
@@ -623,20 +623,20 @@ export const PlayerView: React.FC = () => {
                 </div>
 
                 <div className="relative">
-                  <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-500" />
+                  <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-400" />
                   <input
                     type="text"
                     value={librarySearch}
                     onChange={(e) => setLibrarySearch(e.target.value)}
                     placeholder="Buscar tema, artista o álbum..."
-                    className="w-full bg-black/80 border border-white/[0.1] rounded-lg pl-8 pr-7 py-1.5 text-xs text-white placeholder-slate-500 font-mono focus:outline-none focus:border-emerald-400"
+                    className="w-full bg-slate-50 dark:bg-black/80 border border-slate-200 dark:border-white/[0.1] rounded-lg pl-8 pr-7 py-1.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 font-mono focus:outline-none focus:border-emerald-500"
                     autoFocus
                   />
                   {librarySearch && (
                     <button
                       type="button"
                       onClick={() => setLibrarySearch("")}
-                      className="absolute right-2.5 top-2 text-xs text-slate-500 hover:text-white"
+                      className="absolute right-2.5 top-2 text-xs text-slate-400 hover:text-slate-700 dark:hover:text-white"
                     >
                       ✕
                     </button>
@@ -644,7 +644,7 @@ export const PlayerView: React.FC = () => {
                 </div>
 
                 {/* Lista de Resultados de la Biblioteca */}
-                <div className="max-h-48 overflow-y-auto divide-y divide-white/[0.04] bg-black/50 rounded-lg border border-white/[0.06] text-xs">
+                <div className="max-h-48 overflow-y-auto divide-y divide-slate-100 dark:divide-white/[0.04] bg-slate-50 dark:bg-black/50 rounded-lg border border-slate-200 dark:border-white/[0.06] text-xs">
                   {filteredLibraryTracks.length === 0 ? (
                     <div className="p-4 text-center text-slate-500 text-[11px] italic">
                       {librarySearch ? "No se encontraron coincidencias" : "Escribe para buscar temas..."}
@@ -656,13 +656,13 @@ export const PlayerView: React.FC = () => {
                       return (
                         <div
                           key={track.path}
-                          className="p-2 flex items-center justify-between gap-2 hover:bg-white/[0.04] transition"
+                          className="p-2 flex items-center justify-between gap-2 hover:bg-slate-100 dark:hover:bg-white/[0.04] transition"
                         >
                           <div className="truncate min-w-0 pr-2">
-                            <p className="font-semibold text-white truncate text-xs">
+                            <p className="font-semibold text-slate-900 dark:text-white truncate text-xs">
                               {track.title || track.filename}
                             </p>
-                            <p className="text-[10px] text-slate-400 font-mono truncate">
+                            <p className="text-[10px] text-slate-500 dark:text-slate-400 font-mono truncate">
                               {track.artist || "Desconocido"} {track.album ? `· ${track.album}` : ""}
                             </p>
                           </div>
@@ -685,7 +685,7 @@ export const PlayerView: React.FC = () => {
                               className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold transition active:scale-95 flex items-center gap-1 ${
                                 isAdded
                                   ? "bg-emerald-500 text-slate-950 shadow-[0_0_8px_rgba(52,211,153,0.5)]"
-                                  : "bg-emerald-950/60 hover:bg-emerald-900/80 text-emerald-300 border border-emerald-500/30"
+                                  : "bg-emerald-100 dark:bg-emerald-950/60 hover:bg-emerald-200 dark:hover:bg-emerald-900/80 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/30"
                               }`}
                             >
                               {isAdded ? (
@@ -707,21 +707,21 @@ export const PlayerView: React.FC = () => {
             )}
 
             {/* Buscador dentro de la Cola */}
-            <div className="p-3 border-b border-white/[0.06] bg-black/20 flex-shrink-0">
+            <div className="p-3 border-b border-slate-200 dark:border-white/[0.06] bg-slate-100/70 dark:bg-black/20 flex-shrink-0">
               <div className="relative">
-                <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-500" />
+                <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-400" />
                 <input
                   type="text"
                   value={queueSearch}
                   onChange={(e) => setQueueSearch(e.target.value)}
                   placeholder="Buscar en la cola..."
-                  className="w-full bg-black/80 border border-white/[0.1] rounded-lg pl-8 pr-7 py-1.5 text-xs text-white placeholder-slate-500 font-mono focus:outline-none focus:border-emerald-400"
+                  className="w-full bg-white dark:bg-black/80 border border-slate-200 dark:border-white/[0.1] rounded-lg pl-8 pr-7 py-1.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 font-mono focus:outline-none focus:border-emerald-500"
                 />
                 {queueSearch && (
                   <button
                     type="button"
                     onClick={() => setQueueSearch("")}
-                    className="absolute right-2.5 top-2 text-xs text-slate-500 hover:text-white"
+                    className="absolute right-2.5 top-2 text-xs text-slate-400 hover:text-slate-700 dark:hover:text-white"
                   >
                     ✕
                   </button>
@@ -805,7 +805,7 @@ export const PlayerView: React.FC = () => {
             </div>
 
             {/* Pie del Drawer con Resumen de Pistas */}
-            <div className="p-3 border-t border-white/[0.08] bg-black/40 flex items-center justify-between text-[11px] font-mono text-slate-400 flex-shrink-0">
+            <div className="p-3 border-t border-slate-200 dark:border-white/[0.08] bg-white dark:bg-black/40 flex items-center justify-between text-[11px] font-mono text-slate-500 flex-shrink-0">
               <span>{queue.length} temas en cola</span>
               {currentTrack && (
                 <span className="text-emerald-400 truncate max-w-[150px]">

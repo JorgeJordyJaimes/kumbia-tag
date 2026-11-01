@@ -535,7 +535,7 @@ export const MetadataEditor: React.FC = () => {
   if (selectedTracks.length === 0) {
     return (
       <aside className="w-80 min-w-[320px] max-w-[320px] flex-shrink-0 bg-white dark:bg-[#0B0F12] border-l border-slate-200 dark:border-white/[0.08] p-6 flex flex-col items-center justify-center text-center text-slate-500 text-xs select-none">
-        <div className="w-12 h-12 rounded-md bg-[#050505] border border-white/10 flex items-center justify-center mb-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]">
+        <div className="w-12 h-12 rounded-md bg-slate-100 dark:bg-[#050505] border border-slate-200 dark:border-white/10 flex items-center justify-center mb-3 shadow-inner">
           <Music2 className="w-6 h-6 text-slate-600" />
         </div>
         <p className="font-semibold text-slate-300 text-sm">Sin Selección</p>
@@ -1936,7 +1936,7 @@ export const MetadataEditor: React.FC = () => {
         <div className="pt-2 sticky bottom-0 bg-gradient-to-t from-white via-white/95 to-transparent dark:from-[#050505] dark:via-[#070a0e] dark:to-transparent pb-1.5 space-y-1.5 z-10">
           {/* Indicador de Avance Visual */}
           {isSaving && saveProgress && (
-            <div className="bg-[#050505] p-2 rounded-md border border-emerald-500/40 space-y-1 animate-fade-in shadow-lg">
+            <div className="bg-slate-50 dark:bg-[#050505] p-2 rounded-md border border-emerald-500/40 space-y-1 animate-fade-in shadow-lg">
               <div className="flex items-center justify-between text-[11px] font-mono text-emerald-300 font-semibold">
                 <span className="flex items-center gap-1.5">
                   <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-400" />

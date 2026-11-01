@@ -31,6 +31,7 @@
 - **Compresión Preventiva de Imágenes:** Optimización de peso de carátulas para evitar congelamientos en el Explorador de Windows.
 
 ### 🐛 Correcciones de Errores (`fix`)
+- **Corrección Integral del Modo Claro y Armonización Cromática:** Resuelto problema de contraste en el globo flotante de carpetas (*FolderQuickScrubber*), barras de desplazamiento de la tabla, menú contextual de columnas, drawer de cola del reproductor y ventana del ecualizador AIMP (`FolderQuickScrubber.tsx`, `TrackTable.tsx`, `ColumnHeaderMenu.tsx`, `PlayerView.tsx`, `EqualizerModal.tsx`, `Button.tsx`, `index.css`).
 - **Configuración de `default-run`:** Declarado `default-run = "kumbia-tag"` en `Cargo.toml` para eliminar ambigüedades al ejecutar `cargo run`.
 - **Reproducción Binaria Segura:** Implementada estrategia de carga en dos fases con `@tauri-apps/plugin-fs` como respaldo binario para garantizar la reproducción cuando el protocolo de assets directo es restringido por el sistema operativo.
 

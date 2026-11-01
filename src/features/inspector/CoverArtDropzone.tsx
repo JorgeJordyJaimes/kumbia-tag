@@ -357,7 +357,7 @@ export const CoverArtDropzone: React.FC<CoverArtDropzoneProps> = ({
                     >
                       <Wand2 className="w-3.5 h-3.5" />
                     </button>
-                    <label className="p-1.5 bg-[#12181D] hover:bg-[#1A2229] border border-white/20 rounded-md text-slate-300 font-bold cursor-pointer">
+                    <label className="p-1.5 bg-white dark:bg-[#12181D] hover:bg-slate-100 dark:hover:bg-[#1A2229] border border-slate-300 dark:border-white/20 rounded-md text-slate-700 dark:text-slate-300 font-bold cursor-pointer shadow-sm">
                       <UploadCloud className="w-3.5 h-3.5 text-teal-400" />
                       <input type="file" accept="image/*" onChange={handleFileInput} className="hidden" />
                     </label>

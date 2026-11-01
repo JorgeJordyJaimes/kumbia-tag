@@ -162,7 +162,7 @@ export const FolderQuickScrubber: React.FC<FolderQuickScrubberProps> = ({
           const first = motherFolders[0];
           if (first) onScrollToIndex(first.virtualIndex);
         }}
-        className="w-5 h-5 flex items-center justify-center text-teal-400 hover:text-white hover:bg-teal-950/80 rounded transition-colors"
+        className="w-5 h-5 flex items-center justify-center text-teal-600 dark:text-teal-400 hover:text-teal-900 dark:hover:text-white hover:bg-teal-100/60 dark:hover:bg-teal-950/80 rounded transition-colors"
         title="Ir al inicio"
       >
         <ChevronUp className="w-3.5 h-3.5" />
@@ -179,15 +179,15 @@ export const FolderQuickScrubber: React.FC<FolderQuickScrubberProps> = ({
         title="Deslizar para saltar rápidamente entre carpetas"
       >
         {/* Track Line */}
-        <div className="w-1.5 h-full bg-teal-950/70 rounded-full border border-teal-500/20 group-hover:border-teal-400/50 transition-colors relative">
+        <div className="w-1.5 h-full bg-slate-200 dark:bg-teal-950/70 rounded-full border border-slate-300 dark:border-teal-500/20 group-hover:border-teal-500/50 transition-colors relative">
           {/* Thumb Indicator */}
           <div
             style={{
               top: `${scrollProgress * 92}%`,
             }}
-            className="absolute left-1/2 -translate-x-1/2 w-3.5 h-4 bg-emerald-400 hover:bg-emerald-300 rounded shadow-md shadow-emerald-500/40 cursor-grab active:cursor-grabbing border border-white/60 transition-all duration-75 flex items-center justify-center"
+            className="absolute left-1/2 -translate-x-1/2 w-3.5 h-4 bg-emerald-500 hover:bg-emerald-400 dark:bg-emerald-400 dark:hover:bg-emerald-300 rounded shadow-md shadow-emerald-500/30 dark:shadow-emerald-500/40 cursor-grab active:cursor-grabbing border border-white dark:border-white/60 transition-all duration-75 flex items-center justify-center"
           >
-            <div className="w-1.5 h-0.5 bg-teal-950 rounded-full" />
+            <div className="w-1.5 h-0.5 bg-white dark:bg-teal-950 rounded-full" />
           </div>
         </div>
       </div>
@@ -199,7 +199,7 @@ export const FolderQuickScrubber: React.FC<FolderQuickScrubberProps> = ({
           const last = motherFolders[motherFolders.length - 1];
           if (last) onScrollToIndex(last.virtualIndex);
         }}
-        className="w-5 h-5 flex items-center justify-center text-teal-400 hover:text-white hover:bg-teal-950/80 rounded transition-colors"
+        className="w-5 h-5 flex items-center justify-center text-teal-600 dark:text-teal-400 hover:text-teal-900 dark:hover:text-white hover:bg-teal-100/60 dark:hover:bg-teal-950/80 rounded transition-colors"
         title="Ir al final"
       >
         <ChevronDown className="w-3.5 h-3.5" />
@@ -211,28 +211,28 @@ export const FolderQuickScrubber: React.FC<FolderQuickScrubberProps> = ({
           style={{
             top: `${Math.max(10, hoveredFolder.clientY - 16)}px`,
           }}
-          className="fixed right-10 z-50 bg-[#091b22] text-teal-100 border border-emerald-400/80 rounded-md px-3 py-1.5 shadow-2xl shadow-black pointer-events-none flex items-center gap-2 text-xs font-mono whitespace-nowrap animate-in fade-in zoom-in-95 duration-75"
+          className="fixed right-10 z-50 bg-white dark:bg-[#091b22] text-slate-800 dark:text-teal-100 border border-slate-300 dark:border-emerald-400/80 rounded-md px-3 py-1.5 shadow-xl shadow-slate-400/20 dark:shadow-2xl dark:shadow-black pointer-events-none flex items-center gap-2 text-xs font-mono whitespace-nowrap animate-in fade-in zoom-in-95 duration-75"
         >
-          <Folder className="w-4 h-4 text-emerald-400 flex-shrink-0" />
-          <span className="font-bold text-white max-w-xs truncate">{hoveredFolder.name}</span>
-          <span className="text-teal-400/60">•</span>
-          <span className="text-emerald-300 font-semibold text-[11px]">
+          <Folder className="w-4 h-4 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
+          <span className="font-bold text-slate-900 dark:text-white max-w-xs truncate">{hoveredFolder.name}</span>
+          <span className="text-slate-400 dark:text-teal-400/60">•</span>
+          <span className="text-emerald-700 dark:text-emerald-300 font-semibold text-[11px]">
             {hoveredFolder.audioCount} temas
           </span>
           {hoveredFolder.imageCount > 0 && (
             <>
-              <span className="text-teal-400/60">•</span>
-              <span className="text-amber-300 flex items-center gap-1 text-[11px]">
-                <ImageIcon className="w-3 h-3 text-amber-400" />
+              <span className="text-slate-400 dark:text-teal-400/60">•</span>
+              <span className="text-amber-700 dark:text-amber-300 flex items-center gap-1 text-[11px]">
+                <ImageIcon className="w-3 h-3 text-amber-500 dark:text-amber-400" />
                 {hoveredFolder.imageCount}
               </span>
             </>
           )}
           {hoveredFolder.lyricsCount > 0 && (
             <>
-              <span className="text-teal-400/60">•</span>
-              <span className="text-sky-300 flex items-center gap-1 text-[11px]">
-                <ScrollText className="w-3 h-3 text-sky-400" />
+              <span className="text-slate-400 dark:text-teal-400/60">•</span>
+              <span className="text-sky-700 dark:text-sky-300 flex items-center gap-1 text-[11px]">
+                <ScrollText className="w-3 h-3 text-sky-500 dark:text-sky-400" />
                 {hoveredFolder.lyricsCount}
               </span>
             </>
