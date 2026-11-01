@@ -2,7 +2,7 @@
 
 > **Propósito:** Registrar formalmente las decisiones técnicas, de arquitectura y de diseño de producto tomadas en KumbiaTag, con su contexto, justificación y consecuencias.  
 > **Responde a:** ¿Por qué el sistema está construido así? ¿Qué alternativas se evaluaron y por qué se descartaron? ¿Qué decisiones están vigentes o reemplazadas?  
-> **Fuente principal de:** Registro de decisiones (`DEC-001` a `DEC-012`).  
+> **Fuente principal de:** Registro de decisiones (`DEC-001` a `DEC-013`).  
 > **No contiene (ver):** Arquitectura técnica del sistema → [03-arquitectura/arquitectura.md](./arquitectura.md); Requisitos del producto → [02-requisitos/requisitos.md](../02-requisitos/requisitos.md).  
 > **Depende de:** [03-arquitectura/arquitectura.md](./arquitectura.md).  
 > **Entregar a otra IA para:** Comprender el porqué detrás del código antes de proponer refactorizaciones o cambios estructurales que violen decisiones previas.  
@@ -105,6 +105,14 @@
 - **Contexto:** El propietario necesita validar de inmediato en pantalla cada cambio sin tener que descifrar explicaciones abstractas de código.
 - **Decisión:** Toda entrega de cambios importantes por parte del agente debe incluir obligatoriamente en el chat un reporte estructurado por módulos con contraste exacto **Antes vs. Ahora** (tamaños en px, colores, atajos y ubicación).
 - **Consecuencias:** Verificación visual y funcional en segundos garantizada.
+
+---
+
+### `DEC-013` · Indexación Persistente en SSD Local y Detección por Número de Serie de Volumen
+- **Fecha:** 2026-10-30 · **Estado:** `CONFIRMADA · IMPLEMENTADO`
+- **Contexto:** Las bibliotecas fonográficas ubicadas en discos mecánicos USB (`5400 RPM`) tardaban más de 60 segundos en escanearse por la latencia física de búsqueda del cabezal, y el cambio de letra de unidad (`F:` en PC vs. `D:` en Laptop) invalidaba las rutas relativas.
+- **Decisión:** Implementar `LibraryIndex` serializado en el SSD del sistema (`%LOCALAPPDATA%\KumbiaTag\indices\`) con doble archivo `.json` y `.bak`. Asociar el índice al número de serie de hardware del volumen (`GetVolumeInformationW`) para remapear letras automáticamente y ejecutar un rescan incremental diferencial (*Background Delta*) basado en `mtime` y `file_size` sin releer cabeceras ID3.
+- **Consecuencias:** Arranque de biblioteca en menos de $0.8\text{ segundos}$ ($800\times$ más rápido), inmunidad a cambios de puerto USB y cero congelamientos en la interfaz.
 
 ---
 

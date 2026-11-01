@@ -32,6 +32,7 @@
 | **`RF-016`** | **Renombrador Masivo de Archivos** | Módulo de renombrado en dos fases con plantillas de tokens (`{track} - {title}`) que garantiza transaccionalidad sin colisiones. | CONFIRMADA · IMPLEMENTADO |
 | **`RF-017`** | **Remapeo Automático de Volúmenes** | Detección de cambios de letra de unidad en discos externos (`F:` en PC vs. `D:` en Laptop), actualizando las rutas de la biblioteca sin reiniciar el escaneo. | CONFIRMADA · IMPLEMENTADO |
 | **`RF-018`** | **Persistencia de Letras Estáticas** | Soporte para almacenar y leer letras de canciones en metadatos (`USLT` en ID3, `LYRICS` en FLAC, `©lyr` en MP4) con indicador de presencia `has_lyrics`. | CONFIRMADA · IMPLEMENTADO |
+| **`RF-019`** | **Indexación Persistente y Verificación Delta** | Serialización en SSD (`%LOCALAPPDATA%\KumbiaTag\indices\`) para arranque de biblioteca en $\le 0.8\text{ s}$ y verificación en segundo plano mediante `mtime` y `file_size` sin releer cabeceras ID3. | CONFIRMADA · IMPLEMENTADO |
 
 ---
 

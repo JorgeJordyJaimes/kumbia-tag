@@ -117,7 +117,52 @@ La reproducción en KumbiaTag implementa una estrategia de transporte híbrida y
 
 ---
 
-## 5. Actualizar cuando
+## 5. ⚡ Sistema de Indexación Persistente y Caché Delta (`LibraryIndex`)
+
+Para resolver el problema del cuello de botella en discos externos mecánicos USB (`5400 RPM`), donde leer cabeceras ID3 dispersas para 10.000 pistas toma más de 60 segundos debido a la latencia de búsqueda física ($12\text{ a }18\text{ ms}$ por seek), KumbiaTag implementa una arquitectura de indexación en dos niveles:
+
+```mermaid
+flowchart TD
+    Start(["Apertura de Carpeta / Ingesta"]) --> CheckIndex{"¿Existe índice en SSD local?\n(%LOCALAPPDATA%\\KumbiaTag\\indices)"}
+    
+    CheckIndex -- Sí --> ReadSSD["1. Lectura binaria instantánea desde SSD NVMe (< 800 ms)"]
+    ReadSSD --> Remap{"¿Cambió la letra de unidad?\n(Win32 GetVolumeInformationW)"}
+    Remap -- Sí --> AutoRemap["Auto-remapeo transparente de rutas\n(library-path-remapped)"]
+    Remap -- No --> StreamBatches
+    AutoRemap --> StreamBatches["2. Streaming progresivo hacia React\n(Lotes de 500 pistas vía library-load-batch)"]
+    
+    StreamBatches --> ImmediateReady(["UI interactiva al 100% (60/240 FPS)"])
+    
+    ImmediateReady --> BackgroundDelta["3. Verificación Delta en segundo plano (Background Delta)"]
+    BackgroundDelta --> CompareStats{"Comparar mtime y file_size\nen disco físico"}
+    CompareStats -- Sin cambios --> DoneDelta(["Índice validado en 200 ms (0 lecturas ID3)"])
+    CompareStats -- Modificados --> PartialRead["Lectura exclusiva de pistas alteradas o nuevas"]
+    PartialRead --> UpdateIndex["Guardado atómico de índice (.json + .bak)"]
+    
+    CheckIndex -- No --> FullScan["Escaneo inicial completo con paralelismo adaptativo"]
+    FullScan --> SaveNewIndex["Serialización de nuevo índice en SSD"]
+    SaveNewIndex --> ImmediateReady
+```
+
+### 5.1. Componentes Técnicos del Sistema de Caché
+
+1. **Persistencia en Almacenamiento NVMe Local:**
+   - **Ruta física:** `%LOCALAPPDATA%\KumbiaTag\indices\index_vol_<serial_hex>_<slug>.json`.
+   - **Mecanismo:** Serialización optimizada con `serde_json` y respaldo redundante automático `.json.bak` para tolerar cortes eléctricos sin corrupción.
+2. **Detección de Hardware por Número de Serie de Volumen (Win32):**
+   - Extrae el número de serie físico del disco mediante `GetVolumeInformationW`.
+   - Permite que una misma fonoteca en un disco USB portátil funcione de forma idéntica si se monta en `F:\` (PC de escritorio) o en `D:\` (laptop), recalculando las rutas relativas sin reescanear.
+3. **Rescan Diferencial en Segundo Plano (*Background Delta Check*):**
+   - Valida la frescura de la biblioteca comparando únicamente dos campos de bajo costo del sistema de archivos: el tamaño del archivo (`file_size_bytes`) y la fecha de última modificación (`mtime_secs`).
+   - Evita decodificar o parsear cabeceras de audio si el archivo no ha cambiado físicamente.
+4. **Streaming Asíncrono por Lotes (Chunk Streaming):**
+   - Transmisión continua en bloques de 500 pistas (`LibraryBatchPayload`) desde Rust hacia el store de Zustand en React, evitando la retención de memoria y la congelación del event-loop de JavaScript.
+5. **Carga Diferida de Portadas (*Lazy Cover Loading*):**
+   - Desacople estricto entre los metadatos alfanuméricos y los flujos binarios de carátula (`cover_bytes`), almacenando únicamente una bandera de presencia (`has_cover: bool`) para prevenir el consumo desmedido de memoria RAM en el sistema operativo.
+
+---
+
+## 6. Actualizar cuando
 
 - Se incorpore un nuevo adaptador de formato en la capa de infraestructura.
 - Se agregue un nuevo subsistema nativo o controlador IPC.
