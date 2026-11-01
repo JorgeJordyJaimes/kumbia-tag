@@ -232,7 +232,7 @@ export const CoverArtDropzone: React.FC<CoverArtDropzoneProps> = ({
                       type="button"
                       onClick={() => setIsPreviewOpen(true)}
                       className="p-1 bg-white/20 rounded hover:bg-white/40 text-white"
-                      title="Ver en grande"
+                      title="Previsualizar carátula en tamaño original"
                     >
                       <Eye className="w-3 h-3" />
                     </button>
@@ -300,7 +300,7 @@ export const CoverArtDropzone: React.FC<CoverArtDropzoneProps> = ({
                     type="button"
                     onClick={() => setIsPreviewOpen(true)}
                     className="p-1 rounded bg-slate-100 dark:bg-[#12181D] hover:bg-slate-200 dark:hover:bg-[#1A2229] border border-slate-200 dark:border-white/10 text-slate-500 dark:text-slate-400 hover:text-sky-400 transition"
-                    title="Ver en tamaño original con zoom"
+                    title="Previsualizar carátula en tamaño original"
                   >
                     <Eye className="w-3.5 h-3.5" />
                   </button>
@@ -357,6 +357,14 @@ export const CoverArtDropzone: React.FC<CoverArtDropzoneProps> = ({
                     >
                       <Wand2 className="w-3.5 h-3.5" />
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => setIsPreviewOpen(true)}
+                      className="p-1.5 bg-slate-900/80 hover:bg-black text-sky-400 border border-white/20 rounded-md shadow-sm active:translate-y-[1px] transition-all"
+                      title="Previsualizar carátula en tamaño original"
+                    >
+                      <Eye className="w-3.5 h-3.5" />
+                    </button>
                     <label className="p-1.5 bg-white dark:bg-[#12181D] hover:bg-slate-100 dark:hover:bg-[#1A2229] border border-slate-300 dark:border-white/20 rounded-md text-slate-700 dark:text-slate-300 font-bold cursor-pointer shadow-sm">
                       <UploadCloud className="w-3.5 h-3.5 text-teal-400" />
                       <input type="file" accept="image/*" onChange={handleFileInput} className="hidden" />
@@ -379,6 +387,14 @@ export const CoverArtDropzone: React.FC<CoverArtDropzoneProps> = ({
                   className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                 />
                 <div className="absolute inset-0 bg-black/75 opacity-0 group-hover:opacity-100 transition-all duration-200 flex items-center justify-center gap-2 p-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsPreviewOpen(true)}
+                    className="p-2 bg-slate-900/80 hover:bg-black text-sky-400 border border-white/20 rounded-md shadow-sm active:translate-y-[1px] transition-all"
+                    title="Previsualizar carátula en tamaño original"
+                  >
+                    <Eye className="w-4 h-4" />
+                  </button>
                   <label
                     className="p-2 bg-emerald-500 rounded-md text-slate-950 font-bold cursor-pointer hover:bg-emerald-400 shadow-sm active:translate-y-[1px] transition-all"
                     title="Cambiar carátula"
