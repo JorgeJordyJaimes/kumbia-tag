@@ -42,6 +42,11 @@ La ventana de KumbiaTag se estructura verticalmente en cuatro estratos inmutable
 ### 2.2. Panel Inspector de Metadatos (Columna Derecha)
 - **Tarjeta de Carátula Ergonómica:** Alterna entre modo compacto (80×80 px) y expandido (192×192 px). Incluye formato, resolución, peso en KB, botón modal HD (icono de ojo) y botón exclusivo *Guardar Carátula*.
 - **Formulario en Pares:** Disposición en dos columnas para campos complementarios (*Grupo / Cantante*, *Año / Pista*, *Sello / Catálogo*, *BPM / Camelot*, *Género / Comentario*).
+- **Indicador de Discrepancias en Lote (`<Varios/sin cambiar>`):** En selección múltiple, cualquier campo con valores discrepantes entre las pistas seleccionadas muestra el texto itálico y distintivo `<Varios/sin cambiar>`, acompañado por la pastilla `‹varios valores›` y un botón rápido de limpieza `X`.
+  - *Conservación selectiva:* Si se mantiene intacto `<Varios/sin cambiar>`, cada pista conserva sus valores originales sin alterarse.
+  - *Vaciado y eliminación atómica:* Si el usuario borra el campo o hace clic en el botón `X`, al guardar se eliminan físicamente los marcos correspondientes en los tags ID3 (`COMM`, `TCON`, `CATALOGNUMBER`, etc.) y Vorbis Comments de FLAC a través de todas las pistas seleccionadas.
+  - *Sobrescritura unificada:* Si el usuario escribe un nuevo valor, se unifica de manera homogénea en toda la selección.
+  - *Selección al foco:* Al hacer clic en un campo con discrepancia, el texto se auto-selecciona para edición o borrado inmediato en 1 tecla.
 - **Pestaña Desplegable "Avanzadas":** Se activa contextualmente según el formato físico seleccionado (`45`, `LP`, `EP`, `CASSETE`, `CD`) para catalogación fonográfica especializada.
 - **Botón de Guardado:** Muestra el número exacto de cambios pendientes (`Guardar n cambios · Ctrl+S`) junto al botón *Descartar*.
 

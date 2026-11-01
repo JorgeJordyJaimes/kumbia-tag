@@ -227,58 +227,58 @@ impl TagRepository for FlacAdapter {
             let vorbis = tag.vorbis_comments_mut();
 
             if let Some(ref t) = update.title {
-                vorbis.set_title(vec![t.clone()]);
+                if t.trim().is_empty() { vorbis.remove("TITLE"); } else { vorbis.set_title(vec![t.clone()]); }
             }
             if let Some(ref a) = update.artist {
-                vorbis.set_artist(vec![a.clone()]);
+                if a.trim().is_empty() { vorbis.remove("ARTIST"); } else { vorbis.set_artist(vec![a.clone()]); }
             }
             if let Some(ref alb) = update.album {
-                vorbis.set_album(vec![alb.clone()]);
+                if alb.trim().is_empty() { vorbis.remove("ALBUM"); } else { vorbis.set_album(vec![alb.clone()]); }
             }
             if let Some(ref aa) = update.album_artist {
-                vorbis.set("ALBUMARTIST", vec![aa.clone()]);
+                if aa.trim().is_empty() { vorbis.remove("ALBUMARTIST"); } else { vorbis.set("ALBUMARTIST", vec![aa.clone()]); }
             }
             if let Some(y) = update.year {
-                vorbis.set("DATE", vec![y.to_string()]);
+                if y == 0 { vorbis.remove("DATE"); vorbis.remove("YEAR"); } else { vorbis.set("DATE", vec![y.to_string()]); }
             }
             if let Some(ref g) = update.genre {
-                vorbis.set_genre(vec![g.clone()]);
+                if g.trim().is_empty() { vorbis.remove("GENRE"); } else { vorbis.set_genre(vec![g.clone()]); }
             }
             if let Some(t) = update.track_number {
-                vorbis.set_track(t);
+                if t == 0 { vorbis.remove("TRACKNUMBER"); } else { vorbis.set_track(t); }
             }
             if let Some(tot) = update.total_tracks {
-                vorbis.set_total_tracks(tot);
+                if tot == 0 { vorbis.remove("TRACKTOTAL"); vorbis.remove("TOTALTRACKS"); } else { vorbis.set_total_tracks(tot); }
             }
             if let Some(d) = update.disc_number {
-                vorbis.set("DISCNUMBER", vec![d.to_string()]);
+                if d == 0 { vorbis.remove("DISCNUMBER"); } else { vorbis.set("DISCNUMBER", vec![d.to_string()]); }
             }
             if let Some(td) = update.total_discs {
-                vorbis.set("DISCTOTAL", vec![td.to_string()]);
+                if td == 0 { vorbis.remove("DISCTOTAL"); } else { vorbis.set("DISCTOTAL", vec![td.to_string()]); }
             }
             if let Some(ref c) = update.comment {
-                vorbis.set("COMMENT", vec![c.clone()]);
+                if c.trim().is_empty() { vorbis.remove("COMMENT"); vorbis.remove("DESCRIPTION"); } else { vorbis.set("COMMENT", vec![c.clone()]); }
             }
             if let Some(ref cat) = update.catalog_number {
-                vorbis.set("CATALOGNUMBER", vec![cat.clone()]);
+                if cat.trim().is_empty() { vorbis.remove("CATALOGNUMBER"); } else { vorbis.set("CATALOGNUMBER", vec![cat.clone()]); }
             }
             if let Some(ref comp) = update.composer {
-                vorbis.set("COMPOSER", vec![comp.clone()]);
+                if comp.trim().is_empty() { vorbis.remove("COMPOSER"); } else { vorbis.set("COMPOSER", vec![comp.clone()]); }
             }
             if let Some(ref cond) = update.conductor {
-                vorbis.set("CONDUCTOR", vec![cond.clone()]);
+                if cond.trim().is_empty() { vorbis.remove("CONDUCTOR"); } else { vorbis.set("CONDUCTOR", vec![cond.clone()]); }
             }
             if let Some(ref publ) = update.publisher {
-                vorbis.set("ORGANIZATION", vec![publ.clone()]);
+                if publ.trim().is_empty() { vorbis.remove("ORGANIZATION"); } else { vorbis.set("ORGANIZATION", vec![publ.clone()]); }
             }
             if let Some(bpm) = update.bpm {
-                vorbis.set("BPM", vec![format!("{:.1}", bpm)]);
+                if bpm <= 0.0 { vorbis.remove("BPM"); } else { vorbis.set("BPM", vec![format!("{:.1}", bpm)]); }
             }
             if let Some(ref key) = update.initial_key {
-                vorbis.set("INITIALKEY", vec![key.clone()]);
+                if key.trim().is_empty() { vorbis.remove("INITIALKEY"); } else { vorbis.set("INITIALKEY", vec![key.clone()]); }
             }
             if let Some(ref l) = update.lyrics {
-                vorbis.set("LYRICS", vec![l.clone()]);
+                if l.trim().is_empty() { vorbis.remove("LYRICS"); vorbis.remove("UNSYNCED LYRICS"); } else { vorbis.set("LYRICS", vec![l.clone()]); }
             }
 
             // Phonographic Cataloging fields (Kumbia Sound)

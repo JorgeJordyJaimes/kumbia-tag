@@ -9,13 +9,14 @@ import {
   Mic,
   Music,
   Sparkles,
+  X,
 } from "lucide-react";
 import { useLibraryStore } from "../../stores/useLibraryStore";
 import { MetadataUpdate, AudioMetadata, BatchOperationReport } from "../../types";
 import { CoverArtDropzone, DistinctCoverItem } from "./CoverArtDropzone";
 import { FormatBadge } from "../../components/FormatBadge";
 import { Button } from "../../components/Button";
-import { Input } from "../../components/Input";
+import { Input, VARIOS_SIN_CAMBIAR } from "../../components/Input";
 import { setCachedCover, getTrackCoverBase64 } from "../../services/coverCache";
 import { formatDurationMMSS } from "../../services/kumbiaSoundExport";
 import { useTauriEvent } from "../../hooks/useTauriEvent";
@@ -26,9 +27,13 @@ function getCommonValue<T>(
 ): string {
   if (tracks.length === 0) return "";
   const first = getter(tracks[0]);
-  if (first === undefined || first === null || first === "") return "";
-  const allMatch = tracks.every((t) => getter(t) === first);
-  return allMatch ? String(first) : "";
+  const firstNorm = first === undefined || first === null ? "" : String(first).trim();
+  const allMatch = tracks.every((t) => {
+    const val = getter(t);
+    const norm = val === undefined || val === null ? "" : String(val).trim();
+    return norm === firstNorm;
+  });
+  return allMatch ? firstNorm : VARIOS_SIN_CAMBIAR;
 }
 
 function getCommonBool(
@@ -49,6 +54,18 @@ export const MetadataEditor: React.FC = () => {
 
   // Selector de Pestañas: General vs Avanzadas (Catalogación Fonográfica Kumbia Sound)
   const [activeInspectorTab, setActiveInspectorTab] = useState<"general" | "advanced">("general");
+
+  // Rastreo de campos modificados activamente para guardado atómico en lote
+  const [touchedFields, setTouchedFields] = useState<Set<string>>(new Set());
+
+  const markTouched = (fieldName: string) => {
+    setTouchedFields((prev) => {
+      if (prev.has(fieldName)) return prev;
+      const next = new Set(prev);
+      next.add(fieldName);
+      return next;
+    });
+  };
 
   const selectedTracks = tracks.filter((t) => selectedPaths.has(t.path));
   const isSingle = selectedTracks.length === 1;
@@ -106,7 +123,22 @@ export const MetadataEditor: React.FC = () => {
   );
 
   useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        const form = document.querySelector("form");
+        if (form) {
+          form.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }));
+        }
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
+
+  useEffect(() => {
     setIsCoverModified(false);
+    setTouchedFields(new Set());
 
     if (isSingle && current) {
       setDistinctCovers([]);
@@ -188,13 +220,13 @@ export const MetadataEditor: React.FC = () => {
       }
     } else if (isMultiple) {
       // In batch editing, pre-fill common values across all selected files
-      setTitle(""); // Title is track-specific
+      setTitle(getCommonValue(selectedTracks, (t) => t.title));
       setArtist(getCommonValue(selectedTracks, (t) => t.artist));
       setAlbum(getCommonValue(selectedTracks, (t) => t.album));
       setAlbumArtist(getCommonValue(selectedTracks, (t) => t.album_artist));
       setYear(getCommonValue(selectedTracks, (t) => t.year));
       setGenre(getCommonValue(selectedTracks, (t) => t.genre));
-      setTrackNumber("");
+      setTrackNumber(getCommonValue(selectedTracks, (t) => t.track_number));
       setTotalTracks(getCommonValue(selectedTracks, (t) => t.total_tracks));
       setComment(getCommonValue(selectedTracks, (t) => t.comment));
       setCatalogNumber(getCommonValue(selectedTracks, (t) => t.catalog_number));
@@ -328,92 +360,130 @@ export const MetadataEditor: React.FC = () => {
       };
 
       if (isSingle) {
-        update.title = title || undefined;
-        update.artist = artist || undefined;
-        update.album = album || undefined;
-        update.album_artist = albumArtist || undefined;
-        update.year = year ? parseInt(year, 10) : undefined;
-        update.genre = genre || undefined;
-        update.track_number = trackNumber ? parseInt(trackNumber, 10) : undefined;
-        update.total_tracks = totalTracks ? parseInt(totalTracks, 10) : undefined;
-        update.comment = comment || undefined;
-        update.catalog_number = catalogNumber || undefined;
-        update.composer = composer || undefined;
-        update.conductor = conductor || undefined;
-        update.publisher = publisher || undefined;
-        update.bpm = bpm.trim() ? parseFloat(bpm) : (track.bpm ?? undefined);
-        update.initial_key = initialKey.trim() ? initialKey.trim() : (track.initial_key ?? undefined);
-        update.lyrics = lyrics !== undefined ? lyrics : undefined;
+        update.title = title.trim();
+        update.artist = artist.trim();
+        update.album = album.trim();
+        update.album_artist = albumArtist.trim();
+        update.year = year.trim() ? parseInt(year, 10) : 0;
+        update.genre = genre.trim();
+        update.track_number = trackNumber.trim() ? parseInt(trackNumber, 10) : 0;
+        update.total_tracks = totalTracks.trim() ? parseInt(totalTracks, 10) : 0;
+        update.comment = comment.trim();
+        update.catalog_number = catalogNumber.trim();
+        update.composer = composer.trim();
+        update.conductor = conductor.trim();
+        update.publisher = publisher.trim();
+        update.bpm = bpm.trim() ? parseFloat(bpm) : 0;
+        update.initial_key = initialKey.trim();
+        update.lyrics = lyrics.trim();
         if (isCoverModified) {
           update.cover_bytes_base64 = coverBase64 || "REMOVE";
         }
 
         // Campos fonográficos Kumbia Sound
         update.release_format = releaseFormat || "45";
-        update.physical_side = releaseFormat === "CD" ? "" : physicalSide || undefined;
-        update.vocal_lead = vocalLead !== undefined ? vocalLead : undefined;
-        update.real_composer = realComposer !== undefined ? realComposer : undefined;
-        update.support_credit = supportCredit !== undefined ? supportCredit : undefined;
+        update.physical_side = releaseFormat === "CD" ? "" : physicalSide;
+        update.vocal_lead = vocalLead.trim();
+        update.real_composer = realComposer.trim();
+        update.support_credit = supportCredit.trim();
         update.is_compilation = isCompilation;
         update.is_various_artists = isVariousArtists;
         update.is_split_release = isSplitRelease;
         update.is_reissue = isReissue;
-        update.original_release_catalog = originalReleaseCatalog || undefined;
+        update.original_release_catalog = originalReleaseCatalog.trim();
         update.is_medley = isMedley;
         update.is_45_only = releaseFormat === "45" ? is45Only : false;
         update.is_included_in_lp = releaseFormat === "45" ? isIncludedInLp : false;
         update.is_extracted_from_lp = releaseFormat === "45" ? isExtractedFromLp : false;
-        update.related_lp_catalog = releaseFormat === "45" ? relatedLpCatalog || undefined : undefined;
+        update.related_lp_catalog = releaseFormat === "45" ? relatedLpCatalog.trim() : "";
         update.is_unreleased_recording = releaseFormat !== "45" ? isUnreleasedRecording : false;
-        update.origin_45_catalog = releaseFormat !== "45" ? origin45Catalog || undefined : undefined;
-        update.agent_notes = agentNotes || undefined;
+        update.origin_45_catalog = releaseFormat !== "45" ? origin45Catalog.trim() : "";
+        update.agent_notes = agentNotes.trim();
       } else {
-        // Multi-track batch updates: apply non-empty or modified fields
-        if (artist.trim()) update.artist = artist.trim();
-        if (album.trim()) update.album = album.trim();
-        if (albumArtist.trim()) update.album_artist = albumArtist.trim();
-        if (year.trim()) update.year = parseInt(year, 10);
-        if (genre.trim()) update.genre = genre.trim();
-        if (totalTracks.trim()) update.total_tracks = parseInt(totalTracks, 10);
-        if (comment.trim()) update.comment = comment.trim();
-        if (catalogNumber.trim()) update.catalog_number = catalogNumber.trim();
-        if (composer.trim()) update.composer = composer.trim();
-        if (conductor.trim()) update.conductor = conductor.trim();
-        if (publisher.trim()) update.publisher = publisher.trim();
-        if (bpm.trim()) {
-          update.bpm = parseFloat(bpm);
-        } else if (track.bpm !== undefined && track.bpm !== null) {
-          update.bpm = track.bpm;
+        // Multi-track batch updates: solo aplicar campos modificados que difieren de VARIOS_SIN_CAMBIAR
+        if (touchedFields.has("title") && title !== VARIOS_SIN_CAMBIAR) {
+          update.title = title.trim();
         }
-        if (initialKey.trim()) {
+        if (touchedFields.has("artist") && artist !== VARIOS_SIN_CAMBIAR) {
+          update.artist = artist.trim();
+        }
+        if (touchedFields.has("album") && album !== VARIOS_SIN_CAMBIAR) {
+          update.album = album.trim();
+        }
+        if (touchedFields.has("albumArtist") && albumArtist !== VARIOS_SIN_CAMBIAR) {
+          update.album_artist = albumArtist.trim();
+        }
+        if (touchedFields.has("year") && year !== VARIOS_SIN_CAMBIAR) {
+          update.year = year.trim() ? parseInt(year, 10) : 0;
+        }
+        if (touchedFields.has("genre") && genre !== VARIOS_SIN_CAMBIAR) {
+          update.genre = genre.trim();
+        }
+        if (touchedFields.has("trackNumber") && trackNumber !== VARIOS_SIN_CAMBIAR) {
+          update.track_number = trackNumber.trim() ? parseInt(trackNumber, 10) : 0;
+        }
+        if (touchedFields.has("totalTracks") && totalTracks !== VARIOS_SIN_CAMBIAR) {
+          update.total_tracks = totalTracks.trim() ? parseInt(totalTracks, 10) : 0;
+        }
+        if (touchedFields.has("comment") && comment !== VARIOS_SIN_CAMBIAR) {
+          update.comment = comment.trim(); // Vaciado propaga eliminación masiva
+        }
+        if (touchedFields.has("catalogNumber") && catalogNumber !== VARIOS_SIN_CAMBIAR) {
+          update.catalog_number = catalogNumber.trim();
+        }
+        if (touchedFields.has("composer") && composer !== VARIOS_SIN_CAMBIAR) {
+          update.composer = composer.trim();
+        }
+        if (touchedFields.has("conductor") && conductor !== VARIOS_SIN_CAMBIAR) {
+          update.conductor = conductor.trim();
+        }
+        if (touchedFields.has("publisher") && publisher !== VARIOS_SIN_CAMBIAR) {
+          update.publisher = publisher.trim();
+        }
+        if (touchedFields.has("bpm") && bpm !== VARIOS_SIN_CAMBIAR) {
+          update.bpm = bpm.trim() ? parseFloat(bpm) : 0;
+        }
+        if (touchedFields.has("initialKey") && initialKey !== VARIOS_SIN_CAMBIAR) {
           update.initial_key = initialKey.trim();
-        } else if (track.initial_key) {
-          update.initial_key = track.initial_key;
         }
-        if (lyrics.trim()) update.lyrics = lyrics.trim();
+        if (touchedFields.has("lyrics") && lyrics !== VARIOS_SIN_CAMBIAR) {
+          update.lyrics = lyrics.trim();
+        }
         if (isCoverModified) {
           update.cover_bytes_base64 = coverBase64 || "REMOVE";
         }
 
         // Batch phonographic updates
-        if (releaseFormat) update.release_format = releaseFormat;
-        if (physicalSide.trim()) update.physical_side = releaseFormat === "CD" ? "" : physicalSide.trim();
-        if (vocalLead.trim()) update.vocal_lead = vocalLead.trim();
-        if (realComposer.trim()) update.real_composer = realComposer.trim();
-        if (supportCredit.trim()) update.support_credit = supportCredit.trim();
-        update.is_compilation = isCompilation;
-        update.is_various_artists = isVariousArtists;
-        update.is_split_release = isSplitRelease;
-        update.is_reissue = isReissue;
-        if (originalReleaseCatalog.trim()) update.original_release_catalog = originalReleaseCatalog.trim();
-        update.is_medley = isMedley;
+        if (touchedFields.has("releaseFormat") && releaseFormat !== VARIOS_SIN_CAMBIAR) {
+          update.release_format = releaseFormat;
+        }
+        if (touchedFields.has("physicalSide") && physicalSide !== VARIOS_SIN_CAMBIAR) {
+          update.physical_side = releaseFormat === "CD" ? "" : physicalSide.trim();
+        }
+        if (touchedFields.has("vocalLead") && vocalLead !== VARIOS_SIN_CAMBIAR) {
+          update.vocal_lead = vocalLead.trim();
+        }
+        if (touchedFields.has("realComposer") && realComposer !== VARIOS_SIN_CAMBIAR) {
+          update.real_composer = realComposer.trim();
+        }
+        if (touchedFields.has("supportCredit") && supportCredit !== VARIOS_SIN_CAMBIAR) {
+          update.support_credit = supportCredit.trim();
+        }
+        if (touchedFields.has("isCompilation")) update.is_compilation = isCompilation;
+        if (touchedFields.has("isVariousArtists")) update.is_various_artists = isVariousArtists;
+        if (touchedFields.has("isSplitRelease")) update.is_split_release = isSplitRelease;
+        if (touchedFields.has("isReissue")) update.is_reissue = isReissue;
+        if (touchedFields.has("originalReleaseCatalog") && originalReleaseCatalog !== VARIOS_SIN_CAMBIAR) {
+          update.original_release_catalog = originalReleaseCatalog.trim();
+        }
+        if (touchedFields.has("isMedley")) update.is_medley = isMedley;
         if (releaseFormat === "45") {
-          update.is_45_only = is45Only;
-          update.is_included_in_lp = isIncludedInLp;
-          update.is_extracted_from_lp = isExtractedFromLp;
+          if (touchedFields.has("is45Only")) update.is_45_only = is45Only;
+          if (touchedFields.has("isIncludedInLp")) update.is_included_in_lp = isIncludedInLp;
+          if (touchedFields.has("isExtractedFromLp")) update.is_extracted_from_lp = isExtractedFromLp;
           if (relatedLpCatalog.trim()) update.related_lp_catalog = relatedLpCatalog.trim();
         } else {
-          update.is_unreleased_recording = isUnreleasedRecording;
+          if (touchedFields.has("isUnreleasedRecording")) update.is_unreleased_recording = isUnreleasedRecording;
           if (origin45Catalog.trim()) update.origin_45_catalog = origin45Catalog.trim();
         }
         if (agentNotes.trim()) update.agent_notes = agentNotes.trim();
@@ -477,50 +547,69 @@ export const MetadataEditor: React.FC = () => {
   }
 
   // Comprobación de estados sucios (Dirty States)
-  const isDirtyTrackNumber = isSingle && current ? trackNumber !== (current.track_number ? current.track_number.toString() : "") : false;
-  const isDirtyTotalTracks = isSingle && current ? totalTracks !== (current.total_tracks ? current.total_tracks.toString() : "") : false;
-  const isDirtyTitle = isSingle && current ? title !== (current.title || "") : false;
-  const isDirtyArtist = isSingle && current ? artist !== (current.artist || "") : isMultiple ? artist.trim() !== "" && artist !== getCommonValue(selectedTracks, (t) => t.artist) : false;
-  const isDirtyAlbum = isSingle && current ? album !== (current.album || "") : isMultiple ? album.trim() !== "" && album !== getCommonValue(selectedTracks, (t) => t.album) : false;
-  const isDirtyAlbumArtist = isSingle && current ? albumArtist !== (current.album_artist || "") : isMultiple ? albumArtist.trim() !== "" && albumArtist !== getCommonValue(selectedTracks, (t) => t.album_artist) : false;
-  const isDirtyYear = isSingle && current ? year !== (current.year ? current.year.toString() : "") : isMultiple ? year.trim() !== "" && year !== getCommonValue(selectedTracks, (t) => t.year) : false;
-  const isDirtyGenre = isSingle && current ? genre !== (current.genre || "") : isMultiple ? genre.trim() !== "" && genre !== getCommonValue(selectedTracks, (t) => t.genre) : false;
-  const isDirtyComment = isSingle && current ? comment !== (current.comment || "") : isMultiple ? comment.trim() !== "" && comment !== getCommonValue(selectedTracks, (t) => t.comment) : false;
-  const isDirtyCatalog = isSingle && current ? catalogNumber !== (current.catalog_number || "") : isMultiple ? catalogNumber.trim() !== "" && catalogNumber !== getCommonValue(selectedTracks, (t) => t.catalog_number) : false;
-  const isDirtyBpm = isSingle && current ? bpm !== (current.bpm ? current.bpm.toFixed(1) : "") : isMultiple ? bpm.trim() !== "" && bpm !== getCommonValue(selectedTracks, (t) => (t.bpm ? t.bpm.toFixed(1) : "")) : false;
-  const isDirtyKey = isSingle && current ? initialKey !== (current.initial_key || "") : isMultiple ? initialKey.trim() !== "" && initialKey !== getCommonValue(selectedTracks, (t) => t.initial_key) : false;
-  const isDirtyComposer = isSingle && current ? composer !== (current.composer || "") : isMultiple ? composer.trim() !== "" && composer !== getCommonValue(selectedTracks, (t) => t.composer) : false;
-  const isDirtyConductor = isSingle && current ? conductor !== (current.conductor || "") : isMultiple ? conductor.trim() !== "" && conductor !== getCommonValue(selectedTracks, (t) => t.conductor) : false;
-  const isDirtyPublisher = isSingle && current ? publisher !== (current.publisher || "") : isMultiple ? publisher.trim() !== "" && publisher !== getCommonValue(selectedTracks, (t) => t.publisher) : false;
-  const isDirtyLyrics = isSingle && current ? lyrics !== (current.lyrics || "") : isMultiple ? lyrics.trim() !== "" && lyrics !== getCommonValue(selectedTracks, (t) => t.lyrics) : false;
+  const isDirtyTrackNumber = isSingle && current ? trackNumber !== (current.track_number ? current.track_number.toString() : "") : touchedFields.has("trackNumber") && trackNumber !== VARIOS_SIN_CAMBIAR;
+  const isDirtyTotalTracks = isSingle && current ? totalTracks !== (current.total_tracks ? current.total_tracks.toString() : "") : touchedFields.has("totalTracks") && totalTracks !== VARIOS_SIN_CAMBIAR;
+  const isDirtyTitle = isSingle && current ? title !== (current.title || "") : touchedFields.has("title") && title !== VARIOS_SIN_CAMBIAR;
+  const isDirtyArtist = isSingle && current ? artist !== (current.artist || "") : touchedFields.has("artist") && artist !== VARIOS_SIN_CAMBIAR;
+  const isDirtyAlbum = isSingle && current ? album !== (current.album || "") : touchedFields.has("album") && album !== VARIOS_SIN_CAMBIAR;
+  const isDirtyAlbumArtist = isSingle && current ? albumArtist !== (current.album_artist || "") : touchedFields.has("albumArtist") && albumArtist !== VARIOS_SIN_CAMBIAR;
+  const isDirtyYear = isSingle && current ? year !== (current.year ? current.year.toString() : "") : touchedFields.has("year") && year !== VARIOS_SIN_CAMBIAR;
+  const isDirtyGenre = isSingle && current ? genre !== (current.genre || "") : touchedFields.has("genre") && genre !== VARIOS_SIN_CAMBIAR;
+  const isDirtyComment = isSingle && current ? comment !== (current.comment || "") : touchedFields.has("comment") && comment !== VARIOS_SIN_CAMBIAR;
+  const isDirtyCatalog = isSingle && current ? catalogNumber !== (current.catalog_number || "") : touchedFields.has("catalogNumber") && catalogNumber !== VARIOS_SIN_CAMBIAR;
+  const isDirtyBpm = isSingle && current ? bpm !== (current.bpm ? current.bpm.toFixed(1) : "") : touchedFields.has("bpm") && bpm !== VARIOS_SIN_CAMBIAR;
+  const isDirtyKey = isSingle && current ? initialKey !== (current.initial_key || "") : touchedFields.has("initialKey") && initialKey !== VARIOS_SIN_CAMBIAR;
+  const isDirtyComposer = isSingle && current ? composer !== (current.composer || "") : touchedFields.has("composer") && composer !== VARIOS_SIN_CAMBIAR;
+  const isDirtyConductor = isSingle && current ? conductor !== (current.conductor || "") : touchedFields.has("conductor") && conductor !== VARIOS_SIN_CAMBIAR;
+  const isDirtyPublisher = isSingle && current ? publisher !== (current.publisher || "") : touchedFields.has("publisher") && publisher !== VARIOS_SIN_CAMBIAR;
+  const isDirtyLyrics = isSingle && current ? lyrics !== (current.lyrics || "") : touchedFields.has("lyrics") && lyrics !== VARIOS_SIN_CAMBIAR;
 
   // Estados sucios avanzados
-  const isDirtyReleaseFormat = isSingle && current ? releaseFormat !== (current.release_format || "45") : false;
-  const isDirtyPhysicalSide = isSingle && current ? physicalSide !== (current.physical_side || (current.track_number === 2 ? "B" : "A")) : false;
-  const isDirtyVocalLead = isSingle && current ? vocalLead !== (current.vocal_lead || "") : false;
-  const isDirtyRealComposer = isSingle && current ? realComposer !== (current.real_composer || current.composer || "") : false;
-  const isDirtySupportCredit = isSingle && current ? supportCredit !== (current.support_credit || current.composer || "") : false;
-  const isDirtyCompilation = isSingle && current ? isCompilation !== (!!current.is_compilation) : false;
-  const isDirtyVariousArtists = isSingle && current ? isVariousArtists !== (!!current.is_various_artists) : false;
-  const isDirtySplitRelease = isSingle && current ? isSplitRelease !== (!!current.is_split_release) : false;
-  const isDirtyReissue = isSingle && current ? isReissue !== (!!current.is_reissue) : false;
-  const isDirtyOriginalCatalog = isSingle && current ? originalReleaseCatalog !== (current.original_release_catalog || "") : false;
-  const isDirtyMedley = isSingle && current ? isMedley !== (!!current.is_medley) : false;
-  const isDirtyAgentNotes = isSingle && current ? agentNotes !== (current.agent_notes || "") : false;
+  const isDirtyReleaseFormat = isSingle && current ? releaseFormat !== (current.release_format || "45") : touchedFields.has("releaseFormat") && releaseFormat !== VARIOS_SIN_CAMBIAR;
+  const isDirtyPhysicalSide = isSingle && current ? physicalSide !== (current.physical_side || (current.track_number === 2 ? "B" : "A")) : touchedFields.has("physicalSide") && physicalSide !== VARIOS_SIN_CAMBIAR;
+  const isDirtyVocalLead = isSingle && current ? vocalLead !== (current.vocal_lead || "") : touchedFields.has("vocalLead") && vocalLead !== VARIOS_SIN_CAMBIAR;
+  const isDirtyRealComposer = isSingle && current ? realComposer !== (current.real_composer || current.composer || "") : touchedFields.has("realComposer") && realComposer !== VARIOS_SIN_CAMBIAR;
+  const isDirtySupportCredit = isSingle && current ? supportCredit !== (current.support_credit || current.composer || "") : touchedFields.has("supportCredit") && supportCredit !== VARIOS_SIN_CAMBIAR;
+  const isDirtyCompilation = isSingle && current ? isCompilation !== (!!current.is_compilation) : touchedFields.has("isCompilation");
+  const isDirtyVariousArtists = isSingle && current ? isVariousArtists !== (!!current.is_various_artists) : touchedFields.has("isVariousArtists");
+  const isDirtySplitRelease = isSingle && current ? isSplitRelease !== (!!current.is_split_release) : touchedFields.has("isSplitRelease");
+  const isDirtyReissue = isSingle && current ? isReissue !== (!!current.is_reissue) : touchedFields.has("isReissue");
+  const isDirtyOriginalCatalog = isSingle && current ? originalReleaseCatalog !== (current.original_release_catalog || "") : touchedFields.has("originalReleaseCatalog") && originalReleaseCatalog !== VARIOS_SIN_CAMBIAR;
+  const isDirtyMedley = isSingle && current ? isMedley !== (!!current.is_medley) : touchedFields.has("isMedley");
+  const isDirty45Only = isSingle && current ? is45Only !== (!!current.is_45_only) : touchedFields.has("is45Only");
+  const isDirtyIncludedInLp = isSingle && current ? isIncludedInLp !== (!!current.is_included_in_lp) : touchedFields.has("isIncludedInLp");
+  const isDirtyExtractedFromLp = isSingle && current ? isExtractedFromLp !== (!!current.is_extracted_from_lp) : touchedFields.has("isExtractedFromLp");
+  const isDirtyRelatedLp = isSingle && current ? relatedLpCatalog !== (current.related_lp_catalog || "") : touchedFields.has("relatedLpCatalog") && relatedLpCatalog !== VARIOS_SIN_CAMBIAR;
+  const isDirtyUnreleased = isSingle && current ? isUnreleasedRecording !== (!!current.is_unreleased_recording) : touchedFields.has("isUnreleasedRecording");
+  const isDirtyOrigin45 = isSingle && current ? origin45Catalog !== (current.origin_45_catalog || "") : touchedFields.has("origin45Catalog") && origin45Catalog !== VARIOS_SIN_CAMBIAR;
+  const isDirtyAgentNotes = isSingle && current ? agentNotes !== (current.agent_notes || "") : touchedFields.has("agentNotes") && agentNotes !== VARIOS_SIN_CAMBIAR;
 
-  const isMultipleArtist = isMultiple && !getCommonValue(selectedTracks, (t) => t.artist);
-  const isMultipleAlbum = isMultiple && !getCommonValue(selectedTracks, (t) => t.album);
-  const isMultipleAlbumArtist = isMultiple && !getCommonValue(selectedTracks, (t) => t.album_artist);
-  const isMultipleYear = isMultiple && !getCommonValue(selectedTracks, (t) => t.year);
-  const isMultipleGenre = isMultiple && !getCommonValue(selectedTracks, (t) => t.genre);
-  const isMultipleComment = isMultiple && !getCommonValue(selectedTracks, (t) => t.comment);
-  const isMultipleCatalog = isMultiple && !getCommonValue(selectedTracks, (t) => t.catalog_number);
-  const isMultipleBpm = isMultiple && !getCommonValue(selectedTracks, (t) => t.bpm);
-  const isMultipleKey = isMultiple && !getCommonValue(selectedTracks, (t) => t.initial_key);
-  const isMultipleComposer = isMultiple && !getCommonValue(selectedTracks, (t) => t.composer);
-  const isMultipleConductor = isMultiple && !getCommonValue(selectedTracks, (t) => t.conductor);
-  const isMultiplePublisher = isMultiple && !getCommonValue(selectedTracks, (t) => t.publisher);
-  const isMultipleLyrics = isMultiple && !getCommonValue(selectedTracks, (t) => t.lyrics);
+  // Banderas de valores discrepantes / múltiples (<Varios/sin cambiar>)
+  const isMultipleTitle = isMultiple && title === VARIOS_SIN_CAMBIAR;
+  const isMultipleArtist = isMultiple && artist === VARIOS_SIN_CAMBIAR;
+  const isMultipleAlbum = isMultiple && album === VARIOS_SIN_CAMBIAR;
+  const isMultipleAlbumArtist = isMultiple && albumArtist === VARIOS_SIN_CAMBIAR;
+  const isMultipleYear = isMultiple && year === VARIOS_SIN_CAMBIAR;
+  const isMultipleGenre = isMultiple && genre === VARIOS_SIN_CAMBIAR;
+  const isMultipleTrackNumber = isMultiple && trackNumber === VARIOS_SIN_CAMBIAR;
+  const isMultipleTotalTracks = isMultiple && totalTracks === VARIOS_SIN_CAMBIAR;
+  const isMultipleComment = isMultiple && comment === VARIOS_SIN_CAMBIAR;
+  const isMultipleCatalog = isMultiple && catalogNumber === VARIOS_SIN_CAMBIAR;
+  const isMultipleBpm = isMultiple && bpm === VARIOS_SIN_CAMBIAR;
+  const isMultipleKey = isMultiple && initialKey === VARIOS_SIN_CAMBIAR;
+  const isMultipleComposer = isMultiple && composer === VARIOS_SIN_CAMBIAR;
+  const isMultipleConductor = isMultiple && conductor === VARIOS_SIN_CAMBIAR;
+  const isMultiplePublisher = isMultiple && publisher === VARIOS_SIN_CAMBIAR;
+  const isMultipleLyrics = isMultiple && lyrics === VARIOS_SIN_CAMBIAR;
+  const isMultipleReleaseFormat = isMultiple && releaseFormat === VARIOS_SIN_CAMBIAR;
+  const isMultiplePhysicalSide = isMultiple && physicalSide === VARIOS_SIN_CAMBIAR;
+  const isMultipleVocalLead = isMultiple && vocalLead === VARIOS_SIN_CAMBIAR;
+  const isMultipleRealComposer = isMultiple && realComposer === VARIOS_SIN_CAMBIAR;
+  const isMultipleSupportCredit = isMultiple && supportCredit === VARIOS_SIN_CAMBIAR;
+  const isMultipleOriginalCatalog = isMultiple && originalReleaseCatalog === VARIOS_SIN_CAMBIAR;
+  const isMultipleRelatedLp = isMultiple && relatedLpCatalog === VARIOS_SIN_CAMBIAR;
+  const isMultipleOrigin45 = isMultiple && origin45Catalog === VARIOS_SIN_CAMBIAR;
+  const isMultipleAgentNotes = isMultiple && agentNotes === VARIOS_SIN_CAMBIAR;
 
   const dirtyCount = [
     isDirtyTitle,
@@ -550,46 +639,94 @@ export const MetadataEditor: React.FC = () => {
     isDirtyReissue,
     isDirtyOriginalCatalog,
     isDirtyMedley,
+    isDirty45Only,
+    isDirtyIncludedInLp,
+    isDirtyExtractedFromLp,
+    isDirtyRelatedLp,
+    isDirtyUnreleased,
+    isDirtyOrigin45,
     isDirtyAgentNotes,
+    isCoverModified,
   ].filter(Boolean).length;
 
   const handleDiscardChanges = () => {
-    if (!current) return;
-    setTitle(current.title || "");
-    setArtist(current.artist || "");
-    setAlbum(current.album || "");
-    setAlbumArtist(current.album_artist || "");
-    setYear(current.year ? current.year.toString() : "");
-    setGenre(current.genre || "");
-    setTrackNumber(current.track_number ? current.track_number.toString() : "");
-    setTotalTracks(current.total_tracks ? current.total_tracks.toString() : "");
-    setComment(current.comment || "");
-    setCatalogNumber(current.catalog_number || "");
-    setBpm(current.bpm ? current.bpm.toFixed(1) : "");
-    setInitialKey(current.initial_key || "");
-    setComposer(current.composer || "");
-    setConductor(current.conductor || "");
-    setPublisher(current.publisher || "");
-    setLyrics(current.lyrics || "");
+    setTouchedFields(new Set());
+    setIsCoverModified(false);
 
-    setReleaseFormat(current.release_format || "45");
-    setPhysicalSide(current.physical_side || (current.track_number === 2 ? "B" : "A"));
-    setVocalLead(current.vocal_lead || "");
-    setRealComposer(current.real_composer || current.composer || "");
-    setSupportCredit(current.support_credit || current.composer || "");
-    setIsCompilation(!!current.is_compilation);
-    setIsVariousArtists(!!current.is_various_artists);
-    setIsSplitRelease(!!current.is_split_release);
-    setIsReissue(!!current.is_reissue);
-    setOriginalReleaseCatalog(current.original_release_catalog || "");
-    setIsMedley(!!current.is_medley);
-    setIs45Only(!!current.is_45_only);
-    setIsIncludedInLp(!!current.is_included_in_lp);
-    setIsExtractedFromLp(!!current.is_extracted_from_lp);
-    setRelatedLpCatalog(current.related_lp_catalog || "");
-    setIsUnreleasedRecording(!!current.is_unreleased_recording);
-    setOrigin45Catalog(current.origin_45_catalog || "");
-    setAgentNotes(current.agent_notes || "");
+    if (isSingle && current) {
+      setTitle(current.title || "");
+      setArtist(current.artist || "");
+      setAlbum(current.album || "");
+      setAlbumArtist(current.album_artist || "");
+      setYear(current.year ? current.year.toString() : "");
+      setGenre(current.genre || "");
+      setTrackNumber(current.track_number ? current.track_number.toString() : "");
+      setTotalTracks(current.total_tracks ? current.total_tracks.toString() : "");
+      setComment(current.comment || "");
+      setCatalogNumber(current.catalog_number || "");
+      setBpm(current.bpm ? current.bpm.toFixed(1) : "");
+      setInitialKey(current.initial_key || "");
+      setComposer(current.composer || "");
+      setConductor(current.conductor || "");
+      setPublisher(current.publisher || "");
+      setLyrics(current.lyrics || "");
+
+      // Campos fonográficos Kumbia Sound
+      setReleaseFormat(current.release_format || "45");
+      setPhysicalSide(current.physical_side || (current.track_number === 2 ? "B" : "A"));
+      setVocalLead(current.vocal_lead || "");
+      setRealComposer(current.real_composer || current.composer || "");
+      setSupportCredit(current.support_credit || current.composer || "");
+      setIsCompilation(!!current.is_compilation);
+      setIsVariousArtists(!!current.is_various_artists);
+      setIsSplitRelease(!!current.is_split_release);
+      setIsReissue(!!current.is_reissue);
+      setOriginalReleaseCatalog(current.original_release_catalog || "");
+      setIsMedley(!!current.is_medley);
+      setIs45Only(!!current.is_45_only);
+      setIsIncludedInLp(!!current.is_included_in_lp);
+      setIsExtractedFromLp(!!current.is_extracted_from_lp);
+      setRelatedLpCatalog(current.related_lp_catalog || "");
+      setIsUnreleasedRecording(!!current.is_unreleased_recording);
+      setOrigin45Catalog(current.origin_45_catalog || "");
+      setAgentNotes(current.agent_notes || "");
+    } else if (isMultiple) {
+      setTitle(getCommonValue(selectedTracks, (t) => t.title));
+      setArtist(getCommonValue(selectedTracks, (t) => t.artist));
+      setAlbum(getCommonValue(selectedTracks, (t) => t.album));
+      setAlbumArtist(getCommonValue(selectedTracks, (t) => t.album_artist));
+      setYear(getCommonValue(selectedTracks, (t) => t.year));
+      setGenre(getCommonValue(selectedTracks, (t) => t.genre));
+      setTrackNumber(getCommonValue(selectedTracks, (t) => t.track_number));
+      setTotalTracks(getCommonValue(selectedTracks, (t) => t.total_tracks));
+      setComment(getCommonValue(selectedTracks, (t) => t.comment));
+      setCatalogNumber(getCommonValue(selectedTracks, (t) => t.catalog_number));
+      setBpm(getCommonValue(selectedTracks, (t) => (t.bpm ? t.bpm.toFixed(1) : "")));
+      setInitialKey(getCommonValue(selectedTracks, (t) => t.initial_key));
+      setComposer(getCommonValue(selectedTracks, (t) => t.composer));
+      setConductor(getCommonValue(selectedTracks, (t) => t.conductor));
+      setPublisher(getCommonValue(selectedTracks, (t) => t.publisher));
+      setLyrics(getCommonValue(selectedTracks, (t) => t.lyrics));
+
+      setReleaseFormat(getCommonValue(selectedTracks, (t) => t.release_format) || "45");
+      setPhysicalSide(getCommonValue(selectedTracks, (t) => t.physical_side));
+      setVocalLead(getCommonValue(selectedTracks, (t) => t.vocal_lead));
+      setRealComposer(getCommonValue(selectedTracks, (t) => t.real_composer));
+      setSupportCredit(getCommonValue(selectedTracks, (t) => t.support_credit));
+      setIsCompilation(getCommonBool(selectedTracks, (t) => t.is_compilation));
+      setIsVariousArtists(getCommonBool(selectedTracks, (t) => t.is_various_artists));
+      setIsSplitRelease(getCommonBool(selectedTracks, (t) => t.is_split_release));
+      setIsReissue(getCommonBool(selectedTracks, (t) => t.is_reissue));
+      setOriginalReleaseCatalog(getCommonValue(selectedTracks, (t) => t.original_release_catalog));
+      setIsMedley(getCommonBool(selectedTracks, (t) => t.is_medley));
+      setIs45Only(getCommonBool(selectedTracks, (t) => t.is_45_only));
+      setIsIncludedInLp(getCommonBool(selectedTracks, (t) => t.is_included_in_lp));
+      setIsExtractedFromLp(getCommonBool(selectedTracks, (t) => t.is_extracted_from_lp));
+      setRelatedLpCatalog(getCommonValue(selectedTracks, (t) => t.related_lp_catalog));
+      setIsUnreleasedRecording(getCommonBool(selectedTracks, (t) => t.is_unreleased_recording));
+      setOrigin45Catalog(getCommonValue(selectedTracks, (t) => t.origin_45_catalog));
+      setAgentNotes(getCommonValue(selectedTracks, (t) => t.agent_notes));
+    }
   };
 
   // Progreso calculado para el botón de guardado
@@ -698,12 +835,19 @@ export const MetadataEditor: React.FC = () => {
 
               {/* 1. Título */}
               <Input
-                label={isMultiple ? "Título (deshabilitado en lote)" : "Título"}
-                disabled={isMultiple}
+                label="Título"
                 value={title}
-                onChange={(e) => setTitle(e.target.value)}
+                onChange={(e) => {
+                  setTitle(e.target.value);
+                  markTouched("title");
+                }}
+                onClear={() => {
+                  setTitle("");
+                  markTouched("title");
+                }}
                 isDirty={isDirtyTitle}
-                placeholder={isMultiple ? "Varios títulos" : "Título de la pista"}
+                isMultiple={isMultipleTitle}
+                placeholder={isMultiple ? VARIOS_SIN_CAMBIAR : "Título de la pista"}
               />
 
               {/* 2. Cantante y Grupo */}
@@ -711,7 +855,14 @@ export const MetadataEditor: React.FC = () => {
                 <Input
                   label="Cantante"
                   value={albumArtist}
-                  onChange={(e) => setAlbumArtist(e.target.value)}
+                  onChange={(e) => {
+                    setAlbumArtist(e.target.value);
+                    markTouched("albumArtist");
+                  }}
+                  onClear={() => {
+                    setAlbumArtist("");
+                    markTouched("albumArtist");
+                  }}
                   isDirty={isDirtyAlbumArtist}
                   isMultiple={isMultipleAlbumArtist}
                   placeholder="Cantante"
@@ -719,7 +870,14 @@ export const MetadataEditor: React.FC = () => {
                 <Input
                   label="Grupo"
                   value={artist}
-                  onChange={(e) => setArtist(e.target.value)}
+                  onChange={(e) => {
+                    setArtist(e.target.value);
+                    markTouched("artist");
+                  }}
+                  onClear={() => {
+                    setArtist("");
+                    markTouched("artist");
+                  }}
                   isDirty={isDirtyArtist}
                   isMultiple={isMultipleArtist}
                   placeholder="Grupo"
@@ -730,7 +888,14 @@ export const MetadataEditor: React.FC = () => {
               <Input
                 label="Álbum"
                 value={album}
-                onChange={(e) => setAlbum(e.target.value)}
+                onChange={(e) => {
+                  setAlbum(e.target.value);
+                  markTouched("album");
+                }}
+                onClear={() => {
+                  setAlbum("");
+                  markTouched("album");
+                }}
                 isDirty={isDirtyAlbum}
                 isMultiple={isMultipleAlbum}
                 placeholder="Álbum"
@@ -742,7 +907,14 @@ export const MetadataEditor: React.FC = () => {
                   label="Año"
                   type="number"
                   value={year}
-                  onChange={(e) => setYear(e.target.value)}
+                  onChange={(e) => {
+                    setYear(e.target.value);
+                    markTouched("year");
+                  }}
+                  onClear={() => {
+                    setYear("");
+                    markTouched("year");
+                  }}
                   isDirty={isDirtyYear}
                   isMultiple={isMultipleYear}
                   placeholder="1986"
@@ -753,10 +925,17 @@ export const MetadataEditor: React.FC = () => {
                     <Input
                       label="Pista #"
                       type="number"
-                      disabled={isMultiple}
                       value={trackNumber}
-                      onChange={(e) => setTrackNumber(e.target.value)}
+                      onChange={(e) => {
+                        setTrackNumber(e.target.value);
+                        markTouched("trackNumber");
+                      }}
+                      onClear={() => {
+                        setTrackNumber("");
+                        markTouched("trackNumber");
+                      }}
                       isDirty={isDirtyTrackNumber}
+                      isMultiple={isMultipleTrackNumber}
                       placeholder="1"
                       className="font-mono text-center"
                     />
@@ -767,8 +946,16 @@ export const MetadataEditor: React.FC = () => {
                       label="Total"
                       type="number"
                       value={totalTracks}
-                      onChange={(e) => setTotalTracks(e.target.value)}
+                      onChange={(e) => {
+                        setTotalTracks(e.target.value);
+                        markTouched("totalTracks");
+                      }}
+                      onClear={() => {
+                        setTotalTracks("");
+                        markTouched("totalTracks");
+                      }}
                       isDirty={isDirtyTotalTracks}
+                      isMultiple={isMultipleTotalTracks}
                       placeholder="12"
                       className="font-mono text-center"
                     />
@@ -781,7 +968,14 @@ export const MetadataEditor: React.FC = () => {
                 <Input
                   label="Sello Discográfico"
                   value={publisher}
-                  onChange={(e) => setPublisher(e.target.value)}
+                  onChange={(e) => {
+                    setPublisher(e.target.value);
+                    markTouched("publisher");
+                  }}
+                  onClear={() => {
+                    setPublisher("");
+                    markTouched("publisher");
+                  }}
                   isDirty={isDirtyPublisher}
                   isMultiple={isMultiplePublisher}
                   placeholder="Infopesa, Horóscopo"
@@ -789,7 +983,14 @@ export const MetadataEditor: React.FC = () => {
                 <Input
                   label="Catálogo"
                   value={catalogNumber}
-                  onChange={(e) => setCatalogNumber(e.target.value)}
+                  onChange={(e) => {
+                    setCatalogNumber(e.target.value);
+                    markTouched("catalogNumber");
+                  }}
+                  onClear={() => {
+                    setCatalogNumber("");
+                    markTouched("catalogNumber");
+                  }}
                   isDirty={isDirtyCatalog}
                   isMultiple={isMultipleCatalog}
                   placeholder="INF-1234, LP-9988"
@@ -804,7 +1005,14 @@ export const MetadataEditor: React.FC = () => {
                   type="number"
                   step="0.1"
                   value={bpm}
-                  onChange={(e) => setBpm(e.target.value)}
+                  onChange={(e) => {
+                    setBpm(e.target.value);
+                    markTouched("bpm");
+                  }}
+                  onClear={() => {
+                    setBpm("");
+                    markTouched("bpm");
+                  }}
                   isDirty={isDirtyBpm}
                   isMultiple={isMultipleBpm}
                   placeholder="128.0"
@@ -813,7 +1021,14 @@ export const MetadataEditor: React.FC = () => {
                 <Input
                   label="Camelot / Key"
                   value={initialKey}
-                  onChange={(e) => setInitialKey(e.target.value)}
+                  onChange={(e) => {
+                    setInitialKey(e.target.value);
+                    markTouched("initialKey");
+                  }}
+                  onClear={() => {
+                    setInitialKey("");
+                    markTouched("initialKey");
+                  }}
                   isDirty={isDirtyKey}
                   isMultiple={isMultipleKey}
                   placeholder="8A / Am"
@@ -826,7 +1041,14 @@ export const MetadataEditor: React.FC = () => {
                 <Input
                   label="Género"
                   value={genre}
-                  onChange={(e) => setGenre(e.target.value)}
+                  onChange={(e) => {
+                    setGenre(e.target.value);
+                    markTouched("genre");
+                  }}
+                  onClear={() => {
+                    setGenre("");
+                    markTouched("genre");
+                  }}
                   isDirty={isDirtyGenre}
                   isMultiple={isMultipleGenre}
                   placeholder="Cumbia Norteña"
@@ -834,7 +1056,14 @@ export const MetadataEditor: React.FC = () => {
                 <Input
                   label="Comentario"
                   value={comment}
-                  onChange={(e) => setComment(e.target.value)}
+                  onChange={(e) => {
+                    setComment(e.target.value);
+                    markTouched("comment");
+                  }}
+                  onClear={() => {
+                    setComment("");
+                    markTouched("comment");
+                  }}
                   isDirty={isDirtyComment}
                   isMultiple={isMultipleComment}
                   placeholder="Nota o detalle"
@@ -846,7 +1075,14 @@ export const MetadataEditor: React.FC = () => {
                 <Input
                   label="Compositor"
                   value={composer}
-                  onChange={(e) => setComposer(e.target.value)}
+                  onChange={(e) => {
+                    setComposer(e.target.value);
+                    markTouched("composer");
+                  }}
+                  onClear={() => {
+                    setComposer("");
+                    markTouched("composer");
+                  }}
                   isDirty={isDirtyComposer}
                   isMultiple={isMultipleComposer}
                   placeholder="Autor de la obra"
@@ -854,7 +1090,14 @@ export const MetadataEditor: React.FC = () => {
                 <Input
                   label="Director Musical"
                   value={conductor}
-                  onChange={(e) => setConductor(e.target.value)}
+                  onChange={(e) => {
+                    setConductor(e.target.value);
+                    markTouched("conductor");
+                  }}
+                  onClear={() => {
+                    setConductor("");
+                    markTouched("conductor");
+                  }}
                   isDirty={isDirtyConductor}
                   isMultiple={isMultipleConductor}
                   placeholder="Director / Conductor"
@@ -864,27 +1107,58 @@ export const MetadataEditor: React.FC = () => {
               {/* Letra de la canción */}
               <div className="space-y-1 bg-slate-50 dark:bg-[#050505] p-2 rounded-md border border-slate-200 dark:border-white/[0.08]">
                 <div className="flex items-center justify-between">
-                  <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
-                    Letra de la canción
-                  </label>
-                  {isDirtyLyrics && (
-                    <span className="text-[9px] text-amber-400 font-mono font-semibold">
-                      MODIFICADO
-                    </span>
-                  )}
+                  <div className="flex items-center gap-1.5">
+                    <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                      Letra de la canción
+                    </label>
+                    {isMultipleLyrics && (
+                      <span
+                        className="font-mono text-[9.5px] font-semibold text-amber-500/90 dark:text-amber-400/90 italic flex items-center gap-0.5 select-none"
+                        title="Los archivos seleccionados contienen letras distintas. Puedes borrarlo para vaciarlo o escribir una nueva letra para unificarlos a todos."
+                      >
+                        ‹varios valores›
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    {lyrics && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setLyrics("");
+                          markTouched("lyrics");
+                        }}
+                        className="text-[10px] text-slate-400 hover:text-red-400 flex items-center gap-0.5 px-1 py-0.5 rounded hover:bg-white/[0.05]"
+                        title="Borrar letra en todos los archivos seleccionados"
+                      >
+                        <X className="w-3 h-3" />
+                        <span>Limpiar</span>
+                      </button>
+                    )}
+                    {isDirtyLyrics && (
+                      <span className="font-mono text-[10.5px] font-bold text-amber-400 flex items-center gap-1 select-none">
+                        <span>●</span>
+                        <span>PENDIENTE</span>
+                      </span>
+                    )}
+                  </div>
                 </div>
                 <textarea
                   rows={4}
                   value={lyrics}
-                  onChange={(e) => setLyrics(e.target.value)}
-                  placeholder={
-                    isMultiple
-                      ? isMultipleLyrics
-                        ? "Varios textos de letra..."
-                        : "Letra de la canción..."
-                      : "Letra de la canción o versos LRC..."
-                  }
+                  onFocus={(e) => {
+                    if (isMultipleLyrics) {
+                      e.target.select();
+                    }
+                  }}
+                  onChange={(e) => {
+                    setLyrics(e.target.value);
+                    markTouched("lyrics");
+                  }}
+                  placeholder="Letra de la canción o versos LRC..."
                   className={`w-full bg-white dark:bg-[#070a0e] ring-1 ring-slate-300 dark:ring-white/10 px-2.5 py-1.5 rounded-md text-xs font-mono text-slate-900 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-600 focus:outline-none transition resize-y ${
+                    isMultipleLyrics ? "text-amber-600 dark:text-amber-400 italic bg-amber-500/[0.04] border border-amber-500/40" : ""
+                  } ${
                     isDirtyLyrics
                       ? "ring-amber-400/60 bg-amber-950/10"
                       : "ring-white/[0.08] focus:ring-emerald-500/50"
@@ -903,7 +1177,14 @@ export const MetadataEditor: React.FC = () => {
             {/* 1. Selector Obligatorio de Formato de Soporte Físico */}
             <div className="space-y-1 bg-emerald-500/10 p-2.5 rounded-lg border border-emerald-500/30 shadow-sm">
               <label className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider flex items-center justify-between">
-                <span>Formato de Origen (Soporte Físico)</span>
+                <span className="flex items-center gap-1.5">
+                  <span>Formato de Origen (Soporte Físico)</span>
+                  {isMultipleReleaseFormat && (
+                    <span className="font-mono text-[9.5px] font-semibold text-amber-500/90 dark:text-amber-400/90 italic">
+                      ‹varios formatos›
+                    </span>
+                  )}
+                </span>
                 <span className="text-[10px] font-mono font-bold text-emerald-500 uppercase">Obligatorio</span>
               </label>
               <div className="grid grid-cols-5 gap-1 bg-white dark:bg-[#050505] p-1 rounded-md border border-slate-200 dark:border-white/10">
@@ -913,10 +1194,13 @@ export const MetadataEditor: React.FC = () => {
                     type="button"
                     onClick={() => {
                       setReleaseFormat(fmt);
+                      markTouched("releaseFormat");
                       if (fmt === "CD") {
                         setPhysicalSide("");
+                        markTouched("physicalSide");
                       } else if (!physicalSide || (physicalSide !== "A" && physicalSide !== "B")) {
                         setPhysicalSide("A");
+                        markTouched("physicalSide");
                       }
                     }}
                     className={`py-1 text-center font-mono text-[11px] font-bold rounded transition ${
@@ -950,8 +1234,16 @@ export const MetadataEditor: React.FC = () => {
                 <Input
                   label="Nombre del Álbum"
                   value={album}
-                  onChange={(e) => setAlbum(e.target.value)}
+                  onChange={(e) => {
+                    setAlbum(e.target.value);
+                    markTouched("album");
+                  }}
+                  onClear={() => {
+                    setAlbum("");
+                    markTouched("album");
+                  }}
                   isDirty={isDirtyAlbum}
+                  isMultiple={isMultipleAlbum}
                   placeholder={is45Format ? "En 45 RPM: 'Lado A / Lado B' (auto si vacío)" : "Título del álbum"}
                 />
                 {is45Format && !album.trim() && (
@@ -965,16 +1257,32 @@ export const MetadataEditor: React.FC = () => {
                 <Input
                   label="Cantante Principal (Álbum)"
                   value={albumArtist}
-                  onChange={(e) => setAlbumArtist(e.target.value)}
+                  onChange={(e) => {
+                    setAlbumArtist(e.target.value);
+                    markTouched("albumArtist");
+                  }}
+                  onClear={() => {
+                    setAlbumArtist("");
+                    markTouched("albumArtist");
+                  }}
                   isDirty={isDirtyAlbumArtist}
+                  isMultiple={isMultipleAlbumArtist}
                   placeholder="Nombre del cantante o solista"
                 />
                 <Input
                   label="Año Prensaje"
                   type="number"
                   value={year}
-                  onChange={(e) => setYear(e.target.value)}
+                  onChange={(e) => {
+                    setYear(e.target.value);
+                    markTouched("year");
+                  }}
+                  onClear={() => {
+                    setYear("");
+                    markTouched("year");
+                  }}
                   isDirty={isDirtyYear}
+                  isMultiple={isMultipleYear}
                   placeholder="1975"
                   className="font-mono"
                 />
@@ -984,16 +1292,32 @@ export const MetadataEditor: React.FC = () => {
                 <Input
                   label="Número Catálogo Físico"
                   value={catalogNumber}
-                  onChange={(e) => setCatalogNumber(e.target.value)}
+                  onChange={(e) => {
+                    setCatalogNumber(e.target.value);
+                    markTouched("catalogNumber");
+                  }}
+                  onClear={() => {
+                    setCatalogNumber("");
+                    markTouched("catalogNumber");
+                  }}
                   isDirty={isDirtyCatalog}
+                  isMultiple={isMultipleCatalog}
                   placeholder="LPS-2001, VIR-1024"
                   className="font-mono text-amber-500 dark:text-amber-300 font-semibold"
                 />
                 <Input
                   label="Sello Editor"
                   value={publisher}
-                  onChange={(e) => setPublisher(e.target.value)}
+                  onChange={(e) => {
+                    setPublisher(e.target.value);
+                    markTouched("publisher");
+                  }}
+                  onClear={() => {
+                    setPublisher("");
+                    markTouched("publisher");
+                  }}
                   isDirty={isDirtyPublisher}
+                  isMultiple={isMultiplePublisher}
                   placeholder="Infopesa, Virrey, Sono Radio"
                 />
               </div>
@@ -1008,7 +1332,10 @@ export const MetadataEditor: React.FC = () => {
                     <input
                       type="checkbox"
                       checked={isCompilation}
-                      onChange={(e) => setIsCompilation(e.target.checked)}
+                      onChange={(e) => {
+                        setIsCompilation(e.target.checked);
+                        markTouched("isCompilation");
+                      }}
                       className="rounded border-slate-300 text-emerald-500 focus:ring-0"
                     />
                     <span className="text-slate-700 dark:text-slate-300">Recopilatorio</span>
@@ -1018,7 +1345,10 @@ export const MetadataEditor: React.FC = () => {
                     <input
                       type="checkbox"
                       checked={isVariousArtists}
-                      onChange={(e) => setIsVariousArtists(e.target.checked)}
+                      onChange={(e) => {
+                        setIsVariousArtists(e.target.checked);
+                        markTouched("isVariousArtists");
+                      }}
                       className="rounded border-slate-300 text-emerald-500 focus:ring-0"
                     />
                     <span className="text-slate-700 dark:text-slate-300">Varios Artistas</span>
@@ -1028,7 +1358,10 @@ export const MetadataEditor: React.FC = () => {
                     <input
                       type="checkbox"
                       checked={isSplitRelease}
-                      onChange={(e) => setIsSplitRelease(e.target.checked)}
+                      onChange={(e) => {
+                        setIsSplitRelease(e.target.checked);
+                        markTouched("isSplitRelease");
+                      }}
                       className="rounded border-slate-300 text-emerald-500 focus:ring-0"
                     />
                     <span className="text-slate-700 dark:text-slate-300">Disco Split (Caras compartidas)</span>
@@ -1038,7 +1371,10 @@ export const MetadataEditor: React.FC = () => {
                     <input
                       type="checkbox"
                       checked={isReissue}
-                      onChange={(e) => setIsReissue(e.target.checked)}
+                      onChange={(e) => {
+                        setIsReissue(e.target.checked);
+                        markTouched("isReissue");
+                      }}
                       className="rounded border-slate-300 text-emerald-500 focus:ring-0"
                     />
                     <span className="text-slate-700 dark:text-slate-300">Es Reedición</span>
@@ -1051,8 +1387,16 @@ export const MetadataEditor: React.FC = () => {
                     <Input
                       label="Catálogo Edición Original"
                       value={originalReleaseCatalog}
-                      onChange={(e) => setOriginalReleaseCatalog(e.target.value)}
+                      onChange={(e) => {
+                        setOriginalReleaseCatalog(e.target.value);
+                        markTouched("originalReleaseCatalog");
+                      }}
+                      onClear={() => {
+                        setOriginalReleaseCatalog("");
+                        markTouched("originalReleaseCatalog");
+                      }}
                       isDirty={isDirtyOriginalCatalog}
+                      isMultiple={isMultipleOriginalCatalog}
                       placeholder="Catálogo de la 1ra edición (ej. LPS-001)"
                       className="font-mono"
                     />
@@ -1071,9 +1415,16 @@ export const MetadataEditor: React.FC = () => {
               {/* Lado Físico y Pista Número */}
               <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1">
-                  <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
-                    Lado Físico
-                  </label>
+                  <div className="flex items-center justify-between">
+                    <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                      Lado Físico
+                    </label>
+                    {isMultiplePhysicalSide && (
+                      <span className="font-mono text-[9.5px] font-semibold text-amber-500/90 dark:text-amber-400/90 italic">
+                        ‹varios lados›
+                      </span>
+                    )}
+                  </div>
                   {isCdFormat ? (
                     <div className="px-2 py-1.5 rounded bg-slate-200/60 dark:bg-white/[0.04] text-slate-500 text-[11px] font-mono text-center">
                       (No aplica en CD)
@@ -1082,7 +1433,10 @@ export const MetadataEditor: React.FC = () => {
                     <div className="grid grid-cols-2 gap-1 bg-white dark:bg-[#070a0e] p-0.5 rounded border border-slate-300 dark:border-white/10">
                       <button
                         type="button"
-                        onClick={() => setPhysicalSide("A")}
+                        onClick={() => {
+                          setPhysicalSide("A");
+                          markTouched("physicalSide");
+                        }}
                         className={`py-1 text-center font-mono font-bold text-xs rounded transition ${
                           physicalSide === "A"
                             ? "bg-sky-500 text-white shadow"
@@ -1093,7 +1447,10 @@ export const MetadataEditor: React.FC = () => {
                       </button>
                       <button
                         type="button"
-                        onClick={() => setPhysicalSide("B")}
+                        onClick={() => {
+                          setPhysicalSide("B");
+                          markTouched("physicalSide");
+                        }}
                         className={`py-1 text-center font-mono font-bold text-xs rounded transition ${
                           physicalSide === "B"
                             ? "bg-sky-500 text-white shadow"
@@ -1110,10 +1467,17 @@ export const MetadataEditor: React.FC = () => {
                   <Input
                     label="Pista Número"
                     type="number"
-                    disabled={isMultiple}
                     value={trackNumber}
-                    onChange={(e) => setTrackNumber(e.target.value)}
+                    onChange={(e) => {
+                      setTrackNumber(e.target.value);
+                      markTouched("trackNumber");
+                    }}
+                    onClear={() => {
+                      setTrackNumber("");
+                      markTouched("trackNumber");
+                    }}
                     isDirty={isDirtyTrackNumber}
+                    isMultiple={isMultipleTrackNumber}
                     placeholder="1"
                     className="font-mono text-center"
                   />
@@ -1123,41 +1487,60 @@ export const MetadataEditor: React.FC = () => {
               {/* Título & Grupo Intérprete */}
               <Input
                 label="Título de la Canción"
-                disabled={isMultiple}
                 value={title}
-                onChange={(e) => setTitle(e.target.value)}
+                onChange={(e) => {
+                  setTitle(e.target.value);
+                  markTouched("title");
+                }}
+                onClear={() => {
+                  setTitle("");
+                  markTouched("title");
+                }}
                 isDirty={isDirtyTitle}
+                isMultiple={isMultipleTitle}
                 placeholder="Título de la obra"
               />
 
-              <div className="space-y-1">
-                <div className="flex items-center justify-between">
-                  <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
-                    Grupo Intérprete
-                  </label>
-                </div>
-                <input
-                  type="text"
-                  value={artist}
-                  onChange={(e) => setArtist(e.target.value)}
-                  placeholder="Agrupación que ejecuta la pista"
-                  className={`w-full bg-white dark:bg-[#070a0e] ring-1 ring-slate-300 dark:ring-white/10 px-2.5 py-1.5 rounded-md text-xs text-slate-900 dark:text-slate-200 focus:outline-none focus:ring-emerald-500/50 ${
-                    isDirtyArtist ? "ring-amber-400/60 bg-amber-950/10" : ""
-                  }`}
-                />
-              </div>
+              <Input
+                label="Grupo Intérprete"
+                value={artist}
+                onChange={(e) => {
+                  setArtist(e.target.value);
+                  markTouched("artist");
+                }}
+                onClear={() => {
+                  setArtist("");
+                  markTouched("artist");
+                }}
+                isDirty={isDirtyArtist}
+                isMultiple={isMultipleArtist}
+                placeholder="Agrupación que ejecuta la pista"
+              />
 
               {/* Voz (Vocalista Principal / Instrumental) */}
               <div className="space-y-1 bg-white dark:bg-[#070a0e] p-2 rounded-md border border-slate-200 dark:border-white/10">
                 <div className="flex items-center justify-between">
-                  <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-                    <Mic className="w-3.5 h-3.5 text-sky-400" />
-                    <span>Voz (Cantante Principal)</span>
-                  </label>
+                  <div className="flex items-center gap-1.5">
+                    <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                      <Mic className="w-3.5 h-3.5 text-sky-400" />
+                      <span>Voz (Cantante Principal)</span>
+                    </label>
+                    {isMultipleVocalLead && (
+                      <span
+                        className="font-mono text-[9.5px] font-semibold text-amber-500/90 dark:text-amber-400/90 italic flex items-center gap-0.5 select-none"
+                        title="Los archivos seleccionados contienen cantantes distintos."
+                      >
+                        ‹varios valores›
+                      </span>
+                    )}
+                  </div>
                   <div className="flex items-center gap-1">
                     <button
                       type="button"
-                      onClick={() => setVocalLead("Instrumental")}
+                      onClick={() => {
+                        setVocalLead("Instrumental");
+                        markTouched("vocalLead");
+                      }}
                       className={`px-1.5 py-0.5 rounded text-[10px] font-semibold border transition ${
                         vocalLead.toLowerCase() === "instrumental"
                           ? "bg-amber-500 text-white border-amber-600"
@@ -1169,7 +1552,10 @@ export const MetadataEditor: React.FC = () => {
                     {vocalLead && (
                       <button
                         type="button"
-                        onClick={() => setVocalLead("")}
+                        onClick={() => {
+                          setVocalLead("");
+                          markTouched("vocalLead");
+                        }}
                         className="px-1 py-0.5 rounded text-[9px] text-slate-400 hover:text-red-400"
                       >
                         Limpiar
@@ -1180,9 +1566,17 @@ export const MetadataEditor: React.FC = () => {
                 <input
                   type="text"
                   value={vocalLead}
-                  onChange={(e) => setVocalLead(e.target.value)}
+                  onFocus={(e) => {
+                    if (isMultipleVocalLead) e.target.select();
+                  }}
+                  onChange={(e) => {
+                    setVocalLead(e.target.value);
+                    markTouched("vocalLead");
+                  }}
                   placeholder="Nombre del cantante, o dejar vacío si desconocido"
                   className={`w-full bg-white dark:bg-[#050505] ring-1 ring-slate-300 dark:ring-white/10 px-2 py-1 rounded text-xs text-slate-900 dark:text-slate-200 focus:outline-none ${
+                    isMultipleVocalLead ? "text-amber-600 dark:text-amber-400 italic font-mono bg-amber-500/[0.04]" : ""
+                  } ${
                     isDirtyVocalLead ? "ring-amber-400/60 bg-amber-950/10" : ""
                   }`}
                 />
@@ -1193,15 +1587,31 @@ export const MetadataEditor: React.FC = () => {
                 <Input
                   label="Compositor Real (Nombre Biográfico)"
                   value={realComposer}
-                  onChange={(e) => setRealComposer(e.target.value)}
+                  onChange={(e) => {
+                    setRealComposer(e.target.value);
+                    markTouched("realComposer");
+                  }}
+                  onClear={() => {
+                    setRealComposer("");
+                    markTouched("realComposer");
+                  }}
                   isDirty={isDirtyRealComposer}
+                  isMultiple={isMultipleRealComposer}
                   placeholder="ej. Enrique Delgado Montes"
                 />
                 <Input
                   label="Crédito Soporte (Impreso en Disco)"
                   value={supportCredit}
-                  onChange={(e) => setSupportCredit(e.target.value)}
+                  onChange={(e) => {
+                    setSupportCredit(e.target.value);
+                    markTouched("supportCredit");
+                  }}
+                  onClear={() => {
+                    setSupportCredit("");
+                    markTouched("supportCredit");
+                  }}
                   isDirty={isDirtySupportCredit}
+                  isMultiple={isMultipleSupportCredit}
                   placeholder="ej. Seudónimos: E. Delgado, V. Casahuamán"
                 />
               </div>
@@ -1211,8 +1621,16 @@ export const MetadataEditor: React.FC = () => {
                 <Input
                   label="Género / Subgénero"
                   value={genre}
-                  onChange={(e) => setGenre(e.target.value)}
+                  onChange={(e) => {
+                    setGenre(e.target.value);
+                    markTouched("genre");
+                  }}
+                  onClear={() => {
+                    setGenre("");
+                    markTouched("genre");
+                  }}
                   isDirty={isDirtyGenre}
+                  isMultiple={isMultipleGenre}
                   placeholder="Cumbia Costeña, Cumbia Andina"
                 />
                 <div className="space-y-1">
@@ -1231,16 +1649,32 @@ export const MetadataEditor: React.FC = () => {
                   type="number"
                   step="1"
                   value={bpm}
-                  onChange={(e) => setBpm(e.target.value)}
+                  onChange={(e) => {
+                    setBpm(e.target.value);
+                    markTouched("bpm");
+                  }}
+                  onClear={() => {
+                    setBpm("");
+                    markTouched("bpm");
+                  }}
                   isDirty={isDirtyBpm}
+                  isMultiple={isMultipleBpm}
                   placeholder="105"
                   className="font-mono text-amber-500 font-bold text-center"
                 />
                 <Input
                   label="Tono Camelot"
                   value={initialKey}
-                  onChange={(e) => setInitialKey(e.target.value)}
+                  onChange={(e) => {
+                    setInitialKey(e.target.value);
+                    markTouched("initialKey");
+                  }}
+                  onClear={() => {
+                    setInitialKey("");
+                    markTouched("initialKey");
+                  }}
                   isDirty={isDirtyKey}
+                  isMultiple={isMultipleKey}
                   placeholder="8A, 11B, 4A"
                   className="font-mono text-sky-400 font-bold text-center"
                 />
@@ -1256,7 +1690,10 @@ export const MetadataEditor: React.FC = () => {
                     <input
                       type="checkbox"
                       checked={isMedley}
-                      onChange={(e) => setIsMedley(e.target.checked)}
+                      onChange={(e) => {
+                        setIsMedley(e.target.checked);
+                        markTouched("isMedley");
+                      }}
                       className="rounded border-slate-300 text-emerald-500 focus:ring-0"
                     />
                     <span className="font-semibold text-amber-500">Es Mosaico (Popurrí)</span>
@@ -1274,7 +1711,10 @@ export const MetadataEditor: React.FC = () => {
                         <input
                           type="checkbox"
                           checked={is45Only}
-                          onChange={(e) => setIs45Only(e.target.checked)}
+                          onChange={(e) => {
+                            setIs45Only(e.target.checked);
+                            markTouched("is45Only");
+                          }}
                           className="rounded border-slate-300 text-amber-500 focus:ring-0"
                         />
                         <span>Solo en 45 (Jamás incluido en LP posterior)</span>
@@ -1283,7 +1723,10 @@ export const MetadataEditor: React.FC = () => {
                         <input
                           type="checkbox"
                           checked={isIncludedInLp}
-                          onChange={(e) => setIsIncludedInLp(e.target.checked)}
+                          onChange={(e) => {
+                            setIsIncludedInLp(e.target.checked);
+                            markTouched("isIncludedInLp");
+                          }}
                           className="rounded border-slate-300 text-amber-500 focus:ring-0"
                         />
                         <span>Incluido en LP (Posteriormente formó parte de LP)</span>
@@ -1292,7 +1735,10 @@ export const MetadataEditor: React.FC = () => {
                         <input
                           type="checkbox"
                           checked={isExtractedFromLp}
-                          onChange={(e) => setIsExtractedFromLp(e.target.checked)}
+                          onChange={(e) => {
+                            setIsExtractedFromLp(e.target.checked);
+                            markTouched("isExtractedFromLp");
+                          }}
                           className="rounded border-slate-300 text-amber-500 focus:ring-0"
                         />
                         <span>Extraído de LP (Nació en LP, single promocional)</span>
@@ -1304,7 +1750,16 @@ export const MetadataEditor: React.FC = () => {
                         <Input
                           label="LP Relacionado (Catálogo)"
                           value={relatedLpCatalog}
-                          onChange={(e) => setRelatedLpCatalog(e.target.value)}
+                          onChange={(e) => {
+                            setRelatedLpCatalog(e.target.value);
+                            markTouched("relatedLpCatalog");
+                          }}
+                          onClear={() => {
+                            setRelatedLpCatalog("");
+                            markTouched("relatedLpCatalog");
+                          }}
+                          isDirty={isDirtyRelatedLp}
+                          isMultiple={isMultipleRelatedLp}
                           placeholder="Catálogo del LP asociado (ej. LPS-005)"
                           className="font-mono"
                         />
@@ -1323,7 +1778,10 @@ export const MetadataEditor: React.FC = () => {
                       <input
                         type="checkbox"
                         checked={isUnreleasedRecording}
-                        onChange={(e) => setIsUnreleasedRecording(e.target.checked)}
+                        onChange={(e) => {
+                          setIsUnreleasedRecording(e.target.checked);
+                          markTouched("isUnreleasedRecording");
+                        }}
                         className="rounded border-slate-300 text-sky-500 focus:ring-0"
                       />
                       <span>Grabación Inédita (Grabado para el álbum, no existía en 45)</span>
@@ -1333,7 +1791,16 @@ export const MetadataEditor: React.FC = () => {
                       <Input
                         label="Single Origen (Catálogo 45 RPM)"
                         value={origin45Catalog}
-                        onChange={(e) => setOrigin45Catalog(e.target.value)}
+                        onChange={(e) => {
+                          setOrigin45Catalog(e.target.value);
+                          markTouched("origin45Catalog");
+                        }}
+                        onClear={() => {
+                          setOrigin45Catalog("");
+                          markTouched("origin45Catalog");
+                        }}
+                        isDirty={isDirtyOrigin45}
+                        isMultiple={isMultipleOrigin45}
                         placeholder="Catálogo del 45 RPM previo (si provino de single)"
                         className="font-mono"
                       />
@@ -1353,33 +1820,112 @@ export const MetadataEditor: React.FC = () => {
               {/* Nota para el Agente */}
               <div className="space-y-1">
                 <div className="flex items-center justify-between">
-                  <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
-                    Nota para el Agente de IA
-                  </label>
-                  {isDirtyAgentNotes && (
-                    <span className="text-[9px] text-amber-400 font-mono font-semibold">MODIFICADO</span>
-                  )}
+                  <div className="flex items-center gap-1.5">
+                    <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                      Nota para el Agente de IA
+                    </label>
+                    {isMultipleAgentNotes && (
+                      <span
+                        className="font-mono text-[9.5px] font-semibold text-amber-500/90 dark:text-amber-400/90 italic flex items-center gap-0.5 select-none"
+                        title="Los archivos seleccionados contienen notas distintas."
+                      >
+                        ‹varios valores›
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    {agentNotes && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAgentNotes("");
+                          markTouched("agentNotes");
+                        }}
+                        className="text-[10px] text-slate-400 hover:text-red-400 flex items-center gap-0.5 px-1 py-0.5 rounded hover:bg-white/[0.05]"
+                        title="Borrar notas en todos los archivos seleccionados"
+                      >
+                        <X className="w-3 h-3" />
+                        <span>Limpiar</span>
+                      </button>
+                    )}
+                    {isDirtyAgentNotes && (
+                      <span className="font-mono text-[10.5px] font-bold text-amber-400 flex items-center gap-1 select-none">
+                        <span>●</span>
+                        <span>PENDIENTE</span>
+                      </span>
+                    )}
+                  </div>
                 </div>
                 <textarea
                   rows={2}
                   value={agentNotes}
-                  onChange={(e) => setAgentNotes(e.target.value)}
+                  onFocus={(e) => {
+                    if (isMultipleAgentNotes) e.target.select();
+                  }}
+                  onChange={(e) => {
+                    setAgentNotes(e.target.value);
+                    markTouched("agentNotes");
+                  }}
                   placeholder="ej. Desglose de mosaico: '1. Colegiala (01:10) / 2. Cariñito (00:55)', advertencias..."
-                  className="w-full bg-white dark:bg-[#070a0e] ring-1 ring-slate-300 dark:ring-white/10 px-2.5 py-1.5 rounded-md text-xs font-mono text-slate-900 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-600 focus:outline-none transition resize-y"
+                  className={`w-full bg-white dark:bg-[#070a0e] ring-1 ring-slate-300 dark:ring-white/10 px-2.5 py-1.5 rounded-md text-xs font-mono text-slate-900 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-600 focus:outline-none transition resize-y ${
+                    isMultipleAgentNotes ? "text-amber-600 dark:text-amber-400 italic bg-amber-500/[0.04] border border-amber-500/40" : ""
+                  }`}
                 />
               </div>
 
               {/* Comentarios de Investigación */}
               <div className="space-y-1">
-                <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
-                  Comentarios y Notas Históricas
-                </label>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-1.5">
+                    <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                      Comentarios y Notas Históricas
+                    </label>
+                    {isMultipleComment && (
+                      <span
+                        className="font-mono text-[9.5px] font-semibold text-amber-500/90 dark:text-amber-400/90 italic flex items-center gap-0.5 select-none"
+                        title="Los archivos seleccionados contienen comentarios distintos. Puedes borrarlo para vaciarlo o escribir uno nuevo para unificarlos a todos."
+                      >
+                        ‹varios valores›
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    {comment && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setComment("");
+                          markTouched("comment");
+                        }}
+                        className="text-[10px] text-slate-400 hover:text-red-400 flex items-center gap-0.5 px-1 py-0.5 rounded hover:bg-white/[0.05]"
+                        title="Borrar comentarios en todos los archivos seleccionados"
+                      >
+                        <X className="w-3 h-3" />
+                        <span>Limpiar</span>
+                      </button>
+                    )}
+                    {isDirtyComment && (
+                      <span className="font-mono text-[10.5px] font-bold text-amber-400 flex items-center gap-1 select-none">
+                        <span>●</span>
+                        <span>PENDIENTE</span>
+                      </span>
+                    )}
+                  </div>
+                </div>
                 <textarea
                   rows={2}
                   value={comment}
-                  onChange={(e) => setComment(e.target.value)}
+                  onFocus={(e) => {
+                    if (isMultipleComment) e.target.select();
+                  }}
+                  onChange={(e) => {
+                    setComment(e.target.value);
+                    markTouched("comment");
+                  }}
                   placeholder="Notas de prensaje, matriz, anécdotas..."
-                  className="w-full bg-white dark:bg-[#070a0e] ring-1 ring-slate-300 dark:ring-white/10 px-2.5 py-1.5 rounded-md text-xs font-mono text-slate-900 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-600 focus:outline-none transition resize-y"
+                  className={`w-full bg-white dark:bg-[#070a0e] ring-1 ring-slate-300 dark:ring-white/10 px-2.5 py-1.5 rounded-md text-xs font-mono text-slate-900 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-600 focus:outline-none transition resize-y ${
+                    isMultipleComment ? "text-amber-600 dark:text-amber-400 italic bg-amber-500/[0.04] border border-amber-500/40" : ""
+                  }`}
                 />
               </div>
             </div>

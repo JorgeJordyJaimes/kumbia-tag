@@ -239,62 +239,129 @@ impl TagRepository for Id3Adapter {
         let mut tag = Tag::read_from_path(path).unwrap_or_else(|_| Tag::new());
 
         if let Some(ref t) = update.title {
-            tag.set_title(t);
+            if t.trim().is_empty() {
+                tag.remove("TIT2");
+            } else {
+                tag.set_title(t);
+            }
         }
         if let Some(ref a) = update.artist {
-            tag.set_artist(a);
+            if a.trim().is_empty() {
+                tag.remove("TPE1");
+            } else {
+                tag.set_artist(a);
+            }
         }
         if let Some(ref alb) = update.album {
-            tag.set_album(alb);
+            if alb.trim().is_empty() {
+                tag.remove("TALB");
+            } else {
+                tag.set_album(alb);
+            }
         }
         if let Some(ref aa) = update.album_artist {
-            tag.set_album_artist(aa);
+            if aa.trim().is_empty() {
+                tag.remove("TPE2");
+            } else {
+                tag.set_album_artist(aa);
+            }
         }
         if let Some(y) = update.year {
-            tag.set_year(y as i32);
+            if y == 0 {
+                tag.remove("TYER");
+                tag.remove("TDRC");
+            } else {
+                tag.set_year(y as i32);
+            }
         }
         if let Some(ref g) = update.genre {
-            tag.set_genre(g);
+            if g.trim().is_empty() {
+                tag.remove("TCON");
+            } else {
+                tag.set_genre(g);
+            }
         }
         if let Some(t) = update.track_number {
-            tag.set_track(t);
+            if t == 0 {
+                tag.remove("TRCK");
+            } else {
+                tag.set_track(t);
+            }
         }
         if let Some(tot) = update.total_tracks {
-            tag.set_total_tracks(tot);
+            if tot == 0 {
+                tag.remove("TRCK");
+            } else {
+                tag.set_total_tracks(tot);
+            }
         }
         if let Some(d) = update.disc_number {
-            tag.set_disc(d);
+            if d == 0 {
+                tag.remove("TPOS");
+            } else {
+                tag.set_disc(d);
+            }
         }
         if let Some(td) = update.total_discs {
-            tag.set_total_discs(td);
+            if td == 0 {
+                tag.remove("TPOS");
+            } else {
+                tag.set_total_discs(td);
+            }
         }
         if let Some(ref c) = update.comment {
-            tag.add_frame(id3::frame::Comment {
-                lang: "eng".to_string(),
-                description: "".to_string(),
-                text: c.clone(),
-            });
+            tag.remove("COMM");
+            if !c.trim().is_empty() {
+                tag.add_frame(id3::frame::Comment {
+                    lang: "eng".to_string(),
+                    description: "".to_string(),
+                    text: c.clone(),
+                });
+            }
         }
         if let Some(ref cat) = update.catalog_number {
-            tag.add_frame(id3::frame::ExtendedText {
-                description: "CATALOGNUMBER".to_string(),
-                value: cat.clone(),
-            });
+            tag.remove_extended_text(Some("CATALOGNUMBER"), None);
+            if !cat.trim().is_empty() {
+                tag.add_frame(id3::frame::ExtendedText {
+                    description: "CATALOGNUMBER".to_string(),
+                    value: cat.clone(),
+                });
+            }
         }
         if let Some(ref comp) = update.composer {
-            tag.set_text("TCOM", comp);
+            if comp.trim().is_empty() {
+                tag.remove("TCOM");
+            } else {
+                tag.set_text("TCOM", comp);
+            }
         }
         if let Some(ref cond) = update.conductor {
-            tag.set_text("TPE3", cond);
+            if cond.trim().is_empty() {
+                tag.remove("TPE3");
+            } else {
+                tag.set_text("TPE3", cond);
+            }
         }
         if let Some(ref publ) = update.publisher {
-            tag.set_text("TPUB", publ);
+            if publ.trim().is_empty() {
+                tag.remove("TPUB");
+            } else {
+                tag.set_text("TPUB", publ);
+            }
         }
         if let Some(bpm) = update.bpm {
-            tag.set_text("TBPM", format!("{:.1}", bpm));
+            if bpm <= 0.0 {
+                tag.remove("TBPM");
+            } else {
+                tag.set_text("TBPM", format!("{:.1}", bpm));
+            }
         }
         if let Some(ref key) = update.initial_key {
-            tag.set_text("TKEY", key);
+            if key.trim().is_empty() {
+                tag.remove("TKEY");
+            } else {
+                tag.set_text("TKEY", key);
+            }
         }
         if let Some(ref cover_b64) = update.cover_bytes_base64 {
             if cover_b64 == "REMOVE" {

@@ -13,6 +13,8 @@
 ## [0.1.0] — 2026-10-31
 
 ### ✨ Funcionalidades Añadidas (`feat`)
+- **Indicador de Discrepancias y Vaciado Masivo en Selección Múltiple:** Detección de valores divergentes entre pistas seleccionadas mostrando `<Varios/sin cambiar>` con pastilla `‹varios valores›`, botón de limpieza `X` y selección inmediata al foco (`Input.tsx`, `MetadataEditor.tsx`).
+- **Eliminación y Purga Fisiológica de Tags ID3 / FLAC:** Vaciado atómico de marcos cuando un campo de texto se vacía o se limpia en bloque, eliminando marcos ID3 (`COMM`, `TCON`, `CATALOGNUMBER`, `TPE1`, `TPE2`, `TALB`, etc.) y Vorbis Comments FLAC en lugar de almacenar cadenas vacías (`id3_adapter.rs`, `flac_adapter.rs`).
 - **Ecualizador Gráfico de 20 Bandas estilo AIMP:** Ventana flotante Obsidian Glass con 20 filtros biquad Web Audio API, curva spline SVG interactiva, faders con frecuencias intercaladas (31 Hz a 22 kHz), preamplificación (-15 a +15 dB), presets musicales y reinicio con clic derecho (`EqualizerModal.tsx`, `equalizerService.ts`).
 - **Sincronización con VirtualDJ:** Importación masiva de BPM y clave armónica Camelot desde `database.xml` con barra de progreso, estimación de tiempo restante y visor de discrepancias de ruta (`virtualdj.rs`, `VirtualDjModal.tsx`).
 - **Catalogación Fonográfica y Exportador Kumbia Sound:** Pestaña colapsable *Avanzadas* con activación contextual según formato físico (`45`, `LP`, `EP`, `CASSETE`, `CD`) y exportación a un único archivo CSV unificado UTF-8 con 32 encabezados estrictos RFC 4180 (`kumbiaSoundExport.ts`, `ExportMetadataModal.tsx`).

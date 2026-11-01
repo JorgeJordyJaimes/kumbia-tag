@@ -1,4 +1,7 @@
 import React from "react";
+import { X } from "lucide-react";
+
+export const VARIOS_SIN_CAMBIAR = "<Varios/sin cambiar>";
 
 interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   label?: string;
@@ -6,6 +9,7 @@ interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   error?: string;
   isDirty?: boolean;
   isMultiple?: boolean;
+  onClear?: () => void;
 }
 
 export const Input: React.FC<InputProps> = ({
@@ -14,15 +18,28 @@ export const Input: React.FC<InputProps> = ({
   error,
   isDirty = false,
   isMultiple = false,
+  onClear,
   className = "",
   id,
   placeholder,
+  type = "text",
+  onFocus,
   ...props
 }) => {
   const inputId = id || (label ? label.toLowerCase().replace(/\s+/g, "-") : undefined);
 
+  const isDiscrepancy = props.value === VARIOS_SIN_CAMBIAR;
+  const effectiveType = isDiscrepancy && type === "number" ? "text" : type;
+
   const displayPlaceholder =
-    isMultiple && !props.value && !placeholder ? "<MÚLTIPLES VALORES>" : placeholder;
+    isMultiple && !props.value && !placeholder ? VARIOS_SIN_CAMBIAR : placeholder;
+
+  const handleFocus = (e: React.FocusEvent<HTMLInputElement>) => {
+    if (e.target.value === VARIOS_SIN_CAMBIAR) {
+      e.target.select();
+    }
+    onFocus?.(e);
+  };
 
   return (
     <div className="w-full flex flex-col gap-1">
@@ -34,27 +51,54 @@ export const Input: React.FC<InputProps> = ({
           >
             {label}
           </label>
-          {/* Visible únicamente cuando el valor difiere del archivo físico */}
-          {isDirty && (
-            <span className="font-mono text-[10.5px] font-bold text-amber-400 flex items-center gap-1 select-none">
-              <span>●</span>
-              <span>PENDIENTE</span>
-            </span>
-          )}
+          <div className="flex items-center gap-1.5">
+            {isDiscrepancy && (
+              <span
+                className="font-mono text-[9.5px] font-semibold text-amber-500/90 dark:text-amber-400/90 italic flex items-center gap-0.5 select-none"
+                title="Los archivos seleccionados contienen valores distintos en este campo. Puedes borrarlo para vaciarlo o escribir un nuevo valor para unificarlos a todos."
+              >
+                <span>‹varios valores›</span>
+              </span>
+            )}
+            {/* Visible únicamente cuando el valor difiere del archivo físico */}
+            {isDirty && (
+              <span className="font-mono text-[10.5px] font-bold text-amber-400 flex items-center gap-1 select-none">
+                <span>●</span>
+                <span>PENDIENTE</span>
+              </span>
+            )}
+          </div>
         </div>
       )}
-      <input
-        id={inputId}
-        placeholder={displayPlaceholder}
-        className={`w-full bg-white dark:bg-[#050505] text-slate-900 dark:text-slate-50 font-sans text-xs font-medium px-3 py-1.5 rounded-md shadow-inner dark:shadow-[inset_0_2px_4px_rgba(0,0,0,0.75)] transition-colors placeholder:text-slate-400 dark:placeholder:text-slate-500 placeholder:italic placeholder:font-mono focus:outline-none ${
-          error
-            ? "border border-red-500/80 focus:border-red-400 focus:ring-1 focus:ring-red-400/30"
-            : isDirty
-            ? "border border-amber-400/60 bg-amber-400/[0.02] focus:border-sky-400 focus:ring-1 focus:ring-sky-400/25"
-            : "border border-slate-300 dark:border-white/[0.08] focus:border-sky-500 dark:focus:border-sky-400/70 focus:ring-1 focus:ring-sky-500/20 dark:focus:ring-sky-400/20"
-        } ${className}`}
-        {...props}
-      />
+      <div className="relative flex items-center w-full">
+        <input
+          id={inputId}
+          type={effectiveType}
+          placeholder={displayPlaceholder}
+          onFocus={handleFocus}
+          className={`w-full bg-white dark:bg-[#050505] text-slate-900 dark:text-slate-50 font-sans text-xs font-medium px-3 py-1.5 rounded-md shadow-inner dark:shadow-[inset_0_2px_4px_rgba(0,0,0,0.75)] transition-colors placeholder:text-slate-400 dark:placeholder:text-slate-500 placeholder:italic placeholder:font-mono focus:outline-none ${
+            isDiscrepancy
+              ? "text-amber-600 dark:text-amber-400 italic font-mono bg-amber-500/[0.04] pr-7 border border-amber-500/40 dark:border-amber-400/30 focus:border-amber-400 focus:ring-1 focus:ring-amber-400/25"
+              : error
+              ? "border border-red-500/80 focus:border-red-400 focus:ring-1 focus:ring-red-400/30"
+              : isDirty
+              ? "border border-amber-400/60 bg-amber-400/[0.02] focus:border-sky-400 focus:ring-1 focus:ring-sky-400/25"
+              : "border border-slate-300 dark:border-white/[0.08] focus:border-sky-500 dark:focus:border-sky-400/70 focus:ring-1 focus:ring-sky-500/20 dark:focus:ring-sky-400/20"
+          } ${className}`}
+          {...props}
+        />
+        {(onClear || isDiscrepancy) && !props.disabled && props.value && (
+          <button
+            type="button"
+            onClick={onClear}
+            tabIndex={-1}
+            title="Borrar / vaciar este campo en todos los archivos seleccionados"
+            className="absolute right-1.5 text-slate-400 hover:text-red-400 dark:text-slate-500 dark:hover:text-red-400 p-1 rounded transition"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        )}
+      </div>
       {error ? (
         <span className="text-[10px] text-red-400 font-mono">{error}</span>
       ) : helperText ? (
