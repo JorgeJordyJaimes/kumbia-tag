@@ -13,6 +13,8 @@
 ## [0.2.0] — 2026-11-03
 
 ### ✨ Funcionalidades Añadidas (`feat`)
+- **Expansión de Género a Ancho Completo:** El campo *Género* en la pestaña General del Inspector pasa a ocupar el renglón completo de forma individual, permitiendo leer y editar cadenas compuestas o múltiples subgéneros separados por punto y coma sin truncamiento visual (`MetadataEditor.tsx`).
+- **Comentario Multilínea Estilizado debajo de Letra:** Reubicación del campo *Comentario* directamente debajo del módulo de *Letra de la canción*, adoptando exactamente su misma proporción y estética de tarjeta (`rows={4}`), con botón de limpieza rápida `X`, advertencias de discrepancia `<Varios/sin cambiar>` y badge de guardado pendiente (`MetadataEditor.tsx`).
 - **Reordenamiento Interactivo de Columnas (Drag & Drop):** Capacidad de reorganizar las columnas de la tabla de pistas arrastrando y soltando sus cabeceras horizontalmente con indicador de inserción visual, o utilizando los botones de desplazamiento rápido (`▲`/`▼`) en el menú contextual de columnas (`TrackTable.tsx`, `ColumnHeaderMenu.tsx`).
 - **Importación de Letras desde Archivos `.txt` / `.lrc`:** Soporte completo para cargar letras de canciones directamente en el inspector mediante un botón dedicado *"Cargar .txt"* o arrastrando y soltando archivos de texto sobre el área de letra (`MetadataEditor.tsx`).
 - **Detector de Versiones y Coincidencias por Letra:** Nueva sub-vista en la pestaña Explorador (*Versiones (Letras)*) que aplica algoritmos de normalización de texto y similitud por solapamiento de tokens (Jaccard) para descubrir temas con títulos o artistas cambiados que comparten la misma letra musical, con reproducción integrada y selección directa hacia el editor (`ExplorerView.tsx`, `LyricMatchesView.tsx`).

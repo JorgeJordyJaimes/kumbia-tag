@@ -1076,39 +1076,22 @@ export const MetadataEditor: React.FC = () => {
                 />
               </div>
 
-              {/* 7. Género y Comentario */}
-              <div className="grid grid-cols-2 gap-2">
-                <Input
-                  label="Género"
-                  value={genre}
-                  onChange={(e) => {
-                    setGenre(e.target.value);
-                    markTouched("genre");
-                  }}
-                  onClear={() => {
-                    setGenre("");
-                    markTouched("genre");
-                  }}
-                  isDirty={isDirtyGenre}
-                  isMultiple={isMultipleGenre}
-                  placeholder="Cumbia Norteña"
-                />
-                <Input
-                  label="Comentario"
-                  value={comment}
-                  onChange={(e) => {
-                    setComment(e.target.value);
-                    markTouched("comment");
-                  }}
-                  onClear={() => {
-                    setComment("");
-                    markTouched("comment");
-                  }}
-                  isDirty={isDirtyComment}
-                  isMultiple={isMultipleComment}
-                  placeholder="Nota o detalle"
-                />
-              </div>
+              {/* 7. Género (ancho completo para albergar múltiples subgéneros) */}
+              <Input
+                label="Género"
+                value={genre}
+                onChange={(e) => {
+                  setGenre(e.target.value);
+                  markTouched("genre");
+                }}
+                onClear={() => {
+                  setGenre("");
+                  markTouched("genre");
+                }}
+                isDirty={isDirtyGenre}
+                isMultiple={isMultipleGenre}
+                placeholder="Cumbia Norteña, Cumbia Acordeón, Chicha..."
+              />
 
               {/* 8. Compositor y Conductor */}
               <div className="grid grid-cols-2 gap-2">
@@ -1220,7 +1203,69 @@ export const MetadataEditor: React.FC = () => {
                   } ${
                     isDirtyLyrics
                       ? "ring-amber-400/60 bg-amber-950/10"
-                      : "ring-white/[0.08] focus:ring-emerald-500/50"
+                      : "ring-slate-300 dark:ring-white/[0.08] focus:ring-emerald-500/50"
+                  }`}
+                />
+              </div>
+
+              {/* Comentario (debajo de letra con el mismo diseño y tamaño) */}
+              <div className="space-y-1 bg-slate-50 dark:bg-[#050505] p-2 rounded-md border border-slate-200 dark:border-white/[0.08]">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-1.5">
+                    <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                      Comentario
+                    </label>
+                    {isMultipleComment && (
+                      <span
+                        className="font-mono text-[9.5px] font-semibold text-amber-500/90 dark:text-amber-400/90 italic flex items-center gap-0.5 select-none"
+                        title="Los archivos seleccionados contienen comentarios distintos. Puedes borrarlo para vaciarlo o escribir uno nuevo para unificarlos a todos."
+                      >
+                        ‹varios valores›
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    {comment && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setComment("");
+                          markTouched("comment");
+                        }}
+                        className="text-[10px] text-slate-400 hover:text-red-400 flex items-center gap-0.5 px-1 py-0.5 rounded hover:bg-white/[0.05]"
+                        title="Borrar comentario en todos los archivos seleccionados"
+                      >
+                        <X className="w-3 h-3" />
+                        <span>Limpiar</span>
+                      </button>
+                    )}
+                    {isDirtyComment && (
+                      <span className="font-mono text-[10.5px] font-bold text-amber-400 flex items-center gap-1 select-none">
+                        <span>●</span>
+                        <span>PENDIENTE</span>
+                      </span>
+                    )}
+                  </div>
+                </div>
+                <textarea
+                  rows={4}
+                  value={comment}
+                  onFocus={(e) => {
+                    if (isMultipleComment) {
+                      e.target.select();
+                    }
+                  }}
+                  onChange={(e) => {
+                    setComment(e.target.value);
+                    markTouched("comment");
+                  }}
+                  placeholder={isMultipleComment ? VARIOS_SIN_CAMBIAR : "Nota, dedicatoria o detalle de la pista..."}
+                  className={`w-full bg-white dark:bg-[#070a0e] ring-1 ring-slate-300 dark:ring-white/10 px-2.5 py-1.5 rounded-md text-xs font-mono text-slate-900 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-600 focus:outline-none transition resize-y ${
+                    isMultipleComment ? "text-amber-600 dark:text-amber-400 italic bg-amber-500/[0.04] border border-amber-500/40" : ""
+                  } ${
+                    isDirtyComment
+                      ? "ring-amber-400/60 bg-amber-950/10"
+                      : "ring-slate-300 dark:ring-white/[0.08] focus:ring-emerald-500/50"
                   }`}
                 />
               </div>
