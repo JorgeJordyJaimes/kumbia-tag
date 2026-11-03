@@ -223,6 +223,8 @@ export const TrackTable: React.FC = () => {
   // Drag & drop column reordering state
   const [draggingColKey, setDraggingColKey] = useState<string | null>(null);
   const [dragOverColKey, setDragOverColKey] = useState<string | null>(null);
+  const dragSourceKeyRef = useRef<string | null>(null);
+  const isDraggingRef = useRef<boolean>(false);
 
   // Column resizing state
   const [resizingColKey, setResizingColKey] = useState<string | null>(null);
@@ -466,15 +468,19 @@ export const TrackTable: React.FC = () => {
     });
   };
 
-  // Drag and drop handlers with strict HTML5 standard compliance
+  // Drag and drop handlers with strict HTML5 standard compliance & WebView2 fallback
   const handleDragStart = (e: React.DragEvent, colKey: string) => {
     if (resizingColKey) {
       e.preventDefault();
       return;
     }
+    dragSourceKeyRef.current = colKey;
+    isDraggingRef.current = true;
     setDraggingColKey(colKey);
-    e.dataTransfer.setData("text/plain", colKey);
-    e.dataTransfer.setData("application/x-col-key", colKey);
+    try {
+      e.dataTransfer.setData("text/plain", colKey);
+      e.dataTransfer.setData("application/x-col-key", colKey);
+    } catch {}
     e.dataTransfer.effectAllowed = "move";
   };
 
@@ -482,7 +488,7 @@ export const TrackTable: React.FC = () => {
     e.preventDefault();
     e.stopPropagation();
     e.dataTransfer.dropEffect = "move";
-    if (draggingColKey && draggingColKey !== colKey) {
+    if (dragOverColKey !== colKey) {
       setDragOverColKey(colKey);
     }
   };
@@ -491,28 +497,31 @@ export const TrackTable: React.FC = () => {
     e.preventDefault();
     e.stopPropagation();
     e.dataTransfer.dropEffect = "move";
-    if (draggingColKey && dragOverColKey !== colKey) {
+    if (dragOverColKey !== colKey) {
       setDragOverColKey(colKey);
     }
   };
 
-  const handleDragLeave = (e: React.DragEvent, colKey: string) => {
+  const handleDragLeave = (e: React.DragEvent, _colKey: string) => {
     e.preventDefault();
     e.stopPropagation();
-    if (e.currentTarget === e.target && dragOverColKey === colKey) {
-      setDragOverColKey(null);
-    }
   };
 
   const handleDrop = (e: React.DragEvent, targetColKey: string) => {
     e.preventDefault();
     e.stopPropagation();
-    setDragOverColKey(null);
     const sourceKey =
+      dragSourceKeyRef.current ||
       draggingColKey ||
       e.dataTransfer.getData("application/x-col-key") ||
       e.dataTransfer.getData("text/plain");
+
+    setDragOverColKey(null);
     setDraggingColKey(null);
+    dragSourceKeyRef.current = null;
+    setTimeout(() => {
+      isDraggingRef.current = false;
+    }, 120);
 
     if (!sourceKey || sourceKey === targetColKey) return;
 
@@ -523,6 +532,22 @@ export const TrackTable: React.FC = () => {
       if (sourceIdx === -1 || targetIdx === -1) return prev;
       next.splice(sourceIdx, 1);
       next.splice(targetIdx, 0, sourceKey);
+      try {
+        localStorage.setItem("kumbia_tag_column_order_v4", JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  };
+
+  const handleMoveColumn = (key: string, direction: "up" | "down") => {
+    setColumnOrder((prev) => {
+      const next = [...prev];
+      const idx = next.indexOf(key);
+      if (idx === -1) return prev;
+      const targetIdx = direction === "up" ? idx - 1 : idx + 1;
+      if (targetIdx < 0 || targetIdx >= next.length) return prev;
+      next.splice(idx, 1);
+      next.splice(targetIdx, 0, key);
       try {
         localStorage.setItem("kumbia_tag_column_order_v4", JSON.stringify(next));
       } catch {}
@@ -617,11 +642,22 @@ export const TrackTable: React.FC = () => {
         return (aNum - bNum) * multiplier;
       }
 
-      const valA = a[column];
-      const valB = b[column];
+      let valA: any = a[column];
+      let valB: any = b[column];
 
-      if (valA === undefined || valA === null) return 1;
-      if (valB === undefined || valB === null) return -1;
+      if (column === 'real_composer') {
+        valA = a.real_composer || a.composer || '';
+        valB = b.real_composer || b.composer || '';
+      } else if (column === 'support_credit') {
+        valA = a.support_credit || a.composer || '';
+        valB = b.support_credit || b.composer || '';
+      } else if (column === 'vocal_lead') {
+        valA = a.vocal_lead || a.album_artist || '';
+        valB = b.vocal_lead || b.album_artist || '';
+      }
+
+      if (valA === undefined || valA === null || valA === '') return 1;
+      if (valB === undefined || valB === null || valB === '') return -1;
 
       if (typeof valA === "number" && typeof valB === "number") {
         return (valA - valB) * multiplier;
@@ -833,6 +869,7 @@ export const TrackTable: React.FC = () => {
 
   const handleSort = (key: keyof AudioMetadata | "selection" | "index" | "actions") => {
     if (key === "selection" || key === "actions") return;
+    if (isDraggingRef.current) return;
     setSortConfig((prev) => {
       if (prev.column === key) {
         if (prev.direction === "asc") return { column: key, direction: "desc" };
@@ -968,7 +1005,9 @@ export const TrackTable: React.FC = () => {
         onClose={() => setContextMenuPos(null)}
         allColumns={columns}
         visibleColumns={visibleColumns}
+        columnOrder={columnOrder}
         onToggleColumn={handleToggleColumn}
+        onMoveColumn={handleMoveColumn}
         onShowAll={handleShowAll}
         onResetDefaults={handleResetDefaults}
       />
@@ -1049,17 +1088,21 @@ export const TrackTable: React.FC = () => {
                     onDragEnd={() => {
                       setDraggingColKey(null);
                       setDragOverColKey(null);
+                      dragSourceKeyRef.current = null;
+                      setTimeout(() => {
+                        isDraggingRef.current = false;
+                      }, 120);
                     }}
                     onDrop={(e) => handleDrop(e, colKeyStr)}
                     onClick={() => handleSort(col.key)}
-                    className={`relative group font-sans font-semibold text-slate-700 dark:text-slate-300 truncate cursor-pointer hover:text-slate-900 dark:hover:text-white transition-colors flex items-center justify-between select-none px-2 h-7 ${
+                    className={`relative group font-sans font-semibold text-slate-700 dark:text-slate-300 truncate cursor-grab active:cursor-grabbing hover:text-slate-900 dark:hover:text-white transition-all flex items-center justify-between select-none px-2 h-7 ${
                       isOver
-                        ? "bg-emerald-950/90 border-l-4 border-emerald-400 shadow-md shadow-emerald-500/20"
+                        ? "bg-emerald-500/20 border-l-4 border-emerald-400 shadow-[inset_0_0_8px_rgba(52,211,153,0.3)]"
                         : isDragging
-                        ? "opacity-30 bg-studio-bg"
+                        ? "opacity-40 bg-slate-200 dark:bg-white/10 ring-1 ring-emerald-400/50"
                         : ""
                     }`}
-                    title={`Clic: ordenar | Arrastrar: reordenar | Clic derecho: columnas`}
+                    title={`Arrastrar: reordenar columna | Clic: ordenar | Clic derecho: configurar orden`}
                   >
                     <div
                       className={`pointer-events-none select-none flex items-center gap-1 overflow-hidden w-full ${

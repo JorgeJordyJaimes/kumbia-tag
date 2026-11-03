@@ -2,6 +2,7 @@ import React, { useState, useMemo, useEffect, useRef } from "react";
 import {
   Disc,
   Search,
+  ScrollText,
   Play,
   Pause,
   ListPlus,
@@ -25,6 +26,7 @@ import { useStatsStore } from "../../stores/useStatsStore";
 import { calculateSimilarArtists } from "./similarityService";
 import { getTrackCoverBase64, getCachedCoverSync } from "../../services/coverCache";
 import { AudioMetadata } from "../../types";
+import { LyricMatchesView } from "./LyricMatchesView";
 import { FormatBadge } from "../../components/FormatBadge";
 import { HoverMarqueeText } from "../../components/HoverMarqueeText";
 
@@ -86,7 +88,7 @@ let sessionSelectedArtistKey: string | null = null;
 let sessionSelectedReleaseId: string | null = null;
 let sessionGroupBy: GroupByField = "album_artist";
 let sessionSecondaryGenre: string = "ALL";
-let sessionActiveTab: "disco" | "similares" | "metricas" = "disco";
+let sessionActiveTab: "disco" | "similares" | "metricas" | "versiones" = "disco";
 let sessionSortCriteria: SortCriteria = "name";
 let sessionSortAscending: boolean = true;
 export type ExplorerDensityMode = "laptop" | "monitor";
@@ -348,7 +350,7 @@ export const ExplorerView: React.FC = () => {
   }, []);
 
   // 3 Tabs: 'disco' (Discografía) | 'similares' (Voces Similares) | 'metricas' (Estadísticas)
-  const [activeArtistTab, setActiveArtistTabState] = useState<"disco" | "similares" | "metricas">(sessionActiveTab);
+  const [activeArtistTab, setActiveArtistTabState] = useState<"disco" | "similares" | "metricas" | "versiones">(sessionActiveTab);
 
   // Selected Release for Vinyl Hero Stage & Tracklist
   const [selectedReleaseId, setSelectedReleaseIdState] = useState<string | null>(sessionSelectedReleaseId);
@@ -374,7 +376,7 @@ export const ExplorerView: React.FC = () => {
     setSelectedReleaseIdState(val);
   };
 
-  const setActiveArtistTab = (val: "disco" | "similares" | "metricas") => {
+  const setActiveArtistTab = (val: "disco" | "similares" | "metricas" | "versiones") => {
     sessionActiveTab = val;
     setActiveArtistTabState(val);
   };
@@ -1193,6 +1195,19 @@ export const ExplorerView: React.FC = () => {
                   <Activity className="w-3.5 h-3.5" />
                   <span>Estadísticas</span>
                 </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveArtistTab("versiones")}
+                  className={`py-2 px-3 border-b-2 text-xs font-bold flex items-center gap-1.5 transition ${
+                    activeArtistTab === "versiones"
+                      ? "border-emerald-400 text-emerald-400"
+                      : "border-transparent text-slate-400 hover:text-white font-medium"
+                  }`}
+                >
+                  <ScrollText className="w-3.5 h-3.5" />
+                  <span>Versiones (Letras)</span>
+                </button>
               </nav>
             </header>
 
@@ -1782,6 +1797,13 @@ export const ExplorerView: React.FC = () => {
                   </div>
                 </div>
               </div>
+            )}
+
+            {/* =================================================================== */}
+            {/* PESTAÑA 4: DETECTOR DE VERSIONES POR LETRA */}
+            {/* =================================================================== */}
+            {activeArtistTab === "versiones" && (
+              <LyricMatchesView />
             )}
           </>
         ) : (

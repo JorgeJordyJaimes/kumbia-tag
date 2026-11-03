@@ -34,6 +34,8 @@ La ventana de KumbiaTag se estructura verticalmente en cuatro estratos inmutable
 ## 2. 📝 Pestaña [ Editor ]: Tabla Virtualizada e Inspector
 
 ### 2.1. Tabla de Pistas Virtualizada
+- **Reordenamiento Interactivo de Columnas (Drag & Drop):** Las columnas pueden reordenarse libremente arrastrando y soltando sus encabezados de izquierda a derecha con indicador visual vertical de inserción esmeralda/azul, o mediante los botones de desplazamiento rápido (`▲`/`▼`) en el menú contextual de columnas (`ColumnHeaderMenu.tsx`).
+- **Resolución y Herencia de Metadatos Fonográficos:** Las columnas especializadas como *Compositor Real* y *Crédito Soporte* heredan automáticamente el valor de *Compositor* (`composer`) si no poseen un valor biográfico específico. De igual manera, la columna *Voz* hereda de *Cantante / Artista del Álbum* (`album_artist`).
 - **Cursor Activo Amarillo Fluorescente (`#FACC15`):** Barra indicadora de 3 px a la izquierda y fondo ligeramente iluminado en la fila activa, permitiendo al usuario saber exactamente dónde está parado.
 - **Selección en Bloque:** Tinte translúcido suave que preserva la legibilidad cromática de las columnas (Camelot, Sello, Formato).
 - **Pista en Reproducción:** Destacada con un LED esmeralda pulsante y texto verde brillante sobre cualquier nivel de selección.
@@ -41,6 +43,10 @@ La ventana de KumbiaTag se estructura verticalmente en cuatro estratos inmutable
 
 ### 2.2. Panel Inspector de Metadatos (Columna Derecha)
 - **Tarjeta de Carátula Ergonómica:** Alterna entre modo compacto (80×80 px) y expandido (192×192 px). Incluye formato, resolución, peso en KB, botón modal HD (icono de ojo) y botón exclusivo *Guardar Carátula*.
+- **Estructuración Atómica de Metadatos (Sección A y B):**
+  - *Sección A (Lanzamiento / Álbum):* Enfocada exclusivamente en atributos de la edición física (Nombre del Álbum, Año Prensaje, Catálogo, Sello y checkboxes de tipo de edición). Se eliminó la duplicación del cantante a nivel de álbum.
+  - *Sección B (Pista Particular):* Alberga la catalogación atómica del fonograma (Lado, Pista, Título, Grupo, Compositor Real, Crédito Soporte, Género, BPM, Camelot y *Voz / Cantante Principal*). El cantante hereda automáticamente el valor de artista del álbum / cantante de la pista.
+- **Importador de Letras desde `.txt`:** El área de texto de letras incluye un botón superior de carga directa de archivos `.txt` / `.lrc` y admite arrastrar y soltar (*drag & drop*) archivos de texto directamente sobre la caja, cargando el contenido en UTF-8 al instante.
 - **Formulario en Pares:** Disposición en dos columnas para campos complementarios (*Grupo / Cantante*, *Año / Pista*, *Sello / Catálogo*, *BPM / Camelot*, *Género / Comentario*).
 - **Indicador de Discrepancias en Lote (`<Varios/sin cambiar>`):** En selección múltiple, cualquier campo con valores discrepantes entre las pistas seleccionadas muestra el texto itálico y distintivo `<Varios/sin cambiar>`, acompañado por la pastilla `‹varios valores›` y un botón rápido de limpieza `X`.
   - *Conservación selectiva:* Si se mantiene intacto `<Varios/sin cambiar>`, cada pista conserva sus valores originales sin alterarse.
@@ -52,7 +58,17 @@ La ventana de KumbiaTag se estructura verticalmente en cuatro estratos inmutable
 
 ---
 
-## 3. 📻 Consola Inferior Permanente de Reproducción (MusicBee)
+## 3. 🧭 Pestaña [ Explorador ]: Auditorías y Detector de Versiones
+
+El Explorador ofrece cuatro sub-vistas analíticas de la fonoteca:
+1. **Artistas:** Agrupación facetada y conteo de obras por intérprete/grupo.
+2. **Sellos y Catálogo:** Desglose cronológico de lanzamientos por casa disquera.
+3. **Carpetas:** Árbol físico de directorios con salud de metadatos.
+4. **Versiones (Letras):** Algoritmo de detección de temas camuflados o versiones alternativas basado en similitud de texto normalizado (Jaccard token overlap y n-gramas). Agrupa pistas que comparten letras idénticas o ligeramente modificadas con nombres de canción o intérpretes distintos, permitiendo reproducir cada pista in situ o cargarlas en bloque en el Editor.
+
+---
+
+## 4. 📻 Consola Inferior Permanente de Reproducción (MusicBee)
 
 - **Miniatura Interactiva (40×40 px):** Muestra la carátula real del disco sonando. Al hacer clic, navega de inmediato a la vista del Reproductor Inmersivo.
 - **Controles Joya:** Botones maquinados con pulsación táctil (`active:translate-y-[1px]`) para Play/Pause, Stop, Anterior, Siguiente, Aleatorio y Repetición.
@@ -65,7 +81,7 @@ La ventana de KumbiaTag se estructura verticalmente en cuatro estratos inmutable
 
 ---
 
-## 4. 🎧 Vista Reproductor Inmersivo
+## 5. 🎧 Vista Reproductor Inmersivo
 
 - **Mitad Izquierda:** Carátula estática de gran tamaño al $100\%$ de nitidez, sin recortes ni zoom distorsionado. En la esquina superior derecha se proyecta el número de pista gigante (`#01`, `#02`).
 - **Mitad Derecha:** Nombre del grupo en gran tipografía itálica verde esmeralda, ficha editorial con colores de alto contraste (Cantante en cian, Álbum en violeta, Año en coral, Sello en ámbar, Género en naranja) y visualizador de espectro FFT de 16 barras reactivas.
@@ -73,7 +89,7 @@ La ventana de KumbiaTag se estructura verticalmente en cuatro estratos inmutable
 
 ---
 
-## 5. 🪟 Catálogo de Ventanas Modales
+## 6. 🪟 Catálogo de Ventanas Modales
 
 | Modal | Componente React | Propósito y Contenido |
 | :--- | :--- | :--- |
@@ -87,7 +103,7 @@ La ventana de KumbiaTag se estructura verticalmente en cuatro estratos inmutable
 
 ---
 
-## 6. Actualizar cuando
+## 7. Actualizar cuando
 
 - Se agregue una nueva pestaña principal o ventana modal a la aplicación.
 - Se modifique la distribución de controles en la barra de herramientas o consola de audio.

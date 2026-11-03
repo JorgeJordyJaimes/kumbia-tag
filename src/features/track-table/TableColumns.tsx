@@ -365,41 +365,50 @@ export const columns: ColumnDef[] = [
     label: "Voz",
     defaultWidth: 120,
     minWidth: 70,
-    renderCell: (track) => (
-      <div className="truncate pr-2 text-xs text-slate-700 dark:text-slate-300" title={track.vocal_lead}>
-        {track.vocal_lead ? (
-          track.vocal_lead.toLowerCase() === "instrumental" ? (
-            <span className="text-amber-500 font-semibold italic">Instrumental</span>
+    renderCell: (track) => {
+      const val = track.vocal_lead || track.album_artist;
+      return (
+        <div className="truncate pr-2 text-xs text-slate-700 dark:text-slate-300" title={val}>
+          {val ? (
+            val.toLowerCase() === "instrumental" ? (
+              <span className="text-amber-500 font-semibold italic">Instrumental</span>
+            ) : (
+              <span>{val}</span>
+            )
           ) : (
-            <span>{track.vocal_lead}</span>
-          )
-        ) : (
-          <span className="text-slate-600 italic">-</span>
-        )}
-      </div>
-    ),
+            <span className="text-slate-600 italic">-</span>
+          )}
+        </div>
+      );
+    },
   },
   {
     key: "real_composer",
     label: "Compositor Real",
     defaultWidth: 150,
     minWidth: 80,
-    renderCell: (track) => (
-      <div className="truncate pr-2 text-xs text-slate-700 dark:text-slate-300" title={track.real_composer}>
-        {track.real_composer || <span className="text-slate-600 italic">-</span>}
-      </div>
-    ),
+    renderCell: (track) => {
+      const val = track.real_composer || track.composer;
+      return (
+        <div className="truncate pr-2 text-xs text-slate-700 dark:text-slate-300" title={val}>
+          {val || <span className="text-slate-600 italic">-</span>}
+        </div>
+      );
+    },
   },
   {
     key: "support_credit",
     label: "Crédito Soporte",
     defaultWidth: 140,
     minWidth: 80,
-    renderCell: (track) => (
-      <div className="truncate pr-2 text-xs text-slate-500" title={track.support_credit}>
-        {track.support_credit || <span className="text-slate-600 italic">-</span>}
-      </div>
-    ),
+    renderCell: (track) => {
+      const val = track.support_credit || track.composer;
+      return (
+        <div className="truncate pr-2 text-xs text-slate-500" title={val}>
+          {val || <span className="text-slate-600 italic">-</span>}
+        </div>
+      );
+    },
   },
   {
     key: "agent_notes",

@@ -10,6 +10,7 @@ import {
   Music,
   Sparkles,
   X,
+  UploadCloud,
 } from "lucide-react";
 import { useLibraryStore } from "../../stores/useLibraryStore";
 import { MetadataUpdate, AudioMetadata, BatchOperationReport } from "../../types";
@@ -166,7 +167,7 @@ export const MetadataEditor: React.FC = () => {
       setPhysicalSide(
         current.physical_side || (current.release_format === "CD" ? "" : current.track_number === 2 ? "B" : "A")
       );
-      setVocalLead(current.vocal_lead || "");
+      setVocalLead(current.vocal_lead || current.album_artist || current.artist || "");
       setRealComposer(current.real_composer || current.composer || "");
       setSupportCredit(current.support_credit || current.composer || "");
       setIsCompilation(!!current.is_compilation);
@@ -240,9 +241,9 @@ export const MetadataEditor: React.FC = () => {
       // Campos fonográficos comunes
       setReleaseFormat(getCommonValue(selectedTracks, (t) => t.release_format) || "45");
       setPhysicalSide(getCommonValue(selectedTracks, (t) => t.physical_side));
-      setVocalLead(getCommonValue(selectedTracks, (t) => t.vocal_lead));
-      setRealComposer(getCommonValue(selectedTracks, (t) => t.real_composer));
-      setSupportCredit(getCommonValue(selectedTracks, (t) => t.support_credit));
+      setVocalLead(getCommonValue(selectedTracks, (t) => t.vocal_lead || t.album_artist || t.artist));
+      setRealComposer(getCommonValue(selectedTracks, (t) => t.real_composer || t.composer));
+      setSupportCredit(getCommonValue(selectedTracks, (t) => t.support_credit || t.composer));
       setIsCompilation(getCommonBool(selectedTracks, (t) => t.is_compilation));
       setIsVariousArtists(getCommonBool(selectedTracks, (t) => t.is_various_artists));
       setIsSplitRelease(getCommonBool(selectedTracks, (t) => t.is_split_release));
@@ -384,6 +385,9 @@ export const MetadataEditor: React.FC = () => {
         update.release_format = releaseFormat || "45";
         update.physical_side = releaseFormat === "CD" ? "" : physicalSide;
         update.vocal_lead = vocalLead.trim();
+        if (touchedFields.has("vocalLead") && !touchedFields.has("albumArtist") && vocalLead.toLowerCase() !== "instrumental" && vocalLead.trim().length > 0) {
+          update.album_artist = vocalLead.trim();
+        }
         update.real_composer = realComposer.trim();
         update.support_credit = supportCredit.trim();
         update.is_compilation = isCompilation;
@@ -462,6 +466,9 @@ export const MetadataEditor: React.FC = () => {
         }
         if (touchedFields.has("vocalLead") && vocalLead !== VARIOS_SIN_CAMBIAR) {
           update.vocal_lead = vocalLead.trim();
+        if (touchedFields.has("vocalLead") && !touchedFields.has("albumArtist") && vocalLead.toLowerCase() !== "instrumental" && vocalLead.trim().length > 0) {
+          update.album_artist = vocalLead.trim();
+        }
         }
         if (touchedFields.has("realComposer") && realComposer !== VARIOS_SIN_CAMBIAR) {
           update.real_composer = realComposer.trim();
@@ -674,7 +681,7 @@ export const MetadataEditor: React.FC = () => {
       // Campos fonográficos Kumbia Sound
       setReleaseFormat(current.release_format || "45");
       setPhysicalSide(current.physical_side || (current.track_number === 2 ? "B" : "A"));
-      setVocalLead(current.vocal_lead || "");
+      setVocalLead(current.vocal_lead || current.album_artist || current.artist || "");
       setRealComposer(current.real_composer || current.composer || "");
       setSupportCredit(current.support_credit || current.composer || "");
       setIsCompilation(!!current.is_compilation);
@@ -710,9 +717,9 @@ export const MetadataEditor: React.FC = () => {
 
       setReleaseFormat(getCommonValue(selectedTracks, (t) => t.release_format) || "45");
       setPhysicalSide(getCommonValue(selectedTracks, (t) => t.physical_side));
-      setVocalLead(getCommonValue(selectedTracks, (t) => t.vocal_lead));
-      setRealComposer(getCommonValue(selectedTracks, (t) => t.real_composer));
-      setSupportCredit(getCommonValue(selectedTracks, (t) => t.support_credit));
+      setVocalLead(getCommonValue(selectedTracks, (t) => t.vocal_lead || t.album_artist || t.artist));
+      setRealComposer(getCommonValue(selectedTracks, (t) => t.real_composer || t.composer));
+      setSupportCredit(getCommonValue(selectedTracks, (t) => t.support_credit || t.composer));
       setIsCompilation(getCommonBool(selectedTracks, (t) => t.is_compilation));
       setIsVariousArtists(getCommonBool(selectedTracks, (t) => t.is_various_artists));
       setIsSplitRelease(getCommonBool(selectedTracks, (t) => t.is_split_release));
@@ -726,6 +733,39 @@ export const MetadataEditor: React.FC = () => {
       setIsUnreleasedRecording(getCommonBool(selectedTracks, (t) => t.is_unreleased_recording));
       setOrigin45Catalog(getCommonValue(selectedTracks, (t) => t.origin_45_catalog));
       setAgentNotes(getCommonValue(selectedTracks, (t) => t.agent_notes));
+    }
+  };
+
+  const handleLyricsFileInput = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const text = event.target?.result;
+      if (typeof text === "string") {
+        setLyrics(text.trim());
+        markTouched("lyrics");
+      }
+    };
+    reader.readAsText(file, "UTF-8");
+    e.target.value = "";
+  };
+
+  const handleLyricsDrop = (e: React.DragEvent<HTMLTextAreaElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const files = e.dataTransfer.files;
+    if (files && files.length > 0) {
+      const file = files[0];
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        const text = event.target?.result;
+        if (typeof text === "string") {
+          setLyrics(text.trim());
+          markTouched("lyrics");
+        }
+      };
+      reader.readAsText(file, "UTF-8");
     }
   };
 
@@ -1121,6 +1161,20 @@ export const MetadataEditor: React.FC = () => {
                     )}
                   </div>
                   <div className="flex items-center gap-1.5">
+                    <label
+                      className="text-[10px] text-slate-600 dark:text-slate-300 hover:text-sky-600 dark:hover:text-sky-300 flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/[0.06] hover:bg-slate-200 dark:hover:bg-white/10 border border-slate-300 dark:border-white/10 cursor-pointer transition active:translate-y-[1px]"
+                      title="Importar archivo .txt o .lrc con la letra de la canción"
+                    >
+                      <UploadCloud className="w-3 h-3 text-sky-500" />
+                      <span>Cargar .txt</span>
+                      <input
+                        type="file"
+                        accept=".txt,.lrc,text/plain"
+                        onChange={handleLyricsFileInput}
+                        className="hidden"
+                      />
+                    </label>
+
                     {lyrics && (
                       <button
                         type="button"
@@ -1155,7 +1209,12 @@ export const MetadataEditor: React.FC = () => {
                     setLyrics(e.target.value);
                     markTouched("lyrics");
                   }}
-                  placeholder="Letra de la canción o versos LRC..."
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                  }}
+                  onDrop={handleLyricsDrop}
+                  placeholder="Pega la letra aquí o arrastra un archivo .txt / .lrc..."
                   className={`w-full bg-white dark:bg-[#070a0e] ring-1 ring-slate-300 dark:ring-white/10 px-2.5 py-1.5 rounded-md text-xs font-mono text-slate-900 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-600 focus:outline-none transition resize-y ${
                     isMultipleLyrics ? "text-amber-600 dark:text-amber-400 italic bg-amber-500/[0.04] border border-amber-500/40" : ""
                   } ${
@@ -1255,21 +1314,6 @@ export const MetadataEditor: React.FC = () => {
 
               <div className="grid grid-cols-2 gap-2">
                 <Input
-                  label="Cantante Principal (Álbum)"
-                  value={albumArtist}
-                  onChange={(e) => {
-                    setAlbumArtist(e.target.value);
-                    markTouched("albumArtist");
-                  }}
-                  onClear={() => {
-                    setAlbumArtist("");
-                    markTouched("albumArtist");
-                  }}
-                  isDirty={isDirtyAlbumArtist}
-                  isMultiple={isMultipleAlbumArtist}
-                  placeholder="Nombre del cantante o solista"
-                />
-                <Input
                   label="Año Prensaje"
                   type="number"
                   value={year}
@@ -1286,9 +1330,6 @@ export const MetadataEditor: React.FC = () => {
                   placeholder="1975"
                   className="font-mono"
                 />
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
                 <Input
                   label="Número Catálogo Físico"
                   value={catalogNumber}
@@ -1305,22 +1346,23 @@ export const MetadataEditor: React.FC = () => {
                   placeholder="LPS-2001, VIR-1024"
                   className="font-mono text-amber-500 dark:text-amber-300 font-semibold"
                 />
-                <Input
-                  label="Sello Editor"
-                  value={publisher}
-                  onChange={(e) => {
-                    setPublisher(e.target.value);
-                    markTouched("publisher");
-                  }}
-                  onClear={() => {
-                    setPublisher("");
-                    markTouched("publisher");
-                  }}
-                  isDirty={isDirtyPublisher}
-                  isMultiple={isMultiplePublisher}
-                  placeholder="Infopesa, Virrey, Sono Radio"
-                />
               </div>
+
+              <Input
+                label="Sello Editor"
+                value={publisher}
+                onChange={(e) => {
+                  setPublisher(e.target.value);
+                  markTouched("publisher");
+                }}
+                onClear={() => {
+                  setPublisher("");
+                  markTouched("publisher");
+                }}
+                isDirty={isDirtyPublisher}
+                isMultiple={isMultiplePublisher}
+                placeholder="Infopesa, Virrey, Sono Radio"
+              />
 
               {/* Banderas Booleanas del Álbum */}
               <div className="space-y-1.5 pt-1 border-t border-slate-200 dark:border-white/10">

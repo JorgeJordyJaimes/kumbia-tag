@@ -6,7 +6,22 @@
 > **No contiene (ver):** Hitos futuros y roadmap → [07-gestion/roadmap.md](./roadmap.md); Decisiones técnicas consolidadas → [03-arquitectura/decisiones.md](../03-arquitectura/decisiones.md).  
 > **Depende de:** [07-gestion/git.md](./git.md).  
 > **Entregar a otra IA para:** Conocer el historial de cambios recientes, redactar notas de lanzamiento o auditar la evolución del código.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-10-31 · **Describe la versión:** v0.1.0 / commit 600bbca  
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-03 · **Describe la versión:** v0.2.0
+
+---
+
+## [0.2.0] — 2026-11-03
+
+### ✨ Funcionalidades Añadidas (`feat`)
+- **Reordenamiento Interactivo de Columnas (Drag & Drop):** Capacidad de reorganizar las columnas de la tabla de pistas arrastrando y soltando sus cabeceras horizontalmente con indicador de inserción visual, o utilizando los botones de desplazamiento rápido (`▲`/`▼`) en el menú contextual de columnas (`TrackTable.tsx`, `ColumnHeaderMenu.tsx`).
+- **Importación de Letras desde Archivos `.txt` / `.lrc`:** Soporte completo para cargar letras de canciones directamente en el inspector mediante un botón dedicado *"Cargar .txt"* o arrastrando y soltando archivos de texto sobre el área de letra (`MetadataEditor.tsx`).
+- **Detector de Versiones y Coincidencias por Letra:** Nueva sub-vista en la pestaña Explorador (*Versiones (Letras)*) que aplica algoritmos de normalización de texto y similitud por solapamiento de tokens (Jaccard) para descubrir temas con títulos o artistas cambiados que comparten la misma letra musical, con reproducción integrada y selección directa hacia el editor (`ExplorerView.tsx`, `LyricMatchesView.tsx`).
+- **Atomización y Herencia de Voz en Sección B:** Eliminación de la duplicación de cantante en Sección A (Álbum) y consolidación en Sección B (Pista Particular), heredando automáticamente el valor de artista del álbum / cantante de la pista (`MetadataEditor.tsx`).
+
+### 🐛 Correcciones de Errores (`fix`)
+- **Herencia en Columnas "Compositor Real" y "Crédito Soporte":** Corrección de celdas vacías en la tabla del editor; ahora heredan automáticamente el valor de la columna *Compositor* (`composer`) tanto en renderizado como en ordenamiento (`TableColumns.tsx`, `TrackTable.tsx`).
+- **Herencia en Columna "Voz":** Ahora hereda el valor de *Cantante* (`album_artist`) cuando `vocal_lead` no ha sido especificado explícitamente (`TableColumns.tsx`, `TrackTable.tsx`).
+- **Prevención de Ordenamiento Accidental al Arrastrar:** Supresión del evento de clic para ordenar cuando se finaliza una operación de arrastrar y soltar de columnas (`TrackTable.tsx`).
 
 ---
 
