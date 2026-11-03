@@ -83,7 +83,7 @@ La ventana de KumbiaTag se estructura verticalmente en cuatro estratos inmutable
 | **Analizador de Tempo DSP** | `AnalyzerModal.tsx` | Configuración y ejecución de análisis rítmico multihilo Rayon para BPM con barra de avance porcentual. |
 | **Renombrador Masivo** | `BatchRenamerModal.tsx` | Renombrador en dos fases con previsualización en vivo, tokens de formato y prevención de colisiones. |
 | **Analizador de Discrepancias** | `DiscrepancyAnalyzerModal.tsx` | Auditoría ortográfica por columnas críticas con unificación canónica y pila de Deshacer (*Undo*). |
-| **Visor de Carátula en Tamaño Original** | `FullCoverModal.tsx` | Lightbox flotante frontal directo que proyecta la carátula al 100% en tamaño original nativo o ajustada a pantalla con alternancia de zoom interactivo (1:1), metadatos técnicos en píldora flotante y cierre inmediato mediante fondo o Esc. |
+| **Visor de Carátula en Tamaño Original** | `FullCoverModal.tsx` | Lightbox flotante frontal directo renderizado vía portal en `document.body` para centrarse sobre toda la ventana de la aplicación, proyectando la carátula al 100% en tamaño original nativo o ajustada a pantalla con alternancia de zoom interactivo (1:1), controles armonizados para modo claro y oscuro, y cierre inmediato mediante fondo o Esc. |
 
 ---
 
