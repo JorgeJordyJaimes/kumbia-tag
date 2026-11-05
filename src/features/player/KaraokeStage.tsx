@@ -848,16 +848,6 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
                             <span>Escuchar</span>
                           </button>
 
-                          {/* Fijar en tiempo de reproducción actual */}
-                          <button
-                            type="button"
-                            onClick={(e) => snapToCurrentTime(idx, e)}
-                            className="px-1.5 py-0.5 rounded bg-white/5 hover:bg-white/15 text-slate-400 hover:text-sky-300 text-[10px] font-mono transition"
-                            title={`Fijar este verso exactamente en ${formatMmSsCc(currentTime)}`}
-                          >
-                            📍 Fijar ({formatMmSsCc(currentTime)})
-                          </button>
-
                           {/* Borrar timestamp de esta línea */}
                           <button
                             type="button"
@@ -878,9 +868,9 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
                             type="button"
                             onClick={(e) => snapToCurrentTime(idx, e)}
                             className="px-2 py-0.5 rounded bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 text-[10.5px] font-mono font-semibold border border-sky-500/40"
-                            title="Fijar este verso en el segundo que suena ahora"
+                            title="Asignar a este verso el segundo exacto que suena en el reproductor en este instante"
                           >
-                            📍 Fijar en {formatMmSsCc(currentTime)}
+                            📍 Capturar tiempo actual ({formatMmSsCc(currentTime)})
                           </button>
                           <button
                             type="button"
@@ -940,8 +930,9 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
                             type="button"
                             onClick={(e) => snapToCurrentTime(idx, e)}
                             className="px-2 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-[10px] font-mono border border-amber-500/40"
+                            title="Registrar marca en este instante con el ratón"
                           >
-                            📍 Fijar en {formatMmSsCc(currentTime)}
+                            📍 Marcar ahora ({formatMmSsCc(currentTime)})
                           </button>
                         </div>
                       ) : (
