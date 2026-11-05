@@ -57,6 +57,7 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
 
   // Modos de operación: "normal" (reproducción), "edit" (calibración individual), "tap_record" (grabación con barra espaciadora)
   const [stageMode, setStageMode] = useState<StageMode>("normal");
+  const originalLinesSnapshot = useRef<LyricLine[]>([]);
   const [syncDraftLines, setSyncDraftLines] = useState<LyricLine[]>([]);
   const [currentSyncIndex, setCurrentSyncIndex] = useState<number>(0);
   const [selectedEditIndex, setSelectedEditIndex] = useState<number | null>(null);
@@ -167,11 +168,25 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
       text: l.text,
       time: typeof l.time === "number" && l.time >= 0 ? l.time : -1,
     }));
+    // Guardar copia exacta de respaldo para poder cancelar sin alterar nada
+    originalLinesSnapshot.current = draft.map((l) => ({ ...l }));
     setSyncDraftLines(draft);
     updateLyricLinesDraft(draft);
     setStageMode("edit");
     setUserScrolling(false);
     setSyncSavedSuccess(false);
+    setEditingLineIndex(null);
+  };
+
+  // 3.1. Cancelar edición y revertir todos los cambios de la sesión
+  const handleCancelEdit = () => {
+    setIsRecordingTapSync(false);
+    if (originalLinesSnapshot.current.length > 0) {
+      setSyncDraftLines(originalLinesSnapshot.current);
+      updateLyricLinesDraft(originalLinesSnapshot.current);
+    }
+    setStageMode("normal");
+    setUserScrolling(false);
     setEditingLineIndex(null);
   };
 
@@ -470,6 +485,16 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
             <div className="flex items-center gap-2">
               <button
                 type="button"
+                onClick={handleCancelEdit}
+                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-red-500/20 text-slate-300 hover:text-red-300 border border-white/10 hover:border-red-500/30 text-xs font-semibold transition active:scale-95 shadow-sm"
+                title="Descartar los cambios de esta sesión y volver al modo normal"
+              >
+                <X className="w-3.5 h-3.5 text-red-400" />
+                <span>Cancelar</span>
+              </button>
+
+              <button
+                type="button"
                 onClick={handleResetAllTimestamps}
                 className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/25 border border-red-500/30 text-red-300 hover:text-red-200 text-xs font-semibold transition"
                 title="Reiniciar todos los timestamps a cero"
@@ -501,11 +526,11 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
               <button
                 type="button"
                 onClick={exitMode}
-                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 text-xs font-semibold transition"
-                title="Finalizar edición y volver a la vista del karaoke normal"
+                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/30 text-sky-300 hover:text-white text-xs font-semibold transition active:scale-95"
+                title="Finalizar edición manteniendo los cambios en pantalla"
               >
-                <X className="w-3.5 h-3.5" />
-                <span>Listo</span>
+                <Check className="w-3.5 h-3.5 text-sky-400" />
+                <span>Finalizar</span>
               </button>
             </div>
           ) : (

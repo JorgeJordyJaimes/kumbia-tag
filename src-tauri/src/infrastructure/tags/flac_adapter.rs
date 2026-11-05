@@ -278,7 +278,17 @@ impl TagRepository for FlacAdapter {
                 if key.trim().is_empty() { vorbis.remove("INITIALKEY"); } else { vorbis.set("INITIALKEY", vec![key.clone()]); }
             }
             if let Some(ref l) = update.lyrics {
-                if l.trim().is_empty() { vorbis.remove("LYRICS"); vorbis.remove("UNSYNCED LYRICS"); } else { vorbis.set("LYRICS", vec![l.clone()]); }
+                let lrc_path = path.with_extension("lrc");
+                if l.trim().is_empty() {
+                    vorbis.remove("LYRICS");
+                    vorbis.remove("UNSYNCED LYRICS");
+                    if lrc_path.exists() {
+                        let _ = std::fs::remove_file(&lrc_path);
+                    }
+                } else {
+                    vorbis.set("LYRICS", vec![l.clone()]);
+                    let _ = std::fs::write(&lrc_path, l);
+                }
             }
 
             // Phonographic Cataloging fields (Kumbia Sound)

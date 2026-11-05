@@ -11,6 +11,8 @@ import {
   Sparkles,
   X,
   UploadCloud,
+  Maximize2,
+  Minimize2,
 } from "lucide-react";
 import { useLibraryStore } from "../../stores/useLibraryStore";
 import { MetadataUpdate, AudioMetadata, BatchOperationReport } from "../../types";
@@ -55,6 +57,10 @@ export const MetadataEditor: React.FC = () => {
 
   // Selector de Pestañas: General vs Avanzadas (Catalogación Fonográfica Kumbia Sound)
   const [activeInspectorTab, setActiveInspectorTab] = useState<"general" | "advanced">("general");
+
+  // Expansión rápida de altura para áreas de texto (Letra y Comentario)
+  const [lyricsExpanded, setLyricsExpanded] = useState<boolean>(false);
+  const [commentExpanded, setCommentExpanded] = useState<boolean>(false);
 
   // Rastreo de campos modificados activamente para guardado atómico en lote
   const [touchedFields, setTouchedFields] = useState<Set<string>>(new Set());
@@ -1158,6 +1164,16 @@ export const MetadataEditor: React.FC = () => {
                       />
                     </label>
 
+                    <button
+                      type="button"
+                      onClick={() => setLyricsExpanded(!lyricsExpanded)}
+                      className="text-[10px] text-slate-500 dark:text-slate-400 hover:text-sky-500 dark:hover:text-sky-300 flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-slate-200/50 dark:hover:bg-white/[0.06] transition-colors"
+                      title={lyricsExpanded ? "Restablecer a tamaño original (4 líneas)" : "Agrandar caja de letra (12 líneas)"}
+                    >
+                      {lyricsExpanded ? <Minimize2 className="w-3 h-3" /> : <Maximize2 className="w-3 h-3" />}
+                      <span>{lyricsExpanded ? "Reducir" : "Agrandar"}</span>
+                    </button>
+
                     {lyrics && (
                       <button
                         type="button"
@@ -1181,8 +1197,9 @@ export const MetadataEditor: React.FC = () => {
                   </div>
                 </div>
                 <textarea
-                  rows={4}
+                  rows={lyricsExpanded ? 12 : 4}
                   value={lyrics}
+                  style={{ minHeight: "92px", resize: "vertical" }}
                   onFocus={(e) => {
                     if (isMultipleLyrics) {
                       e.target.select();
@@ -1198,7 +1215,7 @@ export const MetadataEditor: React.FC = () => {
                   }}
                   onDrop={handleLyricsDrop}
                   placeholder="Pega la letra aquí o arrastra un archivo .txt / .lrc..."
-                  className={`w-full bg-white dark:bg-[#070a0e] ring-1 ring-slate-300 dark:ring-white/10 px-2.5 py-1.5 rounded-md text-xs font-mono text-slate-900 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-600 focus:outline-none transition resize-y ${
+                  className={`w-full min-h-[92px] bg-white dark:bg-[#070a0e] ring-1 ring-slate-300 dark:ring-white/10 px-2.5 py-1.5 rounded-md text-xs font-mono text-slate-900 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-600 focus:outline-none transition-colors resize-y ${
                     isMultipleLyrics ? "text-amber-600 dark:text-amber-400 italic bg-amber-500/[0.04] border border-amber-500/40" : ""
                   } ${
                     isDirtyLyrics
@@ -1225,6 +1242,16 @@ export const MetadataEditor: React.FC = () => {
                     )}
                   </div>
                   <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setCommentExpanded(!commentExpanded)}
+                      className="text-[10px] text-slate-500 dark:text-slate-400 hover:text-sky-500 dark:hover:text-sky-300 flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-slate-200/50 dark:hover:bg-white/[0.06] transition-colors"
+                      title={commentExpanded ? "Restablecer a tamaño original (4 líneas)" : "Agrandar caja de comentario (12 líneas)"}
+                    >
+                      {commentExpanded ? <Minimize2 className="w-3 h-3" /> : <Maximize2 className="w-3 h-3" />}
+                      <span>{commentExpanded ? "Reducir" : "Agrandar"}</span>
+                    </button>
+
                     {comment && (
                       <button
                         type="button"
@@ -1248,8 +1275,9 @@ export const MetadataEditor: React.FC = () => {
                   </div>
                 </div>
                 <textarea
-                  rows={4}
+                  rows={commentExpanded ? 12 : 4}
                   value={comment}
+                  style={{ minHeight: "92px", resize: "vertical" }}
                   onFocus={(e) => {
                     if (isMultipleComment) {
                       e.target.select();
@@ -1260,7 +1288,7 @@ export const MetadataEditor: React.FC = () => {
                     markTouched("comment");
                   }}
                   placeholder={isMultipleComment ? VARIOS_SIN_CAMBIAR : "Nota, dedicatoria o detalle de la pista..."}
-                  className={`w-full bg-white dark:bg-[#070a0e] ring-1 ring-slate-300 dark:ring-white/10 px-2.5 py-1.5 rounded-md text-xs font-mono text-slate-900 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-600 focus:outline-none transition resize-y ${
+                  className={`w-full min-h-[92px] bg-white dark:bg-[#070a0e] ring-1 ring-slate-300 dark:ring-white/10 px-2.5 py-1.5 rounded-md text-xs font-mono text-slate-900 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-600 focus:outline-none transition-colors resize-y ${
                     isMultipleComment ? "text-amber-600 dark:text-amber-400 italic bg-amber-500/[0.04] border border-amber-500/40" : ""
                   } ${
                     isDirtyComment

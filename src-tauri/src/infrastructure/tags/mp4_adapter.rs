@@ -273,7 +273,16 @@ impl TagRepository for Mp4Adapter {
             }
         }
         if let Some(ref l) = update.lyrics {
-            tag.set_lyrics(l);
+            let lrc_path = path.with_extension("lrc");
+            if l.trim().is_empty() {
+                tag.remove_lyrics();
+                if lrc_path.exists() {
+                    let _ = std::fs::remove_file(&lrc_path);
+                }
+            } else {
+                tag.set_lyrics(l);
+                let _ = std::fs::write(&lrc_path, l);
+            }
         }
 
         // Phonographic Cataloging fields (Kumbia Sound)
