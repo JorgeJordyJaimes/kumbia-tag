@@ -13,6 +13,9 @@
 ## [0.3.0] — 2026-11-05
 
 ### ✨ Funcionalidades Añadidas (`feat`)
+- **Auto-Scroll Activo y Edición No Destructiva en Tap-to-Sync:** Corrección integral del seguimiento visual en el modo sincronizador; ahora el riel de letras desciende automáticamente manteniendo enfocado el verso a marcar al 38% del viewport, con libertad total de scroll con rueda del ratón y botón flotante de retorno rápido (`KaraokeStage.tsx`).
+- **Reanudación y Preservación de Marcas Parciales:** Los timestamps marcados ya no se borran al salir o reingresar al modo sincronizador; la vista arranca automáticamente en el primer verso pendiente para continuar sesiones interrumpidas (`KaraokeStage.tsx`).
+- **Corrección y Pre-escucha Individual por Verso:** Clic en cualquier estrofa para saltar a editarla directamente con pre-escucha automática del compás previo (`-1.5s`), botón para quitar marca individual (`X`), navegación con flechas del teclado y botón de reseteo integral (`Reiniciar Todo`) (`KaraokeStage.tsx`).
 - **Motor de Karaoke Funcional y Ultraliviano:** Implementado escenario de letras sincronizadas en tiempo real con desplazamiento GPU `translate3d`, seguimiento de estrofa activa por índice binario $O(\log N)$, desenfoque visual de versos inactivos y salto temporal por clic (`seek`) a cualquier línea (`KaraokeStage.tsx`, `lyricsService.ts`).
 - **Modo Estudio "Tap-to-Sync" con Barra Espaciadora:** Herramienta interactiva para generar timestamps al ritmo de la música en pistas inéditas sin necesidad de escribir números a mano; permite marcar versos con la barra espaciadora, deshacer marcas (`Ctrl+Z`), reiniciar y guardar permanentemente tanto en etiquetas del archivo (`USLT`/`SYLT`) como en archivo `.lrc` hermano (`KaraokeStage.tsx`, `usePlayerStore.ts`).
 - **Búsqueda y Descarga Automática desde LRCLIB:** Consulta en un clic a la base abierta de letras LRCLIB para obtener timestamps y letras sincronizadas al vuelo (`lyricsService.ts`).
