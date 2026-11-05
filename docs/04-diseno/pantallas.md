@@ -92,23 +92,22 @@ El Explorador ofrece cuatro sub-vistas analíticas de la fonoteca:
 
 ---
 
-## 5. 🎧 Vista Reproductor Inmersivo
+## 5. 🎧 Vista Reproductor Inmersivo (Pantalla Unificada)
 
 - **Mitad Izquierda (Carátula de Álbum):** Carátula estática de gran tamaño al $100\%$ de nitidez dentro de un contenedor centrado con esquinas redondeadas (`rounded-2xl`) y sombra profunda, sin recortes ni zoom distorsionado. Se eliminaron los botones duplicados de reproducción y formato de la esquina inferior izquierda para mantener la pieza gráfica limpia y despejada. En la esquina superior derecha se proyecta el número de pista gigante (`#01`, `#02`) y en la superior izquierda el botón `[← Volver]`.
-- **Mitad Derecha Simétrica (Lienzo de Letra / Ficha a Todo lo Ancho):**
-  - *Diseño a Todo lo Ancho (`w-full`) y Elevación:* Tanto la tarjeta de letras como la Ficha Editorial ocupan todo el ancho horizontal disponible (`w-full`), manteniendo perfecta simetría en altura y márgenes con la portada izquierda, sin restricciones angostas verticales tipo columna de smartphone. Acabado en vidrio esmerilado translúcido (*backdrop blur* con superficie adaptada a modo oscuro `#0b0f17`/90 y modo claro `#ffffff`/85).
-  - *Ventana Focal de Teleprompter y Desplazamiento Ascendente Continuo:* En lugar de saturar la vista con 18 líneas simultáneas, el visor proyecta una ventana focal concentrada:
-    - **Frase Activa Centrada (al 48% vertical):** Tipografía gigante (`text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black`), alumbrada en verde neón esmeralda (`text-emerald-500` / `text-emerald-400`), escala `scale-[1.04]` y resplandor sutil.
-    - **Versos Inmediatos (distancia = 1):** El verso que acaba de cantarse y va subiendo hacia arriba, y el que viene subiendo desde abajo por cantar, se mantienen visibles en gris suave (`opacity-45`, `scale-100`).
-    - **Borde Periférico y Ocultamiento Inteligente:** Frases a dos líneas se atenúan al $15\%$ con leve desenfoque, mientras que las frases a 3 o más renglones de distancia se ocultan (`opacity-0 pointer-events-none`), evitando el ruido visual. Si el usuario mueve la rueda del ratón, temporalmente se revelan todas las líneas para lectura libre, y a los 3.2s se recentra automáticamente.
-    - **Máscara Gradual y Relleno `py-[38vh]`:** Conforme avanza la música, lo ya cantado sube gradualmente disolviéndose en el degradado superior, y lo que viene entra subiendo desde el degradado inferior.
-  - *División Poética en Estrofas:* Detección y preservación de renglones vacíos provenientes del metadato de letras y archivos `.lrc`. Las estrofas se separan con un espaciado generoso (`mt-8 sm:mt-10 md:mt-12`), agrupando visualmente las líneas cantadas en bloques rítmicos armoniosos.
-  - *Zona Superior Limpia y Controles Flotantes:* Se eliminó la doble barra de herramientas fija que saturaba la parte superior de las letras. En su lugar, un grupo flotante minimalista en la esquina superior derecha contiene el conmutador `[🎵 Karaoke / 📋 Ficha]`, el botón `[⚙️ Herramientas]` y el botón `[ListMusic Cola]`.
+- **Mitad Derecha Unificada (Ficha + Cola + Karaoke en un solo lienzo):**
+  - *Diseño Integrado de Tres Pisos:* En lugar de alternar entre pantallas separadas e incompatibles, el panel derecho fusiona toda la información esencial de la pista en un único lienzo simétrico con acabado de vidrio esmerilado translúcido (*backdrop blur* con superficie adaptada a modo oscuro `#0b0f17`/90 y modo claro `#ffffff`/85):
+    1. **Piso Superior (Ficha Editorial):** Pegado en la parte superior del panel. Despliega el nombre del grupo orquestal (`font-serif italic font-bold text-3xl sm:text-5xl text-emerald-400`), los badges de metadatos con separadores `/` (Cantante en celeste, Álbum en violeta, Año en coral, Sello en ámbar y Género en mandarina) y el título del tema actual (`02— JUVENTUD`) con sneak peek stencil del tema siguiente (`03— DULCE INÉS`).
+    2. **Piso Intermedio (Mini-Cola de 3 Pistas con Scroll Interno - Zona Azul):** Recuadro con altura fija para exactamente 3 filas visibles (~114 px) y scrollbar fino independiente. Si la cola tiene 10, 24 o más canciones, el usuario puede scrollear con la rueda del ratón libremente navegando por toda la lista de a 3 temas a la vez. Cada fila muestra número de pista, botón interactivo de Play/Pause, título, badge de formato de audio y duración, con auto-scroll suave para mantener la pista activa en foco.
+    3. **Piso Inferior (Recuadro Contenido de Karaoke / Letra Animada - Zona Verde):** Recuadro delimitado con borde y fondo atenuado (`flex-1 min-h-[170px]`) que encuadra el teleprompter musical. Al tener un espacio contenido verticalmente:
+       - **Enfoque Lumínico:** La frase sonando en vivo se ubica en el centro exacto con tipografía grande (`text-2xl` a `text-5xl font-black`) y brillo esmeralda neón (`text-emerald-500` / `text-emerald-400`).
+       - **Desplazamiento Ascendente Fluido:** El verso recién cantado sube y se desvanece por el degradado superior de la máscara, mientras el verso siguiente entra subiendo suavemente desde el degradado inferior.
+       - **Contención de Ruido:** Los versos a más de 2 líneas de distancia se ocultan (`opacity-0 pointer-events-none`), garantizando que la letra se perciba limpia, dosificada y concentrada en el momento presente.
+  - *Zona Superior Limpia y Controles Flotantes:* Botonera minimalista en la esquina superior derecha con el botón `[⚙️ Herramientas]` (ecualizador, calibración milimétrica de timestamps, grabación al vuelo y LRCLIB) y el botón `[ListMusic Cola]` (para añadir pistas desde la biblioteca o vaciar la lista).
 - **Drawer Lateral de Herramientas y Ajustes del Reproductor:** Panel deslizante derecho que agrupa de manera organizada:
-  - Selector de Modo de Pantalla (Karaoke vs. Ficha Editorial).
+  - Diseño de Pantalla: conmutador para mostrar/ocultar el recuadro de 3 pistas en cola.
   - Herramientas de Letras: estado de sincronía, botón `[✏️ Modo Edición Milimétrica]`, botón `[⚡ Grabar al Vuelo con Espacio]` y botón `[🔍 Buscar Letra Online (LRCLIB)]`.
   - Acústica y Espectro FFT: visualizador de espectro reactivo de 24 barras en tiempo real, detección de BPM y botón directo al Ecualizador de 20 bandas (AIMP).
-  - Opciones de Visualización: conmutador para el resumen de 3 pistas en cola.
 - **Drawer de Cola de Reproducción:** Panel lateral deslizable para buscar temas en la cola, agregar canciones de la biblioteca o vaciar la lista.
 
 ---

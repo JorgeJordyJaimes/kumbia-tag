@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import {
   ArrowLeft,
   X,
@@ -12,7 +12,6 @@ import {
   Disc,
   Plus,
   SlidersHorizontal,
-  Mic2,
   Edit3,
   Keyboard,
   Sliders,
@@ -49,8 +48,6 @@ export const PlayerView: React.FC = () => {
     seek,
     lyrics,
     activeLyricIndex,
-    viewMode,
-    setViewMode,
     fetchLyricsOnline,
     isLoadingLyrics,
     setKaraokeStageMode,
@@ -76,6 +73,20 @@ export const PlayerView: React.FC = () => {
     index: number;
   } | null>(null);
   const [isConfirmClearOpen, setIsConfirmClearOpen] = useState<boolean>(false);
+
+  // Referencias para el mini resumen scrollable de 3 temas
+  const miniQueueListRef = useRef<HTMLDivElement>(null);
+  const activeTrackItemRef = useRef<HTMLDivElement>(null);
+
+  // Auto-scroll suave para mantener la pista activa visible en el recuadro de 3 temas
+  useEffect(() => {
+    if (activeTrackItemRef.current && miniQueueListRef.current) {
+      activeTrackItemRef.current.scrollIntoView({
+        block: "nearest",
+        behavior: "smooth",
+      });
+    }
+  }, [queueIndex]);
 
   // Load cover art on demand
   useEffect(() => {
@@ -132,16 +143,9 @@ export const PlayerView: React.FC = () => {
     }
   }, [currentTrack?.path, tracks]);
 
-  // Context previous and next track for preview
-  const prevTrack = queueIndex > 0 ? queue[queueIndex - 1] : null;
+  // Context next track for peek preview
   const nextTrack =
     queueIndex >= 0 && queueIndex < queue.length - 1 ? queue[queueIndex + 1] : null;
-
-  const prevTrackNumber = prevTrack?.track_number
-    ? String(prevTrack.track_number).padStart(2, "0")
-    : queueIndex > 0 && prevTrack
-    ? String(queueIndex).padStart(2, "0")
-    : "00";
 
   // Filtered queue items for slide-out drawer
   const filteredQueue = queue.filter((t) => {
@@ -243,248 +247,237 @@ export const PlayerView: React.FC = () => {
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(16,185,129,0.06),transparent_70%)] pointer-events-none" />
 
         {/* Tarjeta a todo lo ancho simétrica en altura con la portada */}
-        <div className="w-full h-full flex flex-col rounded-2xl md:rounded-3xl overflow-hidden relative shadow-2xl transition-all duration-300 bg-white/85 dark:bg-[#0b0f17]/90 backdrop-blur-2xl border border-slate-200/90 dark:border-white/[0.08] shadow-[0_20px_50px_rgba(0,0,0,0.08)] dark:shadow-[0_25px_60px_-15px_rgba(0,0,0,0.85)] ring-1 ring-slate-900/5 dark:ring-white/10 group/card">
-          {viewMode === "karaoke" ? (
-            <div className="w-full h-full flex-1 overflow-hidden relative">
-              <KaraokeStage
-                lines={lyrics?.lines || []}
-                activeIndex={activeLyricIndex}
-                synced={!!lyrics?.synced}
-                onSeek={seek}
-                onFetchOnline={fetchLyricsOnline}
-                isLoadingLyrics={isLoadingLyrics}
-              />
-            </div>
-          ) : (
-            <div className="w-full h-full overflow-y-auto p-6 sm:p-8 md:p-10 flex flex-col justify-between">
-              <div className="flex-1 flex flex-col justify-center w-full">
-              {/* Nombre del Grupo en grande y en itálica con color verde neón esmeralda */}
-              {currentTrack && (
-                <div className="mb-3 sm:mb-4">
-                  <h2
-                    className="font-serif italic font-bold text-4xl sm:text-5xl md:text-6xl lg:text-7xl xl:text-8xl text-emerald-400 tracking-tight leading-[1.08] drop-shadow-[0_4px_24px_rgba(52,211,153,0.35)] select-text"
-                    title={`Grupo: ${currentTrack.artist || currentTrack.album_artist || "Desconocido"}`}
-                  >
-                    {currentTrack.artist || currentTrack.album_artist || "Grupo Desconocido"}
-                  </h2>
-                </div>
-              )}
+        <div className="w-full h-full flex flex-col rounded-2xl md:rounded-3xl overflow-hidden relative shadow-2xl transition-all duration-300 bg-white/85 dark:bg-[#0b0f17]/90 backdrop-blur-2xl border border-slate-200/90 dark:border-white/[0.08] shadow-[0_20px_50px_rgba(0,0,0,0.08)] dark:shadow-[0_25px_60px_-15px_rgba(0,0,0,0.85)] ring-1 ring-slate-900/5 dark:ring-white/10 group/card p-4 sm:p-5 md:p-6 flex flex-col justify-between gap-3 sm:gap-4">
+          
+          {/* ========================================================================= */}
+          {/* 1. SECCIÓN SUPERIOR: FICHA EDITORIAL (FLECHA ROJA) */}
+          {/* ========================================================================= */}
+          <div className="w-full flex-shrink-0 animate-fade-in pr-28">
+            {/* Nombre del Grupo en grande y en itálica con color verde neón esmeralda */}
+            {currentTrack && (
+              <div className="mb-1.5 sm:mb-2">
+                <h2
+                  className="font-serif italic font-bold text-3xl sm:text-4xl md:text-5xl text-emerald-500 dark:text-emerald-400 tracking-tight leading-[1.08] drop-shadow-[0_4px_24px_rgba(52,211,153,0.35)] select-text"
+                  title={`Grupo: ${currentTrack.artist || currentTrack.album_artist || "Desconocido"}`}
+                >
+                  {currentTrack.artist || currentTrack.album_artist || "Grupo Desconocido"}
+                </h2>
+              </div>
+            )}
 
-              {/* Ficha Editorial: Cantante, Álbum, Año, Sello, Género (cada uno con color único diferenciado) */}
-              {(() => {
-                const items: { key: string; label: string; value: string; colorClass: string }[] = [];
+            {/* Ficha Editorial: Cantante, Álbum, Año, Sello, Género (cada uno con color único diferenciado) */}
+            {(() => {
+              const items: { key: string; label: string; value: string; colorClass: string }[] = [];
 
-                if (currentTrack) {
-                  // 1. Cantante (Azul Cielo / Cyan Neón)
-                  if (
-                    currentTrack.album_artist &&
-                    currentTrack.album_artist.trim().toLowerCase() !== currentTrack.artist?.trim().toLowerCase()
-                  ) {
-                    items.push({
-                      key: "singer",
-                      label: "Cantante",
-                      value: currentTrack.album_artist,
-                      colorClass: "text-sky-400",
-                    });
-                  }
-
-                  // 2. Álbum (Violeta Orquídea / Malva)
-                  if (currentTrack.album && currentTrack.album.trim()) {
-                    items.push({
-                      key: "album",
-                      label: "Álbum",
-                      value: currentTrack.album,
-                      colorClass: "text-purple-300",
-                    });
-                  }
-
-                  // 3. Año (Rojo Coral Neón)
-                  if (currentTrack.year) {
-                    items.push({
-                      key: "year",
-                      label: "Año",
-                      value: String(currentTrack.year),
-                      colorClass: "text-rose-400 font-bold",
-                    });
-                  }
-
-                  // 4. Sello Discográfico (Dorado Ámbar)
-                  if (currentTrack.publisher && currentTrack.publisher.trim()) {
-                    items.push({
-                      key: "publisher",
-                      label: "Sello",
-                      value: currentTrack.publisher,
-                      colorClass: "text-amber-400",
-                    });
-                  }
-
-                  // 5. Género (Naranja Mandarina)
-                  if (currentTrack.genre && currentTrack.genre.trim()) {
-                    items.push({
-                      key: "genre",
-                      label: "Género",
-                      value: currentTrack.genre,
-                      colorClass: "text-orange-400",
-                    });
-                  }
-
-                  // Fallback si no tiene metadatos adicionales
-                  if (items.length === 0) {
-                    items.push({
-                      key: "year-fallback",
-                      label: "Año",
-                      value: "SINGLE",
-                      colorClass: "text-rose-400 font-bold",
-                    });
-                  }
+              if (currentTrack) {
+                // 1. Cantante (Azul Cielo / Cyan Neón)
+                if (
+                  currentTrack.album_artist &&
+                  currentTrack.album_artist.trim().toLowerCase() !== currentTrack.artist?.trim().toLowerCase()
+                ) {
+                  items.push({
+                    key: "singer",
+                    label: "Cantante",
+                    value: currentTrack.album_artist,
+                    colorClass: "text-sky-500 dark:text-sky-400",
+                  });
                 }
 
-                if (items.length === 0) return null;
+                // 2. Álbum (Violeta Orquídea / Malva)
+                if (currentTrack.album && currentTrack.album.trim()) {
+                  items.push({
+                    key: "album",
+                    label: "Álbum",
+                    value: currentTrack.album,
+                    colorClass: "text-purple-500 dark:text-purple-300",
+                  });
+                }
 
-                return (
-                  <div className="flex flex-wrap items-center gap-2 text-xs md:text-sm font-mono tracking-widest uppercase font-semibold text-slate-400">
-                    {items.map((item, idx) => (
-                      <React.Fragment key={item.key}>
-                        {idx > 0 && <span className="text-slate-600 select-none">/</span>}
-                        <span className={item.colorClass} title={item.label}>
-                          {item.value}
-                        </span>
-                      </React.Fragment>
-                    ))}
-                  </div>
-                );
-              })()}
+                // 3. Año (Rojo Coral Neón)
+                if (currentTrack.year) {
+                  items.push({
+                    key: "year",
+                    label: "Año",
+                    value: String(currentTrack.year),
+                    colorClass: "text-rose-500 dark:text-rose-400 font-bold",
+                  });
+                }
 
-              {/* Giant Editorial Title with Next Track Sneak Peek */}
-              <div className="mt-2 flex items-baseline justify-between gap-4">
-                <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black text-white tracking-tight leading-none uppercase drop-shadow-md">
-                  <span className="text-slate-500 mr-2">{currentTrackNumber}—</span>
-                  <span>{currentTrack?.title || currentTrack?.filename || "Sin Reproducción"}</span>
-                </h1>
+                // 4. Sello Discográfico (Dorado Ámbar)
+                if (currentTrack.publisher && currentTrack.publisher.trim()) {
+                  items.push({
+                    key: "publisher",
+                    label: "Sello",
+                    value: currentTrack.publisher,
+                    colorClass: "text-amber-500 dark:text-amber-400",
+                  });
+                }
 
-                {/* Peeking Next Track Title in Muted Stencil Style (Reference Mockup) */}
-                {nextTrack && (
-                  <div
-                    onClick={() => playTrack(nextTrack, queue)}
-                    className="hidden xl:flex items-baseline gap-1 text-slate-600 hover:text-slate-400 cursor-pointer select-none transition flex-shrink-0"
-                    title={`Siguiente: ${nextTrack.title || nextTrack.filename}`}
-                  >
-                    <span className="text-xl font-bold font-mono text-slate-700">
-                      {nextTrackNumber}—
-                    </span>
-                    <span className="text-2xl font-black uppercase tracking-tight truncate max-w-[140px]">
-                      {nextTrack.title || nextTrack.filename}
-                    </span>
-                  </div>
-                )}
-              </div>
+                // 5. Género (Naranja Mandarina)
+                if (currentTrack.genre && currentTrack.genre.trim()) {
+                  items.push({
+                    key: "genre",
+                    label: "Género",
+                    value: currentTrack.genre,
+                    colorClass: "text-orange-500 dark:text-orange-400",
+                  });
+                }
 
-              {/* ================================================================= */}
-              {/* MINI RESUMEN TRANSPARENTE: ANTERIOR, ACTUAL, SIGUIENTE */}
-              {/* (Solicitado por el usuario: transparente, ocultable y de 3 temas) */}
-              {/* ================================================================= */}
-              {showMiniSummary && (
-                <div className="mt-8 rounded-lg bg-slate-50 dark:bg-white/[0.02] border border-slate-200 dark:border-white/[0.08] p-3 sm:p-4 shadow-sm dark:shadow-[0_15px_35px_rgba(0,0,0,0.6)] animate-fade-in transition-all">
-                  <div className="flex items-center justify-between mb-2 px-2 text-[10px] font-mono uppercase text-slate-400 font-bold tracking-wider">
-                    <span>Resumen de Pista en Reproductor</span>
-                    <span className="text-emerald-400 font-normal">
-                      Posición {queueIndex >= 0 ? queueIndex + 1 : 0} de {queue.length}
-                    </span>
-                  </div>
+                // Fallback si no tiene metadatos adicionales
+                if (items.length === 0) {
+                  items.push({
+                    key: "year-fallback",
+                    label: "Año",
+                    value: "SINGLE",
+                    colorClass: "text-rose-500 dark:text-rose-400 font-bold",
+                  });
+                }
+              }
 
-                  <div className="divide-y divide-white/[0.04] text-xs font-mono">
-                    {/* 1. Tema Anterior */}
-                    <div
-                      onClick={() => prevTrack && playTrack(prevTrack, queue)}
-                      className={`py-2 px-2.5 rounded-lg flex items-center justify-between transition group ${
-                        prevTrack
-                          ? "hover:bg-white/[0.04] cursor-pointer text-slate-400 hover:text-slate-200"
-                          : "opacity-40 text-slate-600 cursor-default"
-                      }`}
-                      title={prevTrack ? "Reproducir tema anterior" : "No hay tema anterior"}
-                    >
-                      <div className="flex items-center gap-3 truncate pr-4">
-                        <Play className="w-3.5 h-3.5 text-slate-500 group-hover:text-emerald-400 flex-shrink-0" />
-                        <span className="text-slate-500 w-7">{prevTrack ? `${prevTrackNumber}—` : "—"}</span>
-                        <span className="truncate">
-                          {prevTrack ? (prevTrack.title || prevTrack.filename) : "(Inicio de la lista)"}
-                        </span>
-                        {prevTrack?.format && (
-                          <FormatBadge
-                            format={prevTrack.format}
-                            bitrateKbps={prevTrack.bitrate_kbps}
-                            size="xs"
-                          />
-                        )}
-                      </div>
-                      <span className="text-slate-500 tabular-nums flex-shrink-0">
-                        {prevTrack ? formatDuration(prevTrack.duration_secs) : "--:--"}
+              if (items.length === 0) return null;
+
+              return (
+                <div className="flex flex-wrap items-center gap-2 text-xs md:text-sm font-mono tracking-widest uppercase font-semibold text-slate-500 dark:text-slate-400">
+                  {items.map((item, idx) => (
+                    <React.Fragment key={item.key}>
+                      {idx > 0 && <span className="text-slate-400 dark:text-slate-600 select-none">/</span>}
+                      <span className={item.colorClass} title={item.label}>
+                        {item.value}
                       </span>
-                    </div>
+                    </React.Fragment>
+                  ))}
+                </div>
+              );
+            })()}
 
-                    {/* 2. Tema Sonando Ahora (Highlight Activo con Borde y Transparencia) */}
-                    <div
-                      onClick={togglePlay}
-                      className="py-2.5 px-2.5 my-0.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-300 dark:border-emerald-500/30 flex items-center justify-between text-slate-900 dark:text-white font-semibold cursor-pointer shadow-sm group"
-                      title={isPlaying ? "Pausar" : "Reanudar"}
-                    >
-                      <div className="flex items-center gap-3 truncate pr-4">
-                        {isPlaying ? (
-                          <Pause className="w-3.5 h-3.5 text-emerald-400 fill-emerald-400 flex-shrink-0 animate-pulse" />
-                        ) : (
-                          <Play className="w-3.5 h-3.5 text-emerald-400 fill-emerald-400 flex-shrink-0 ml-0.5" />
-                        )}
-                        <span className="text-emerald-400 font-bold w-7">{currentTrackNumber}—</span>
-                        <span className="truncate text-white group-hover:text-emerald-200">
-                          {currentTrack ? (currentTrack.title || currentTrack.filename) : "Ninguna canción activa"}
-                        </span>
-                        {currentTrack?.format && (
-                          <FormatBadge
-                            format={currentTrack.format}
-                            bitrateKbps={currentTrack.bitrate_kbps}
-                            size="xs"
-                          />
-                        )}
-                      </div>
-                      <span className="text-emerald-400 font-bold tabular-nums flex-shrink-0">
-                        {currentTrack ? formatDuration(currentTrack.duration_secs || duration) : "--:--"}
-                      </span>
-                    </div>
+            {/* Giant Editorial Title with Next Track Sneak Peek */}
+            <div className="mt-1.5 flex items-baseline justify-between gap-4">
+              <h1 className="text-2xl sm:text-3xl md:text-4xl font-black text-slate-900 dark:text-white tracking-tight leading-none uppercase drop-shadow-sm">
+                <span className="text-slate-400 dark:text-slate-500 mr-2">{currentTrackNumber}—</span>
+                <span>{currentTrack?.title || currentTrack?.filename || "Sin Reproducción"}</span>
+              </h1>
 
-                    {/* 3. Tema Siguiente */}
-                    <div
-                      onClick={() => nextTrack && playTrack(nextTrack, queue)}
-                      className={`py-2 px-2.5 rounded-lg flex items-center justify-between transition group ${
-                        nextTrack
-                          ? "hover:bg-white/[0.04] cursor-pointer text-slate-400 hover:text-slate-200"
-                          : "opacity-40 text-slate-600 cursor-default"
-                      }`}
-                      title={nextTrack ? "Reproducir tema siguiente" : "No hay tema siguiente"}
-                    >
-                      <div className="flex items-center gap-3 truncate pr-4">
-                        <Play className="w-3.5 h-3.5 text-slate-500 group-hover:text-emerald-400 flex-shrink-0" />
-                        <span className="text-slate-500 w-7">{nextTrack ? `${nextTrackNumber}—` : "—"}</span>
-                        <span className="truncate">
-                          {nextTrack ? (nextTrack.title || nextTrack.filename) : "(Fin de la lista)"}
-                        </span>
-                        {nextTrack?.format && (
-                          <FormatBadge
-                            format={nextTrack.format}
-                            bitrateKbps={nextTrack.bitrate_kbps}
-                            size="xs"
-                          />
-                        )}
-                      </div>
-                      <span className="text-slate-500 tabular-nums flex-shrink-0">
-                        {nextTrack ? formatDuration(nextTrack.duration_secs) : "--:--"}
-                      </span>
-                    </div>
-                  </div>
+              {/* Peeking Next Track Title in Muted Stencil Style */}
+              {nextTrack && (
+                <div
+                  onClick={() => playTrack(nextTrack, queue)}
+                  className="hidden xl:flex items-baseline gap-1 text-slate-400 dark:text-slate-600 hover:text-slate-700 dark:hover:text-slate-300 cursor-pointer select-none transition flex-shrink-0"
+                  title={`Siguiente: ${nextTrack.title || nextTrack.filename}`}
+                >
+                  <span className="text-lg font-bold font-mono text-slate-400 dark:text-slate-700">
+                    {nextTrackNumber}—
+                  </span>
+                  <span className="text-xl font-black uppercase tracking-tight truncate max-w-[140px]">
+                    {nextTrack.title || nextTrack.filename}
+                  </span>
                 </div>
               )}
             </div>
           </div>
-        )}
+
+          {/* ========================================================================= */}
+          {/* 2. SECCIÓN INTERMEDIA: LISTADO DE 3 TEMAS CON SCROLL (ZONA AZUL) */}
+          {/* ========================================================================= */}
+          {showMiniSummary && (
+            <div className="w-full rounded-xl bg-slate-50 dark:bg-white/[0.02] border border-slate-200 dark:border-white/[0.08] p-2 sm:p-2.5 shadow-sm dark:shadow-[0_10px_25px_rgba(0,0,0,0.5)] flex-shrink-0 animate-fade-in">
+              <div className="flex items-center justify-between mb-1 px-2 text-[10px] font-mono uppercase text-slate-500 dark:text-slate-400 font-bold tracking-wider">
+                <span>Resumen de Pista en Reproductor</span>
+                <span className="text-emerald-600 dark:text-emerald-400 font-normal">
+                  Posición {queueIndex >= 0 ? queueIndex + 1 : 0} de {queue.length}
+                </span>
+              </div>
+
+              {/* Contenedor con altura fija para exactamente 3 filas visibles (~114px) con scroll vertical */}
+              <div
+                ref={miniQueueListRef}
+                className="h-[114px] overflow-y-auto overflow-x-hidden scrollbar-thin divide-y divide-slate-200/60 dark:divide-white/[0.04] text-xs font-mono pr-0.5"
+              >
+                {queue.length > 0 ? (
+                  queue.map((track, idx) => {
+                    const isCurrent = idx === queueIndex;
+                    const trackNum = track.track_number
+                      ? String(track.track_number).padStart(2, "0")
+                      : String(idx + 1).padStart(2, "0");
+
+                    return (
+                      <div
+                        key={`${track.path}-${idx}`}
+                        ref={isCurrent ? activeTrackItemRef : null}
+                        onClick={() => {
+                          if (isCurrent) {
+                            togglePlay();
+                          } else {
+                            playTrack(track, queue);
+                          }
+                        }}
+                        className={`h-[38px] px-2.5 rounded-lg flex items-center justify-between transition group cursor-pointer ${
+                          isCurrent
+                            ? "bg-emerald-50 dark:bg-emerald-950/25 border border-emerald-400/40 text-slate-900 dark:text-white font-bold shadow-sm"
+                            : "hover:bg-slate-200/50 dark:hover:bg-white/[0.04] text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
+                        }`}
+                        title={isCurrent ? (isPlaying ? "Pausar" : "Reanudar") : `Reproducir: ${track.title || track.filename}`}
+                      >
+                        <div className="flex items-center gap-3 truncate pr-4">
+                          {isCurrent ? (
+                            isPlaying ? (
+                              <Pause className="w-3.5 h-3.5 text-emerald-500 fill-emerald-500 flex-shrink-0 animate-pulse" />
+                            ) : (
+                              <Play className="w-3.5 h-3.5 text-emerald-500 fill-emerald-500 flex-shrink-0 ml-0.5" />
+                            )
+                          ) : (
+                            <Play className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 group-hover:text-emerald-400 flex-shrink-0" />
+                          )}
+                          <span className={`w-7 flex-shrink-0 ${isCurrent ? "text-emerald-600 dark:text-emerald-400 font-bold" : "text-slate-400 dark:text-slate-500"}`}>
+                            {trackNum}—
+                          </span>
+                          <span className="truncate">
+                            {track.title || track.filename}
+                          </span>
+                          {track.format && (
+                            <FormatBadge
+                              format={track.format}
+                              bitrateKbps={track.bitrate_kbps}
+                              size="xs"
+                            />
+                          )}
+                        </div>
+                        <span className={`tabular-nums flex-shrink-0 text-[11px] ${isCurrent ? "text-emerald-600 dark:text-emerald-400 font-bold" : "text-slate-400 dark:text-slate-500"}`}>
+                          {formatDuration(track.duration_secs)}
+                        </span>
+                      </div>
+                    );
+                  })
+                ) : currentTrack ? (
+                  <div className="h-[38px] px-2.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/25 border border-emerald-400/40 flex items-center justify-between text-slate-900 dark:text-white font-bold">
+                    <div className="flex items-center gap-3 truncate pr-4">
+                      <Play className="w-3.5 h-3.5 text-emerald-500 fill-emerald-500 flex-shrink-0 ml-0.5" />
+                      <span className="text-emerald-600 dark:text-emerald-400 font-bold w-7">{currentTrackNumber}—</span>
+                      <span className="truncate">{currentTrack.title || currentTrack.filename}</span>
+                    </div>
+                    <span className="tabular-nums text-emerald-600 dark:text-emerald-400">{formatDuration(currentTrack.duration_secs || duration)}</span>
+                  </div>
+                ) : (
+                  <div className="h-[38px] flex items-center justify-center text-slate-400 text-xs">
+                    Cola vacía
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* ========================================================================= */}
+          {/* 3. SECCIÓN INFERIOR: RECUADRO DE LETRA ANIMADA / KARAOKE (ZONA VERDE) */}
+          {/* ========================================================================= */}
+          <div className="w-full flex-1 min-h-[170px] rounded-xl overflow-hidden relative border border-slate-200/90 dark:border-white/[0.08] bg-slate-50/70 dark:bg-black/35 backdrop-blur-md shadow-inner flex flex-col animate-fade-in">
+            <KaraokeStage
+              lines={lyrics?.lines || []}
+              activeIndex={activeLyricIndex}
+              synced={!!lyrics?.synced}
+              onSeek={seek}
+              onFetchOnline={fetchLyricsOnline}
+              isLoadingLyrics={isLoadingLyrics}
+            />
+          </div>
         </div>
       </div>
 
@@ -492,30 +485,6 @@ export const PlayerView: React.FC = () => {
       {/* CONTROLES FLOTANTES SUPERIORES (ESQUINA SUPERIOR DERECHA) */}
       {/* ========================================================================= */}
       <div className="absolute top-6 right-6 z-30 flex items-center gap-2">
-        {/* Conmutador Rápido Ficha / Karaoke */}
-        <button
-          type="button"
-          onClick={() => setViewMode(viewMode === "karaoke" ? "info" : "karaoke")}
-          className={`px-3 py-1.5 rounded-full border transition flex items-center gap-1.5 shadow-md active:scale-95 text-xs font-semibold backdrop-blur-md ${
-            viewMode === "karaoke"
-              ? "bg-emerald-500 text-slate-950 border-emerald-400 font-bold shadow-emerald-500/20"
-              : "bg-white/90 hover:bg-white text-slate-800 border-slate-300 dark:bg-black/60 dark:hover:bg-black/80 dark:border-white/15 dark:text-slate-200"
-          }`}
-          title={viewMode === "karaoke" ? "Ver ficha editorial de la pista" : "Ver letras y karaoke interactivo"}
-        >
-          {viewMode === "karaoke" ? (
-            <>
-              <Disc className="w-3.5 h-3.5 text-slate-950" />
-              <span>Ficha</span>
-            </>
-          ) : (
-            <>
-              <Mic2 className="w-3.5 h-3.5 text-emerald-500" />
-              <span>Karaoke</span>
-            </>
-          )}
-        </button>
-
         {/* Botón Herramientas (Abre el Drawer Lateral de Herramientas y Ajustes) */}
         <button
           type="button"
@@ -837,33 +806,32 @@ export const PlayerView: React.FC = () => {
               {/* Bloque 1: Modo de Visualización */}
               <div>
                 <h4 className="text-[11px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold mb-2">
-                  Modo de Pantalla
+                  Diseño de Pantalla
                 </h4>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="p-3 rounded-xl bg-white dark:bg-black/40 border border-slate-200 dark:border-white/10 flex items-center justify-between">
+                  <div className="flex items-center gap-2.5">
+                    <ListMusic className="w-4 h-4 text-emerald-500" />
+                    <div>
+                      <div className="text-xs font-bold text-slate-900 dark:text-white">
+                        Resumen de 3 Pistas en Cola
+                      </div>
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                        Mostrar lista interactiva con scroll entre la ficha y la letra
+                      </div>
+                    </div>
+                  </div>
                   <button
                     type="button"
-                    onClick={() => setViewMode("karaoke")}
-                    className={`flex items-center justify-center gap-2 p-2.5 rounded-xl border text-xs font-semibold transition active:scale-95 ${
-                      viewMode === "karaoke"
-                        ? "bg-emerald-500 text-slate-950 border-emerald-400 font-bold shadow-md shadow-emerald-500/20"
-                        : "bg-white dark:bg-black/40 border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5"
+                    onClick={() => setShowMiniSummary(!showMiniSummary)}
+                    className={`w-10 h-6 rounded-full transition-colors relative flex items-center p-0.5 ${
+                      showMiniSummary ? "bg-emerald-500" : "bg-slate-300 dark:bg-white/20"
                     }`}
                   >
-                    <Mic2 className="w-4 h-4" />
-                    <span>Karaoke (Letras)</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setViewMode("info")}
-                    className={`flex items-center justify-center gap-2 p-2.5 rounded-xl border text-xs font-semibold transition active:scale-95 ${
-                      viewMode === "info"
-                        ? "bg-emerald-500 text-slate-950 border-emerald-400 font-bold shadow-md shadow-emerald-500/20"
-                        : "bg-white dark:bg-black/40 border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5"
-                    }`}
-                  >
-                    <Disc className="w-4 h-4" />
-                    <span>Ficha Editorial</span>
+                    <div
+                      className={`w-5 h-5 rounded-full bg-white shadow-md transform transition-transform ${
+                        showMiniSummary ? "translate-x-4" : "translate-x-0"
+                      }`}
+                    />
                   </button>
                 </div>
               </div>
@@ -894,7 +862,6 @@ export const PlayerView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => {
-                      setViewMode("karaoke");
                       setKaraokeStageMode("edit");
                       setShowToolsDrawer(false);
                     }}
@@ -920,7 +887,6 @@ export const PlayerView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => {
-                      setViewMode("karaoke");
                       setKaraokeStageMode("tap_record");
                       setShowToolsDrawer(false);
                     }}

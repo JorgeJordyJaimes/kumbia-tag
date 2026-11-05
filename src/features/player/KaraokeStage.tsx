@@ -707,18 +707,18 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
         style={{
           maskImage:
             stageMode === "normal" && synced
-              ? "linear-gradient(to bottom, transparent 0%, transparent 8%, black 28%, black 72%, transparent 92%, transparent 100%)"
+              ? "linear-gradient(to bottom, transparent 0%, transparent 5%, black 22%, black 78%, transparent 95%, transparent 100%)"
               : "linear-gradient(to bottom, transparent 0%, black 5%, black 95%, transparent 100%)",
           WebkitMaskImage:
             stageMode === "normal" && synced
-              ? "linear-gradient(to bottom, transparent 0%, transparent 8%, black 28%, black 72%, transparent 92%, transparent 100%)"
+              ? "linear-gradient(to bottom, transparent 0%, transparent 5%, black 22%, black 78%, transparent 95%, transparent 100%)"
               : "linear-gradient(to bottom, transparent 0%, black 5%, black 95%, transparent 100%)",
         }}
       >
         {currentLines && currentLines.length > 0 ? (
           <div
-            className={`w-full px-6 sm:px-10 md:px-14 will-change-transform ${
-              stageMode === "normal" && synced ? "py-[38vh]" : "py-16 sm:py-20"
+            className={`w-full px-4 sm:px-6 md:px-8 will-change-transform ${
+              stageMode === "normal" && synced ? "py-14 sm:py-16" : "py-10 sm:py-14"
             }`}
             style={{
               transform: `translate3d(0, ${translateY}px, 0)`,
@@ -794,23 +794,23 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
                   }}
                   className={`
                     group cursor-pointer origin-left transition-all duration-350 ease-out w-full relative
-                    ${isStanzaStart ? "mt-8 sm:mt-10 md:mt-12" : "mt-2 sm:mt-3"}
-                    mb-2 sm:mb-3
+                    ${isStanzaStart ? "mt-6 sm:mt-8" : "mt-1.5 sm:mt-2.5"}
+                    mb-1.5 sm:mb-2.5
                     ${
                       stageMode === "edit"
                         ? isCurrentlySounding
-                          ? "scale-[1.03] text-emerald-300 font-extrabold bg-emerald-950/50 p-4 rounded-xl border-2 border-emerald-400/90 shadow-[0_0_28px_rgba(52,211,153,0.3)]"
+                          ? "scale-[1.03] text-emerald-300 font-extrabold bg-emerald-950/50 p-3 sm:p-4 rounded-xl border-2 border-emerald-400/90 shadow-[0_0_28px_rgba(52,211,153,0.3)]"
                           : isSelectedInEdit
-                          ? "scale-[1.02] text-sky-200 font-semibold bg-sky-950/40 p-4 rounded-xl border border-sky-400/60 shadow-[0_0_20px_rgba(56,189,248,0.2)]"
+                          ? "scale-[1.02] text-sky-200 font-semibold bg-sky-950/40 p-3 sm:p-4 rounded-xl border border-sky-400/60 shadow-[0_0_20px_rgba(56,189,248,0.2)]"
                           : isSyncRecorded
-                          ? "text-slate-200 font-medium opacity-90 hover:opacity-100 bg-white/[0.03] p-3 rounded-lg border border-white/5"
-                          : "text-slate-500 font-normal opacity-50 hover:opacity-80 p-3"
+                          ? "text-slate-200 font-medium opacity-90 hover:opacity-100 bg-white/[0.03] p-2.5 sm:p-3 rounded-lg border border-white/5"
+                          : "text-slate-500 font-normal opacity-50 hover:opacity-80 p-2.5 sm:p-3"
                         : stageMode === "tap_record"
                         ? isSyncCurrentTap
-                          ? "scale-[1.04] text-amber-300 font-extrabold bg-amber-950/60 p-4 rounded-xl border-2 border-amber-400 shadow-[0_0_30px_rgba(251,191,36,0.3)]"
+                          ? "scale-[1.04] text-amber-300 font-extrabold bg-amber-950/60 p-3 sm:p-4 rounded-xl border-2 border-amber-400 shadow-[0_0_30px_rgba(251,191,36,0.3)]"
                           : isSyncRecorded
-                          ? "text-slate-300 font-medium opacity-90 hover:opacity-100 bg-white/[0.02] p-3 rounded-lg border border-white/5"
-                          : "text-slate-500 font-normal opacity-50 hover:opacity-80 p-3"
+                          ? "text-slate-300 font-medium opacity-90 hover:opacity-100 bg-white/[0.02] p-2.5 sm:p-3 rounded-lg border border-white/5"
+                          : "text-slate-500 font-normal opacity-50 hover:opacity-80 p-2.5 sm:p-3"
                         : normalLineClasses
                     }
                   `}
@@ -830,11 +830,11 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
                     className={`leading-tight tracking-tight font-sans select-none transition-all duration-300 ${
                       stageMode === "normal" && synced
                         ? isNormalActive
-                          ? "text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black"
+                          ? "text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-black"
                           : distance === 1
-                          ? "text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold"
-                          : "text-xl sm:text-2xl md:text-3xl lg:text-4xl font-medium"
-                        : "text-2xl sm:text-3xl md:text-4xl font-semibold"
+                          ? "text-xl sm:text-2xl md:text-3xl lg:text-4xl font-bold"
+                          : "text-base sm:text-lg md:text-xl font-medium"
+                        : "text-xl sm:text-2xl md:text-3xl font-semibold"
                     }`}
                   >
                     {line.text}
