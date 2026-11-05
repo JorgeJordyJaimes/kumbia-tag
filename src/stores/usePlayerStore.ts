@@ -118,9 +118,13 @@ interface PlayerState {
   activeLyricIndex: number;
   isLoadingLyrics: boolean;
   viewMode: "info" | "karaoke";
+  isRecordingTapSync: boolean;
 
   // Actions
   setViewMode: (mode: "info" | "karaoke") => void;
+  setIsRecordingTapSync: (isRecording: boolean) => void;
+  seekAndPlay: (time: number) => void;
+  updateLyricLinesDraft: (lines: LyricLine[]) => void;
   fetchLyricsOnline: () => Promise<void>;
   saveSyncedLyrics: (lines: LyricLine[]) => Promise<boolean>;
   loadLyricsForTrack: (track: AudioMetadata) => Promise<void>;
@@ -229,6 +233,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
     activeLyricIndex: -1,
     isLoadingLyrics: false,
     viewMode: "info",
+    isRecordingTapSync: false,
 
     playTrack: async (track: AudioMetadata, newQueue?: AudioMetadata[]) => {
       const state = get();
@@ -332,6 +337,48 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
             : -1;
         set({ currentTime: time, activeLyricIndex: newIdx });
       }
+    },
+
+    seekAndPlay: (time: number) => {
+      if (Number.isFinite(time)) {
+        const validTime = Math.max(0, time);
+        audio.currentTime = validTime;
+        const { lyrics } = get();
+        const newIdx =
+          lyrics && lyrics.lines.length > 0
+            ? findActiveLineIndex(lyrics.lines, validTime, 0.15)
+            : -1;
+        set({ currentTime: validTime, activeLyricIndex: newIdx });
+        ensureEqualizerAttached(audio);
+        resumeAudioContext();
+        audio
+          .play()
+          .then(() => {
+            set({ isPlaying: true });
+          })
+          .catch(console.error);
+      }
+    },
+
+    updateLyricLinesDraft: (lines: LyricLine[]) => {
+      const { currentTrack, currentTime } = get();
+      const hasSynced = lines.some((l) => l.time >= 0);
+      const lrcContent = formatLinesToLrc(lines);
+      const parsed: LyricsResult = {
+        synced: hasSynced,
+        lines,
+        raw: lrcContent,
+      };
+      const activeIdx = findActiveLineIndex(lines, currentTime, 0.15);
+      set({ lyrics: parsed, activeLyricIndex: activeIdx });
+      if (currentTrack) {
+        currentTrack.lyrics = lrcContent;
+        currentTrack.has_lyrics = hasSynced;
+      }
+    },
+
+    setIsRecordingTapSync: (isRecording: boolean) => {
+      set({ isRecordingTapSync: isRecording });
     },
 
     setVolume: (volume: number) => {
