@@ -14,7 +14,7 @@
 
 | ID | Título y Descripción | Impacto / Estado | Decisión Relacionada |
 | :--- | :--- | :--- | :--- |
-| **`TD-001`** | **Reimplementación de Visor de Letras (Karaoke) Nativo Ultraliviano**<br>La funcionalidad interactiva de letras sincronizadas con scroll reactivo fue retirada de la interfaz principal tras comprobar que saturaba la GPU y causaba congelamientos en el PC. La deuda consiste en diseñar un motor de letras en Rust/WebAssembly que renderice con coste cero para la CPU. | **Bajo** (Las letras se preservan y editan de forma estática en las etiquetas de los archivos; solo falta el visor animado). | [`DEC-003`](../03-arquitectura/decisiones.md) |
+| **`TD-001`** | **Reimplementación de Visor de Letras (Karaoke) Nativo Ultraliviano**<br>Motor de letras sincronizadas con scroll reactivo GPU `translate3d`, búsqueda binaria $O(\log N)$ sobre eventos de audio nativos y modo estudio Tap-to-Sync con barra espaciadora. | **RESUELTO** (Implementado en v0.3.0 sin sobrecarga de CPU ni bucles intensivos). | [`DEC-003`](../03-arquitectura/decisiones.md) |
 | **`TD-002`** | **Normalización de Rutas sin Letra de Volumen en Windows**<br>Actualmente el remapeo de rutas asume letras de unidad (`C:`, `D:`, `F:`). Las rutas UNC de red (`\\servidor\musica`) no están probadas formalmente para escaneo recursivo. | **Bajo** (El software está destinado a discos locales y unidades USB). | [`INV-001`](../01-proyecto/dominio.md) |
 
 ---

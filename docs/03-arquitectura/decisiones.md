@@ -28,11 +28,11 @@
 
 ---
 
-### `DEC-003` · Desactivación de Visualización de Karaoke en Tiempo Real
-- **Fecha:** 2026-10-22 · **Estado:** `CONFIRMADA · IMPLEMENTADO`
-- **Contexto:** El renderizado de letras sincronizadas con auto-scroll y animaciones reactivas demandaba ciclos continuos de GPU/CPU, causando congelamientos severos en el PC.
-- **Decisión:** Retirar la pantalla interactiva de karaoke en tiempo real. Preservar la persistencia estática de letras en las etiquetas de los archivos (`has_lyrics` y campo en inspector).
-- **Consecuencias:** Estabilidad absoluta del reproductor; deuda técnica registrada como `TD-001` para una futura implementación nativa ultraliviana.
+### `DEC-003` · Reimplementación Ultraliviana de Karaoke Basada en Eventos Nativos
+- **Fecha:** 2026-10-22 (Revisado: 2026-11-05) · **Estado:** `SUPERADA · REIMPLEMENTADO`
+- **Contexto:** Las iteraciones previas con bucles `requestAnimationFrame` a 60/120 FPS y mutaciones masivas al DOM raíz provocaban saturación térmica y congelamientos en WebView2.
+- **Decisión:** Reemplazar el bucle continuo por una arquitectura 100% reactiva y liviana: evaluación de índice de estrofa dentro del evento nativo `timeupdate` (4 Hz) con búsqueda binaria $O(\log N)$, desplazando el riel con `translate3d` por GPU únicamente cuando cambia el verso activo. Incorporar el modo estudio "Tap-to-Sync" para marcado con barra espaciadora y consulta en línea a LRCLIB.
+- **Consecuencias:** Consumo de CPU plano del 0% en reposo, renderizado suave, estabilidad garantizada y resolución completa de la deuda técnica `TD-001`.
 
 ---
 

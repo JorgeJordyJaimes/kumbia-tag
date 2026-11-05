@@ -13,7 +13,9 @@ import {
   Disc,
   Plus,
   SlidersHorizontal,
+  Mic2,
 } from "lucide-react";
+import { KaraokeStage } from "./KaraokeStage";
 import { usePlayerStore } from "../../stores/usePlayerStore";
 import { useLibraryStore } from "../../stores/useLibraryStore";
 import { useNavigationStore } from "../../stores/useNavigationStore";
@@ -42,6 +44,13 @@ export const PlayerView: React.FC = () => {
     clearQueue,
     addToQueue,
     removeFromQueue,
+    seek,
+    lyrics,
+    activeLyricIndex,
+    viewMode,
+    setViewMode,
+    fetchLyricsOnline,
+    isLoadingLyrics,
   } = usePlayerStore();
 
   const { tracks } = useLibraryStore();
@@ -280,6 +289,21 @@ export const PlayerView: React.FC = () => {
 
           {/* Action Controls: Switch Mode, Toggle Mini Summary, Open Full Queue */}
           <div className="flex items-center gap-2">
+            {/* Botón Alternar Karaoke / Ficha Editorial */}
+            <button
+              type="button"
+              onClick={() => setViewMode(viewMode === "karaoke" ? "info" : "karaoke")}
+              className={`px-3 py-1.5 rounded-lg border transition flex items-center gap-1.5 shadow-md active:scale-95 text-xs font-bold ${
+                viewMode === "karaoke"
+                  ? "bg-emerald-500 text-slate-950 border-emerald-400 shadow-emerald-500/20"
+                  : "bg-black/60 hover:bg-white/10 border-white/15 text-slate-300 hover:text-white"
+              }`}
+              title={viewMode === "karaoke" ? "Ver ficha editorial de la pista" : "Ver letras y karaoke interactivo"}
+            >
+              <Mic2 className="w-3.5 h-3.5" />
+              <span>{viewMode === "karaoke" ? "Ficha" : "Karaoke"}</span>
+            </button>
+
             {/* Botón Ecualizador de 20 Bandas AIMP */}
             <button
               type="button"
@@ -322,7 +346,19 @@ export const PlayerView: React.FC = () => {
         </header>
 
         {/* Main Content Area */}
-        <div className="flex-1 overflow-y-auto p-6 sm:p-8 md:p-10 flex flex-col justify-between z-10">
+        {viewMode === "karaoke" ? (
+          <div className="flex-1 h-full overflow-hidden z-10 flex flex-col">
+            <KaraokeStage
+              lines={lyrics?.lines || []}
+              activeIndex={activeLyricIndex}
+              synced={!!lyrics?.synced}
+              onSeek={seek}
+              onFetchOnline={fetchLyricsOnline}
+              isLoadingLyrics={isLoadingLyrics}
+            />
+          </div>
+        ) : (
+          <div className="flex-1 overflow-y-auto p-6 sm:p-8 md:p-10 flex flex-col justify-between z-10">
           <div className="flex-1 flex flex-col justify-center max-w-4xl">
               {/* Nombre del Grupo en grande y en itálica con color verde neón esmeralda */}
               {currentTrack && (
@@ -550,6 +586,7 @@ export const PlayerView: React.FC = () => {
               )}
             </div>
         </div>
+        )}
       </div>
 
       {/* ========================================================================= */}

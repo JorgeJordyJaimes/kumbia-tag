@@ -1,6 +1,14 @@
 import { create } from "zustand";
 import { AudioMetadata } from "../types";
 import { convertFileSrc } from "@tauri-apps/api/core";
+import {
+  parseLrc,
+  fetchLyricsFromLrclib,
+  LyricsResult,
+  findActiveLineIndex,
+  formatLinesToLrc,
+  LyricLine,
+} from "../services/lyricsService";
 import { useStatsStore } from "./useStatsStore";
 import {
   initEqualizerEngine,
@@ -106,8 +114,16 @@ interface PlayerState {
   queueIndex: number;
   isShuffle: boolean;
   repeatMode: "off" | "all" | "one";
+  lyrics: LyricsResult | null;
+  activeLyricIndex: number;
+  isLoadingLyrics: boolean;
+  viewMode: "info" | "karaoke";
 
   // Actions
+  setViewMode: (mode: "info" | "karaoke") => void;
+  fetchLyricsOnline: () => Promise<void>;
+  saveSyncedLyrics: (lines: LyricLine[]) => Promise<boolean>;
+  loadLyricsForTrack: (track: AudioMetadata) => Promise<void>;
   playTrack: (track: AudioMetadata, newQueue?: AudioMetadata[]) => Promise<void>;
   togglePlay: () => void;
   pause: () => void;
@@ -133,9 +149,19 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
   // Audio Event Listeners (ligeros, sin bucles intensivos)
   audio.addEventListener("timeupdate", () => {
     const time = audio.currentTime;
-    set({ currentTime: time });
-
     const state = get();
+    let newIdx = state.activeLyricIndex;
+
+    if (state.lyrics && state.lyrics.lines.length > 0) {
+      newIdx = findActiveLineIndex(state.lyrics.lines, time, 0.15);
+    }
+
+    if (newIdx !== state.activeLyricIndex) {
+      set({ currentTime: time, activeLyricIndex: newIdx });
+    } else {
+      set({ currentTime: time });
+    }
+
     if (!hasCountedCurrentPlay && state.currentTrack) {
       if (time >= 30 || (audio.duration > 0 && time >= audio.duration * 0.5)) {
         hasCountedCurrentPlay = true;
@@ -199,6 +225,10 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
     queueIndex: -1,
     isShuffle: false,
     repeatMode: "off",
+    lyrics: null,
+    activeLyricIndex: -1,
+    isLoadingLyrics: false,
+    viewMode: "info",
 
     playTrack: async (track: AudioMetadata, newQueue?: AudioMetadata[]) => {
       const state = get();
@@ -214,10 +244,14 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
         queue,
         queueIndex: qIdx,
         currentTime: 0,
+        activeLyricIndex: -1,
         // reset play count flag
         ...(() => { hasCountedCurrentPlay = false; return {}; })(),
         rating: 0,
       });
+
+      // Cargar letra sincronizada en segundo plano sin bloquear reproducción
+      get().loadLyricsForTrack(track);
 
       // Prepare audio source with robust fallback
       try {
@@ -277,7 +311,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
     stopTrack: () => {
       audio.pause();
       audio.currentTime = 0;
-      set({ isPlaying: false, currentTime: 0 });
+      set({ isPlaying: false, currentTime: 0, activeLyricIndex: -1 });
     },
 
     resume: () => {
@@ -291,7 +325,12 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
     seek: (time: number) => {
       if (Number.isFinite(time)) {
         audio.currentTime = time;
-        set({ currentTime: time });
+        const { lyrics } = get();
+        const newIdx =
+          lyrics && lyrics.lines.length > 0
+            ? findActiveLineIndex(lyrics.lines, time, 0.15)
+            : -1;
+        set({ currentTime: time, activeLyricIndex: newIdx });
       }
     },
 
@@ -377,6 +416,104 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
         queue: [],
         queueIndex: -1,
       });
+    },
+
+    setViewMode: (mode: "info" | "karaoke") => {
+      set({ viewMode: mode });
+    },
+
+    loadLyricsForTrack: async (track: AudioMetadata) => {
+      // 1. Si la pista ya tiene la letra en memoria
+      if (track.lyrics && track.lyrics.trim().length > 0) {
+        const parsed = parseLrc(track.lyrics, track.duration_secs);
+        set({ lyrics: parsed, activeLyricIndex: 0 });
+        return;
+      }
+
+      // 2. Si tiene etiqueta de letra pero no se leyó en la carga masiva, leer bajo demanda
+      if (track.has_lyrics) {
+        try {
+          const { invoke } = await import("@tauri-apps/api/core");
+          const metas = await invoke<AudioMetadata[]>("read_tracks_metadata", { paths: [track.path] });
+          if (metas && metas[0] && metas[0].lyrics) {
+            const parsed = parseLrc(metas[0].lyrics, track.duration_secs);
+            track.lyrics = metas[0].lyrics;
+            set({ lyrics: parsed, activeLyricIndex: 0 });
+            return;
+          }
+        } catch (err) {
+          console.warn("No se pudo cargar letra bajo demanda:", err);
+        }
+      }
+
+      // 3. Si no tiene letra local, resetear estado
+      set({ lyrics: null, activeLyricIndex: -1 });
+    },
+
+    fetchLyricsOnline: async () => {
+      const { currentTrack } = get();
+      if (!currentTrack) return;
+
+      set({ isLoadingLyrics: true });
+      try {
+        const artist = currentTrack.artist || currentTrack.album_artist || "";
+        const title = currentTrack.title || currentTrack.filename || "";
+        const album = currentTrack.album || undefined;
+        const result = await fetchLyricsFromLrclib(artist, title, album, currentTrack.duration_secs);
+
+        if (result && result.lines.length > 0) {
+          set({ lyrics: result, activeLyricIndex: 0 });
+          // Si obtuvimos letras con timestamps, guardarlas automáticamente en el archivo
+          if (result.synced) {
+            await get().saveSyncedLyrics(result.lines);
+          }
+        } else {
+          alert(`No se encontraron letras en línea para "${title}" de "${artist}".`);
+        }
+      } catch (err) {
+        console.error("Error al buscar letras en línea:", err);
+      } finally {
+        set({ isLoadingLyrics: false });
+      }
+    },
+
+    saveSyncedLyrics: async (lines: LyricLine[]) => {
+      const { currentTrack } = get();
+      if (!currentTrack || lines.length === 0) return false;
+
+      const lrcContent = formatLinesToLrc(lines);
+      const parsed = parseLrc(lrcContent, currentTrack.duration_secs);
+
+      // 1. Actualizar estado reactivo de forma inmediata en el reproductor
+      set({ lyrics: parsed, activeLyricIndex: 0 });
+      currentTrack.lyrics = lrcContent;
+      currentTrack.has_lyrics = true;
+
+      // 2. Persistir permanentemente en archivo físico a través de Tauri IPC
+      try {
+        const { invoke } = await import("@tauri-apps/api/core");
+        await invoke("save_tracks_metadata", {
+          updates: [
+            {
+              path: currentTrack.path,
+              lyrics: lrcContent,
+            },
+          ],
+        });
+
+        // 3. Actualizar la biblioteca local en Zustand
+        const { useLibraryStore } = await import("./useLibraryStore");
+        useLibraryStore.getState().updateTracksFromUpdates([
+          {
+            path: currentTrack.path,
+            lyrics: lrcContent,
+          },
+        ]);
+        return true;
+      } catch (err) {
+        console.error("Error al guardar letras sincronizadas en disco:", err);
+        return false;
+      }
     },
 
     getFrequencyData: () => {

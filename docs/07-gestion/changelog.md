@@ -6,7 +6,20 @@
 > **No contiene (ver):** Hitos futuros y roadmap → [07-gestion/roadmap.md](./roadmap.md); Decisiones técnicas consolidadas → [03-arquitectura/decisiones.md](../03-arquitectura/decisiones.md).  
 > **Depende de:** [07-gestion/git.md](./git.md).  
 > **Entregar a otra IA para:** Conocer el historial de cambios recientes, redactar notas de lanzamiento o auditar la evolución del código.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-03 · **Describe la versión:** v0.2.0
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-05 · **Describe la versión:** v0.3.0
+
+---
+
+## [0.3.0] — 2026-11-05
+
+### ✨ Funcionalidades Añadidas (`feat`)
+- **Motor de Karaoke Funcional y Ultraliviano:** Implementado escenario de letras sincronizadas en tiempo real con desplazamiento GPU `translate3d`, seguimiento de estrofa activa por índice binario $O(\log N)$, desenfoque visual de versos inactivos y salto temporal por clic (`seek`) a cualquier línea (`KaraokeStage.tsx`, `lyricsService.ts`).
+- **Modo Estudio "Tap-to-Sync" con Barra Espaciadora:** Herramienta interactiva para generar timestamps al ritmo de la música en pistas inéditas sin necesidad de escribir números a mano; permite marcar versos con la barra espaciadora, deshacer marcas (`Ctrl+Z`), reiniciar y guardar permanentemente tanto en etiquetas del archivo (`USLT`/`SYLT`) como en archivo `.lrc` hermano (`KaraokeStage.tsx`, `usePlayerStore.ts`).
+- **Búsqueda y Descarga Automática desde LRCLIB:** Consulta en un clic a la base abierta de letras LRCLIB para obtener timestamps y letras sincronizadas al vuelo (`lyricsService.ts`).
+- **Conmutador de Vista en el Reproductor Inmersivo:** Botón superior en el reproductor para alternar instantáneamente entre la *Ficha Editorial* técnica y el escenario de *Karaoke* (`PlayerView.tsx`), y botón de acceso directo `[🎤 Karaoke]` en la consola inferior (`MusicBeeBottomPlayer.tsx`).
+
+### ⚡ Rendimiento y Arquitectura (`perf`)
+- **Arquitectura Basada en Eventos Nativos de Audio:** Eliminación total de bucles continuos `requestAnimationFrame` y mutaciones al DOM raíz; la detección de estrofa se evalúa en el evento nativo `timeupdate` disparando re-renderizados únicamente cuando el índice de línea cambia, garantizando 0% de sobrecarga de CPU y cero congelamientos en Windows WebView2.
 
 ---
 

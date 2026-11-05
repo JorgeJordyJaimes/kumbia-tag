@@ -15,6 +15,7 @@ import {
   Disc,
   Maximize2,
   SlidersHorizontal,
+  Mic2,
 } from "lucide-react";
 import { usePlayerStore } from "../stores/usePlayerStore";
 import { useNavigationStore } from "../stores/useNavigationStore";
@@ -55,6 +56,7 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = ({ onOp
     setRating,
     toggleShuffle,
     toggleRepeat,
+    setViewMode,
   } = usePlayerStore();
 
   const { setIsOpen: setIsEqOpen, isEnabled: isEqEnabled } = useEqualizerStore();
@@ -507,9 +509,23 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = ({ onOp
         </div>
 
         {/* =================================================================== */}
-        {/* ZONA DERECHA: 5 ESTRELLAS DORADAS */}
+        {/* ZONA DERECHA: BOTÓN KARAOKE + 5 ESTRELLAS DORADAS */}
         {/* =================================================================== */}
         <div className="flex items-center gap-2 flex-shrink-0 justify-end">
+          {/* Botón Acceso Rápido a Karaoke */}
+          <button
+            type="button"
+            onClick={() => {
+              setViewMode("karaoke");
+              setActiveTab("player");
+            }}
+            className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-100 hover:bg-emerald-500/15 dark:bg-[#050505] dark:hover:bg-emerald-500/20 border border-slate-200 dark:border-white/[0.08] hover:border-emerald-500/40 text-slate-600 hover:text-emerald-600 dark:text-slate-300 dark:hover:text-emerald-400 text-xs font-semibold transition active:translate-y-[1px] shadow-sm"
+            title="Abrir vista de Letras y Karaoke en tiempo real"
+          >
+            <Mic2 className="w-3.5 h-3.5 text-emerald-500" />
+            <span className="hidden xl:inline text-[11px]">Karaoke</span>
+          </button>
+
           {currentTrack && (
             <div className="flex items-center gap-0.5 bg-slate-100 dark:bg-[#050505] px-2 py-1 rounded-md border border-slate-200 dark:border-amber-500/40 shadow-sm flex-shrink-0">
               {[1, 2, 3, 4, 5].map((star) => (

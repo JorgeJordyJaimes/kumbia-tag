@@ -75,7 +75,7 @@ El Explorador ofrece cuatro sub-vistas analíticas de la fonoteca:
 - **Miniatura Interactiva (40×40 px):** Muestra la carátula real del disco sonando. Al hacer clic, navega de inmediato a la vista del Reproductor Inmersivo.
 - **Controles Joya:** Botones maquinados con pulsación táctil (`active:translate-y-[1px]`) para Play/Pause, Stop, Anterior, Siguiente, Aleatorio y Repetición.
 - **Contador de Tiempo con Alerta Serena:** Formato `MM:SS / -MM:SS`. Cuando restan menos de 30 segundos, el tiempo restante adopta un color rojo nítido y fijo, eliminando animaciones parpadeantes molestas.
-- **Botón Ecualizador (EQ):** Acceso directo a la ventana AIMP con badge iluminado si está activo.
+- **Botón Ecualizador (EQ) y Acceso a Karaoke:** Acceso directo a la ventana AIMP con badge iluminado si está activo, y botón dedicado de acceso directo al modo Karaoke (`[🎤 Karaoke]`).
 - **Zona Central en Dos Pisos:**
   - *Piso 1:* Título de la obra • Grupo orquestal • Cantante solista.
   - *Piso 2:* Álbum • Badge de género • BPM • Clave Camelot coloreada.
@@ -86,7 +86,11 @@ El Explorador ofrece cuatro sub-vistas analíticas de la fonoteca:
 ## 5. 🎧 Vista Reproductor Inmersivo
 
 - **Mitad Izquierda:** Carátula estática de gran tamaño al $100\%$ de nitidez, sin recortes ni zoom distorsionado. En la esquina superior derecha se proyecta el número de pista gigante (`#01`, `#02`).
-- **Mitad Derecha:** Nombre del grupo en gran tipografía itálica verde esmeralda, ficha editorial con colores de alto contraste (Cantante en cian, Álbum en violeta, Año en coral, Sello en ámbar, Género en naranja) y visualizador de espectro FFT de 16 barras reactivas.
+- **Mitad Derecha Conmutable (Ficha vs. Karaoke):**
+  - *Modo Ficha Editorial:* Nombre del grupo en gran tipografía itálica verde esmeralda, ficha editorial con colores de alto contraste (Cantante en cian, Álbum en violeta, Año en coral, Sello en ámbar, Género en naranja) y visualizador de espectro FFT de 16 barras reactivas.
+  - *Modo Karaoke Funcional (`KaraokeStage.tsx`):* Visualizador de letras sincronizadas con desplazamiento suave GPU (`translate3d`), resplandor esmeralda sobre la estrofa cantada, desenfoque óptico en versos inactivos y navegación por clic a cualquier estrofa (*click-to-seek*).
+  - *Modo Estudio "Tap-to-Sync":* Permite sincronizar canciones inéditas o sin timestamps en tiempo real escuchando el tema y pulsando la **Barra Espaciadora** en cada verso, con botones de deshacer, reiniciar y guardado permanente en los tags del archivo (`USLT`/`SYLT`) y archivo `.lrc`.
+  - *Búsqueda en Línea (LRCLIB):* Consulta con un solo clic a la base de datos abierta LRCLIB para descargar e insertar timestamps automáticamente.
 - **Drawer de Cola de Reproducción:** Panel lateral deslizable para buscar temas en la cola, agregar canciones de la biblioteca o vaciar la lista.
 
 ---
