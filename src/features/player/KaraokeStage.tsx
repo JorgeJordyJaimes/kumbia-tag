@@ -34,7 +34,7 @@ interface KaraokeStageProps {
 type StageMode = "normal" | "edit" | "tap_record";
 
 function formatMmSsCc(totalSec: number): string {
-  if (totalSec < 0 || isNaN(totalSec)) return "00:00.00";
+  if (totalSec < 0 || isNaN(totalSec)) return "--:--.--";
   const mins = Math.floor(totalSec / 60);
   const secs = Math.floor(totalSec % 60);
   const hundredths = Math.floor((totalSec % 1) * 100);
@@ -84,10 +84,17 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
     };
   }, [setIsRecordingTapSync]);
 
-  // Sincronizar draft si cambian las líneas base y estamos en modo normal
+  // Sincronizar draft si cambian las líneas base
   useEffect(() => {
     if (stageMode === "normal") {
       setSyncDraftLines(lines);
+    } else {
+      // Si la cantidad de líneas o el contenido cambió externamente (ej. edición en inspector de metadatos)
+      const baseLen = lines.length;
+      if (baseLen !== originalLinesSnapshot.current.length) {
+        originalLinesSnapshot.current = lines.map((l) => ({ ...l }));
+        setSyncDraftLines(lines);
+      }
     }
   }, [lines, stageMode]);
 
@@ -313,9 +320,19 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
     if (e) e.stopPropagation();
     setSelectedEditIndex(idx);
     const line = syncDraftLines[idx] || lines[idx];
-    if (line && line.time >= 0) {
+    if (!line) return;
+    if (line.time >= 0) {
       const startTime = Math.max(0, parseFloat((line.time - 1.2).toFixed(2)));
       seekAndPlay(startTime);
+    } else {
+      for (let i = idx - 1; i >= 0; i--) {
+        const prev = syncDraftLines[i] || lines[i];
+        if (prev && prev.time >= 0) {
+          seekAndPlay(Math.max(0, prev.time));
+          return;
+        }
+      }
+      seekAndPlay(0);
     }
   };
 
@@ -805,7 +822,7 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
                                 <X className="w-3.5 h-3.5" />
                               </button>
                             </div>
-                          ) : (
+                          ) : line.time >= 0 ? (
                             <div className="flex items-center gap-1">
                               <span
                                 onClick={(e) => {
@@ -821,6 +838,16 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
                                 <Edit3 className="w-2.5 h-2.5 text-sky-400/70 ml-0.5" />
                               </span>
                             </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={(e) => snapToCurrentTime(idx, e)}
+                              className="font-mono text-amber-300 hover:text-amber-200 font-bold flex items-center gap-1 cursor-pointer bg-amber-950/50 px-2 py-0.5 rounded border border-amber-500/40 text-[10.5px]"
+                              title="Verso sin timestamp. Clic para fijar con el tiempo actual"
+                            >
+                              <Clock className="w-3 h-3 text-amber-400" />
+                              <span>Sin marca (Fijar)</span>
+                            </button>
                           )}
 
                           {/* Botonera de micro-ajuste milimétrico */}

@@ -13,7 +13,9 @@ export interface LyricsResult {
  * Parses LRC format or plain text lyrics into an array of timed lyric lines.
  * Supports standard and non-standard timestamps:
  * [00:12.45], [00:12,45], [00:12:45], [00:12], [01:00:12.45]
- * If no timestamps are present (plain text lyrics), interpolates times along trackDuration.
+ * Preserves exact line-by-line document order. If lines are split or added without timestamps,
+ * they are preserved with time: -1 rather than discarded.
+ * If no timestamps are present in the entire text (plain lyrics), interpolates times along trackDuration.
  */
 export function parseLrc(content: string, trackDuration?: number): LyricsResult {
   if (!content || !content.trim()) {
@@ -21,8 +23,7 @@ export function parseLrc(content: string, trackDuration?: number): LyricsResult 
   }
 
   const rawLines = content.split(/\r?\n/);
-  const timedLines: LyricLine[] = [];
-  const plainLines: string[] = [];
+  const resultLines: LyricLine[] = [];
   const timeRegex = /\[(?:(\d{1,2}):)?(\d{1,2}):(\d{2})(?:[.:,](\d{1,3}))?\]/g;
   let hasValidTimestamps = false;
 
@@ -30,7 +31,11 @@ export function parseLrc(content: string, trackDuration?: number): LyricsResult 
     const trimmed = rawLine.trim();
     if (!trimmed) continue;
 
-    // Check if line contains one or more timestamps
+    // Ignore metadata headers like [ar:Artist], [ti:Title], [al:Album], [by:Creator], etc.
+    if (/^\[[a-zA-Z]{2,8}:/i.test(trimmed)) {
+      continue;
+    }
+
     const matches = Array.from(trimmed.matchAll(timeRegex));
     if (matches.length > 0) {
       hasValidTimestamps = true;
@@ -42,53 +47,58 @@ export function parseLrc(content: string, trackDuration?: number): LyricsResult 
         const seconds = parseInt(m[3], 10);
         const millisStr = m[4] || "0";
         const millis = parseFloat(`0.${millisStr}`);
-        const totalSeconds = hours * 3600 + minutes * 60 + seconds + millis;
+        const totalSeconds = parseFloat((hours * 3600 + minutes * 60 + seconds + millis).toFixed(2));
 
-        timedLines.push({
+        resultLines.push({
           time: totalSeconds,
           text: text || "♪",
         });
       }
     } else {
-      // Line without timestamp (ignore metadata headers like [ar:Artist], [ti:Title])
-      if (!/^\[[a-zA-Z]{2,8}:/i.test(trimmed)) {
-        plainLines.push(trimmed);
-      }
+      // Line without timestamp (e.g. verse added or split post-sync)
+      resultLines.push({
+        time: -1,
+        text: trimmed,
+      });
     }
   }
 
-  if (hasValidTimestamps && timedLines.length > 0) {
-    // Sort timed lines chronologically
-    timedLines.sort((a, b) => a.time - b.time);
+  if (resultLines.length === 0) {
+    return { synced: false, lines: [], raw: content };
+  }
+
+  // Caso 1: Si no hay ningún timestamp en toda la canción (letra plana sin sincronizar)
+  if (!hasValidTimestamps) {
+    const dur = trackDuration && trackDuration > 0 ? trackDuration : 180;
+    const intro = Math.min(8, dur * 0.05);
+    const outro = Math.min(8, dur * 0.05);
+    const vocalDuration = Math.max(1, dur - intro - outro);
+    const step = resultLines.length > 0 ? vocalDuration / resultLines.length : 1;
+
+    const fallbackLines: LyricLine[] = resultLines.map((l, i) => ({
+      time: parseFloat((intro + i * step).toFixed(2)),
+      text: l.text,
+    }));
+
     return {
-      synced: true,
-      lines: timedLines,
+      synced: false,
+      lines: fallbackLines,
       raw: content,
     };
   }
 
-  // Fallback for plain unsynced lyrics: generate interpolated timestamps
-  const dur = trackDuration && trackDuration > 0 ? trackDuration : 180;
-  const intro = Math.min(8, dur * 0.05);
-  const outro = Math.min(8, dur * 0.05);
-  const vocalDuration = Math.max(1, dur - intro - outro);
-  const step = plainLines.length > 0 ? vocalDuration / plainLines.length : 1;
-
-  const fallbackLines: LyricLine[] = plainLines.map((text, i) => ({
-    time: intro + i * step,
-    text,
-  }));
-
+  // Caso 2: Total o parcialmente sincronizada. Preserva el orden secuencial del documento.
   return {
-    synced: false,
-    lines: fallbackLines,
+    synced: true,
+    lines: resultLines,
     raw: content,
   };
 }
 
 /**
- * Binary search O(log N) to find active lyric line with millisecond precision
+ * Finds the currently active lyric line index with millisecond precision
  * and customizable visual anticipation offset (default 150ms).
+ * Correctly handles lines with time: -1 (un-timed lines do not trigger activation).
  */
 export function findActiveLineIndex(
   lines: LyricLine[],
@@ -98,28 +108,26 @@ export function findActiveLineIndex(
   if (!lines || lines.length === 0) return -1;
   const adjustedTime = currentTime + offsetSec;
 
-  let low = 0;
-  let high = lines.length - 1;
-  let result = -1;
-
-  while (low <= high) {
-    const mid = (low + high) >>> 1;
-    if (lines[mid].time <= adjustedTime) {
-      result = mid;
-      low = mid + 1;
-    } else {
-      high = mid - 1;
+  let activeIndex = -1;
+  for (let i = 0; i < lines.length; i++) {
+    const lineTime = lines[i].time;
+    if (lineTime >= 0 && lineTime <= adjustedTime) {
+      activeIndex = i;
     }
   }
-  return result;
+  return activeIndex;
 }
 
 /**
  * Formats an array of LyricLine objects into standard LRC file format text.
+ * Preserves un-timed lines (time < 0) as plain text without falsifying timestamps.
  */
 export function formatLinesToLrc(lines: LyricLine[]): string {
   return lines
     .map((l) => {
+      if (typeof l.time !== "number" || l.time < 0 || isNaN(l.time)) {
+        return l.text;
+      }
       const totalSec = Math.max(0, l.time);
       const mins = Math.floor(totalSec / 60);
       const secs = Math.floor(totalSec % 60);

@@ -1,5 +1,72 @@
 import { create } from "zustand";
-import { AudioMetadata, AudioFormatFilter, MetadataUpdate, FolderStats, MediaFilter } from "../types";
+import {
+  AudioMetadata,
+  AudioFormatFilter,
+  MetadataUpdate,
+  FolderStats,
+  MediaFilter,
+  CoverFilter,
+  LyricsFilter,
+} from "../types";
+
+export function isTrackMatchingFilters(
+  t: AudioMetadata,
+  formatFilter: AudioFormatFilter,
+  coverFilter: CoverFilter,
+  lyricsFilter: LyricsFilter,
+  searchQuery: string
+): boolean {
+  // 1. Filtro de formatos de audio
+  const matchFormat =
+    formatFilter.length === 0 ||
+    formatFilter.includes("TODOS") ||
+    formatFilter.some((f) => f.toUpperCase() === t.format?.toUpperCase());
+  if (!matchFormat) return false;
+
+  // 2. Filtro de carátula
+  if (coverFilter === "has_cover") {
+    const hasCover = t.has_cover || Boolean(t.cover_base64);
+    if (!hasCover) return false;
+  } else if (coverFilter === "no_cover") {
+    const hasCover = t.has_cover || Boolean(t.cover_base64);
+    if (hasCover) return false;
+  }
+
+  // 3. Filtro de letras de canciones
+  if (lyricsFilter === "has_lyrics") {
+    const hasLyrics = t.has_lyrics || Boolean(t.lyrics && t.lyrics.trim().length > 0);
+    if (!hasLyrics) return false;
+  } else if (lyricsFilter === "no_lyrics") {
+    const hasLyrics = t.has_lyrics || Boolean(t.lyrics && t.lyrics.trim().length > 0);
+    if (hasLyrics) return false;
+  }
+
+  // 4. Búsqueda de texto libre
+  if (!searchQuery.trim()) return true;
+  const q = searchQuery.toLowerCase();
+  return Boolean(
+    (t.title && t.title.toLowerCase().includes(q)) ||
+    (t.artist && t.artist.toLowerCase().includes(q)) ||
+    (t.album && t.album.toLowerCase().includes(q)) ||
+    (t.album_artist && t.album_artist.toLowerCase().includes(q)) ||
+    (t.conductor && t.conductor.toLowerCase().includes(q)) ||
+    (t.composer && t.composer.toLowerCase().includes(q)) ||
+    (t.publisher && t.publisher.toLowerCase().includes(q)) ||
+    (t.catalog_number && t.catalog_number.toLowerCase().includes(q)) ||
+    (t.genre && t.genre.toLowerCase().includes(q)) ||
+    (t.year && t.year.toString().includes(q)) ||
+    (t.comment && t.comment.toLowerCase().includes(q)) ||
+    (t.bpm && t.bpm.toString().includes(q)) ||
+    (t.initial_key && t.initial_key.toLowerCase().includes(q)) ||
+    (t.lyrics && t.lyrics.toLowerCase().includes(q)) ||
+    (t.vocal_lead && t.vocal_lead.toLowerCase().includes(q)) ||
+    (t.real_composer && t.real_composer.toLowerCase().includes(q)) ||
+    (t.support_credit && t.support_credit.toLowerCase().includes(q)) ||
+    (t.release_format && t.release_format.toLowerCase().includes(q)) ||
+    (t.agent_notes && t.agent_notes.toLowerCase().includes(q)) ||
+    (t.filename && t.filename.toLowerCase().includes(q))
+  );
+}
 
 interface LibraryState {
   currentPath: string;
@@ -9,6 +76,8 @@ interface LibraryState {
   selectionAnchorPath: string | null;
   formatFilter: AudioFormatFilter;
   mediaFilter: MediaFilter;
+  coverFilter: CoverFilter;
+  lyricsFilter: LyricsFilter;
   searchQuery: string;
   isLoading: boolean;
   loadingProgress: { current: number; total: number } | null;
@@ -24,6 +93,9 @@ interface LibraryState {
   setFormatFilter: (filter: AudioFormatFilter | string) => void;
   toggleFormatFilter: (format: string, availableFormats?: string[]) => void;
   setMediaFilter: (filter: MediaFilter) => void;
+  setCoverFilter: (filter: CoverFilter) => void;
+  setLyricsFilter: (filter: LyricsFilter) => void;
+  resetFilters: () => void;
   setSearchQuery: (query: string) => void;
   toggleSelect: (
     path: string,
@@ -48,6 +120,8 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
   selectionAnchorPath: null,
   formatFilter: ["TODOS"],
   mediaFilter: "all",
+  coverFilter: "all",
+  lyricsFilter: "all",
   searchQuery: "",
   isLoading: false,
   loadingProgress: null,
@@ -66,6 +140,8 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
       selectionAnchorPath: null,
       formatFilter: ["TODOS"],
       mediaFilter: "all",
+      coverFilter: "all",
+      lyricsFilter: "all",
       loadingProgress: { current: 0, total },
     }),
 
@@ -92,6 +168,7 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
       set({ formatFilter: formatFilter.map((f) => f.toUpperCase()) });
     }
   },
+
   toggleFormatFilter: (format, availableFormats = []) => {
     const { formatFilter } = get();
     const upper = format.toUpperCase();
@@ -124,11 +201,30 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
     }
     set({ formatFilter: next });
   },
+
   setMediaFilter: (mediaFilter) => set({ mediaFilter }),
+  setCoverFilter: (coverFilter) => set({ coverFilter }),
+  setLyricsFilter: (lyricsFilter) => set({ lyricsFilter }),
+
+  resetFilters: () =>
+    set({
+      formatFilter: ["TODOS"],
+      coverFilter: "all",
+      lyricsFilter: "all",
+    }),
+
   setSearchQuery: (searchQuery) => set({ searchQuery }),
 
   toggleSelect: (path, isShift = false, isCtrl = false, orderedPaths) => {
-    const { tracks, selectedPaths, selectionAnchorPath, formatFilter, searchQuery } = get();
+    const {
+      tracks,
+      selectedPaths,
+      selectionAnchorPath,
+      formatFilter,
+      coverFilter,
+      lyricsFilter,
+      searchQuery,
+    } = get();
 
     // 1. Shift range selection
     if (isShift) {
@@ -139,63 +235,28 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
         orderedPaths && orderedPaths.length > 0
           ? orderedPaths
           : tracks
-              .filter((t) => {
-                const matchFormat =
-                  formatFilter.length === 0 ||
-                  formatFilter.includes("TODOS") ||
-                  formatFilter.some((f) => f.toUpperCase() === t.format?.toUpperCase());
-                if (!matchFormat) return false;
-
-                if (!searchQuery.trim()) return true;
-                const q = searchQuery.toLowerCase();
-                return (
-                  (t.title && t.title.toLowerCase().includes(q)) ||
-                  (t.artist && t.artist.toLowerCase().includes(q)) ||
-                  (t.album && t.album.toLowerCase().includes(q)) ||
-                  (t.album_artist && t.album_artist.toLowerCase().includes(q)) ||
-                  (t.conductor && t.conductor.toLowerCase().includes(q)) ||
-                  (t.composer && t.composer.toLowerCase().includes(q)) ||
-                  (t.publisher && t.publisher.toLowerCase().includes(q)) ||
-                  (t.catalog_number && t.catalog_number.toLowerCase().includes(q)) ||
-                  (t.genre && t.genre.toLowerCase().includes(q)) ||
-                  (t.year && t.year.toString().includes(q)) ||
-                  (t.comment && t.comment.toLowerCase().includes(q)) ||
-                  (t.bpm && t.bpm.toString().includes(q)) ||
-                  (t.initial_key && t.initial_key.toLowerCase().includes(q)) ||
-                  (t.lyrics && t.lyrics.toLowerCase().includes(q)) ||
-                  (t.vocal_lead && t.vocal_lead.toLowerCase().includes(q)) ||
-                  (t.real_composer && t.real_composer.toLowerCase().includes(q)) ||
-                  (t.support_credit && t.support_credit.toLowerCase().includes(q)) ||
-                  (t.release_format && t.release_format.toLowerCase().includes(q)) ||
-                  (t.agent_notes && t.agent_notes.toLowerCase().includes(q)) ||
-                  (t.filename && t.filename.toLowerCase().includes(q))
-                );
-              })
+              .filter((t) =>
+                isTrackMatchingFilters(t, formatFilter, coverFilter, lyricsFilter, searchQuery)
+              )
               .map((t) => t.path);
 
-      const startIdx = pathsToUse.indexOf(anchor);
-      const endIdx = pathsToUse.indexOf(path);
+      const anchorIdx = pathsToUse.indexOf(anchor);
+      const currentIdx = pathsToUse.indexOf(path);
 
-      if (startIdx !== -1 && endIdx !== -1) {
-        const [low, high] = startIdx < endIdx ? [startIdx, endIdx] : [endIdx, startIdx];
-        const range = pathsToUse.slice(low, high + 1);
+      if (anchorIdx !== -1 && currentIdx !== -1) {
+        const start = Math.min(anchorIdx, currentIdx);
+        const end = Math.max(anchorIdx, currentIdx);
+        const range = pathsToUse.slice(start, end + 1);
 
-        if (isCtrl) {
-          const next = new Set(selectedPaths);
-          for (const p of range) next.add(p);
-          set({ selectedPaths: next });
-        } else {
-          set({ selectedPaths: new Set(range) });
-        }
-      } else {
         const next = isCtrl ? new Set(selectedPaths) : new Set<string>();
-        next.add(path);
-        set({ selectedPaths: next, selectionAnchorPath: path });
+        range.forEach((p) => next.add(p));
+
+        set({ selectedPaths: next });
+        return;
       }
-      return;
     }
 
-    // 2. Ctrl toggle selection
+    // 2. Ctrl toggle
     if (isCtrl) {
       const next = new Set(selectedPaths);
       if (next.has(path)) {
@@ -203,11 +264,14 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
       } else {
         next.add(path);
       }
-      set({ selectedPaths: next, selectionAnchorPath: path });
+      set({
+        selectedPaths: next,
+        selectionAnchorPath: path,
+      });
       return;
     }
 
-    // 3. Normal single click selection
+    // 3. Normal single click
     set({
       selectedPaths: new Set([path]),
       selectionAnchorPath: path,
@@ -215,45 +279,17 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
   },
 
   selectAll: (select) => {
-    const { tracks, formatFilter, searchQuery } = get();
+    const { tracks, formatFilter, coverFilter, lyricsFilter, searchQuery } = get();
+
     if (!select) {
       set({ selectedPaths: new Set(), selectionAnchorPath: null });
       return;
     }
 
     const visiblePaths = tracks
-      .filter((t) => {
-        const matchFormat =
-          formatFilter.length === 0 ||
-          formatFilter.includes("TODOS") ||
-          formatFilter.some((f) => f.toUpperCase() === t.format?.toUpperCase());
-        if (!matchFormat) return false;
-
-        if (!searchQuery.trim()) return true;
-        const q = searchQuery.toLowerCase();
-        return (
-          (t.title && t.title.toLowerCase().includes(q)) ||
-          (t.artist && t.artist.toLowerCase().includes(q)) ||
-          (t.album && t.album.toLowerCase().includes(q)) ||
-          (t.album_artist && t.album_artist.toLowerCase().includes(q)) ||
-          (t.conductor && t.conductor.toLowerCase().includes(q)) ||
-          (t.composer && t.composer.toLowerCase().includes(q)) ||
-          (t.publisher && t.publisher.toLowerCase().includes(q)) ||
-          (t.catalog_number && t.catalog_number.toLowerCase().includes(q)) ||
-          (t.genre && t.genre.toLowerCase().includes(q)) ||
-          (t.year && t.year.toString().includes(q)) ||
-          (t.comment && t.comment.toLowerCase().includes(q)) ||
-          (t.bpm && t.bpm.toString().includes(q)) ||
-          (t.initial_key && t.initial_key.toLowerCase().includes(q)) ||
-          (t.lyrics && t.lyrics.toLowerCase().includes(q)) ||
-          (t.vocal_lead && t.vocal_lead.toLowerCase().includes(q)) ||
-          (t.real_composer && t.real_composer.toLowerCase().includes(q)) ||
-          (t.support_credit && t.support_credit.toLowerCase().includes(q)) ||
-          (t.release_format && t.release_format.toLowerCase().includes(q)) ||
-          (t.agent_notes && t.agent_notes.toLowerCase().includes(q)) ||
-          (t.filename && t.filename.toLowerCase().includes(q))
-        );
-      })
+      .filter((t) =>
+        isTrackMatchingFilters(t, formatFilter, coverFilter, lyricsFilter, searchQuery)
+      )
       .map((t) => t.path);
 
     set({ selectedPaths: new Set(visiblePaths) });
@@ -262,40 +298,11 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
   clearSelection: () => set({ selectedPaths: new Set(), selectionAnchorPath: null }),
 
   invertSelection: () => {
-    const { tracks, formatFilter, searchQuery, selectedPaths } = get();
+    const { tracks, formatFilter, coverFilter, lyricsFilter, searchQuery, selectedPaths } = get();
     const visiblePaths = tracks
-      .filter((t) => {
-        const matchFormat =
-          formatFilter.length === 0 ||
-          formatFilter.includes("TODOS") ||
-          formatFilter.some((f) => f.toUpperCase() === t.format?.toUpperCase());
-        if (!matchFormat) return false;
-
-        if (!searchQuery.trim()) return true;
-        const q = searchQuery.toLowerCase();
-        return (
-          (t.title && t.title.toLowerCase().includes(q)) ||
-          (t.artist && t.artist.toLowerCase().includes(q)) ||
-          (t.album && t.album.toLowerCase().includes(q)) ||
-          (t.album_artist && t.album_artist.toLowerCase().includes(q)) ||
-          (t.conductor && t.conductor.toLowerCase().includes(q)) ||
-          (t.composer && t.composer.toLowerCase().includes(q)) ||
-          (t.publisher && t.publisher.toLowerCase().includes(q)) ||
-          (t.catalog_number && t.catalog_number.toLowerCase().includes(q)) ||
-          (t.genre && t.genre.toLowerCase().includes(q)) ||
-          (t.year && t.year.toString().includes(q)) ||
-          (t.comment && t.comment.toLowerCase().includes(q)) ||
-          (t.bpm && t.bpm.toString().includes(q)) ||
-          (t.initial_key && t.initial_key.toLowerCase().includes(q)) ||
-          (t.lyrics && t.lyrics.toLowerCase().includes(q)) ||
-          (t.vocal_lead && t.vocal_lead.toLowerCase().includes(q)) ||
-          (t.real_composer && t.real_composer.toLowerCase().includes(q)) ||
-          (t.support_credit && t.support_credit.toLowerCase().includes(q)) ||
-          (t.release_format && t.release_format.toLowerCase().includes(q)) ||
-          (t.agent_notes && t.agent_notes.toLowerCase().includes(q)) ||
-          (t.filename && t.filename.toLowerCase().includes(q))
-        );
-      })
+      .filter((t) =>
+        isTrackMatchingFilters(t, formatFilter, coverFilter, lyricsFilter, searchQuery)
+      )
       .map((t) => t.path);
 
     const next = new Set<string>();
@@ -308,8 +315,8 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
   },
 
   updateTracksFromUpdates: (updates) => {
-    set((state) => ({
-      tracks: state.tracks.map((track) => {
+    set((state) => {
+      const nextTracks = state.tracks.map((track) => {
         const update = updates.find((u) => u.path === track.path);
         if (!update) return track;
         return {
@@ -363,8 +370,23 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
           origin_45_catalog: update.origin_45_catalog !== undefined ? update.origin_45_catalog : track.origin_45_catalog,
           agent_notes: update.agent_notes !== undefined ? update.agent_notes : track.agent_notes,
         };
-      }),
-    }));
+      });
+
+      // Sincronizar en caliente con el reproductor activo (título, artista, letras, carátula)
+      import("./usePlayerStore")
+        .then(({ usePlayerStore }) => {
+          const playerStore = usePlayerStore.getState();
+          for (const u of updates) {
+            const updated = nextTracks.find((t) => t.path === u.path);
+            if (updated) {
+              playerStore.syncTrackMetadata(updated);
+            }
+          }
+        })
+        .catch(() => {});
+
+      return { tracks: nextTracks };
+    });
   },
 
   updateSingleTrackFeatures: (path, bpm, keyCamelot) => {
@@ -394,6 +416,17 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
           : t
       ),
     }));
+
+    import("./usePlayerStore")
+      .then(({ usePlayerStore }) => {
+        const playerStore = usePlayerStore.getState();
+        playerStore.syncTrackMetadata({
+          path,
+          cover_base64: coverBase64 ?? undefined,
+          has_cover: !!coverBase64,
+        });
+      })
+      .catch(() => {});
   },
 
   renameTrack: (oldPath, newPath, newFilename) => {

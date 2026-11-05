@@ -15,7 +15,7 @@ import {
   ChevronsDownUp,
   ChevronsUpDown,
 } from "lucide-react";
-import { useLibraryStore } from "../../stores/useLibraryStore";
+import { useLibraryStore, isTrackMatchingFilters } from "../../stores/useLibraryStore";
 import { useTaskQueueStore } from "../../stores/useTaskQueueStore";
 import { usePlayerStore } from "../../stores/usePlayerStore";
 import {
@@ -160,6 +160,8 @@ export const TrackTable: React.FC = () => {
     selectAll,
     renameTrack,
     formatFilter,
+    coverFilter,
+    lyricsFilter,
     searchQuery,
     isLoading,
     loadingProgress,
@@ -600,34 +602,8 @@ export const TrackTable: React.FC = () => {
 
   // 1. Filter tracks
   const filteredTracks = useMemo(() => {
-    return tracks.filter((t) => {
-      const matchFormat =
-        formatFilter.length === 0 ||
-        formatFilter.includes("TODOS") ||
-        formatFilter.some((f) => f.toUpperCase() === t.format?.toUpperCase());
-      if (!matchFormat) return false;
-
-      if (!searchQuery.trim()) return true;
-      const q = searchQuery.toLowerCase();
-      return (
-        (t.title && t.title.toLowerCase().includes(q)) ||
-        (t.artist && t.artist.toLowerCase().includes(q)) ||
-        (t.album && t.album.toLowerCase().includes(q)) ||
-        (t.album_artist && t.album_artist.toLowerCase().includes(q)) ||
-        (t.conductor && t.conductor.toLowerCase().includes(q)) ||
-        (t.composer && t.composer.toLowerCase().includes(q)) ||
-        (t.publisher && t.publisher.toLowerCase().includes(q)) ||
-        (t.catalog_number && t.catalog_number.toLowerCase().includes(q)) ||
-        (t.genre && t.genre.toLowerCase().includes(q)) ||
-        (t.year && t.year.toString().includes(q)) ||
-        (t.comment && t.comment.toLowerCase().includes(q)) ||
-        (t.bpm && t.bpm.toString().includes(q)) ||
-        (t.initial_key && t.initial_key.toLowerCase().includes(q)) ||
-        (t.lyrics && t.lyrics.toLowerCase().includes(q)) ||
-        (t.filename && t.filename.toLowerCase().includes(q))
-      );
-    });
-  }, [tracks, formatFilter, searchQuery]);
+    return tracks.filter((t) => isTrackMatchingFilters(t, formatFilter, coverFilter, lyricsFilter, searchQuery));
+  }, [tracks, formatFilter, coverFilter, lyricsFilter, searchQuery]);
 
   // 2. Sort tracks according to column selection or default
   const sortedTracks = useMemo(() => {

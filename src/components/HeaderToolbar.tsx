@@ -20,6 +20,9 @@ import {
   ChevronDown,
   X,
   FileSpreadsheet,
+  Image as ImageIcon,
+  Mic2,
+  RotateCcw,
 } from "lucide-react";
 import { useLibraryStore } from "../stores/useLibraryStore";
 import { useNavigationStore } from "../stores/useNavigationStore";
@@ -49,6 +52,11 @@ export const HeaderToolbar: React.FC = () => {
     formatFilter,
     setFormatFilter,
     toggleFormatFilter,
+    coverFilter,
+    setCoverFilter,
+    lyricsFilter,
+    setLyricsFilter,
+    resetFilters,
     searchQuery,
     setSearchQuery,
     isLoading,
@@ -138,16 +146,64 @@ export const HeaderToolbar: React.FC = () => {
     return currentPath.replace(/\\/g, "/").split("/").filter(Boolean);
   }, [currentPath]);
 
-  // Check if all formats are active
+  // Cover statistics
+  const coverStats = useMemo(() => {
+    let withCover = 0;
+    let withoutCover = 0;
+    for (const t of tracks) {
+      if (t.has_cover || Boolean(t.cover_base64)) {
+        withCover++;
+      } else {
+        withoutCover++;
+      }
+    }
+    return { withCover, withoutCover, total: tracks.length };
+  }, [tracks]);
+
+  // Lyrics statistics
+  const lyricsStats = useMemo(() => {
+    let withLyrics = 0;
+    let withoutLyrics = 0;
+    for (const t of tracks) {
+      if (t.has_lyrics || Boolean(t.lyrics && t.lyrics.trim().length > 0)) {
+        withLyrics++;
+      } else {
+        withoutLyrics++;
+      }
+    }
+    return { withLyrics, withoutLyrics, total: tracks.length };
+  }, [tracks]);
+
+  // Check if filters are active
   const isAllFormatsActive =
     formatFilter.length === 0 || formatFilter.includes("TODOS");
+  const isCoverActive = coverFilter !== "all";
+  const isLyricsActive = lyricsFilter !== "all";
+  const isAnyFilterActive = !isAllFormatsActive || isCoverActive || isLyricsActive;
 
-  // Determine current format filter button label
-  const formatButtonLabel = useMemo(() => {
-    if (isAllFormatsActive) return "Todos";
-    if (formatFilter.length === 1) return formatFilter[0];
-    return `${formatFilter.length} formatos`;
-  }, [isAllFormatsActive, formatFilter]);
+  // Active filter count
+  const activeFiltersCount =
+    (!isAllFormatsActive ? 1 : 0) +
+    (isCoverActive ? 1 : 0) +
+    (isLyricsActive ? 1 : 0);
+
+  // Determine current filter button label
+  const filterButtonLabel = useMemo(() => {
+    const labels: string[] = [];
+    if (!isAllFormatsActive) {
+      labels.push(formatFilter.length === 1 ? formatFilter[0] : `${formatFilter.length} formatos`);
+    }
+    if (isCoverActive) {
+      labels.push(coverFilter === "has_cover" ? "Con carátula" : "Sin carátula");
+    }
+    if (isLyricsActive) {
+      labels.push(lyricsFilter === "has_lyrics" ? "Con letra" : "Sin letra");
+    }
+
+    if (labels.length === 0) return "Todos";
+    if (labels.length === 1) return labels[0];
+    return `${labels.length} filtros`;
+  }, [isAllFormatsActive, formatFilter, isCoverActive, coverFilter, isLyricsActive, lyricsFilter]);
 
   return (
     <>
@@ -488,101 +544,297 @@ export const HeaderToolbar: React.FC = () => {
               </div>
             </div>
 
-            {/* Lado Derecho: Menú Desplegable con Selección Múltiple de Formatos de Audio */}
-            {availableAudioFormats.length > 0 && (
+            {/* Lado Derecho: Menú Desplegable con Filtros Multicriterio (Formatos, Carátulas y Letras) */}
+            {tracks.length > 0 && (
               <div className="relative flex-shrink-0" ref={formatMenuRef}>
                 <button
                   type="button"
                   onClick={() => setIsFormatMenuOpen(!isFormatMenuOpen)}
                   className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-mono font-semibold transition active:translate-y-[1px] border shadow-sm ${
-                    isAllFormatsActive
+                    !isAnyFilterActive
                       ? "bg-white dark:bg-[#12181D] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-white/[0.1] hover:bg-slate-100 dark:hover:bg-[#1A2229]"
                       : "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/40 hover:bg-emerald-500/25"
                   }`}
-                  title="Filtrar por formatos de audio (selección múltiple)"
-                  aria-label="Filtro de formato de audio"
+                  title="Filtrar por formatos de audio, presencia de carátula o letras"
+                  aria-label="Filtros de colección"
                 >
                   <Filter className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400" />
-                  <span>{formatButtonLabel}</span>
+                  <span>{filterButtonLabel}</span>
+                  {activeFiltersCount > 1 && (
+                    <span className="w-4 h-4 rounded-full bg-emerald-500 text-white text-[9.5px] font-bold flex items-center justify-center -mr-0.5">
+                      {activeFiltersCount}
+                    </span>
+                  )}
                   <ChevronDown className="w-3 h-3 text-slate-400 ml-0.5" />
                 </button>
 
-                {/* Menú Desplegable Popover */}
+                {/* Menú Desplegable Popover Multicriterio */}
                 {isFormatMenuOpen && (
-                  <div className="absolute right-0 mt-1.5 w-60 rounded-md bg-white dark:bg-[#0B0F12] border border-slate-200 dark:border-white/[0.12] shadow-2xl z-50 py-1.5 text-xs animate-pop-in">
-                    <div className="px-3 py-1 font-semibold text-[11px] text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center justify-between border-b border-slate-200 dark:border-white/[0.08] mb-1">
-                      <span>Formatos de Audio</span>
-                      <span className="text-[10px] font-normal lowercase text-slate-400">multiselección</span>
+                  <div className="absolute right-0 mt-1.5 w-72 rounded-lg bg-white dark:bg-[#0B0F12] border border-slate-200 dark:border-white/[0.12] shadow-2xl z-50 py-1.5 text-xs animate-pop-in max-h-[85vh] flex flex-col">
+                    {/* Encabezado General */}
+                    <div className="px-3 py-1.5 font-bold text-[11px] text-slate-700 dark:text-slate-300 uppercase tracking-wider flex items-center justify-between border-b border-slate-200 dark:border-white/[0.08]">
+                      <span className="flex items-center gap-1.5">
+                        <Filter className="w-3.5 h-3.5 text-emerald-500" />
+                        Filtros de Colección
+                      </span>
+                      {isAnyFilterActive && (
+                        <button
+                          type="button"
+                          onClick={() => resetFilters()}
+                          className="text-[10px] lowercase text-amber-500 hover:text-amber-400 flex items-center gap-1 font-mono hover:underline"
+                          title="Restablecer todos los filtros a sus valores predeterminados"
+                        >
+                          <RotateCcw className="w-2.5 h-2.5" />
+                          restablecer
+                        </button>
+                      )}
                     </div>
 
-                    {/* Opción 1: Todos los formatos */}
-                    <button
-                      type="button"
-                      onClick={() => setFormatFilter(["TODOS"])}
-                      className="w-full text-left px-3 py-1.5 flex items-center justify-between hover:bg-slate-100 dark:hover:bg-[#12181D] transition"
-                    >
-                      <span className="flex items-center gap-2 text-slate-800 dark:text-slate-200 font-medium">
-                        <input
-                          type="checkbox"
-                          checked={isAllFormatsActive}
-                          onChange={() => {}}
-                          className="rounded border-slate-300 text-emerald-500 focus:ring-0 pointer-events-none"
-                        />
-                        Todos los formatos
-                      </span>
-                      <span className="text-[10px] font-mono text-slate-400">({tracks.length})</span>
-                    </button>
+                    <div className="overflow-y-auto flex-1 divide-y divide-slate-100 dark:divide-white/[0.06]">
+                      {/* ========================================================= */}
+                      {/* SECCIÓN 1: FORMATOS DE AUDIO */}
+                      {/* ========================================================= */}
+                      <div className="py-1.5">
+                        <div className="px-3 py-1 font-semibold text-[10.5px] text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center justify-between">
+                          <span className="flex items-center gap-1.5">
+                            <Disc3 className="w-3 h-3 text-sky-400" />
+                            Formatos de Audio
+                          </span>
+                          <span className="text-[10px] font-normal lowercase text-slate-400">multiselección</span>
+                        </div>
 
-                    <div className="h-[1px] bg-slate-200 dark:bg-white/[0.08] my-1" />
+                        {/* Opción Todos los formatos */}
+                        <button
+                          type="button"
+                          onClick={() => setFormatFilter(["TODOS"])}
+                          className="w-full text-left px-3 py-1 flex items-center justify-between hover:bg-slate-100 dark:hover:bg-[#12181D] transition"
+                        >
+                          <span className="flex items-center gap-2 text-slate-800 dark:text-slate-200 font-medium text-[11.5px]">
+                            <input
+                              type="checkbox"
+                              checked={isAllFormatsActive}
+                              onChange={() => {}}
+                              className="rounded border-slate-300 text-emerald-500 focus:ring-0 pointer-events-none w-3.5 h-3.5"
+                            />
+                            Todos los formatos
+                          </span>
+                          <span className="text-[10px] font-mono text-slate-400">({tracks.length})</span>
+                        </button>
 
-                    {/* Lista de Formatos Disponibles con Checkboxes */}
-                    <div className="max-h-56 overflow-y-auto">
-                      {availableAudioFormats.map((fmt) => {
-                        const count = formatCounts[fmt] || 0;
-                        const isChecked =
-                          !isAllFormatsActive &&
-                          formatFilter.map((f) => f.toUpperCase()).includes(fmt.toUpperCase());
-                        const formatColor = getFormatColor(fmt);
+                        {/* Lista con scroll de formatos individuales */}
+                        <div className="max-h-36 overflow-y-auto mt-0.5">
+                          {availableAudioFormats.map((fmt) => {
+                            const count = formatCounts[fmt] || 0;
+                            const isChecked =
+                              !isAllFormatsActive &&
+                              formatFilter.map((f) => f.toUpperCase()).includes(fmt.toUpperCase());
+                            const formatColor = getFormatColor(fmt);
 
-                        return (
-                          <button
-                            key={fmt}
-                            type="button"
-                            onClick={() => toggleFormatFilter(fmt, availableAudioFormats)}
-                            className="w-full text-left px-3 py-1.5 flex items-center justify-between hover:bg-slate-100 dark:hover:bg-[#12181D] transition"
-                          >
-                            <span className="flex items-center gap-2 text-slate-800 dark:text-slate-200">
-                              <input
-                                type="checkbox"
-                                checked={isChecked}
-                                onChange={() => {}}
-                                className="rounded border-slate-300 text-emerald-500 focus:ring-0 pointer-events-none"
-                              />
-                              <span
-                                className="w-2 h-2 rounded-full inline-block flex-shrink-0"
-                                style={{ backgroundColor: formatColor.isCustomColor ? formatColor.bg : "#94A3B8" }}
-                              />
-                              <span className="font-mono font-semibold">{fmt}</span>
+                            return (
+                              <button
+                                key={fmt}
+                                type="button"
+                                onClick={() => toggleFormatFilter(fmt, availableAudioFormats)}
+                                className="w-full text-left px-3 py-1 flex items-center justify-between hover:bg-slate-100 dark:hover:bg-[#12181D] transition"
+                              >
+                                <span className="flex items-center gap-2 text-slate-800 dark:text-slate-200 text-[11.5px]">
+                                  <input
+                                    type="checkbox"
+                                    checked={isChecked}
+                                    onChange={() => {}}
+                                    className="rounded border-slate-300 text-emerald-500 focus:ring-0 pointer-events-none w-3.5 h-3.5"
+                                  />
+                                  <span
+                                    className="w-2 h-2 rounded-full inline-block flex-shrink-0"
+                                    style={{ backgroundColor: formatColor.isCustomColor ? formatColor.bg : "#94A3B8" }}
+                                  />
+                                  <span className="font-mono font-semibold">{fmt}</span>
+                                </span>
+                                <span className="text-[10px] font-mono text-slate-400">({count})</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      {/* ========================================================= */}
+                      {/* SECCIÓN 2: CARÁTULA / PORTADA */}
+                      {/* ========================================================= */}
+                      <div className="py-1.5">
+                        <div className="px-3 py-1 font-semibold text-[10.5px] text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center justify-between">
+                          <span className="flex items-center gap-1.5">
+                            <ImageIcon className="w-3 h-3 text-amber-400" />
+                            Carátula / Portada
+                          </span>
+                        </div>
+
+                        {/* Todas */}
+                        <button
+                          type="button"
+                          onClick={() => setCoverFilter("all")}
+                          className="w-full text-left px-3 py-1 flex items-center justify-between hover:bg-slate-100 dark:hover:bg-[#12181D] transition"
+                        >
+                          <span className="flex items-center gap-2 text-slate-800 dark:text-slate-200 text-[11.5px]">
+                            <span
+                              className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center ${
+                                coverFilter === "all"
+                                  ? "border-emerald-500 bg-emerald-500 text-white"
+                                  : "border-slate-300 dark:border-white/20 bg-transparent"
+                              }`}
+                            >
+                              {coverFilter === "all" && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
                             </span>
-                            <span className="text-[10px] font-mono text-slate-400">({count})</span>
-                          </button>
-                        );
-                      })}
+                            Todas
+                          </span>
+                          <span className="text-[10px] font-mono text-slate-400">({coverStats.total})</span>
+                        </button>
+
+                        {/* Con carátula */}
+                        <button
+                          type="button"
+                          onClick={() => setCoverFilter("has_cover")}
+                          className="w-full text-left px-3 py-1 flex items-center justify-between hover:bg-slate-100 dark:hover:bg-[#12181D] transition"
+                        >
+                          <span className="flex items-center gap-2 text-slate-800 dark:text-slate-200 text-[11.5px]">
+                            <span
+                              className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center ${
+                                coverFilter === "has_cover"
+                                  ? "border-emerald-500 bg-emerald-500 text-white"
+                                  : "border-slate-300 dark:border-white/20 bg-transparent"
+                              }`}
+                            >
+                              {coverFilter === "has_cover" && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
+                            </span>
+                            Con carátula
+                          </span>
+                          <span className="text-[10px] font-mono text-emerald-500 dark:text-emerald-400 font-semibold">
+                            ({coverStats.withCover})
+                          </span>
+                        </button>
+
+                        {/* Sin carátula */}
+                        <button
+                          type="button"
+                          onClick={() => setCoverFilter("no_cover")}
+                          className="w-full text-left px-3 py-1 flex items-center justify-between hover:bg-slate-100 dark:hover:bg-[#12181D] transition"
+                        >
+                          <span className="flex items-center gap-2 text-slate-800 dark:text-slate-200 text-[11.5px]">
+                            <span
+                              className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center ${
+                                coverFilter === "no_cover"
+                                  ? "border-emerald-500 bg-emerald-500 text-white"
+                                  : "border-slate-300 dark:border-white/20 bg-transparent"
+                              }`}
+                            >
+                              {coverFilter === "no_cover" && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
+                            </span>
+                            Sin carátula
+                          </span>
+                          <span className="text-[10px] font-mono text-amber-500 dark:text-amber-400 font-semibold">
+                            ({coverStats.withoutCover})
+                          </span>
+                        </button>
+                      </div>
+
+                      {/* ========================================================= */}
+                      {/* SECCIÓN 3: LETRAS DE CANCIÓN */}
+                      {/* ========================================================= */}
+                      <div className="py-1.5">
+                        <div className="px-3 py-1 font-semibold text-[10.5px] text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center justify-between">
+                          <span className="flex items-center gap-1.5">
+                            <Mic2 className="w-3 h-3 text-pink-400" />
+                            Letras de Canción
+                          </span>
+                        </div>
+
+                        {/* Todas */}
+                        <button
+                          type="button"
+                          onClick={() => setLyricsFilter("all")}
+                          className="w-full text-left px-3 py-1 flex items-center justify-between hover:bg-slate-100 dark:hover:bg-[#12181D] transition"
+                        >
+                          <span className="flex items-center gap-2 text-slate-800 dark:text-slate-200 text-[11.5px]">
+                            <span
+                              className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center ${
+                                lyricsFilter === "all"
+                                  ? "border-emerald-500 bg-emerald-500 text-white"
+                                  : "border-slate-300 dark:border-white/20 bg-transparent"
+                              }`}
+                            >
+                              {lyricsFilter === "all" && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
+                            </span>
+                            Todas
+                          </span>
+                          <span className="text-[10px] font-mono text-slate-400">({lyricsStats.total})</span>
+                        </button>
+
+                        {/* Con letra */}
+                        <button
+                          type="button"
+                          onClick={() => setLyricsFilter("has_lyrics")}
+                          className="w-full text-left px-3 py-1 flex items-center justify-between hover:bg-slate-100 dark:hover:bg-[#12181D] transition"
+                        >
+                          <span className="flex items-center gap-2 text-slate-800 dark:text-slate-200 text-[11.5px]">
+                            <span
+                              className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center ${
+                                lyricsFilter === "has_lyrics"
+                                  ? "border-emerald-500 bg-emerald-500 text-white"
+                                  : "border-slate-300 dark:border-white/20 bg-transparent"
+                              }`}
+                            >
+                              {lyricsFilter === "has_lyrics" && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
+                            </span>
+                            Con letra
+                          </span>
+                          <span className="text-[10px] font-mono text-emerald-500 dark:text-emerald-400 font-semibold">
+                            ({lyricsStats.withLyrics})
+                          </span>
+                        </button>
+
+                        {/* Sin letra */}
+                        <button
+                          type="button"
+                          onClick={() => setLyricsFilter("no_lyrics")}
+                          className="w-full text-left px-3 py-1 flex items-center justify-between hover:bg-slate-100 dark:hover:bg-[#12181D] transition"
+                        >
+                          <span className="flex items-center gap-2 text-slate-800 dark:text-slate-200 text-[11.5px]">
+                            <span
+                              className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center ${
+                                lyricsFilter === "no_lyrics"
+                                  ? "border-emerald-500 bg-emerald-500 text-white"
+                                  : "border-slate-300 dark:border-white/20 bg-transparent"
+                              }`}
+                            >
+                              {lyricsFilter === "no_lyrics" && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
+                            </span>
+                            Sin letra
+                          </span>
+                          <span className="text-[10px] font-mono text-pink-500 dark:text-pink-400 font-semibold">
+                            ({lyricsStats.withoutLyrics})
+                          </span>
+                        </button>
+                      </div>
                     </div>
 
                     {/* Pie de Menú con Acciones Rápidas */}
-                    <div className="mt-1 pt-1 border-t border-slate-200 dark:border-white/[0.08] px-3 flex justify-between items-center text-[11px]">
+                    <div className="mt-1 pt-1.5 border-t border-slate-200 dark:border-white/[0.08] px-3 flex justify-between items-center text-[11px] bg-slate-50 dark:bg-white/[0.02]">
                       <button
                         type="button"
-                        onClick={() => setFormatFilter(["TODOS"])}
-                        className="text-emerald-600 dark:text-emerald-400 hover:underline font-medium"
+                        onClick={() => resetFilters()}
+                        disabled={!isAnyFilterActive}
+                        className={`font-medium transition flex items-center gap-1 ${
+                          isAnyFilterActive
+                            ? "text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
+                            : "text-slate-400 cursor-not-allowed opacity-50"
+                        }`}
                       >
-                        Ver todos
+                        <RotateCcw className="w-3 h-3" />
+                        Restablecer todo
                       </button>
                       <button
                         type="button"
                         onClick={() => setIsFormatMenuOpen(false)}
-                        className="text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 font-medium"
+                        className="px-2.5 py-0.5 rounded bg-emerald-500 hover:bg-emerald-600 text-white font-semibold transition"
                       >
                         Listo
                       </button>

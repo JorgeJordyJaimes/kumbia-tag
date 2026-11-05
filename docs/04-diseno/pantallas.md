@@ -41,7 +41,16 @@ La ventana de KumbiaTag se estructura verticalmente en cuatro estratos inmutable
 - **Pista en Reproducción:** Destacada con un LED esmeralda pulsante y texto verde brillante sobre cualquier nivel de selección.
 - **Cabeceras de Carpeta Compactas:** Fila separadora con información sintética: `♪ Conteo pistas · 🖼 Conteo fotos · ≡ Conteo letras`.
 
-### 2.2. Panel Inspector de Metadatos (Columna Derecha)
+### 2.2. Filtros Multicriterio de Colección (Barra Superior del Editor)
+- **Menú Desplegable Popover Multicriterio (`HeaderToolbar.tsx`):** Ubicado en el renglón 2 de la barra de herramientas junto al buscador, sustituye el antiguo filtro plano de formatos por un centro unificado de filtrado en tres dimensiones independientes y combinables:
+  1. *Formatos de Audio:* Selección múltiple de extensiones detectadas (`MP3`, `FLAC`, `WAV`, `M4A`, etc.) o `Todos los formatos`, con indicador cromático y conteo exacto de pistas por formato.
+  2. *Carátula / Portada:* Selector radio de 3 estados: `Todas las pistas`, `Con carátula` (resaltado en verde esmeralda) y `Sin carátula` (resaltado en ámbar) con estadísticas calculadas en tiempo real.
+  3. *Letras de Canción:* Selector radio de 3 estados: `Todas las pistas`, `Con letra` (verde esmeralda) y `Sin letra` (magenta/rosa), ideal para auditar rápidamente qué canciones tienen letra y cuáles faltan por sincronizar o escribir.
+- **Etiqueta Dinámica y Pastilla Contadora:** El botón del filtro refleja de forma compacta el estado activo (ej. `"Todos"`, `"FLAC"`, `"Sin carátula"`, `"Con letra"`, `"2 filtros"`), iluminando su contorno con borde esmeralda e incorporando una micro-insignia numérica cuando conviven múltiples dimensiones activas.
+- **Acción Rápida de Limpieza:** Botón de un solo clic `[↺ Restablecer todo]` tanto en la cabecera como en el pie del popover para volver a la visualización de la fonoteca completa sin alterar otros parámetros.
+- **Integración con Tabla Virtual y Selección:** El motor de filtrado opera de manera coordinada sobre `TrackTable.tsx`, la barra espaciadora, `selectAll` (`Ctrl+A`), `invertSelection` y selecciones de rango por `Shift+Clic`.
+
+### 2.3. Panel Inspector de Metadatos (Columna Derecha)
 - **Tarjeta de Carátula Ergonómica:** Alterna entre modo compacto (80×80 px) y expandido (192×192 px). Incluye formato, resolución, peso en KB, botón modal HD (icono de ojo) y botón exclusivo *Guardar Carátula*.
 - **Estructuración Atómica de Metadatos (Sección A y B):**
   - *Sección A (Lanzamiento / Álbum):* Enfocada exclusivamente en atributos de la edición física (Nombre del Álbum, Año Prensaje, Catálogo, Sello y checkboxes de tipo de edición). Se eliminó la duplicación del cantante a nivel de álbum.

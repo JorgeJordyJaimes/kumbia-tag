@@ -128,6 +128,7 @@ interface PlayerState {
   fetchLyricsOnline: () => Promise<void>;
   saveSyncedLyrics: (lines: LyricLine[]) => Promise<boolean>;
   loadLyricsForTrack: (track: AudioMetadata) => Promise<void>;
+  syncTrackMetadata: (updatedTrack: Partial<AudioMetadata> & { path: string }) => void;
   playTrack: (track: AudioMetadata, newQueue?: AudioMetadata[]) => Promise<void>;
   togglePlay: () => void;
   pause: () => void;
@@ -495,6 +496,52 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
 
       // 3. Si no tiene letra local, resetear estado
       set({ lyrics: null, activeLyricIndex: -1 });
+    },
+
+    syncTrackMetadata: (updatedTrack: Partial<AudioMetadata> & { path: string }) => {
+      const { currentTrack, queue } = get();
+
+      // Actualizar también la cola si contiene esta pista
+      const hasInQueue = queue.some((t) => t.path === updatedTrack.path);
+      const nextQueue = hasInQueue
+        ? queue.map((t) => (t.path === updatedTrack.path ? { ...t, ...updatedTrack } : t))
+        : queue;
+
+      if (!currentTrack || currentTrack.path !== updatedTrack.path) {
+        if (hasInQueue) {
+          set({ queue: nextQueue });
+        }
+        return;
+      }
+
+      const mergedTrack: AudioMetadata = {
+        ...currentTrack,
+        ...updatedTrack,
+      };
+
+      // Si las letras cambiaron, fueron añadidas o eliminadas
+      const lyricsChanged =
+        updatedTrack.lyrics !== undefined && updatedTrack.lyrics !== currentTrack.lyrics;
+
+      let nextLyrics = get().lyrics;
+      if (lyricsChanged) {
+        if (updatedTrack.lyrics && updatedTrack.lyrics.trim().length > 0) {
+          nextLyrics = parseLrc(updatedTrack.lyrics, mergedTrack.duration_secs);
+        } else {
+          nextLyrics = null;
+        }
+      }
+
+      set({
+        currentTrack: mergedTrack,
+        queue: nextQueue,
+        ...(lyricsChanged
+          ? {
+              lyrics: nextLyrics,
+              activeLyricIndex: nextLyrics && nextLyrics.lines.length > 0 ? 0 : -1,
+            }
+          : {}),
+      });
     },
 
     fetchLyricsOnline: async () => {

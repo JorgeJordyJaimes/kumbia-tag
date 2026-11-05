@@ -105,6 +105,21 @@ export const PlayerView: React.FC = () => {
     };
   }, [currentTrack?.path, currentTrack?.cover_base64, currentTrack?.has_cover]);
 
+  // Sincronizar metadatos y letras si cambiaron en la biblioteca mientras la vista no estaba activa
+  useEffect(() => {
+    if (currentTrack) {
+      const libTrack = tracks.find((t) => t.path === currentTrack.path);
+      if (libTrack) {
+        const lyricsDiff = libTrack.lyrics !== undefined && libTrack.lyrics !== currentTrack.lyrics;
+        const coverDiff = libTrack.cover_base64 !== currentTrack.cover_base64 || libTrack.has_cover !== currentTrack.has_cover;
+        const metaDiff = libTrack.title !== currentTrack.title || libTrack.artist !== currentTrack.artist || libTrack.album !== currentTrack.album;
+        if (lyricsDiff || coverDiff || metaDiff) {
+          usePlayerStore.getState().syncTrackMetadata(libTrack);
+        }
+      }
+    }
+  }, [currentTrack?.path, tracks]);
+
   // Context previous and next track for preview
   const prevTrack = queueIndex > 0 ? queue[queueIndex - 1] : null;
   const nextTrack =
