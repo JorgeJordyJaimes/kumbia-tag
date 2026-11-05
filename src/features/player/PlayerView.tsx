@@ -236,14 +236,14 @@ export const PlayerView: React.FC = () => {
       </div>
 
       {/* ========================================================================= */}
-      {/* 2. RIGHT HALF: EDITORIAL TRACK HEADLINE, MINI SUMMARY & LYRICS (SYMMETRICAL) */}
+      {/* 2. RIGHT HALF: EDITORIAL TRACK HEADLINE, MINI SUMMARY & LYRICS (A TODO LO ANCHO) */}
       {/* ========================================================================= */}
-      <div className="relative flex-1 h-full flex items-center justify-center p-4 sm:p-6 md:p-8 overflow-hidden bg-slate-100 dark:bg-[#040404]">
+      <div className="relative flex-1 h-full flex flex-col p-4 sm:p-6 md:p-8 overflow-hidden bg-slate-100 dark:bg-[#040404]">
         {/* Subtle Ambient Radial Backlight (Optimizado sin desenfoques pesados de GPU) */}
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(16,185,129,0.06),transparent_70%)] pointer-events-none" />
 
-        {/* Tarjeta simétrica con la portada */}
-        <div className="w-full h-full max-w-2xl flex flex-col rounded-2xl md:rounded-3xl overflow-hidden relative shadow-2xl transition-all duration-300 bg-white/85 dark:bg-[#0b0f17]/90 backdrop-blur-2xl border border-slate-200/90 dark:border-white/[0.08] shadow-[0_20px_50px_rgba(0,0,0,0.08)] dark:shadow-[0_25px_60px_-15px_rgba(0,0,0,0.85)] ring-1 ring-slate-900/5 dark:ring-white/10 group/card">
+        {/* Tarjeta a todo lo ancho simétrica en altura con la portada */}
+        <div className="w-full h-full flex flex-col rounded-2xl md:rounded-3xl overflow-hidden relative shadow-2xl transition-all duration-300 bg-white/85 dark:bg-[#0b0f17]/90 backdrop-blur-2xl border border-slate-200/90 dark:border-white/[0.08] shadow-[0_20px_50px_rgba(0,0,0,0.08)] dark:shadow-[0_25px_60px_-15px_rgba(0,0,0,0.85)] ring-1 ring-slate-900/5 dark:ring-white/10 group/card">
           {viewMode === "karaoke" ? (
             <div className="w-full h-full flex-1 overflow-hidden relative">
               <KaraokeStage
@@ -257,7 +257,7 @@ export const PlayerView: React.FC = () => {
             </div>
           ) : (
             <div className="w-full h-full overflow-y-auto p-6 sm:p-8 md:p-10 flex flex-col justify-between">
-          <div className="flex-1 flex flex-col justify-center max-w-4xl">
+              <div className="flex-1 flex flex-col justify-center w-full">
               {/* Nombre del Grupo en grande y en itálica con color verde neón esmeralda */}
               {currentTrack && (
                 <div className="mb-3 sm:mb-4">

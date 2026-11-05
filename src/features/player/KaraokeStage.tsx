@@ -139,8 +139,12 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
       const lineTop = targetEl.offsetTop;
       const lineHeight = targetEl.offsetHeight;
 
-      // Centrar el verso enfocado en el 38% superior de la pantalla
-      const targetOffset = targetIndex === 0 ? 0 : Math.max(0, lineTop - viewportHeight * 0.38 + lineHeight / 2);
+      // En modo normal de teleprompter, centrar la línea activa exactamente al 48% vertical del viewport
+      const targetOffset = stageMode === "normal"
+        ? lineTop - (viewportHeight * 0.48) + (lineHeight / 2)
+        : targetIndex === 0
+        ? 0
+        : Math.max(0, lineTop - viewportHeight * 0.38 + lineHeight / 2);
       setTranslateY(-targetOffset);
     } else {
       setTranslateY(0);
@@ -174,8 +178,10 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
       const viewportHeight = viewport.clientHeight;
       const lineTop = targetEl.offsetTop;
       const lineHeight = targetEl.offsetHeight;
-      const targetOffset = lineTop - viewportHeight * 0.38 + lineHeight / 2;
-      setTranslateY(-Math.max(0, targetOffset));
+      const targetOffset = stageMode === "normal"
+        ? lineTop - (viewportHeight * 0.48) + (lineHeight / 2)
+        : Math.max(0, lineTop - viewportHeight * 0.38 + lineHeight / 2);
+      setTranslateY(-targetOffset);
     }
   };
 
@@ -257,7 +263,7 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
         const viewportHeight = viewport.clientHeight;
         const lineTop = targetEl.offsetTop;
         const lineHeight = targetEl.offsetHeight;
-        const targetOffset = safeIdx === 0 ? 0 : Math.max(0, lineTop - viewportHeight * 0.38 + lineHeight / 2);
+        const targetOffset = lineTop - (viewportHeight * 0.48) + (lineHeight / 2);
         setTranslateY(-targetOffset);
       } else {
         setTranslateY(0);
@@ -700,19 +706,25 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
         className="flex-1 w-full overflow-hidden relative cursor-default"
         style={{
           maskImage:
-            "linear-gradient(to bottom, transparent 0%, black 10%, black 85%, transparent 100%)",
+            stageMode === "normal" && synced
+              ? "linear-gradient(to bottom, transparent 0%, transparent 8%, black 28%, black 72%, transparent 92%, transparent 100%)"
+              : "linear-gradient(to bottom, transparent 0%, black 5%, black 95%, transparent 100%)",
           WebkitMaskImage:
-            "linear-gradient(to bottom, transparent 0%, black 10%, black 85%, transparent 100%)",
+            stageMode === "normal" && synced
+              ? "linear-gradient(to bottom, transparent 0%, transparent 8%, black 28%, black 72%, transparent 92%, transparent 100%)"
+              : "linear-gradient(to bottom, transparent 0%, black 5%, black 95%, transparent 100%)",
         }}
       >
         {currentLines && currentLines.length > 0 ? (
           <div
-            className="w-full px-6 sm:px-10 md:px-14 py-24 will-change-transform"
+            className={`w-full px-6 sm:px-10 md:px-14 will-change-transform ${
+              stageMode === "normal" && synced ? "py-[38vh]" : "py-16 sm:py-20"
+            }`}
             style={{
               transform: `translate3d(0, ${translateY}px, 0)`,
               transition: userScrolling
                 ? "none"
-                : "transform 400ms cubic-bezier(0.16, 1, 0.3, 1)",
+                : "transform 420ms cubic-bezier(0.16, 1, 0.3, 1)",
             }}
           >
             {currentLines.map((line, idx) => {
@@ -723,9 +735,43 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
               const isSelectedInEdit = stageMode === "edit" && selectedEditIndex === idx;
 
               const isNormalActive = stageMode === "normal" && synced && idx === activeIndex;
-              const isNormalPast = stageMode === "normal" && synced && activeIndex !== -1 && idx < activeIndex;
-              const distance = Math.abs(idx - (stageMode === "normal" ? activeIndex : activeSoundingIndex));
+              const currentFocusIdx = stageMode === "normal" ? (activeIndex >= 0 ? activeIndex : 0) : activeSoundingIndex;
+              const distance = Math.abs(idx - currentFocusIdx);
               const isStanzaStart = idx > 0 && line.isStanzaStart;
+
+              // Graduación focal en modo normal de reproducción para efecto teleprompter enfocado
+              let normalLineClasses = "";
+              let normalFilter = "blur(0px)";
+
+              if (stageMode === "normal" && synced) {
+                if (isNormalActive) {
+                  // Verso activo cantándose: alumbrado, enfocado y con máximo contraste
+                  normalLineClasses =
+                    "scale-[1.03] text-emerald-500 dark:text-emerald-400 font-black opacity-100 drop-shadow-[0_4px_24px_rgba(52,211,153,0.45)] select-text z-10";
+                  normalFilter = "blur(0px)";
+                } else if (distance === 1) {
+                  // Contiguos inmediatos (el verso anterior subiendo o el siguiente subiendo desde abajo)
+                  normalLineClasses =
+                    "scale-100 text-slate-500 dark:text-slate-400 font-bold opacity-45 hover:opacity-85 hover:text-slate-700 dark:hover:text-slate-200";
+                  normalFilter = "blur(0.5px)";
+                } else if (distance === 2) {
+                  // Segundo escalón de periferia
+                  normalLineClasses = userScrolling
+                    ? "scale-95 text-slate-400 dark:text-slate-500 font-semibold opacity-35"
+                    : "scale-95 text-slate-400 dark:text-slate-500 font-medium opacity-15";
+                  normalFilter = "blur(1.2px)";
+                } else {
+                  // Distancia >= 3: oculto fuera del foco para no saturar con 20 líneas
+                  normalLineClasses = userScrolling
+                    ? "scale-90 text-slate-400 dark:text-slate-600 font-normal opacity-40 hover:opacity-75"
+                    : "opacity-0 pointer-events-none select-none scale-90";
+                  normalFilter = userScrolling ? "blur(0px)" : "blur(2px)";
+                }
+              } else if (stageMode === "normal" && !synced) {
+                // Letra en texto plano sin timestamps: legible para lectura continua
+                normalLineClasses =
+                  "text-slate-700 dark:text-slate-200 font-medium opacity-85 hover:opacity-100";
+              }
 
               return (
                 <div
@@ -747,9 +793,9 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
                     }
                   }}
                   className={`
-                    group cursor-pointer origin-left transition-all duration-300 ease-out max-w-2xl relative
-                    ${isStanzaStart ? "mt-10 sm:mt-12" : "mt-2.5 sm:mt-3.5"}
-                    mb-2.5 sm:mb-3.5
+                    group cursor-pointer origin-left transition-all duration-350 ease-out w-full relative
+                    ${isStanzaStart ? "mt-8 sm:mt-10 md:mt-12" : "mt-2 sm:mt-3"}
+                    mb-2 sm:mb-3
                     ${
                       stageMode === "edit"
                         ? isCurrentlySounding
@@ -765,18 +811,11 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
                           : isSyncRecorded
                           ? "text-slate-300 font-medium opacity-90 hover:opacity-100 bg-white/[0.02] p-3 rounded-lg border border-white/5"
                           : "text-slate-500 font-normal opacity-50 hover:opacity-80 p-3"
-                        : isNormalActive
-                        ? "scale-[1.03] text-emerald-600 dark:text-emerald-400 font-extrabold opacity-100 drop-shadow-[0_2px_16px_rgba(52,211,153,0.45)] select-text"
-                        : isNormalPast
-                        ? "scale-100 text-slate-400 dark:text-slate-500 font-semibold opacity-40 hover:opacity-85 hover:text-slate-700 dark:hover:text-slate-200"
-                        : "scale-100 text-slate-400 dark:text-slate-500 font-semibold opacity-40 hover:opacity-85 hover:text-slate-700 dark:hover:text-slate-200"
+                        : normalLineClasses
                     }
                   `}
                   style={{
-                    filter:
-                      stageMode === "normal" && synced && !isNormalActive
-                        ? `blur(${Math.min(distance * 0.35, 1.2)}px)`
-                        : "blur(0px)",
+                    filter: stageMode === "normal" ? normalFilter : "blur(0px)",
                   }}
                 >
                   {/* Encabezado de estado en vivo al sonar */}
@@ -787,7 +826,17 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
                     </div>
                   )}
 
-                  <p className="text-2xl sm:text-3xl md:text-4xl leading-tight tracking-tight font-sans select-none">
+                  <p
+                    className={`leading-tight tracking-tight font-sans select-none transition-all duration-300 ${
+                      stageMode === "normal" && synced
+                        ? isNormalActive
+                          ? "text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black"
+                          : distance === 1
+                          ? "text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold"
+                          : "text-xl sm:text-2xl md:text-3xl lg:text-4xl font-medium"
+                        : "text-2xl sm:text-3xl md:text-4xl font-semibold"
+                    }`}
+                  >
                     {line.text}
                   </p>
 
