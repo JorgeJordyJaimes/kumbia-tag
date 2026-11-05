@@ -13,6 +13,8 @@ import {
   Play,
   Trash2,
   Navigation,
+  Edit3,
+  Check,
 } from "lucide-react";
 import { LyricLine } from "../../services/lyricsService";
 import { usePlayerStore } from "../../stores/usePlayerStore";
@@ -25,6 +27,14 @@ interface KaraokeStageProps {
   onSeek: (time: number) => void;
   onFetchOnline?: () => void;
   isLoadingLyrics?: boolean;
+}
+
+function formatMmSsCc(totalSec: number): string {
+  if (totalSec < 0 || isNaN(totalSec)) return "00:00.00";
+  const mins = Math.floor(totalSec / 60);
+  const secs = Math.floor(totalSec % 60);
+  const hundredths = Math.floor((totalSec % 1) * 100);
+  return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}.${String(hundredths).padStart(2, "0")}`;
 }
 
 export const KaraokeStage: React.FC<KaraokeStageProps> = ({
@@ -47,6 +57,10 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
   const [currentSyncIndex, setCurrentSyncIndex] = useState<number>(0);
   const [isSavingSync, setIsSavingSync] = useState<boolean>(false);
   const [syncSavedSuccess, setSyncSavedSuccess] = useState<boolean>(false);
+
+  // Edición Manual Fina de Timestamps
+  const [editingLineIndex, setEditingLineIndex] = useState<number | null>(null);
+  const [manualTimeInput, setManualTimeInput] = useState<string>("");
 
   const { saveSyncedLyrics, currentTime } = usePlayerStore();
   const { setActiveTab } = useNavigationStore();
@@ -72,7 +86,7 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
     }
   }, [activeIndex, currentSyncIndex, synced, userScrolling, lines, isStudioMode]);
 
-  // 2. Control de rueda del ratón manual con reanudación automática tras 2.8s
+  // 2. Control de rueda del ratón manual con reanudación automática tras 3.2s
   const handleWheel = (e: React.WheelEvent) => {
     setUserScrolling(true);
     setTranslateY((prev) => Math.min(0, prev - e.deltaY));
@@ -80,10 +94,10 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
     if (scrollTimeoutRef.current) window.clearTimeout(scrollTimeoutRef.current);
     scrollTimeoutRef.current = window.setTimeout(() => {
       setUserScrolling(false);
-    }, 2800);
+    }, 3200);
   };
 
-  // Botón para centrar manualmente de inmediato si el usuario scrolleó
+  // Botón para centrar manualmente de inmediato si el usuario navegó con el ratón
   const centerCurrentVerse = () => {
     setUserScrolling(false);
     const targetIndex = isStudioMode ? currentSyncIndex : activeIndex;
@@ -98,7 +112,7 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
     }
   };
 
-  // 3. Iniciar o Reanudar Modo Sincronizador preservando timestamps existentes
+  // 3. Iniciar o Reanudar Modo Sincronizador preservando marcas existentes
   const startStudioMode = () => {
     setIsStudioMode(true);
     // Preservar los timestamps que ya tenga la pista o borrador previo
@@ -109,18 +123,20 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
     }));
     setSyncDraftLines(draft);
 
-    // Encontrar el primer verso que NO tenga timestamp para continuar donde se quedó
+    // Encontrar el primer verso que NO tenga timestamp para continuar exactamente donde iba
     const firstUnsyncedIdx = draft.findIndex((l) => l.time < 0);
     const resumeIdx = firstUnsyncedIdx !== -1 ? firstUnsyncedIdx : 0;
     setCurrentSyncIndex(resumeIdx);
     setUserScrolling(false);
     setSyncSavedSuccess(false);
+    setEditingLineIndex(null);
   };
 
   // Salir del modo sin borrar los timestamps que se marcaron a medias
   const cancelStudioMode = () => {
     setIsStudioMode(false);
     setUserScrolling(false);
+    setEditingLineIndex(null);
   };
 
   // 4. Reiniciar todos los timestamps a cero (Reset All)
@@ -129,14 +145,15 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
       setSyncDraftLines(lines.map((l) => ({ text: l.text, time: -1 })));
       setCurrentSyncIndex(0);
       setUserScrolling(false);
+      setEditingLineIndex(null);
     }
   };
 
-  // 5. Capturar marca de tiempo para el verso enfocado
+  // 5. Capturar marca de tiempo para el verso enfocado (Barra Espaciadora)
   const recordCurrentLineTimestamp = useCallback(() => {
     if (!isStudioMode || currentSyncIndex >= syncDraftLines.length) return;
 
-    const recordedTime = Math.max(0, currentTime);
+    const recordedTime = Math.max(0, parseFloat(currentTime.toFixed(2)));
     setSyncDraftLines((prev) => {
       const copy = [...prev];
       copy[currentSyncIndex] = {
@@ -180,7 +197,47 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
     });
   };
 
-  // 8. Seleccionar verso para editar y pre-escuchar audio
+  // 8. Micro-ajuste milimétrico (+/- milisegundos)
+  const nudgeTimestamp = (idx: number, deltaSec: number, e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
+    setSyncDraftLines((prev) => {
+      const copy = [...prev];
+      const cur = copy[idx]?.time >= 0 ? copy[idx].time : currentTime;
+      const newTime = Math.max(0, parseFloat((cur + deltaSec).toFixed(2)));
+      copy[idx] = { ...copy[idx], time: newTime };
+      return copy;
+    });
+  };
+
+  // 9. Asignar manualmente un valor escrito (ej. "01:23.40" o "83.4")
+  const applyManualTimestamp = (idx: number, timeString: string) => {
+    let seconds = -1;
+    const trimmed = timeString.trim();
+    if (trimmed.includes(":")) {
+      const parts = trimmed.split(":");
+      if (parts.length === 2) {
+        const mins = parseFloat(parts[0]);
+        const secs = parseFloat(parts[1]);
+        if (!isNaN(mins) && !isNaN(secs)) {
+          seconds = mins * 60 + secs;
+        }
+      }
+    } else {
+      const secs = parseFloat(trimmed);
+      if (!isNaN(secs)) seconds = secs;
+    }
+
+    if (seconds >= 0) {
+      setSyncDraftLines((prev) => {
+        const copy = [...prev];
+        copy[idx] = { ...copy[idx], time: parseFloat(seconds.toFixed(2)) };
+        return copy;
+      });
+    }
+    setEditingLineIndex(null);
+  };
+
+  // 10. Seleccionar verso para editar y pre-escuchar audio
   const handleSelectVerseToEdit = (idx: number) => {
     setCurrentSyncIndex(idx);
     setUserScrolling(false);
@@ -191,7 +248,24 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
     }
   };
 
-  // 9. Guardar sincronización terminada o parcial en disco
+  // 11. Reanudar en el primer verso pendiente
+  const firstUnsyncedIdx = isStudioMode
+    ? syncDraftLines.findIndex((l) => l.time < 0)
+    : lines.findIndex((l) => l.time < 0);
+
+  const handleResumeWhereLeftOff = () => {
+    if (firstUnsyncedIdx === -1) return;
+    setCurrentSyncIndex(firstUnsyncedIdx);
+    setUserScrolling(false);
+
+    // Si el verso anterior tiene timestamp, posicionar el audio justo en ese corte
+    const prevLine = firstUnsyncedIdx > 0 ? (syncDraftLines[firstUnsyncedIdx - 1] || lines[firstUnsyncedIdx - 1]) : null;
+    if (prevLine && prevLine.time >= 0) {
+      onSeek(Math.max(0, prevLine.time + 0.2));
+    }
+  };
+
+  // 12. Guardar sincronización terminada o parcial en disco
   const handleSaveSyncedLyrics = async () => {
     setIsSavingSync(true);
     try {
@@ -276,7 +350,7 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
                   type="button"
                   onClick={startStudioMode}
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600/30 hover:bg-emerald-600/50 border border-emerald-500/40 text-emerald-300 hover:text-white text-xs font-semibold transition active:scale-95 shadow-sm"
-                  title="Marcar tiempos de cada verso usando la Barra Espaciadora"
+                  title="Marcar o editar tiempos de cada verso usando la Barra Espaciadora"
                 >
                   <Keyboard className="w-3.5 h-3.5 text-emerald-400" />
                   <span>Sincronizar (Espacio)</span>
@@ -361,11 +435,24 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
               Modo Sincronizador Activo:
             </span>
             <span className="text-slate-200">
-              Presiona <kbd className="px-2 py-0.5 rounded bg-emerald-800 text-white font-mono font-bold shadow-sm">Espacio</kbd> al inicio del verso enfocado. Clic en cualquier estrofa para saltar a corregirla.
+              Presiona <kbd className="px-2 py-0.5 rounded bg-emerald-800 text-white font-mono font-bold shadow-sm">Espacio</kbd> al inicio del verso enfocado. Usa los botones <span className="font-mono text-emerald-300 font-bold">-50ms / +50ms</span> para afinar reflejos.
             </span>
           </div>
 
           <div className="flex items-center gap-2 font-mono">
+            {/* Botón rápido para saltar al primer verso pendiente */}
+            {firstUnsyncedIdx !== -1 && firstUnsyncedIdx !== currentSyncIndex && (
+              <button
+                type="button"
+                onClick={handleResumeWhereLeftOff}
+                className="px-2.5 py-1 rounded bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-400/40 text-[11px] font-bold flex items-center gap-1 active:scale-95 transition"
+                title={`Continuar en el primer verso sin marcar (#${firstUnsyncedIdx + 1})`}
+              >
+                <Navigation className="w-3 h-3 fill-current" />
+                <span>Continuar en #{firstUnsyncedIdx + 1}</span>
+              </button>
+            )}
+
             <span className="bg-black/50 px-2.5 py-1 rounded border border-emerald-500/30 text-emerald-300 font-bold">
               Verso {currentSyncIndex + 1} de {syncDraftLines.length} ({markedCount} listos)
             </span>
@@ -419,6 +506,7 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
               const displayLine = isStudioMode && syncDraftLines[idx] ? syncDraftLines[idx] : line;
               const isSyncRecorded = isStudioMode && displayLine.time >= 0;
               const isSyncCurrent = isStudioMode && idx === currentSyncIndex;
+              const isEditingThisLine = isStudioMode && editingLineIndex === idx;
 
               const isActive = !isStudioMode && synced && idx === activeIndex;
               const isPast = !isStudioMode && synced && activeIndex !== -1 && idx < activeIndex;
@@ -444,8 +532,8 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
                         ? isSyncCurrent
                           ? "scale-[1.04] text-emerald-300 font-extrabold bg-emerald-950/60 p-4 rounded-xl border-2 border-emerald-400 shadow-[0_0_30px_rgba(52,211,153,0.3)]"
                           : isSyncRecorded
-                          ? "text-slate-300 font-medium opacity-90 hover:opacity-100 bg-white/[0.02] p-2.5 rounded-lg border border-white/5"
-                          : "text-slate-500 font-normal opacity-50 hover:opacity-80 p-2.5"
+                          ? "text-slate-300 font-medium opacity-90 hover:opacity-100 bg-white/[0.02] p-3 rounded-lg border border-white/5"
+                          : "text-slate-500 font-normal opacity-50 hover:opacity-80 p-3"
                         : isActive
                         ? "scale-[1.04] text-white font-black opacity-100 drop-shadow-[0_0_25px_rgba(52,211,153,0.6)]"
                         : isPast
@@ -471,20 +559,107 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
                     {displayLine.text}
                   </p>
 
-                  {/* Fila técnica en Modo Sincronizador */}
+                  {/* Fila técnica en Modo Sincronizador con edición manual */}
                   {isStudioMode && (
-                    <div className="flex items-center justify-between gap-2 mt-2 pt-1 border-t border-white/10 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2 mt-2 pt-2 border-t border-white/10 text-xs">
                       {isSyncRecorded ? (
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono text-emerald-400 font-bold flex items-center gap-1">
-                            <Clock className="w-3 h-3" />
-                            <span>
-                              {Math.floor(displayLine.time / 60)}:
-                              {String(Math.floor(displayLine.time % 60)).padStart(2, "0")}.
-                              {String(Math.floor((displayLine.time % 1) * 100)).padStart(2, "0")}
-                            </span>
-                          </span>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {/* Edición Directa de Texto vs Badge */}
+                          {isEditingThisLine ? (
+                            <div
+                              onClick={(e) => e.stopPropagation()}
+                              className="flex items-center gap-1 bg-black/90 p-1 rounded border border-emerald-400 shadow-md"
+                            >
+                              <input
+                                type="text"
+                                value={manualTimeInput}
+                                autoFocus
+                                onChange={(e) => setManualTimeInput(e.target.value)}
+                                onKeyDown={(e) => {
+                                  if (e.key === "Enter") {
+                                    applyManualTimestamp(idx, manualTimeInput);
+                                  } else if (e.key === "Escape") {
+                                    setEditingLineIndex(null);
+                                  }
+                                }}
+                                placeholder="01:23.45"
+                                className="w-20 px-1.5 py-0.5 rounded bg-black text-emerald-300 font-mono text-xs font-bold border border-white/20 focus:outline-none focus:border-emerald-400"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => applyManualTimestamp(idx, manualTimeInput)}
+                                className="p-1 text-emerald-400 hover:text-emerald-300"
+                                title="Guardar tiempo (Enter)"
+                              >
+                                <Check className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setEditingLineIndex(null)}
+                                className="p-1 text-slate-400 hover:text-white"
+                                title="Cancelar (Esc)"
+                              >
+                                <X className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          ) : (
+                            <div className="flex items-center gap-1">
+                              <span
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setEditingLineIndex(idx);
+                                  setManualTimeInput(formatMmSsCc(displayLine.time));
+                                }}
+                                className="font-mono text-emerald-400 hover:text-emerald-300 font-bold flex items-center gap-1 cursor-pointer bg-emerald-950/40 px-2 py-0.5 rounded border border-emerald-500/30"
+                                title="Clic para editar tiempo manualmente"
+                              >
+                                <Clock className="w-3 h-3 text-emerald-400" />
+                                <span>{formatMmSsCc(displayLine.time)}</span>
+                                <Edit3 className="w-2.5 h-2.5 text-emerald-400/70 ml-0.5" />
+                              </span>
+                            </div>
+                          )}
 
+                          {/* Botones de Micro-ajuste milimétrico (-100ms / +100ms) */}
+                          <div
+                            onClick={(e) => e.stopPropagation()}
+                            className="flex items-center gap-0.5 bg-black/40 px-1 py-0.5 rounded border border-white/10"
+                          >
+                            <button
+                              type="button"
+                              onClick={(e) => nudgeTimestamp(idx, -0.2, e)}
+                              className="px-1.5 py-0.5 text-[9.5px] font-mono font-bold rounded hover:bg-white/10 text-slate-400 hover:text-amber-400 transition"
+                              title="Restar 200 milisegundos (-0.2s)"
+                            >
+                              -0.2s
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(e) => nudgeTimestamp(idx, -0.05, e)}
+                              className="px-1.5 py-0.5 text-[9.5px] font-mono font-bold rounded hover:bg-white/10 text-slate-300 hover:text-amber-300 transition"
+                              title="Restar 50 milisegundos (-50ms, si te pasaste por reflejos)"
+                            >
+                              -50ms
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(e) => nudgeTimestamp(idx, +0.05, e)}
+                              className="px-1.5 py-0.5 text-[9.5px] font-mono font-bold rounded hover:bg-white/10 text-slate-300 hover:text-emerald-300 transition"
+                              title="Sumar 50 milisegundos (+50ms)"
+                            >
+                              +50ms
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(e) => nudgeTimestamp(idx, +0.2, e)}
+                              className="px-1.5 py-0.5 text-[9.5px] font-mono font-bold rounded hover:bg-white/10 text-slate-400 hover:text-emerald-400 transition"
+                              title="Sumar 200 milisegundos (+0.2s)"
+                            >
+                              +0.2s
+                            </button>
+                          </div>
+
+                          {/* Escuchar compás */}
                           <button
                             type="button"
                             onClick={(e) => {
@@ -498,6 +673,7 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
                             <span>Escuchar</span>
                           </button>
 
+                          {/* Borrar timestamp de esta línea */}
                           <button
                             type="button"
                             onClick={(e) => clearSingleTimestamp(idx, e)}
@@ -508,13 +684,40 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
                           </button>
                         </div>
                       ) : isSyncCurrent ? (
-                        <span className="text-emerald-400 font-bold text-[11px] animate-pulse">
-                          ▶ ESPERANDO GOLPE DE VOZ (BARRA ESPACIADORA)
-                        </span>
+                        <div className="flex items-center gap-2">
+                          <span className="text-emerald-400 font-bold text-[11px] animate-pulse">
+                            ▶ ESPERANDO GOLPE DE VOZ (BARRA ESPACIADORA)
+                          </span>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              nudgeTimestamp(idx, 0, e);
+                            }}
+                            className="px-2 py-0.5 rounded bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 text-[10px] font-mono border border-emerald-500/40"
+                            title="Fijar este verso en el segundo exacto que suena ahora"
+                          >
+                            📍 Fijar en {formatMmSsCc(currentTime)}
+                          </button>
+                        </div>
                       ) : (
-                        <span className="text-slate-600 text-[10px] font-mono italic">
-                          (Pendiente de sincronizar)
-                        </span>
+                        <div className="flex items-center gap-2">
+                          <span className="text-slate-600 text-[10px] font-mono italic">
+                            (Pendiente de sincronizar)
+                          </span>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setEditingLineIndex(idx);
+                              setManualTimeInput(formatMmSsCc(currentTime));
+                            }}
+                            className="text-[10px] font-mono text-slate-400 hover:text-sky-300"
+                            title="Escribir timestamp manualmente"
+                          >
+                            ✏️ Manual
+                          </button>
+                        </div>
                       )}
 
                       <span className="text-[10px] font-mono text-slate-500">

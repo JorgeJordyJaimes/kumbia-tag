@@ -13,6 +13,7 @@
 ## [0.3.0] — 2026-11-05
 
 ### ✨ Funcionalidades Añadidas (`feat`)
+- **Edición Manual Fina y Micro-Ajuste Milimétrico de Timestamps en Karaoke:** Añadida edición directa de tiempo por verso (formato `MM:SS.cc` o segundos numéricos con validación Enter/Esc), botones de ajuste fino para compensar reflejos tardíos (`-200ms`, `-50ms`, `+50ms`, `+200ms`), botón de fijado instantáneo al compás sonando (`📍 Fijar en MM:SS.cc`) y botón de reanudación inteligente de sesión (`[🎯 Continuar en #N]`) para retomar la sincronización tras verificar los primeros versos desde 00:00 (`KaraokeStage.tsx`).
 - **Auto-Scroll Activo y Edición No Destructiva en Tap-to-Sync:** Corrección integral del seguimiento visual en el modo sincronizador; ahora el riel de letras desciende automáticamente manteniendo enfocado el verso a marcar al 38% del viewport, con libertad total de scroll con rueda del ratón y botón flotante de retorno rápido (`KaraokeStage.tsx`).
 - **Reanudación y Preservación de Marcas Parciales:** Los timestamps marcados ya no se borran al salir o reingresar al modo sincronizador; la vista arranca automáticamente en el primer verso pendiente para continuar sesiones interrumpidas (`KaraokeStage.tsx`).
 - **Corrección y Pre-escucha Individual por Verso:** Clic en cualquier estrofa para saltar a editarla directamente con pre-escucha automática del compás previo (`-1.5s`), botón para quitar marca individual (`X`), navegación con flechas del teclado y botón de reseteo integral (`Reiniciar Todo`) (`KaraokeStage.tsx`).
