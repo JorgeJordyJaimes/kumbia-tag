@@ -116,13 +116,12 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
       // En modo edición, seguir el verso que está sonando; si está pausado o al inicio, seguir el seleccionado
       targetIndex = activeSoundingIndex >= 0 ? activeSoundingIndex : (selectedEditIndex ?? 0);
     } else {
-      targetIndex = synced ? activeIndex : -1;
+      // En modo normal, seguir activeIndex si es válido (>=0); si es -1 (intro o pausa antes del primer verso), ir al inicio (0)
+      targetIndex = activeIndex >= 0 ? activeIndex : 0;
     }
 
-    if (targetIndex < 0) return;
-
     const viewport = viewportRef.current;
-    const targetEl = lineRefs.current[targetIndex];
+    const targetEl = lineRefs.current[targetIndex] || lineRefs.current[0];
 
     if (viewport && targetEl) {
       const viewportHeight = viewport.clientHeight;
@@ -130,8 +129,10 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
       const lineHeight = targetEl.offsetHeight;
 
       // Centrar el verso enfocado en el 38% superior de la pantalla
-      const targetOffset = lineTop - viewportHeight * 0.38 + lineHeight / 2;
-      setTranslateY(-Math.max(0, targetOffset));
+      const targetOffset = targetIndex === 0 ? 0 : Math.max(0, lineTop - viewportHeight * 0.38 + lineHeight / 2);
+      setTranslateY(-targetOffset);
+    } else {
+      setTranslateY(0);
     }
   }, [activeIndex, activeSoundingIndex, currentSyncIndex, selectedEditIndex, synced, userScrolling, stageMode]);
 
@@ -223,6 +224,30 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
     setStageMode("normal");
     setUserScrolling(false);
     setEditingLineIndex(null);
+    setSelectedEditIndex(null);
+
+    // Asegurar que si hay líneas en syncDraftLines, se sincronicen de inmediato con el reproductor
+    if (syncDraftLines.length > 0) {
+      updateLyricLinesDraft(syncDraftLines);
+    }
+
+    // Recalcular inmediatamente la posición visible en pantalla para evitar que quede fuera de cuadro
+    requestAnimationFrame(() => {
+      const list = lines && lines.length > 0 ? lines : syncDraftLines;
+      const targetIdx = findActiveLineIndex(list, currentTime, 0.15);
+      const safeIdx = targetIdx >= 0 ? targetIdx : 0;
+      const viewport = viewportRef.current;
+      const targetEl = lineRefs.current[safeIdx] || lineRefs.current[0];
+      if (viewport && targetEl) {
+        const viewportHeight = viewport.clientHeight;
+        const lineTop = targetEl.offsetTop;
+        const lineHeight = targetEl.offsetHeight;
+        const targetOffset = safeIdx === 0 ? 0 : Math.max(0, lineTop - viewportHeight * 0.38 + lineHeight / 2);
+        setTranslateY(-targetOffset);
+      } else {
+        setTranslateY(0);
+      }
+    });
   };
 
   // 5. Reiniciar todos los timestamps a cero (Reset All)
@@ -420,7 +445,14 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
     };
   }, [stageMode, editingLineIndex, recordCurrentLineTimestamp, syncDraftLines.length]);
 
-  const currentLines = stageMode !== "normal" && syncDraftLines.length > 0 ? syncDraftLines : lines;
+  const currentLines =
+    stageMode === "normal"
+      ? lines && lines.length > 0
+        ? lines
+        : syncDraftLines
+      : syncDraftLines.length > 0
+      ? syncDraftLines
+      : lines;
   const markedCount = currentLines.filter((l) => l.time >= 0).length;
 
   return (

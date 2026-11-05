@@ -108,11 +108,19 @@ export const PlayerView: React.FC = () => {
   // Sincronizar metadatos y letras si cambiaron en la biblioteca mientras la vista no estaba activa
   useEffect(() => {
     if (currentTrack) {
-      const libTrack = tracks.find((t) => t.path === currentTrack.path);
+      const normalize = (p?: string) => (p ? p.replace(/\\/g, "/").toLowerCase() : "");
+      const libTrack = tracks.find((t) => normalize(t.path) === normalize(currentTrack.path));
       if (libTrack) {
-        const lyricsDiff = libTrack.lyrics !== undefined && libTrack.lyrics !== currentTrack.lyrics;
-        const coverDiff = libTrack.cover_base64 !== currentTrack.cover_base64 || libTrack.has_cover !== currentTrack.has_cover;
-        const metaDiff = libTrack.title !== currentTrack.title || libTrack.artist !== currentTrack.artist || libTrack.album !== currentTrack.album;
+        const lyricsDiff =
+          typeof libTrack.lyrics === "string" &&
+          libTrack.lyrics.trim().length > 0 &&
+          libTrack.lyrics !== currentTrack.lyrics;
+        const coverDiff =
+          Boolean(libTrack.cover_base64) && libTrack.cover_base64 !== currentTrack.cover_base64;
+        const metaDiff =
+          (Boolean(libTrack.title) && libTrack.title !== currentTrack.title) ||
+          (Boolean(libTrack.artist) && libTrack.artist !== currentTrack.artist) ||
+          (Boolean(libTrack.album) && libTrack.album !== currentTrack.album);
         if (lyricsDiff || coverDiff || metaDiff) {
           usePlayerStore.getState().syncTrackMetadata(libTrack);
         }

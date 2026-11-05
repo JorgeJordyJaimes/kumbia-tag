@@ -499,15 +499,27 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
     },
 
     syncTrackMetadata: (updatedTrack: Partial<AudioMetadata> & { path: string }) => {
-      const { currentTrack, queue } = get();
+      const { currentTrack, queue, currentTime } = get();
+
+      const normalize = (p?: string) => (p ? p.replace(/\\/g, "/").toLowerCase() : "");
+      const isPathMatch = (p1?: string, p2?: string) =>
+        Boolean(p1 && p2 && normalize(p1) === normalize(p2));
+
+      // Limpiar campos undefined o null para nunca sobreescribir datos válidos en memoria
+      const cleanUpdate: Record<string, any> = {};
+      for (const [k, v] of Object.entries(updatedTrack)) {
+        if (v !== undefined && v !== null) {
+          cleanUpdate[k] = v;
+        }
+      }
 
       // Actualizar también la cola si contiene esta pista
-      const hasInQueue = queue.some((t) => t.path === updatedTrack.path);
+      const hasInQueue = queue.some((t) => isPathMatch(t.path, updatedTrack.path));
       const nextQueue = hasInQueue
-        ? queue.map((t) => (t.path === updatedTrack.path ? { ...t, ...updatedTrack } : t))
+        ? queue.map((t) => (isPathMatch(t.path, updatedTrack.path) ? { ...t, ...cleanUpdate } : t))
         : queue;
 
-      if (!currentTrack || currentTrack.path !== updatedTrack.path) {
+      if (!currentTrack || !isPathMatch(currentTrack.path, updatedTrack.path)) {
         if (hasInQueue) {
           set({ queue: nextQueue });
         }
@@ -516,20 +528,18 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
 
       const mergedTrack: AudioMetadata = {
         ...currentTrack,
-        ...updatedTrack,
+        ...cleanUpdate,
       };
 
-      // Si las letras cambiaron, fueron añadidas o eliminadas
+      // Si las letras cambiaron con contenido de texto no vacío
       const lyricsChanged =
-        updatedTrack.lyrics !== undefined && updatedTrack.lyrics !== currentTrack.lyrics;
+        typeof updatedTrack.lyrics === "string" &&
+        updatedTrack.lyrics.trim().length > 0 &&
+        updatedTrack.lyrics !== currentTrack.lyrics;
 
       let nextLyrics = get().lyrics;
       if (lyricsChanged) {
-        if (updatedTrack.lyrics && updatedTrack.lyrics.trim().length > 0) {
-          nextLyrics = parseLrc(updatedTrack.lyrics, mergedTrack.duration_secs);
-        } else {
-          nextLyrics = null;
-        }
+        nextLyrics = parseLrc(updatedTrack.lyrics!, mergedTrack.duration_secs);
       }
 
       set({
@@ -538,7 +548,10 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
         ...(lyricsChanged
           ? {
               lyrics: nextLyrics,
-              activeLyricIndex: nextLyrics && nextLyrics.lines.length > 0 ? 0 : -1,
+              activeLyricIndex:
+                nextLyrics && nextLyrics.lines.length > 0
+                  ? findActiveLineIndex(nextLyrics.lines, currentTime, 0.15)
+                  : -1,
             }
           : {}),
       });
@@ -572,14 +585,15 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
     },
 
     saveSyncedLyrics: async (lines: LyricLine[]) => {
-      const { currentTrack } = get();
+      const { currentTrack, currentTime } = get();
       if (!currentTrack || lines.length === 0) return false;
 
       const lrcContent = formatLinesToLrc(lines);
       const parsed = parseLrc(lrcContent, currentTrack.duration_secs);
 
-      // 1. Actualizar estado reactivo de forma inmediata en el reproductor
-      set({ lyrics: parsed, activeLyricIndex: 0 });
+      // 1. Actualizar estado reactivo de forma inmediata en el reproductor preservando la posición actual
+      const activeIdx = findActiveLineIndex(parsed.lines, currentTime, 0.15);
+      set({ lyrics: parsed, activeLyricIndex: activeIdx >= 0 ? activeIdx : 0 });
       currentTrack.lyrics = lrcContent;
       currentTrack.has_lyrics = true;
 

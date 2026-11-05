@@ -315,9 +315,10 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
   },
 
   updateTracksFromUpdates: (updates) => {
+    const normalize = (p: string) => p.replace(/\\/g, "/").toLowerCase();
     set((state) => {
       const nextTracks = state.tracks.map((track) => {
-        const update = updates.find((u) => u.path === track.path);
+        const update = updates.find((u) => normalize(u.path) === normalize(track.path));
         if (!update) return track;
         return {
           ...track,
@@ -377,7 +378,7 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
         .then(({ usePlayerStore }) => {
           const playerStore = usePlayerStore.getState();
           for (const u of updates) {
-            const updated = nextTracks.find((t) => t.path === u.path);
+            const updated = nextTracks.find((t) => normalize(t.path) === normalize(u.path));
             if (updated) {
               playerStore.syncTrackMetadata(updated);
             }
