@@ -12,8 +12,8 @@ import {
   X,
   UploadCloud,
   Maximize2,
-  Minimize2,
 } from "lucide-react";
+import { ExpandedTextModal } from "./ExpandedTextModal";
 import { useLibraryStore } from "../../stores/useLibraryStore";
 import { MetadataUpdate, AudioMetadata, BatchOperationReport } from "../../types";
 import { CoverArtDropzone, DistinctCoverItem } from "./CoverArtDropzone";
@@ -58,9 +58,8 @@ export const MetadataEditor: React.FC = () => {
   // Selector de Pestañas: General vs Avanzadas (Catalogación Fonográfica Kumbia Sound)
   const [activeInspectorTab, setActiveInspectorTab] = useState<"general" | "advanced">("general");
 
-  // Expansión rápida de altura para áreas de texto (Letra y Comentario)
-  const [lyricsExpanded, setLyricsExpanded] = useState<boolean>(false);
-  const [commentExpanded, setCommentExpanded] = useState<boolean>(false);
+  // Modal frontal de edición extendida para Letra o Comentario
+  const [expandedModalField, setExpandedModalField] = useState<"lyrics" | "comment" | null>(null);
 
   // Rastreo de campos modificados activamente para guardado atómico en lote
   const [touchedFields, setTouchedFields] = useState<Set<string>>(new Set());
@@ -1166,12 +1165,12 @@ export const MetadataEditor: React.FC = () => {
 
                     <button
                       type="button"
-                      onClick={() => setLyricsExpanded(!lyricsExpanded)}
-                      className="text-[10px] text-slate-500 dark:text-slate-400 hover:text-sky-500 dark:hover:text-sky-300 flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-slate-200/50 dark:hover:bg-white/[0.06] transition-colors"
-                      title={lyricsExpanded ? "Restablecer a tamaño original (4 líneas)" : "Agrandar caja de letra (12 líneas)"}
+                      onClick={() => setExpandedModalField("lyrics")}
+                      className="text-[10px] text-slate-600 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/[0.06] hover:bg-slate-200 dark:hover:bg-white/10 border border-slate-300 dark:border-white/10 transition active:translate-y-[1px]"
+                      title="Abrir editor de letra extendido en pantalla completa al frente"
                     >
-                      {lyricsExpanded ? <Minimize2 className="w-3 h-3" /> : <Maximize2 className="w-3 h-3" />}
-                      <span>{lyricsExpanded ? "Reducir" : "Agrandar"}</span>
+                      <Maximize2 className="w-3 h-3 text-emerald-500" />
+                      <span>Expandir</span>
                     </button>
 
                     {lyrics && (
@@ -1197,9 +1196,8 @@ export const MetadataEditor: React.FC = () => {
                   </div>
                 </div>
                 <textarea
-                  rows={lyricsExpanded ? 12 : 4}
+                  rows={4}
                   value={lyrics}
-                  style={{ minHeight: "92px", resize: "vertical" }}
                   onFocus={(e) => {
                     if (isMultipleLyrics) {
                       e.target.select();
@@ -1215,7 +1213,7 @@ export const MetadataEditor: React.FC = () => {
                   }}
                   onDrop={handleLyricsDrop}
                   placeholder="Pega la letra aquí o arrastra un archivo .txt / .lrc..."
-                  className={`w-full min-h-[92px] bg-white dark:bg-[#070a0e] ring-1 ring-slate-300 dark:ring-white/10 px-2.5 py-1.5 rounded-md text-xs font-mono text-slate-900 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-600 focus:outline-none transition-colors resize-y ${
+                  className={`w-full bg-white dark:bg-[#070a0e] ring-1 ring-slate-300 dark:ring-white/10 px-2.5 py-1.5 rounded-md text-xs font-mono text-slate-900 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-600 focus:outline-none resize-none transition-colors ${
                     isMultipleLyrics ? "text-amber-600 dark:text-amber-400 italic bg-amber-500/[0.04] border border-amber-500/40" : ""
                   } ${
                     isDirtyLyrics
@@ -1244,12 +1242,12 @@ export const MetadataEditor: React.FC = () => {
                   <div className="flex items-center gap-1.5">
                     <button
                       type="button"
-                      onClick={() => setCommentExpanded(!commentExpanded)}
-                      className="text-[10px] text-slate-500 dark:text-slate-400 hover:text-sky-500 dark:hover:text-sky-300 flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-slate-200/50 dark:hover:bg-white/[0.06] transition-colors"
-                      title={commentExpanded ? "Restablecer a tamaño original (4 líneas)" : "Agrandar caja de comentario (12 líneas)"}
+                      onClick={() => setExpandedModalField("comment")}
+                      className="text-[10px] text-slate-600 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/[0.06] hover:bg-slate-200 dark:hover:bg-white/10 border border-slate-300 dark:border-white/10 transition active:translate-y-[1px]"
+                      title="Abrir editor de comentario extendido en pantalla completa al frente"
                     >
-                      {commentExpanded ? <Minimize2 className="w-3 h-3" /> : <Maximize2 className="w-3 h-3" />}
-                      <span>{commentExpanded ? "Reducir" : "Agrandar"}</span>
+                      <Maximize2 className="w-3 h-3 text-emerald-500" />
+                      <span>Expandir</span>
                     </button>
 
                     {comment && (
@@ -1275,9 +1273,8 @@ export const MetadataEditor: React.FC = () => {
                   </div>
                 </div>
                 <textarea
-                  rows={commentExpanded ? 12 : 4}
+                  rows={4}
                   value={comment}
-                  style={{ minHeight: "92px", resize: "vertical" }}
                   onFocus={(e) => {
                     if (isMultipleComment) {
                       e.target.select();
@@ -1288,7 +1285,7 @@ export const MetadataEditor: React.FC = () => {
                     markTouched("comment");
                   }}
                   placeholder={isMultipleComment ? VARIOS_SIN_CAMBIAR : "Nota, dedicatoria o detalle de la pista..."}
-                  className={`w-full min-h-[92px] bg-white dark:bg-[#070a0e] ring-1 ring-slate-300 dark:ring-white/10 px-2.5 py-1.5 rounded-md text-xs font-mono text-slate-900 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-600 focus:outline-none transition-colors resize-y ${
+                  className={`w-full bg-white dark:bg-[#070a0e] ring-1 ring-slate-300 dark:ring-white/10 px-2.5 py-1.5 rounded-md text-xs font-mono text-slate-900 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-600 focus:outline-none resize-none transition-colors ${
                     isMultipleComment ? "text-amber-600 dark:text-amber-400 italic bg-amber-500/[0.04] border border-amber-500/40" : ""
                   } ${
                     isDirtyComment
@@ -2104,6 +2101,31 @@ export const MetadataEditor: React.FC = () => {
           </div>
         </div>
       </form>
+
+      {/* Modal frontal de edición extendida para Letra o Comentario */}
+      <ExpandedTextModal
+        isOpen={expandedModalField !== null}
+        title={expandedModalField === "lyrics" ? "Letra de la Canción" : "Comentario de la Pista"}
+        value={expandedModalField === "lyrics" ? lyrics : comment}
+        trackTitle={
+          current
+            ? `${current.title || "Sin título"} · ${current.artist || current.album_artist || "Intérprete"}`
+            : isMultiple
+            ? `Edición masiva (${selectedTracks.length} pistas seleccionadas)`
+            : undefined
+        }
+        isLyrics={expandedModalField === "lyrics"}
+        onSave={(newVal) => {
+          if (expandedModalField === "lyrics") {
+            setLyrics(newVal);
+            markTouched("lyrics");
+          } else if (expandedModalField === "comment") {
+            setComment(newVal);
+            markTouched("comment");
+          }
+        }}
+        onClose={() => setExpandedModalField(null)}
+      />
     </aside>
   );
 };
