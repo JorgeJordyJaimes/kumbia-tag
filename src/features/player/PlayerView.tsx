@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from "react";
 import {
   ArrowLeft,
-  Menu,
   X,
   Play,
   Pause,
@@ -14,6 +13,9 @@ import {
   Plus,
   SlidersHorizontal,
   Mic2,
+  Edit3,
+  Keyboard,
+  Sliders,
 } from "lucide-react";
 import { KaraokeStage } from "./KaraokeStage";
 import { usePlayerStore } from "../../stores/usePlayerStore";
@@ -51,15 +53,17 @@ export const PlayerView: React.FC = () => {
     setViewMode,
     fetchLyricsOnline,
     isLoadingLyrics,
+    setKaraokeStageMode,
   } = usePlayerStore();
 
   const { tracks } = useLibraryStore();
   const { setActiveTab } = useNavigationStore();
-  const { setIsOpen: setIsEqOpen, isEnabled: isEqEnabled } = useEqualizerStore();
+  const { setIsOpen: setIsEqOpen } = useEqualizerStore();
 
   // State
   const [coverBase64, setCoverBase64] = useState<string | null>(null);
   const [showQueueDrawer, setShowQueueDrawer] = useState<boolean>(false);
+  const [showToolsDrawer, setShowToolsDrawer] = useState<boolean>(false);
   const [showMiniSummary, setShowMiniSummary] = useState<boolean>(true);
   const [queueSearch, setQueueSearch] = useState<string>("");
 
@@ -166,12 +170,6 @@ export const PlayerView: React.FC = () => {
       .slice(0, 50);
   }, [tracks, librarySearch]);
 
-  const handleStartPlayingFirst = () => {
-    if (tracks.length > 0) {
-      playTrack(tracks[0], tracks);
-    }
-  };
-
   const currentTrackNumber = currentTrack?.track_number
     ? String(currentTrack.track_number).padStart(2, "0")
     : queueIndex >= 0
@@ -229,53 +227,6 @@ export const PlayerView: React.FC = () => {
           </span>
         </div>
 
-        {/* Overlay Inferior Izquierdo: Botón Reproducir Todo / Formato */}
-        <div className="absolute bottom-6 left-6 z-20 flex items-center gap-3">
-          {queue.length > 0 ? (
-            <button
-              type="button"
-              onClick={togglePlay}
-              className="flex items-center gap-2 px-4 py-2 rounded-full bg-black/60 hover:bg-black/80 border border-white/25 text-white text-xs font-semibold uppercase tracking-wider transition active:scale-95 shadow-xl hover:border-emerald-400"
-            >
-              {isPlaying ? (
-                <>
-                  <Pause className="w-3.5 h-3.5 fill-white" />
-                  <span>Pausar</span>
-                </>
-              ) : (
-                <>
-                  <Play className="w-3.5 h-3.5 fill-white ml-0.5" />
-                  <span>Reproducir</span>
-                </>
-              )}
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={handleStartPlayingFirst}
-              className="flex items-center gap-2 px-4 py-2 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold uppercase tracking-wider shadow-xl transition active:scale-95"
-            >
-              <Play className="w-3.5 h-3.5 fill-slate-950 ml-0.5" />
-              <span>Reproducir Primer Tema</span>
-            </button>
-          )}
-
-          {currentTrack?.format && (
-            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white dark:bg-[#050505] border border-slate-200 dark:border-white/10 shadow-sm">
-              <FormatBadge
-                format={currentTrack.format}
-                bitrateKbps={currentTrack.bitrate_kbps}
-                size="xs"
-              />
-              {currentTrack.bitrate_kbps && (
-                <span className="text-[10px] font-mono text-slate-600 dark:text-slate-300">
-                  {currentTrack.bitrate_kbps} kbps
-                </span>
-              )}
-            </div>
-          )}
-        </div>
-
         {/* Overlay Superior Derecho: Número de pista estilizado (#02 estilo referencia grande) */}
         <div className="absolute top-5 right-6 md:top-6 md:right-8 z-20 pointer-events-none select-none">
           <span className="font-mono font-black text-5xl sm:text-6xl md:text-7xl lg:text-8xl text-rose-500/85 drop-shadow-[0_4px_16px_rgba(0,0,0,0.95)] tracking-tighter">
@@ -285,103 +236,27 @@ export const PlayerView: React.FC = () => {
       </div>
 
       {/* ========================================================================= */}
-      {/* 2. RIGHT HALF: EDITORIAL TRACK HEADLINE, MINI SUMMARY & LYRICS */}
+      {/* 2. RIGHT HALF: EDITORIAL TRACK HEADLINE, MINI SUMMARY & LYRICS (SYMMETRICAL) */}
       {/* ========================================================================= */}
-      <div className="flex-1 h-full flex flex-col overflow-hidden bg-white dark:bg-[#07090d] relative">
+      <div className="relative flex-1 h-full flex items-center justify-center p-4 sm:p-6 md:p-8 overflow-hidden bg-slate-100 dark:bg-[#040404]">
         {/* Subtle Ambient Radial Backlight (Optimizado sin desenfoques pesados de GPU) */}
-        <div className="absolute inset-0 bg-radial-gradient from-emerald-500/[0.04] to-transparent pointer-events-none" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(16,185,129,0.06),transparent_70%)] pointer-events-none" />
 
-        {/* Top Header Bar */}
-        <header className="p-4 sm:p-5 flex items-center justify-between border-b border-slate-200 dark:border-white/[0.06] bg-slate-50 dark:bg-[#07090d] z-10 flex-shrink-0">
-          {/* Mini Spectrum Visualizer Icon */}
-          <div className="flex items-center gap-3">
-            <div className="w-24 h-5 flex items-center">
-              <SpectrumVisualizer
-                className="w-full h-full opacity-80"
-                barCount={16}
-                barWidth={2}
-                gap={2}
+        {/* Tarjeta simétrica con la portada */}
+        <div className="w-full h-full max-w-2xl flex flex-col rounded-2xl md:rounded-3xl overflow-hidden relative shadow-2xl transition-all duration-300 bg-white/85 dark:bg-[#0b0f17]/90 backdrop-blur-2xl border border-slate-200/90 dark:border-white/[0.08] shadow-[0_20px_50px_rgba(0,0,0,0.08)] dark:shadow-[0_25px_60px_-15px_rgba(0,0,0,0.85)] ring-1 ring-slate-900/5 dark:ring-white/10 group/card">
+          {viewMode === "karaoke" ? (
+            <div className="w-full h-full flex-1 overflow-hidden relative">
+              <KaraokeStage
+                lines={lyrics?.lines || []}
+                activeIndex={activeLyricIndex}
+                synced={!!lyrics?.synced}
+                onSeek={seek}
+                onFetchOnline={fetchLyricsOnline}
+                isLoadingLyrics={isLoadingLyrics}
               />
             </div>
-            {currentTrack?.bpm && (
-              <span className="text-[10px] font-mono text-emerald-400 bg-emerald-950/40 border border-emerald-500/30 px-2 py-0.5 rounded-full">
-                {currentTrack.bpm.toFixed(0)} BPM
-              </span>
-            )}
-          </div>
-
-          {/* Action Controls: Switch Mode, Toggle Mini Summary, Open Full Queue */}
-          <div className="flex items-center gap-2">
-            {/* Botón Alternar Karaoke / Ficha Editorial */}
-            <button
-              type="button"
-              onClick={() => setViewMode(viewMode === "karaoke" ? "info" : "karaoke")}
-              className={`px-3 py-1.5 rounded-lg border transition flex items-center gap-1.5 shadow-md active:scale-95 text-xs font-bold ${
-                viewMode === "karaoke"
-                  ? "bg-emerald-500 text-slate-950 border-emerald-400 shadow-emerald-500/20"
-                  : "bg-black/60 hover:bg-white/10 border-white/15 text-slate-300 hover:text-white"
-              }`}
-              title={viewMode === "karaoke" ? "Ver ficha editorial de la pista" : "Ver letras y karaoke interactivo"}
-            >
-              <Mic2 className="w-3.5 h-3.5" />
-              <span>{viewMode === "karaoke" ? "Ficha" : "Karaoke"}</span>
-            </button>
-
-            {/* Botón Ecualizador de 20 Bandas AIMP */}
-            <button
-              type="button"
-              onClick={() => setIsEqOpen(true)}
-              className={`p-2 rounded-lg border transition flex items-center gap-1.5 shadow-md active:scale-95 ${
-                isEqEnabled
-                  ? "bg-amber-500/20 border-amber-500/40 text-amber-400"
-                  : "bg-black/60 hover:bg-white/10 border-white/15 text-slate-300 hover:text-white"
-              }`}
-              title="Abrir Ecualizador de 20 bandas (AIMP)"
-            >
-              <SlidersHorizontal className="w-4 h-4" />
-              <span className="text-xs font-mono font-bold">EQ</span>
-            </button>
-
-            {/* Toggle Mini Summary Button */}
-            <button
-              type="button"
-              onClick={() => setShowMiniSummary(!showMiniSummary)}
-              className={`p-2 rounded-lg border transition ${
-                showMiniSummary
-                  ? "bg-white/10 border-white/20 text-white"
-                  : "bg-black/40 border-white/10 text-slate-400 hover:text-white"
-              }`}
-              title={showMiniSummary ? "Ocultar resumen de 3 temas" : "Mostrar resumen de 3 temas"}
-            >
-              {showMiniSummary ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
-            </button>
-
-            {/* Hamburger / Full Queue Drawer Toggle Button */}
-            <button
-              type="button"
-              onClick={() => setShowQueueDrawer(true)}
-              className="p-2 rounded-lg bg-black/60 hover:bg-white/10 border border-white/15 text-slate-200 hover:text-white transition flex items-center gap-1.5 shadow-md active:scale-95"
-              title="Abrir lista de reproducción completa en cola"
-            >
-              <Menu className="w-4 h-4 text-emerald-400" />
-            </button>
-          </div>
-        </header>
-
-        {/* Main Content Area */}
-        {viewMode === "karaoke" ? (
-          <div className="flex-1 h-full overflow-hidden z-10 flex flex-col">
-            <KaraokeStage
-              lines={lyrics?.lines || []}
-              activeIndex={activeLyricIndex}
-              synced={!!lyrics?.synced}
-              onSeek={seek}
-              onFetchOnline={fetchLyricsOnline}
-              isLoadingLyrics={isLoadingLyrics}
-            />
-          </div>
-        ) : (
-          <div className="flex-1 overflow-y-auto p-6 sm:p-8 md:p-10 flex flex-col justify-between z-10">
+          ) : (
+            <div className="w-full h-full overflow-y-auto p-6 sm:p-8 md:p-10 flex flex-col justify-between">
           <div className="flex-1 flex flex-col justify-center max-w-4xl">
               {/* Nombre del Grupo en grande y en itálica con color verde neón esmeralda */}
               {currentTrack && (
@@ -608,8 +483,60 @@ export const PlayerView: React.FC = () => {
                 </div>
               )}
             </div>
-        </div>
+          </div>
         )}
+        </div>
+      </div>
+
+      {/* ========================================================================= */}
+      {/* CONTROLES FLOTANTES SUPERIORES (ESQUINA SUPERIOR DERECHA) */}
+      {/* ========================================================================= */}
+      <div className="absolute top-6 right-6 z-30 flex items-center gap-2">
+        {/* Conmutador Rápido Ficha / Karaoke */}
+        <button
+          type="button"
+          onClick={() => setViewMode(viewMode === "karaoke" ? "info" : "karaoke")}
+          className={`px-3 py-1.5 rounded-full border transition flex items-center gap-1.5 shadow-md active:scale-95 text-xs font-semibold backdrop-blur-md ${
+            viewMode === "karaoke"
+              ? "bg-emerald-500 text-slate-950 border-emerald-400 font-bold shadow-emerald-500/20"
+              : "bg-white/90 hover:bg-white text-slate-800 border-slate-300 dark:bg-black/60 dark:hover:bg-black/80 dark:border-white/15 dark:text-slate-200"
+          }`}
+          title={viewMode === "karaoke" ? "Ver ficha editorial de la pista" : "Ver letras y karaoke interactivo"}
+        >
+          {viewMode === "karaoke" ? (
+            <>
+              <Disc className="w-3.5 h-3.5 text-slate-950" />
+              <span>Ficha</span>
+            </>
+          ) : (
+            <>
+              <Mic2 className="w-3.5 h-3.5 text-emerald-500" />
+              <span>Karaoke</span>
+            </>
+          )}
+        </button>
+
+        {/* Botón Herramientas (Abre el Drawer Lateral de Herramientas y Ajustes) */}
+        <button
+          type="button"
+          onClick={() => setShowToolsDrawer(true)}
+          className="p-1.5 sm:px-3 sm:py-1.5 rounded-full bg-white/90 hover:bg-white text-slate-800 border border-slate-300 dark:bg-black/60 dark:hover:bg-black/80 dark:border-white/15 dark:text-slate-200 text-xs font-semibold backdrop-blur-md transition shadow-md active:scale-95 flex items-center gap-1.5"
+          title="Abrir panel de herramientas y ajustes (editar timestamps, ecualizador, LRCLIB)"
+        >
+          <SlidersHorizontal className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+          <span className="hidden sm:inline">Herramientas</span>
+        </button>
+
+        {/* Botón Cola de Reproducción */}
+        <button
+          type="button"
+          onClick={() => setShowQueueDrawer(true)}
+          className="p-1.5 sm:px-3 sm:py-1.5 rounded-full bg-white/90 hover:bg-white text-slate-800 border border-slate-300 dark:bg-black/60 dark:hover:bg-black/80 dark:border-white/15 dark:text-slate-200 text-xs font-semibold backdrop-blur-md transition shadow-md active:scale-95 flex items-center gap-1.5"
+          title="Abrir cola de reproducción"
+        >
+          <ListMusic className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+          <span className="hidden sm:inline">Cola ({queue.length})</span>
+        </button>
       </div>
 
       {/* ========================================================================= */}
@@ -872,6 +799,238 @@ export const PlayerView: React.FC = () => {
                   {currentTrack.title || currentTrack.filename}
                 </span>
               )}
+            </div>
+          </aside>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* 4. SLIDE-OUT TOOLS DRAWER (Panel Lateral de Herramientas y Ajustes) */}
+      {/* ========================================================================= */}
+      {showToolsDrawer && (
+        <div className="fixed inset-0 z-50 flex justify-end animate-fade-in">
+          <div
+            onClick={() => setShowToolsDrawer(false)}
+            className="absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity"
+          />
+
+          <aside className="relative w-80 sm:w-96 h-full bg-slate-50 dark:bg-[#090d12] border-l border-slate-200 dark:border-white/[0.12] shadow-2xl flex flex-col z-10 animate-in slide-in-from-right duration-300">
+            {/* Cabecera del Panel de Herramientas */}
+            <div className="p-4 border-b border-slate-200 dark:border-white/[0.08] flex items-center justify-between bg-white dark:bg-black/40 flex-shrink-0">
+              <div className="flex items-center gap-2 text-slate-900 dark:text-white font-bold text-xs uppercase tracking-wider font-mono">
+                <SlidersHorizontal className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                <span>Herramientas y Ajustes</span>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setShowToolsDrawer(false)}
+                className="p-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white rounded-lg hover:bg-slate-100 dark:hover:bg-white/[0.08] transition active:scale-95"
+                title="Cerrar panel de herramientas"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Contenido scrolleable del panel */}
+            <div className="flex-1 overflow-y-auto p-4 space-y-5">
+              {/* Bloque 1: Modo de Visualización */}
+              <div>
+                <h4 className="text-[11px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold mb-2">
+                  Modo de Pantalla
+                </h4>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setViewMode("karaoke")}
+                    className={`flex items-center justify-center gap-2 p-2.5 rounded-xl border text-xs font-semibold transition active:scale-95 ${
+                      viewMode === "karaoke"
+                        ? "bg-emerald-500 text-slate-950 border-emerald-400 font-bold shadow-md shadow-emerald-500/20"
+                        : "bg-white dark:bg-black/40 border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5"
+                    }`}
+                  >
+                    <Mic2 className="w-4 h-4" />
+                    <span>Karaoke (Letras)</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setViewMode("info")}
+                    className={`flex items-center justify-center gap-2 p-2.5 rounded-xl border text-xs font-semibold transition active:scale-95 ${
+                      viewMode === "info"
+                        ? "bg-emerald-500 text-slate-950 border-emerald-400 font-bold shadow-md shadow-emerald-500/20"
+                        : "bg-white dark:bg-black/40 border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5"
+                    }`}
+                  >
+                    <Disc className="w-4 h-4" />
+                    <span>Ficha Editorial</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Bloque 2: Sincronización y Edición de Letras */}
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <h4 className="text-[11px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold">
+                    Letras y Karaoke
+                  </h4>
+                  <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full ${
+                    lyrics?.synced
+                      ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30"
+                      : lyrics?.lines && lyrics.lines.length > 0
+                      ? "bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30"
+                      : "bg-slate-200 dark:bg-white/10 text-slate-500 dark:text-slate-400"
+                  }`}>
+                    {lyrics?.synced
+                      ? "Sincronizada (LRC)"
+                      : lyrics?.lines && lyrics.lines.length > 0
+                      ? "Texto Plano"
+                      : "Sin Letras"}
+                  </span>
+                </div>
+
+                <div className="space-y-2">
+                  {/* Botón Modo Edición Milimétrica */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setViewMode("karaoke");
+                      setKaraokeStageMode("edit");
+                      setShowToolsDrawer(false);
+                    }}
+                    disabled={!lyrics || lyrics.lines.length === 0}
+                    className="w-full flex items-center justify-between p-3 rounded-xl bg-white dark:bg-black/40 border border-slate-200 dark:border-white/10 text-slate-800 dark:text-slate-200 hover:border-sky-500/50 hover:bg-sky-50 dark:hover:bg-sky-950/20 transition active:scale-98 disabled:opacity-40 text-left group"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 rounded-lg bg-sky-500/15 flex items-center justify-center text-sky-600 dark:text-sky-400 group-hover:scale-105 transition-transform">
+                        <Edit3 className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <div className="text-xs font-bold text-slate-900 dark:text-white">
+                          Editar Timestamps
+                        </div>
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                          Ajustes milimétricos (-50ms/+50ms) y pre-escucha
+                        </div>
+                      </div>
+                    </div>
+                  </button>
+
+                  {/* Botón Grabar al Vuelo con Espacio */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setViewMode("karaoke");
+                      setKaraokeStageMode("tap_record");
+                      setShowToolsDrawer(false);
+                    }}
+                    disabled={!lyrics || lyrics.lines.length === 0}
+                    className="w-full flex items-center justify-between p-3 rounded-xl bg-white dark:bg-black/40 border border-slate-200 dark:border-white/10 text-slate-800 dark:text-slate-200 hover:border-emerald-500/50 hover:bg-emerald-50 dark:hover:bg-emerald-950/20 transition active:scale-98 disabled:opacity-40 text-left group"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 rounded-lg bg-emerald-500/15 flex items-center justify-center text-emerald-600 dark:text-emerald-400 group-hover:scale-105 transition-transform">
+                        <Keyboard className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <div className="text-xs font-bold text-slate-900 dark:text-white">
+                          Grabar con Espacio
+                        </div>
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                          Estampar marcas en vivo al ritmo del cantante
+                        </div>
+                      </div>
+                    </div>
+                  </button>
+
+                  {/* Botón Buscar en LRCLIB */}
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await fetchLyricsOnline();
+                    }}
+                    disabled={isLoadingLyrics}
+                    className="w-full flex items-center justify-between p-3 rounded-xl bg-white dark:bg-black/40 border border-slate-200 dark:border-white/10 text-slate-800 dark:text-slate-200 hover:border-purple-500/50 hover:bg-purple-50 dark:hover:bg-purple-950/20 transition active:scale-98 disabled:opacity-40 text-left group"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 rounded-lg bg-purple-500/15 flex items-center justify-center text-purple-600 dark:text-purple-400 group-hover:scale-105 transition-transform">
+                        <Search className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <div className="text-xs font-bold text-slate-900 dark:text-white">
+                          {isLoadingLyrics ? "Buscando en LRCLIB..." : "Buscar Letra Online"}
+                        </div>
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                          Descargar letra sincronizada de base abierta
+                        </div>
+                      </div>
+                    </div>
+                  </button>
+                </div>
+              </div>
+
+              {/* Bloque 3: Acústica y Ecualizador */}
+              <div>
+                <h4 className="text-[11px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold mb-2">
+                  Acústica y Espectro FFT
+                </h4>
+                <div className="p-3.5 rounded-xl bg-white dark:bg-black/40 border border-slate-200 dark:border-white/10 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                      Visualizador de Espectro
+                    </span>
+                    {currentTrack?.bpm && (
+                      <span className="text-[10px] font-mono text-emerald-600 dark:text-emerald-400 bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 rounded-full font-bold">
+                        {currentTrack.bpm.toFixed(0)} BPM
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="w-full h-8 flex items-center bg-slate-100 dark:bg-black/60 rounded-lg px-2 py-1">
+                    <SpectrumVisualizer
+                      className="w-full h-full opacity-90"
+                      barCount={24}
+                      barWidth={3}
+                      gap={2}
+                    />
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsEqOpen(true);
+                      setShowToolsDrawer(false);
+                    }}
+                    className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-xs font-bold transition active:scale-95"
+                  >
+                    <Sliders className="w-3.5 h-3.5" />
+                    <span>Abrir Ecualizador de 20 Bandas (AIMP)</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Bloque 4: Opciones de Vista */}
+              <div>
+                <h4 className="text-[11px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold mb-2">
+                  Preferencias
+                </h4>
+                <button
+                  type="button"
+                  onClick={() => setShowMiniSummary(!showMiniSummary)}
+                  className="w-full flex items-center justify-between p-3 rounded-xl bg-white dark:bg-black/40 border border-slate-200 dark:border-white/10 text-slate-800 dark:text-slate-200 text-xs font-semibold transition active:scale-98"
+                >
+                  <div className="flex items-center gap-2">
+                    {showMiniSummary ? (
+                      <Eye className="w-4 h-4 text-emerald-500" />
+                    ) : (
+                      <EyeOff className="w-4 h-4 text-slate-400" />
+                    )}
+                    <span>Resumen de 3 pistas en Ficha</span>
+                  </div>
+                  <span className="text-[10px] font-mono text-slate-500">
+                    {showMiniSummary ? "Visible" : "Oculto"}
+                  </span>
+                </button>
+              </div>
             </div>
           </aside>
         </div>

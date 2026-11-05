@@ -118,10 +118,12 @@ interface PlayerState {
   activeLyricIndex: number;
   isLoadingLyrics: boolean;
   viewMode: "info" | "karaoke";
+  karaokeStageMode: "normal" | "edit" | "tap_record";
   isRecordingTapSync: boolean;
 
   // Actions
   setViewMode: (mode: "info" | "karaoke") => void;
+  setKaraokeStageMode: (mode: "normal" | "edit" | "tap_record") => void;
   setIsRecordingTapSync: (isRecording: boolean) => void;
   seekAndPlay: (time: number) => void;
   updateLyricLinesDraft: (lines: LyricLine[]) => void;
@@ -234,6 +236,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
     activeLyricIndex: -1,
     isLoadingLyrics: false,
     viewMode: "info",
+    karaokeStageMode: "normal",
     isRecordingTapSync: false,
 
     playTrack: async (track: AudioMetadata, newQueue?: AudioMetadata[]) => {
@@ -468,6 +471,10 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
 
     setViewMode: (mode: "info" | "karaoke") => {
       set({ viewMode: mode });
+    },
+
+    setKaraokeStageMode: (mode: "normal" | "edit" | "tap_record") => {
+      set({ karaokeStageMode: mode });
     },
 
     loadLyricsForTrack: async (track: AudioMetadata) => {

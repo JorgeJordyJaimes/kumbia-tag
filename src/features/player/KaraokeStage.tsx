@@ -1,13 +1,11 @@
 import React, { useEffect, useRef, useState, useCallback, useMemo } from "react";
 import {
-  Radio,
   CheckCircle2,
   Undo2,
   Save,
   Music2,
   Search,
   ExternalLink,
-  Keyboard,
   Clock,
   X,
   Play,
@@ -74,8 +72,21 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
     seekAndPlay,
     updateLyricLinesDraft,
     setIsRecordingTapSync,
+    karaokeStageMode,
+    setKaraokeStageMode,
   } = usePlayerStore();
   const { setActiveTab } = useNavigationStore();
+
+  // Sincronizar stageMode cuando cambia desde el menú de herramientas lateral
+  useEffect(() => {
+    if (karaokeStageMode === "edit" && stageMode !== "edit") {
+      enterEditMode();
+    } else if (karaokeStageMode === "tap_record" && stageMode !== "tap_record") {
+      enterTapRecordMode();
+    } else if (karaokeStageMode === "normal" && stageMode !== "normal") {
+      exitMode();
+    }
+  }, [karaokeStageMode]);
 
   // Asegurar que al desmontar se desactive la grabación de tap sync
   useEffect(() => {
@@ -181,6 +192,7 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
     setSyncDraftLines(draft);
     updateLyricLinesDraft(draft);
     setStageMode("edit");
+    setKaraokeStageMode("edit");
     setUserScrolling(false);
     setSyncSavedSuccess(false);
     setEditingLineIndex(null);
@@ -194,6 +206,7 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
       updateLyricLinesDraft(originalLinesSnapshot.current);
     }
     setStageMode("normal");
+    setKaraokeStageMode("normal");
     setUserScrolling(false);
     setEditingLineIndex(null);
   };
@@ -213,6 +226,7 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
     const resumeIdx = firstUnsyncedIdx !== -1 ? firstUnsyncedIdx : 0;
     setCurrentSyncIndex(resumeIdx);
     setStageMode("tap_record");
+    setKaraokeStageMode("tap_record");
     setUserScrolling(false);
     setSyncSavedSuccess(false);
     setEditingLineIndex(null);
@@ -222,6 +236,7 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
   const exitMode = () => {
     setIsRecordingTapSync(false);
     setStageMode("normal");
+    setKaraokeStageMode("normal");
     setUserScrolling(false);
     setEditingLineIndex(null);
     setSelectedEditIndex(null);
@@ -456,188 +471,152 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
   const markedCount = currentLines.filter((l) => l.time >= 0).length;
 
   return (
-    <div className="w-full h-full flex flex-col overflow-hidden bg-slate-950/60 text-slate-100 relative select-none">
+    <div className="w-full h-full flex flex-col overflow-hidden relative select-none">
+      {/* Botón flotante discreto de edición rápida (sólo visible al hacer hover sobre la tarjeta en modo normal) */}
+      {stageMode === "normal" && lines.length > 0 && (
+        <button
+          type="button"
+          onClick={enterEditMode}
+          className="absolute top-4 right-4 z-30 opacity-0 group-hover:opacity-100 transition-opacity p-2 rounded-full bg-slate-200/80 hover:bg-slate-300 text-slate-700 hover:text-slate-950 dark:bg-black/60 dark:hover:bg-black/80 dark:text-slate-300 dark:hover:text-white border border-slate-300/40 dark:border-white/10 shadow-lg backdrop-blur-md active:scale-95"
+          title="Editar y calibrar timestamps de esta canción"
+        >
+          <Edit3 className="w-4 h-4 text-sky-500 dark:text-sky-400" />
+        </button>
+      )}
+
       {/* ========================================================================= */}
-      {/* BARRA SUPERIOR DEL ESCENARIO */}
+      {/* BARRA SUPERIOR DEL ESCENARIO (Exclusiva de Modos de Calibración / Grabación) */}
       {/* ========================================================================= */}
-      <div className="px-5 py-3 border-b border-white/[0.08] flex items-center justify-between bg-black/40 backdrop-blur-sm z-20 flex-shrink-0">
-        <div className="flex items-center gap-2">
-          {stageMode === "edit" ? (
-            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-sky-500/15 border border-sky-500/30 text-sky-400 text-xs font-mono font-semibold">
-              <Sliders className="w-3.5 h-3.5 animate-pulse" />
-              <span>Modo Edición y Calibración</span>
-            </div>
-          ) : stageMode === "tap_record" ? (
-            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-amber-500/15 border border-amber-500/30 text-amber-400 text-xs font-mono font-semibold">
-              <Zap className="w-3.5 h-3.5 animate-bounce" />
-              <span>Grabación al Vuelo (Espacio)</span>
-            </div>
-          ) : (
-            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-xs font-mono font-semibold">
-              <Radio className="w-3.5 h-3.5 animate-pulse" />
-              <span>{synced ? "Letra Sincronizada (LRC)" : "Letra en Texto Plano"}</span>
-            </div>
-          )}
+      {stageMode !== "normal" && (
+        <div className="px-5 py-3 border-b border-slate-200 dark:border-white/[0.08] flex items-center justify-between bg-white/95 dark:bg-black/60 backdrop-blur-md z-20 flex-shrink-0 shadow-sm">
+          <div className="flex items-center gap-2">
+            {stageMode === "edit" ? (
+              <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-sky-500/15 border border-sky-500/30 text-sky-600 dark:text-sky-400 text-xs font-mono font-semibold">
+                <Sliders className="w-3.5 h-3.5 animate-pulse" />
+                <span>Modo Edición y Calibración</span>
+              </div>
+            ) : (
+              <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-amber-500/15 border border-amber-500/30 text-amber-600 dark:text-amber-400 text-xs font-mono font-semibold">
+                <Zap className="w-3.5 h-3.5 animate-bounce" />
+                <span>Grabación al Vuelo (Espacio)</span>
+              </div>
+            )}
 
-          <span className="text-[11px] font-mono text-slate-400 hidden sm:inline">
-            {stageMode !== "normal"
-              ? `Calibrados: ${markedCount} de ${currentLines.length}`
-              : `Verso ${activeIndex >= 0 ? activeIndex + 1 : 0} de ${lines.length}`}
-          </span>
-        </div>
+            <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400 hidden sm:inline">
+              Calibrados: {markedCount} de {currentLines.length}
+            </span>
+          </div>
 
-        {/* Acciones Principales y Conmutadores de Modo */}
-        <div className="flex items-center gap-2">
-          {stageMode === "normal" ? (
-            <>
-              {lines.length > 0 && (
-                <>
-                  {/* BOTÓN EXCLUSIVO DE EDICIÓN: Calibrar milisegundos y editar tiempos */}
-                  <button
-                    type="button"
-                    onClick={enterEditMode}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-600/30 hover:bg-sky-600/50 border border-sky-500/40 text-sky-300 hover:text-white text-xs font-semibold transition active:scale-95 shadow-sm"
-                    title="Editar y afinar milimétricamente los timestamps de cada verso"
-                  >
-                    <Edit3 className="w-3.5 h-3.5 text-sky-400" />
-                    <span>Editar Timestamps</span>
-                  </button>
-
-                  {/* MODO GRABACIÓN AL VUELO: Estampar desde cero con barra espaciadora */}
-                  <button
-                    type="button"
-                    onClick={enterTapRecordMode}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600/30 hover:bg-emerald-600/50 border border-emerald-500/40 text-emerald-300 hover:text-white text-xs font-semibold transition active:scale-95 shadow-sm"
-                    title="Marcar timestamps frase a frase mientras suena la música usando la Barra Espaciadora"
-                  >
-                    <Keyboard className="w-3.5 h-3.5 text-emerald-400" />
-                    <span>Grabar con Espacio</span>
-                  </button>
-                </>
-              )}
-
-              {onFetchOnline && (
+          {/* Acciones de Edición o Grabación */}
+          <div className="flex items-center gap-2">
+            {stageMode === "edit" ? (
+              <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={onFetchOnline}
-                  disabled={isLoadingLyrics}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 border border-white/10 text-slate-200 text-xs font-semibold transition active:scale-95 disabled:opacity-50"
-                  title="Buscar letra sincronizada en base de datos abierta (LRCLIB)"
+                  onClick={handleCancelEdit}
+                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-red-500/15 text-slate-700 hover:text-red-600 dark:bg-white/10 dark:hover:bg-red-500/20 dark:text-slate-300 dark:hover:text-red-300 border border-slate-200 dark:border-white/10 text-xs font-semibold transition active:scale-95 shadow-sm"
+                  title="Descartar los cambios de esta sesión y volver al modo normal"
                 >
-                  <Search className="w-3.5 h-3.5 text-sky-400" />
-                  <span>{isLoadingLyrics ? "Buscando..." : "Buscar Online"}</span>
+                  <X className="w-3.5 h-3.5 text-red-500 dark:text-red-400" />
+                  <span>Cancelar</span>
                 </button>
-              )}
-            </>
-          ) : stageMode === "edit" ? (
-            /* BARRA DE HERRAMIENTAS EN MODO EDICIÓN */
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={handleCancelEdit}
-                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-red-500/20 text-slate-300 hover:text-red-300 border border-white/10 hover:border-red-500/30 text-xs font-semibold transition active:scale-95 shadow-sm"
-                title="Descartar los cambios de esta sesión y volver al modo normal"
-              >
-                <X className="w-3.5 h-3.5 text-red-400" />
-                <span>Cancelar</span>
-              </button>
 
-              <button
-                type="button"
-                onClick={handleResetAllTimestamps}
-                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/25 border border-red-500/30 text-red-300 hover:text-red-200 text-xs font-semibold transition"
-                title="Reiniciar todos los timestamps a cero"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Reiniciar Todo</span>
-              </button>
+                <button
+                  type="button"
+                  onClick={handleResetAllTimestamps}
+                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-red-600 dark:text-red-300 text-xs font-semibold transition"
+                  title="Reiniciar todos los timestamps a cero"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Reiniciar Todo</span>
+                </button>
 
-              <button
-                type="button"
-                onClick={handleSaveSyncedLyrics}
-                disabled={isSavingSync || markedCount === 0}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold transition disabled:opacity-40 active:scale-95 shadow-md"
-                title="Guardar los timestamps actuales en las etiquetas del archivo y archivo .lrc"
-              >
-                {syncSavedSuccess ? (
-                  <>
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                    <span>¡Guardado en Disco!</span>
-                  </>
-                ) : (
-                  <>
-                    <Save className="w-3.5 h-3.5" />
-                    <span>{isSavingSync ? "Guardando..." : "Guardar Cambios"}</span>
-                  </>
-                )}
-              </button>
+                <button
+                  type="button"
+                  onClick={handleSaveSyncedLyrics}
+                  disabled={isSavingSync || markedCount === 0}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold transition disabled:opacity-40 active:scale-95 shadow-md"
+                  title="Guardar los timestamps actuales en las etiquetas del archivo y archivo .lrc"
+                >
+                  {syncSavedSuccess ? (
+                    <>
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      <span>¡Guardado en Disco!</span>
+                    </>
+                  ) : (
+                    <>
+                      <Save className="w-3.5 h-3.5" />
+                      <span>{isSavingSync ? "Guardando..." : "Guardar Cambios"}</span>
+                    </>
+                  )}
+                </button>
 
-              <button
-                type="button"
-                onClick={exitMode}
-                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/30 text-sky-300 hover:text-white text-xs font-semibold transition active:scale-95"
-                title="Finalizar edición manteniendo los cambios en pantalla"
-              >
-                <Check className="w-3.5 h-3.5 text-sky-400" />
-                <span>Finalizar</span>
-              </button>
-            </div>
-          ) : (
-            /* BARRA DE HERRAMIENTAS EN MODO GRABACIÓN TAP */
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={undoLastTimestamp}
-                disabled={currentSyncIndex <= 0}
-                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-slate-300 text-xs font-semibold disabled:opacity-40 transition"
-                title="Deshacer última marca (Ctrl+Z)"
-              >
-                <Undo2 className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Deshacer</span>
-              </button>
+                <button
+                  type="button"
+                  onClick={exitMode}
+                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/30 text-sky-600 dark:text-sky-300 hover:text-sky-700 dark:hover:text-white text-xs font-semibold transition active:scale-95"
+                  title="Finalizar edición manteniendo los cambios en pantalla"
+                >
+                  <Check className="w-3.5 h-3.5 text-sky-500 dark:text-sky-400" />
+                  <span>Finalizar</span>
+                </button>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={undoLastTimestamp}
+                  disabled={currentSyncIndex <= 0}
+                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/20 text-slate-700 dark:text-slate-300 text-xs font-semibold disabled:opacity-40 transition"
+                  title="Deshacer última marca (Ctrl+Z)"
+                >
+                  <Undo2 className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Deshacer</span>
+                </button>
 
-              <button
-                type="button"
-                onClick={handleResetAllTimestamps}
-                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/25 border border-red-500/30 text-red-300 hover:text-red-200 text-xs font-semibold transition"
-                title="Reiniciar todos los timestamps a cero"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Reiniciar Todo</span>
-              </button>
+                <button
+                  type="button"
+                  onClick={handleResetAllTimestamps}
+                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-red-600 dark:text-red-300 text-xs font-semibold transition"
+                  title="Reiniciar todos los timestamps a cero"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Reiniciar Todo</span>
+                </button>
 
-              <button
-                type="button"
-                onClick={handleSaveSyncedLyrics}
-                disabled={isSavingSync || markedCount === 0}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold transition disabled:opacity-40 active:scale-95 shadow-md"
-                title="Guardar los timestamps en el archivo de audio"
-              >
-                {syncSavedSuccess ? (
-                  <>
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                    <span>¡Guardado!</span>
-                  </>
-                ) : (
-                  <>
-                    <Save className="w-3.5 h-3.5" />
-                    <span>{isSavingSync ? "Guardando..." : "Guardar Sincronía"}</span>
-                  </>
-                )}
-              </button>
+                <button
+                  type="button"
+                  onClick={handleSaveSyncedLyrics}
+                  disabled={isSavingSync || markedCount === 0}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold transition disabled:opacity-40 active:scale-95 shadow-md"
+                  title="Guardar los timestamps en el archivo de audio"
+                >
+                  {syncSavedSuccess ? (
+                    <>
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      <span>¡Guardado!</span>
+                    </>
+                  ) : (
+                    <>
+                      <Save className="w-3.5 h-3.5" />
+                      <span>{isSavingSync ? "Guardando..." : "Guardar Sincronía"}</span>
+                    </>
+                  )}
+                </button>
 
-              <button
-                type="button"
-                onClick={exitMode}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition"
-                title="Salir del modo grabación (los cambios se mantienen en memoria)"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-          )}
+                <button
+                  type="button"
+                  onClick={exitMode}
+                  className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 transition"
+                  title="Salir del modo grabación (los cambios se mantienen en memoria)"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* ========================================================================= */}
       {/* BANNER GUÍA ESPECÍFICO SEGÚN EL MODO ACTIVO */}
@@ -746,6 +725,7 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
               const isNormalActive = stageMode === "normal" && synced && idx === activeIndex;
               const isNormalPast = stageMode === "normal" && synced && activeIndex !== -1 && idx < activeIndex;
               const distance = Math.abs(idx - (stageMode === "normal" ? activeIndex : activeSoundingIndex));
+              const isStanzaStart = idx > 0 && line.isStanzaStart;
 
               return (
                 <div
@@ -767,7 +747,9 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
                     }
                   }}
                   className={`
-                    group cursor-pointer my-4 sm:my-5 origin-left transition-all duration-300 ease-out max-w-2xl relative
+                    group cursor-pointer origin-left transition-all duration-300 ease-out max-w-2xl relative
+                    ${isStanzaStart ? "mt-10 sm:mt-12" : "mt-2.5 sm:mt-3.5"}
+                    mb-2.5 sm:mb-3.5
                     ${
                       stageMode === "edit"
                         ? isCurrentlySounding
@@ -784,16 +766,16 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
                           ? "text-slate-300 font-medium opacity-90 hover:opacity-100 bg-white/[0.02] p-3 rounded-lg border border-white/5"
                           : "text-slate-500 font-normal opacity-50 hover:opacity-80 p-3"
                         : isNormalActive
-                        ? "scale-[1.04] text-white font-black opacity-100 drop-shadow-[0_0_25px_rgba(52,211,153,0.6)]"
+                        ? "scale-[1.03] text-emerald-600 dark:text-emerald-400 font-extrabold opacity-100 drop-shadow-[0_2px_16px_rgba(52,211,153,0.45)] select-text"
                         : isNormalPast
-                        ? "scale-95 text-slate-400/50 font-semibold"
-                        : "scale-100 text-white/40 font-semibold hover:text-white/80"
+                        ? "scale-100 text-slate-400 dark:text-slate-500 font-semibold opacity-40 hover:opacity-85 hover:text-slate-700 dark:hover:text-slate-200"
+                        : "scale-100 text-slate-400 dark:text-slate-500 font-semibold opacity-40 hover:opacity-85 hover:text-slate-700 dark:hover:text-slate-200"
                     }
                   `}
                   style={{
                     filter:
                       stageMode === "normal" && synced && !isNormalActive
-                        ? `blur(${Math.min(distance * 0.6, 2.5)}px)`
+                        ? `blur(${Math.min(distance * 0.35, 1.2)}px)`
                         : "blur(0px)",
                   }}
                 >
@@ -805,7 +787,7 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
                     </div>
                   )}
 
-                  <p className="text-xl sm:text-2xl md:text-3xl leading-snug tracking-tight font-sans">
+                  <p className="text-2xl sm:text-3xl md:text-4xl leading-tight tracking-tight font-sans select-none">
                     {line.text}
                   </p>
 

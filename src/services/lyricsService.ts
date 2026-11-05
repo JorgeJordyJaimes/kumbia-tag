@@ -1,6 +1,7 @@
 export interface LyricLine {
   time: number; // in seconds (-1 for plain un-timed lines)
   text: string;
+  isStanzaStart?: boolean;
 }
 
 export interface LyricsResult {
@@ -26,10 +27,16 @@ export function parseLrc(content: string, trackDuration?: number): LyricsResult 
   const resultLines: LyricLine[] = [];
   const timeRegex = /\[(?:(\d{1,2}):)?(\d{1,2}):(\d{2})(?:[.:,](\d{1,3}))?\]/g;
   let hasValidTimestamps = false;
+  let pendingStanzaBreak = false;
 
   for (const rawLine of rawLines) {
     const trimmed = rawLine.trim();
-    if (!trimmed) continue;
+    if (!trimmed) {
+      if (resultLines.length > 0) {
+        pendingStanzaBreak = true;
+      }
+      continue;
+    }
 
     // Ignore metadata headers like [ar:Artist], [ti:Title], [al:Album], [by:Creator], etc.
     if (/^\[[a-zA-Z]{2,8}:/i.test(trimmed)) {
@@ -52,14 +59,18 @@ export function parseLrc(content: string, trackDuration?: number): LyricsResult 
         resultLines.push({
           time: totalSeconds,
           text: text || "♪",
+          isStanzaStart: pendingStanzaBreak,
         });
+        pendingStanzaBreak = false;
       }
     } else {
       // Line without timestamp (e.g. verse added or split post-sync)
       resultLines.push({
         time: -1,
         text: trimmed,
+        isStanzaStart: pendingStanzaBreak,
       });
+      pendingStanzaBreak = false;
     }
   }
 
@@ -78,6 +89,7 @@ export function parseLrc(content: string, trackDuration?: number): LyricsResult 
     const fallbackLines: LyricLine[] = resultLines.map((l, i) => ({
       time: parseFloat((intro + i * step).toFixed(2)),
       text: l.text,
+      isStanzaStart: l.isStanzaStart,
     }));
 
     return {
@@ -123,19 +135,24 @@ export function findActiveLineIndex(
  * Preserves un-timed lines (time < 0) as plain text without falsifying timestamps.
  */
 export function formatLinesToLrc(lines: LyricLine[]): string {
-  return lines
-    .map((l) => {
-      if (typeof l.time !== "number" || l.time < 0 || isNaN(l.time)) {
-        return l.text;
-      }
+  const parts: string[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i];
+    if (i > 0 && l.isStanzaStart) {
+      parts.push(""); // Línea en blanco separadora de estrofas
+    }
+    if (typeof l.time !== "number" || l.time < 0 || isNaN(l.time)) {
+      parts.push(l.text);
+    } else {
       const totalSec = Math.max(0, l.time);
       const mins = Math.floor(totalSec / 60);
       const secs = Math.floor(totalSec % 60);
       const hundredths = Math.floor((totalSec % 1) * 100);
       const tag = `[${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}.${String(hundredths).padStart(2, "0")}]`;
-      return `${tag} ${l.text}`;
-    })
-    .join("\n");
+      parts.push(`${tag} ${l.text}`);
+    }
+  }
+  return parts.join("\n");
 }
 
 /**
