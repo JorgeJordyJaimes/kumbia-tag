@@ -252,7 +252,7 @@ export const PlayerView: React.FC = () => {
           {/* ========================================================================= */}
           {/* 1. SECCIÓN SUPERIOR (50% DEL ESPACIO): FICHA EDITORIAL + COLA DE 3 TEMAS */}
           {/* ========================================================================= */}
-          <div className="w-full flex-1 min-h-0 flex flex-col justify-between animate-fade-in">
+          <div className="w-full flex-1 min-h-0 flex flex-col justify-end gap-2.5 sm:gap-3 animate-fade-in">
             {/* Ficha Editorial */}
             <div className="w-full flex-shrink-0 pr-28">
               {/* Nombre del Grupo en grande y en itálica con color verde neón esmeralda */}
@@ -379,7 +379,7 @@ export const PlayerView: React.FC = () => {
 
             {/* Listado de 3 Temas con Scroll (Zona Azul) */}
             {showMiniSummary && (
-              <div className="w-full rounded-xl bg-slate-50 dark:bg-white/[0.02] border border-slate-200 dark:border-white/[0.08] p-2 sm:p-2.5 shadow-sm dark:shadow-[0_10px_25px_rgba(0,0,0,0.5)] flex-shrink-0 animate-fade-in mt-2">
+              <div className="w-full rounded-xl bg-slate-50 dark:bg-white/[0.02] border border-slate-200 dark:border-white/[0.08] p-2 sm:p-2.5 shadow-sm dark:shadow-[0_10px_25px_rgba(0,0,0,0.5)] flex-shrink-0 animate-fade-in">
                 <div className="flex items-center justify-between mb-1 px-2 text-[10px] font-mono uppercase text-slate-500 dark:text-slate-400 font-bold tracking-wider">
                   <span>Resumen de Pista en Reproductor</span>
                   <span className="text-emerald-600 dark:text-emerald-400 font-normal">
