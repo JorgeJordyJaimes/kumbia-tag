@@ -29,6 +29,7 @@ flowchart LR
    - Backend: `cargo check --manifest-path src-tauri/Cargo.toml` (0 errores de Rust).
 3. **Publicación remota inmediata:** Tras cada commit, ejecutar de inmediato `git push origin main`.
 4. **Protección de ramas y secretos:** Prohibido el uso de flags destructivos (`--force`, `-f`) sobre `main`. Prohibido commitear archivos de credenciales, secretos o variables de entorno (`.env*`, `.pem`).
+5. **📢 Reporte Mandatorio de Git en Cada Respuesta:** Al finalizar cada cambio, el asistente DEBE presentar de forma visible en su respuesta de chat el commit efectuado (hash corto, mensaje en Conventional Commits, rama `main` y confirmación de `git push origin main`).
 
 ---
 

@@ -35,3 +35,7 @@ Siempre que se realicen uno o varios cambios grandes, nuevas funcionalidades, re
 3. **Conventional Commits en Español:** `<tipo>(<alcance>): <descripción>` en minúsculas y sin punto final.
 4. **Publicación Inmediata:** Ejecutar `git push origin main` inmediatamente después de commitear.
 5. **Protección:** Prohibido `--force` en `main` y prohibido commitear archivos de credenciales o secretos (`.env*`).
+6. **📢 Reporte Mandatorio de Git en Cada Respuesta:** Al final de cada intervención donde se aplique un cambio, el asistente DEBE presentar obligatoriamente en su respuesta de chat el reporte visible del commit generado, detallando:
+   - Identificador/Hash corto y mensaje del commit.
+   - Rama destino (`main`).
+   - Confirmación de publicación sincronizada en GitHub (`git push origin main`).
