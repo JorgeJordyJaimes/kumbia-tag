@@ -496,33 +496,33 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
       {/* BARRA SUPERIOR DEL ESCENARIO (Exclusiva de Modos de Calibración / Grabación) */}
       {/* ========================================================================= */}
       {stageMode !== "normal" && (
-        <div className="px-5 py-3 border-b border-slate-200 dark:border-white/[0.08] flex items-center justify-between bg-white/95 dark:bg-black/60 backdrop-blur-md z-20 flex-shrink-0 shadow-sm">
+        <div className={`${isLaptop ? "px-3 py-1.5" : "px-5 py-3"} border-b border-slate-200 dark:border-white/[0.08] flex items-center justify-between bg-white/95 dark:bg-black/60 backdrop-blur-md z-20 flex-shrink-0 shadow-sm`}>
           <div className="flex items-center gap-2">
             {stageMode === "edit" ? (
-              <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-sky-500/15 border border-sky-500/30 text-sky-600 dark:text-sky-400 text-xs font-mono font-semibold">
+              <div className={`flex items-center gap-1.5 ${isLaptop ? "px-2 py-0.5 text-[11px]" : "px-2.5 py-1 text-xs"} rounded-md bg-sky-500/15 border border-sky-500/30 text-sky-600 dark:text-sky-400 font-mono font-semibold`}>
                 <Sliders className="w-3.5 h-3.5 animate-pulse" />
                 <span>Modo Edición y Calibración</span>
               </div>
             ) : (
-              <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-amber-500/15 border border-amber-500/30 text-amber-600 dark:text-amber-400 text-xs font-mono font-semibold">
+              <div className={`flex items-center gap-1.5 ${isLaptop ? "px-2 py-0.5 text-[11px]" : "px-2.5 py-1 text-xs"} rounded-md bg-amber-500/15 border border-amber-500/30 text-amber-600 dark:text-amber-400 font-mono font-semibold`}>
                 <Zap className="w-3.5 h-3.5 animate-bounce" />
                 <span>Grabación al Vuelo (Espacio)</span>
               </div>
             )}
 
-            <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400 hidden sm:inline">
+            <span className={`${isLaptop ? "text-[10px]" : "text-[11px]"} font-mono text-slate-500 dark:text-slate-400 hidden sm:inline`}>
               Calibrados: {markedCount} de {currentLines.length}
             </span>
           </div>
 
           {/* Acciones de Edición o Grabación */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
             {stageMode === "edit" ? (
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5 sm:gap-2">
                 <button
                   type="button"
                   onClick={handleCancelEdit}
-                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-red-500/15 text-slate-700 hover:text-red-600 dark:bg-white/10 dark:hover:bg-red-500/20 dark:text-slate-300 dark:hover:text-red-300 border border-slate-200 dark:border-white/10 text-xs font-semibold transition active:scale-95 shadow-sm"
+                  className={`flex items-center gap-1 ${isLaptop ? "px-2 py-1 text-[11px]" : "px-2.5 py-1.5 text-xs"} rounded-lg bg-slate-100 hover:bg-red-500/15 text-slate-700 hover:text-red-600 dark:bg-white/10 dark:hover:bg-red-500/20 dark:text-slate-300 dark:hover:text-red-300 border border-slate-200 dark:border-white/10 font-semibold transition active:scale-95 shadow-sm`}
                   title="Descartar los cambios de esta sesión y volver al modo normal"
                 >
                   <X className="w-3.5 h-3.5 text-red-500 dark:text-red-400" />
@@ -532,7 +532,7 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
                 <button
                   type="button"
                   onClick={handleResetAllTimestamps}
-                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-red-600 dark:text-red-300 text-xs font-semibold transition"
+                  className={`flex items-center gap-1 ${isLaptop ? "px-2 py-1 text-[11px]" : "px-2.5 py-1.5 text-xs"} rounded-lg bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-red-600 dark:text-red-300 font-semibold transition`}
                   title="Reiniciar todos los timestamps a cero"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -543,7 +543,7 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
                   type="button"
                   onClick={handleSaveSyncedLyrics}
                   disabled={isSavingSync || markedCount === 0}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold transition disabled:opacity-40 active:scale-95 shadow-md"
+                  className={`flex items-center gap-1.5 ${isLaptop ? "px-2.5 py-1 text-[11px]" : "px-3 py-1.5 text-xs"} rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold transition disabled:opacity-40 active:scale-95 shadow-md`}
                   title="Guardar los timestamps actuales en las etiquetas del archivo y archivo .lrc"
                 >
                   {syncSavedSuccess ? (
@@ -562,7 +562,7 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
                 <button
                   type="button"
                   onClick={exitMode}
-                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/30 text-sky-600 dark:text-sky-300 hover:text-sky-700 dark:hover:text-white text-xs font-semibold transition active:scale-95"
+                  className={`flex items-center gap-1 ${isLaptop ? "px-2 py-1 text-[11px]" : "px-2.5 py-1.5 text-xs"} rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/30 text-sky-600 dark:text-sky-300 hover:text-sky-700 dark:hover:text-white font-semibold transition active:scale-95`}
                   title="Finalizar edición manteniendo los cambios en pantalla"
                 >
                   <Check className="w-3.5 h-3.5 text-sky-500 dark:text-sky-400" />
@@ -570,12 +570,12 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
                 </button>
               </div>
             ) : (
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5 sm:gap-2">
                 <button
                   type="button"
                   onClick={undoLastTimestamp}
                   disabled={currentSyncIndex <= 0}
-                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/20 text-slate-700 dark:text-slate-300 text-xs font-semibold disabled:opacity-40 transition"
+                  className={`flex items-center gap-1 ${isLaptop ? "px-2 py-1 text-[11px]" : "px-2.5 py-1.5 text-xs"} rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/20 text-slate-700 dark:text-slate-300 font-semibold disabled:opacity-40 transition`}
                   title="Deshacer última marca (Ctrl+Z)"
                 >
                   <Undo2 className="w-3.5 h-3.5" />
@@ -585,7 +585,7 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
                 <button
                   type="button"
                   onClick={handleResetAllTimestamps}
-                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-red-600 dark:text-red-300 text-xs font-semibold transition"
+                  className={`flex items-center gap-1 ${isLaptop ? "px-2 py-1 text-[11px]" : "px-2.5 py-1.5 text-xs"} rounded-lg bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-red-600 dark:text-red-300 font-semibold transition`}
                   title="Reiniciar todos los timestamps a cero"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -596,7 +596,7 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
                   type="button"
                   onClick={handleSaveSyncedLyrics}
                   disabled={isSavingSync || markedCount === 0}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold transition disabled:opacity-40 active:scale-95 shadow-md"
+                  className={`flex items-center gap-1.5 ${isLaptop ? "px-2.5 py-1 text-[11px]" : "px-3 py-1.5 text-xs"} rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold transition disabled:opacity-40 active:scale-95 shadow-md`}
                   title="Guardar los timestamps en el archivo de audio"
                 >
                   {syncSavedSuccess ? (
@@ -630,32 +630,32 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
       {/* BANNER GUÍA ESPECÍFICO SEGÚN EL MODO ACTIVO */}
       {/* ========================================================================= */}
       {stageMode === "edit" ? (
-        <div className="px-5 py-2.5 bg-sky-950/80 border-b border-sky-500/40 flex flex-wrap items-center justify-between gap-3 text-xs text-sky-200 z-20 shadow-lg">
-          <div className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-sky-400 animate-pulse" />
-            <span className="font-bold tracking-wider uppercase text-[11px] text-sky-300">
+        <div className={`${isLaptop ? "px-3 py-1.5 text-[11px]" : "px-5 py-2.5 text-xs"} bg-sky-950/80 border-b border-sky-500/40 flex flex-wrap items-center justify-between gap-2 text-sky-200 z-20 shadow-lg`}>
+          <div className="flex items-center gap-1.5">
+            <span className="w-2 h-2 rounded-full bg-sky-400 animate-pulse" />
+            <span className="font-bold tracking-wider uppercase text-[10.5px] text-sky-300">
               Modo Edición Milimétrica:
             </span>
             <span className="text-slate-200">
-              Usa <span className="font-bold text-amber-300 font-mono">-50ms / +50ms</span> para corregir reflejos. Pulsa <span className="font-bold text-emerald-300 font-mono">▶ Escuchar</span> para pre-escuchar el compás editado. <kbd className="px-1.5 py-0.5 rounded bg-black/40 text-slate-200 font-mono text-[10px]">Espacio</kbd> reproduce o pausa sin alterar los versos.
+              Usa <span className="font-bold text-amber-300 font-mono">-50ms / +50ms</span> para corregir reflejos. Pulsa <span className="font-bold text-emerald-300 font-mono">▶ Escuchar</span> para pre-escuchar el compás editado.
             </span>
           </div>
 
-          <div className="flex items-center gap-2 font-mono text-xs">
-            <span className="px-2 py-0.5 rounded bg-black/50 text-sky-300 border border-sky-500/30 font-bold">
+          <div className="flex items-center gap-1.5 font-mono text-[11px]">
+            <span className="px-1.5 py-0.5 rounded bg-black/50 text-sky-300 border border-sky-500/30 font-bold">
               Tiempo Audio: {formatMmSsCc(currentTime)}
             </span>
           </div>
         </div>
       ) : stageMode === "tap_record" ? (
-        <div className="px-5 py-2.5 bg-amber-950/90 border-b border-amber-500/40 flex flex-wrap items-center justify-between gap-3 text-xs text-amber-200 z-20 shadow-lg">
-          <div className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping" />
-            <span className="font-bold tracking-wider uppercase text-[11px] text-amber-400">
+        <div className={`${isLaptop ? "px-3 py-1.5 text-[11px]" : "px-5 py-2.5 text-xs"} bg-amber-950/90 border-b border-amber-500/40 flex flex-wrap items-center justify-between gap-2 text-amber-200 z-20 shadow-lg`}>
+          <div className="flex items-center gap-1.5">
+            <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping" />
+            <span className="font-bold tracking-wider uppercase text-[10.5px] text-amber-400">
               Grabación al Vuelo:
             </span>
             <span className="text-slate-200">
-              Presiona <kbd className="px-2 py-0.5 rounded bg-amber-800 text-white font-mono font-bold shadow-sm">Espacio</kbd> justo al iniciar cada frase cantada.
+              Presiona <kbd className="px-1.5 py-0.5 rounded bg-amber-800 text-white font-mono font-bold shadow-sm">Espacio</kbd> al iniciar cada frase cantada.
             </span>
           </div>
 
@@ -807,18 +807,18 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
                     ${
                       stageMode === "edit"
                         ? isCurrentlySounding
-                          ? "scale-[1.03] text-emerald-300 font-extrabold bg-emerald-950/50 p-3 sm:p-4 rounded-xl border-2 border-emerald-400/90 shadow-[0_0_28px_rgba(52,211,153,0.3)]"
+                          ? `scale-[1.01] text-emerald-300 font-extrabold bg-emerald-950/50 ${isLaptop ? "p-2 sm:p-2.5 rounded-lg border" : "p-3 sm:p-4 rounded-xl border-2"} border-emerald-400/90 shadow-md`
                           : isSelectedInEdit
-                          ? "scale-[1.02] text-sky-200 font-semibold bg-sky-950/40 p-3 sm:p-4 rounded-xl border border-sky-400/60 shadow-[0_0_20px_rgba(56,189,248,0.2)]"
+                          ? `scale-[1.01] text-sky-200 font-semibold bg-sky-950/40 ${isLaptop ? "p-2 sm:p-2.5 rounded-lg" : "p-3 sm:p-4 rounded-xl"} border border-sky-400/60 shadow-md`
                           : isSyncRecorded
-                          ? "text-slate-200 font-medium opacity-90 hover:opacity-100 bg-white/[0.03] p-2.5 sm:p-3 rounded-lg border border-white/5"
-                          : "text-slate-500 font-normal opacity-50 hover:opacity-80 p-2.5 sm:p-3"
+                          ? `text-slate-200 font-medium opacity-90 hover:opacity-100 bg-white/[0.03] ${isLaptop ? "p-1.5 sm:p-2 rounded-md" : "p-2.5 sm:p-3 rounded-lg"} border border-white/5`
+                          : `text-slate-500 font-normal opacity-50 hover:opacity-80 ${isLaptop ? "p-1.5 sm:p-2" : "p-2.5 sm:p-3"}`
                         : stageMode === "tap_record"
                         ? isSyncCurrentTap
-                          ? "scale-[1.04] text-amber-300 font-extrabold bg-amber-950/60 p-3 sm:p-4 rounded-xl border-2 border-amber-400 shadow-[0_0_30px_rgba(251,191,36,0.3)]"
+                          ? `scale-[1.02] text-amber-300 font-extrabold bg-amber-950/60 ${isLaptop ? "p-2 sm:p-2.5 rounded-lg border" : "p-3 sm:p-4 rounded-xl border-2"} border-amber-400 shadow-md`
                           : isSyncRecorded
-                          ? "text-slate-300 font-medium opacity-90 hover:opacity-100 bg-white/[0.02] p-2.5 sm:p-3 rounded-lg border border-white/5"
-                          : "text-slate-500 font-normal opacity-50 hover:opacity-80 p-2.5 sm:p-3"
+                          ? `text-slate-300 font-medium opacity-90 hover:opacity-100 bg-white/[0.02] ${isLaptop ? "p-1.5 sm:p-2 rounded-md" : "p-2.5 sm:p-3 rounded-lg"} border border-white/5`
+                          : `text-slate-500 font-normal opacity-50 hover:opacity-80 ${isLaptop ? "p-1.5 sm:p-2" : "p-2.5 sm:p-3"}`
                         : normalLineClasses
                     }
                   `}
@@ -860,7 +860,7 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
                   {/* FILA DE CONTROLES EN MODO EDICIÓN */}
                   {/* ========================================================= */}
                   {stageMode === "edit" && (
-                    <div className="flex flex-wrap items-center justify-between gap-2 mt-2 pt-2 border-t border-white/10 text-xs">
+                    <div className={`flex flex-wrap items-center justify-between gap-1.5 ${isLaptop ? "mt-1 pt-1 text-[11px]" : "mt-2 pt-2 text-xs"} border-t border-white/10`}>
                       {isSyncRecorded ? (
                         <div className="flex flex-wrap items-center gap-1.5">
                           {/* Edición Directa de Texto vs Badge */}

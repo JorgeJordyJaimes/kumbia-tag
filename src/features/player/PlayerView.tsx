@@ -305,19 +305,86 @@ export const PlayerView: React.FC = () => {
         } overflow-hidden relative shadow-2xl transition-all duration-300 bg-white/85 dark:bg-[#0b0f17]/90 backdrop-blur-2xl border border-slate-200/90 dark:border-white/[0.08] shadow-[0_20px_50px_rgba(0,0,0,0.08)] dark:shadow-[0_25px_60px_-15px_rgba(0,0,0,0.85)] ring-1 ring-slate-900/5 dark:ring-white/10 group/card`}>
           
           {/* ========================================================================= */}
-          {/* 1. SECCIÓN SUPERIOR (60% EN LAPTOP / 50% EN MONITOR): FICHA EDITORIAL + COLA DE 3 TEMAS */}
+          {/* 1. CABECERA SUPERIOR INTEGRADA (Selector Densidad, Herramientas, Cola) */}
           {/* ========================================================================= */}
-          <div
-            style={{ flex: isLaptop ? "60 1 0%" : "1 1 0%" }}
-            className={`w-full min-h-0 flex flex-col justify-end ${
-              isLaptop ? "gap-2 sm:gap-2.5" : "gap-2.5 sm:gap-3"
-            } animate-fade-in`}
-          >
+          <div className="w-full flex items-center justify-between flex-shrink-0">
+            <div className="flex items-center gap-2">
+              <span className={`${isLaptop ? "text-[10px]" : "text-[11px]"} font-mono font-bold tracking-widest uppercase text-slate-400 dark:text-slate-500`}>
+                Ficha Fonográfica
+              </span>
+              {currentTrack?.bpm && (
+                <span className={`${isLaptop ? "text-[9.5px] px-1.5 py-0.5" : "text-[10px] px-2 py-0.5"} font-mono text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 rounded font-bold`}>
+                  {currentTrack.bpm.toFixed(0)} BPM
+                </span>
+              )}
+            </div>
+
+            <div className="flex items-center gap-1.5 sm:gap-2">
+              {/* Selector de Densidad de Pantalla: Laptop vs Monitor */}
+              <div className="flex items-center rounded-lg bg-slate-100 dark:bg-black/70 border border-slate-300 dark:border-white/[0.1] p-0.5 shadow-sm">
+                <button
+                  type="button"
+                  onClick={() => setDensityMode("laptop")}
+                  className={`px-2 py-0.5 sm:py-1 rounded-md text-[10.5px] font-mono flex items-center gap-1 transition-all ${
+                    isLaptop
+                      ? "bg-emerald-500/25 text-emerald-600 dark:text-emerald-300 font-bold border border-emerald-500/40 shadow-sm"
+                      : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                  }`}
+                  title="Modo Laptop: Diseño compacto optimizado para pantallas de 13 a 15 pulgadas"
+                >
+                  <Laptop className="w-3.5 h-3.5" />
+                  <span className="hidden xl:inline">Laptop</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDensityMode("monitor")}
+                  className={`px-2 py-0.5 sm:py-1 rounded-md text-[10.5px] font-mono flex items-center gap-1 transition-all ${
+                    !isLaptop
+                      ? "bg-emerald-500/25 text-emerald-600 dark:text-emerald-300 font-bold border border-emerald-500/40 shadow-sm"
+                      : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                  }`}
+                  title="Modo Monitor: Diseño amplio para pantallas de 24 a 32+ pulgadas"
+                >
+                  <Monitor className="w-3.5 h-3.5" />
+                  <span className="hidden xl:inline">Monitor</span>
+                </button>
+              </div>
+
+              {/* Botón Herramientas */}
+              <button
+                type="button"
+                onClick={() => setShowToolsDrawer(true)}
+                className={`p-1.5 sm:px-2.5 sm:py-1 rounded-lg bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 dark:bg-black/60 dark:hover:bg-black/80 dark:border-white/15 dark:text-slate-200 ${isLaptop ? "text-[11px]" : "text-xs"} font-semibold backdrop-blur-md transition shadow-sm active:scale-95 flex items-center gap-1.5`}
+                title="Abrir panel de herramientas y ajustes (editar timestamps, ecualizador, LRCLIB)"
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                <span className="hidden sm:inline">Herramientas</span>
+              </button>
+
+              {/* Botón Cola de Reproducción */}
+              <button
+                type="button"
+                onClick={() => setShowQueueDrawer(true)}
+                className={`p-1.5 sm:px-2.5 sm:py-1 rounded-lg bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 dark:bg-black/60 dark:hover:bg-black/80 dark:border-white/15 dark:text-slate-200 ${isLaptop ? "text-[11px]" : "text-xs"} font-semibold backdrop-blur-md transition shadow-sm active:scale-95 flex items-center gap-1.5`}
+                title="Abrir cola de reproducción"
+              >
+                <ListMusic className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                <span className="hidden sm:inline">Cola ({queue.length})</span>
+              </button>
+            </div>
+          </div>
+
+          {/* ========================================================================= */}
+          {/* 2. FICHA EDITORIAL + COLA DE 3 TEMAS (SUBIDA AL TOPE, SIN VACÍO SUPERIOR) */}
+          {/* ========================================================================= */}
+          <div className={`w-full flex-shrink-0 flex flex-col ${
+            isLaptop ? "gap-1.5 sm:gap-2" : "gap-2.5 sm:gap-3"
+          } animate-fade-in`}>
             {/* Ficha Editorial */}
-            <div className={`w-full flex-shrink-0 ${isLaptop ? "pr-24" : "pr-28"}`}>
+            <div className="w-full flex-shrink-0">
               {/* Nombre del Grupo en grande y en itálica con color verde neón esmeralda */}
               {currentTrack && (
-                <div className={isLaptop ? "mb-1 sm:mb-1.5" : "mb-1.5 sm:mb-2"}>
+                <div className={isLaptop ? "mb-0.5 sm:mb-1" : "mb-1 sm:mb-1.5"}>
                   <h2
                     className={`font-serif italic font-bold ${
                       isLaptop
@@ -465,8 +532,8 @@ export const PlayerView: React.FC = () => {
                 <div
                   ref={miniQueueListRef}
                   className={`${
-                    isLaptop ? "h-[84px] text-[11px]" : "h-[114px] text-xs"
-                  } overflow-y-auto overflow-x-hidden scrollbar-thin divide-y divide-slate-200/60 dark:divide-white/[0.04] font-mono pr-0.5`}
+                    isLaptop ? "h-[90px] text-[11px]" : "h-[114px] text-xs"
+                  } overflow-y-auto overflow-x-hidden scrollbar-thin divide-y divide-slate-200/60 dark:divide-white/[0.04] font-mono pr-0.5 snap-y snap-mandatory`}
                 >
                   {queue.length > 0 ? (
                     queue.map((track, idx) => {
@@ -487,8 +554,8 @@ export const PlayerView: React.FC = () => {
                             }
                           }}
                           className={`${
-                            isLaptop ? "h-[28px] px-2" : "h-[38px] px-2.5"
-                          } rounded-lg flex items-center justify-between transition group cursor-pointer ${
+                            isLaptop ? "h-[30px] px-2" : "h-[38px] px-2.5"
+                          } snap-start rounded-lg flex items-center justify-between transition group cursor-pointer ${
                             isCurrent
                               ? "bg-emerald-50 dark:bg-emerald-950/25 border border-emerald-400/40 text-slate-900 dark:text-white font-bold shadow-sm"
                               : "hover:bg-slate-200/50 dark:hover:bg-white/[0.04] text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
@@ -528,7 +595,7 @@ export const PlayerView: React.FC = () => {
                       );
                     })
                   ) : currentTrack ? (
-                    <div className={`${isLaptop ? "h-[28px] px-2 text-[11px]" : "h-[38px] px-2.5 text-xs"} rounded-lg bg-emerald-50 dark:bg-emerald-950/25 border border-emerald-400/40 flex items-center justify-between text-slate-900 dark:text-white font-bold`}>
+                    <div className={`${isLaptop ? "h-[30px] px-2 text-[11px]" : "h-[38px] px-2.5 text-xs"} rounded-lg bg-emerald-50 dark:bg-emerald-950/25 border border-emerald-400/40 flex items-center justify-between text-slate-900 dark:text-white font-bold`}>
                       <div className="flex items-center gap-2.5 truncate pr-3">
                         <Play className={`${isLaptop ? "w-3 h-3" : "w-3.5 h-3.5"} text-emerald-500 fill-emerald-500 flex-shrink-0 ml-0.5`} />
                         <span className={`text-emerald-600 dark:text-emerald-400 font-bold ${isLaptop ? "w-6" : "w-7"}`}>{currentTrackNumber}—</span>
@@ -537,7 +604,7 @@ export const PlayerView: React.FC = () => {
                       <span className="tabular-nums text-emerald-600 dark:text-emerald-400">{formatDuration(currentTrack.duration_secs || duration)}</span>
                     </div>
                   ) : (
-                    <div className={`${isLaptop ? "h-[28px] text-[11px]" : "h-[38px] text-xs"} flex items-center justify-center text-slate-400`}>
+                    <div className={`${isLaptop ? "h-[30px] text-[11px]" : "h-[38px] text-xs"} flex items-center justify-center text-slate-400`}>
                       Cola vacía
                     </div>
                   )}
@@ -547,12 +614,9 @@ export const PlayerView: React.FC = () => {
           </div>
 
           {/* ========================================================================= */}
-          {/* 2. SECCIÓN INFERIOR (40% EN LAPTOP / 50% EN MONITOR): RECUADRO DE LETRA / KARAOKE (ZONA VERDE) */}
+          {/* 3. SECCIÓN INFERIOR: RECUADRO DE LETRA / KARAOKE (EXPANDE FLEX-1) */}
           {/* ========================================================================= */}
-          <div
-            style={{ flex: isLaptop ? "40 1 0%" : "1 1 0%" }}
-            className="w-full min-h-0 rounded-xl overflow-hidden relative border border-slate-200/90 dark:border-white/[0.08] bg-slate-50/70 dark:bg-black/35 backdrop-blur-md shadow-inner flex flex-col animate-fade-in"
-          >
+          <div className="w-full flex-1 min-h-[170px] rounded-xl overflow-hidden relative border border-slate-200/90 dark:border-white/[0.08] bg-slate-50/70 dark:bg-black/35 backdrop-blur-md shadow-inner flex flex-col animate-fade-in">
             <KaraokeStage
               lines={lyrics?.lines || []}
               activeIndex={activeLyricIndex}
@@ -564,63 +628,6 @@ export const PlayerView: React.FC = () => {
             />
           </div>
         </div>
-      </div>
-
-      {/* ========================================================================= */}
-      {/* CONTROLES FLOTANTES SUPERIORES (ESQUINA SUPERIOR DERECHA) */}
-      {/* ========================================================================= */}
-      <div className={`absolute ${isLaptop ? "top-3 right-3 sm:top-4 sm:right-4" : "top-6 right-6"} z-30 flex items-center gap-2`}>
-        {/* Selector de Densidad de Pantalla: Laptop vs Monitor */}
-        <div className="flex items-center rounded-lg bg-white/90 dark:bg-black/70 border border-slate-300 dark:border-white/[0.1] p-0.5 shadow-md backdrop-blur-md">
-          <button
-            type="button"
-            onClick={() => setDensityMode("laptop")}
-            className={`px-2 py-1 rounded-md text-[11px] font-mono flex items-center gap-1.5 transition-all ${
-              isLaptop
-                ? "bg-emerald-500/25 text-emerald-600 dark:text-emerald-300 font-bold border border-emerald-500/40 shadow-sm"
-                : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-            }`}
-            title="Modo Laptop: Diseño compacto optimizado para pantallas de 13 a 15 pulgadas (evita recortes de texto)"
-          >
-            <Laptop className="w-3.5 h-3.5" />
-            <span className="hidden xl:inline">Laptop</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setDensityMode("monitor")}
-            className={`px-2 py-1 rounded-md text-[11px] font-mono flex items-center gap-1.5 transition-all ${
-              !isLaptop
-                ? "bg-emerald-500/25 text-emerald-600 dark:text-emerald-300 font-bold border border-emerald-500/40 shadow-sm"
-                : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-            }`}
-            title="Modo Monitor: Diseño amplio para pantallas de 24 a 32+ pulgadas"
-          >
-            <Monitor className="w-3.5 h-3.5" />
-            <span className="hidden xl:inline">Monitor</span>
-          </button>
-        </div>
-
-        {/* Botón Herramientas (Abre el Drawer Lateral de Herramientas y Ajustes) */}
-        <button
-          type="button"
-          onClick={() => setShowToolsDrawer(true)}
-          className="p-1.5 sm:px-3 sm:py-1.5 rounded-full bg-white/90 hover:bg-white text-slate-800 border border-slate-300 dark:bg-black/60 dark:hover:bg-black/80 dark:border-white/15 dark:text-slate-200 text-xs font-semibold backdrop-blur-md transition shadow-md active:scale-95 flex items-center gap-1.5"
-          title="Abrir panel de herramientas y ajustes (editar timestamps, ecualizador, LRCLIB)"
-        >
-          <SlidersHorizontal className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-          <span className="hidden sm:inline">Herramientas</span>
-        </button>
-
-        {/* Botón Cola de Reproducción */}
-        <button
-          type="button"
-          onClick={() => setShowQueueDrawer(true)}
-          className="p-1.5 sm:px-3 sm:py-1.5 rounded-full bg-white/90 hover:bg-white text-slate-800 border border-slate-300 dark:bg-black/60 dark:hover:bg-black/80 dark:border-white/15 dark:text-slate-200 text-xs font-semibold backdrop-blur-md transition shadow-md active:scale-95 flex items-center gap-1.5"
-          title="Abrir cola de reproducción"
-        >
-          <ListMusic className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-          <span className="hidden sm:inline">Cola ({queue.length})</span>
-        </button>
       </div>
 
       {/* ========================================================================= */}
