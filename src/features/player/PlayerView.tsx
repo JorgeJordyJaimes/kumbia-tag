@@ -17,6 +17,7 @@ import {
   Sliders,
   Laptop,
   Monitor,
+  Activity,
 } from "lucide-react";
 import { KaraokeStage } from "./KaraokeStage";
 import { usePlayerStore } from "../../stores/usePlayerStore";
@@ -1167,6 +1168,35 @@ export const PlayerView: React.FC = () => {
                   <span className="text-[10px] font-mono text-slate-500">
                     {showMiniSummary ? "Visible" : "Oculto"}
                   </span>
+                </button>
+              </div>
+
+              {/* Bloque 5: Diagnóstico y Rendimiento */}
+              <div>
+                <h4 className="text-[11px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold mb-2">
+                  Diagnóstico y Rendimiento
+                </h4>
+                <button
+                  type="button"
+                  onClick={() => {
+                    window.dispatchEvent(new CustomEvent("kumbiatag:toggle-perf"));
+                    setShowToolsDrawer(false);
+                  }}
+                  className="w-full flex items-center justify-between p-3 rounded-xl bg-white dark:bg-black/40 border border-slate-200 dark:border-white/10 text-slate-800 dark:text-slate-200 hover:border-emerald-500/50 hover:bg-emerald-50 dark:hover:bg-emerald-950/20 transition active:scale-98 text-left group"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-lg bg-emerald-500/15 flex items-center justify-center text-emerald-600 dark:text-emerald-400 group-hover:scale-105 transition-transform">
+                      <Activity className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <div className="text-xs font-bold text-slate-900 dark:text-white">
+                        Test de Rendimiento // Profiler
+                      </div>
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                        Medir FPS en vivo, tareas largas y flags A/B (Ctrl+Shift+P)
+                      </div>
+                    </div>
+                  </div>
                 </button>
               </div>
             </div>

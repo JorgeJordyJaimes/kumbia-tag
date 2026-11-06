@@ -70,14 +70,14 @@ export function applyFxToDOM(level: EffectiveFx) {
 const getInitialFxLevel = (): FxLevel => {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved === "full" || saved === "reduced" || saved === "min") {
+    if (saved === "full" || saved === "reduced" || saved === "min" || saved === "auto") {
       return saved as FxLevel;
     }
   } catch {
     // ignore
   }
-  // En PC arrancamos por defecto en modo FULL para máxima fidelidad y velocidad nativa
-  return "full";
+  // Por defecto arrancamos en modo auto para que detecte automáticamente el hardware (laptop vs PC de escritorio)
+  return "auto";
 };
 
 const initialLevel = getInitialFxLevel();

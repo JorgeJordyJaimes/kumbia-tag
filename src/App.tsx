@@ -180,7 +180,7 @@ export function App() {
       <EqualizerModal />
 
       {/* Panel de Telemetría y Experimentos A/B (Ctrl+Shift+P) */}
-      {(import.meta.env.VITE_PERF === "1" || import.meta.env.DEV) && <PerfDebugPanel />}
+      <PerfDebugPanel />
     </div>
   );
 }

@@ -34,7 +34,7 @@ export const PerfDebugPanel: React.FC<PerfDebugPanelProps> = ({ defaultOpen = fa
     return { trackCount, folderCount, distinctCovers, totalSizeBytes };
   }, [tracks, folderStats]);
 
-  // Escuchar atajo global Ctrl+Shift+P para alternar panel
+  // Escuchar atajo global Ctrl+Shift+P y evento personalizado para alternar panel
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.code === "KeyP") {
@@ -42,8 +42,15 @@ export const PerfDebugPanel: React.FC<PerfDebugPanelProps> = ({ defaultOpen = fa
         setIsOpen((prev) => !prev);
       }
     };
+    const handleCustomToggle = () => {
+      setIsOpen((prev) => !prev);
+    };
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    window.addEventListener("kumbiatag:toggle-perf", handleCustomToggle);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("kumbiatag:toggle-perf", handleCustomToggle);
+    };
   }, []);
 
   // Intervalo de refresco de telemetría a 2 Hz (cada 500 ms)
