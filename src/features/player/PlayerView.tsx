@@ -28,19 +28,9 @@ import { SpectrumVisualizer } from "../../components/SpectrumVisualizer";
 import { FormatBadge } from "../../components/FormatBadge";
 import { ConfirmModal } from "../../components/ConfirmModal";
 import { AudioMetadata } from "../../types";
+import { useSettingsStore } from "../../stores/useSettingsStore";
 
 export type PlayerDensityMode = "laptop" | "monitor";
-
-let sessionPlayerDensityMode: PlayerDensityMode = (() => {
-  if (typeof window !== "undefined") {
-    const saved = localStorage.getItem("kumbia_player_density");
-    if (saved === "laptop" || saved === "monitor") return saved as PlayerDensityMode;
-    const explorerSaved = localStorage.getItem("kumbia_explorer_density");
-    if (explorerSaved === "laptop" || explorerSaved === "monitor") return explorerSaved as PlayerDensityMode;
-    return window.innerHeight < 860 ? "laptop" : "monitor";
-  }
-  return "monitor";
-})();
 
 function formatDuration(seconds?: number): string {
   if (!seconds || isNaN(seconds) || seconds <= 0) return "--:--";
@@ -80,33 +70,9 @@ export const PlayerView: React.FC = () => {
   const [showMiniSummary, setShowMiniSummary] = useState<boolean>(true);
   const [queueSearch, setQueueSearch] = useState<string>("");
 
-  // Densidad de pantalla (Laptop vs Monitor)
-  const [densityMode, setDensityModeState] = useState<PlayerDensityMode>(sessionPlayerDensityMode);
-
-  const setDensityMode = (val: PlayerDensityMode) => {
-    sessionPlayerDensityMode = val;
-    setDensityModeState(val);
-    if (typeof window !== "undefined") {
-      localStorage.setItem("kumbia_player_density", val);
-    }
-  };
-
+  // Densidad de pantalla (Laptop vs Monitor centralizado en useSettingsStore)
+  const { densityMode } = useSettingsStore();
   const isLaptop = densityMode === "laptop";
-
-  useEffect(() => {
-    const handleResize = () => {
-      const manual = localStorage.getItem("kumbia_player_density");
-      if (!manual) {
-        const autoMode = window.innerHeight < 860 ? "laptop" : "monitor";
-        if (autoMode !== sessionPlayerDensityMode) {
-          sessionPlayerDensityMode = autoMode;
-          setDensityModeState(autoMode);
-        }
-      }
-    };
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
 
   // Queue manipulation states
   const [showAddPanel, setShowAddPanel] = useState<boolean>(false);
@@ -321,36 +287,6 @@ export const PlayerView: React.FC = () => {
             </div>
 
             <div className="flex items-center gap-1.5 sm:gap-2">
-              {/* Selector de Densidad de Pantalla: Laptop vs Monitor */}
-              <div className="flex items-center rounded-lg bg-slate-100 dark:bg-black/70 border border-slate-300 dark:border-white/[0.1] p-0.5 shadow-sm">
-                <button
-                  type="button"
-                  onClick={() => setDensityMode("laptop")}
-                  className={`px-2 py-0.5 sm:py-1 rounded-md text-[10.5px] font-mono flex items-center gap-1 transition-all ${
-                    isLaptop
-                      ? "bg-emerald-500/25 text-emerald-600 dark:text-emerald-300 font-bold border border-emerald-500/40 shadow-sm"
-                      : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-                  }`}
-                  title="Modo Laptop: Diseño compacto optimizado para pantallas de 13 a 15 pulgadas"
-                >
-                  <Laptop className="w-3.5 h-3.5" />
-                  <span className="hidden xl:inline">Laptop</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setDensityMode("monitor")}
-                  className={`px-2 py-0.5 sm:py-1 rounded-md text-[10.5px] font-mono flex items-center gap-1 transition-all ${
-                    !isLaptop
-                      ? "bg-emerald-500/25 text-emerald-600 dark:text-emerald-300 font-bold border border-emerald-500/40 shadow-sm"
-                      : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-                  }`}
-                  title="Modo Monitor: Diseño amplio para pantallas de 24 a 32+ pulgadas"
-                >
-                  <Monitor className="w-3.5 h-3.5" />
-                  <span className="hidden xl:inline">Monitor</span>
-                </button>
-              </div>
-
               {/* Botón Herramientas */}
               <button
                 type="button"
@@ -951,31 +887,8 @@ export const PlayerView: React.FC = () => {
                         </div>
                       </div>
                     </div>
-                    <div className="flex items-center rounded-lg bg-slate-100 dark:bg-black/60 border border-slate-300 dark:border-white/10 p-0.5 shadow-inner">
-                      <button
-                        type="button"
-                        onClick={() => setDensityMode("laptop")}
-                        className={`px-2 py-1 rounded-md text-[11px] font-mono transition-all ${
-                          isLaptop
-                            ? "bg-emerald-500/25 text-emerald-600 dark:text-emerald-300 font-bold border border-emerald-500/40 shadow-sm"
-                            : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-                        }`}
-                        title="Modo Laptop: Diseño compacto"
-                      >
-                        Laptop
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setDensityMode("monitor")}
-                        className={`px-2 py-1 rounded-md text-[11px] font-mono transition-all ${
-                          !isLaptop
-                            ? "bg-emerald-500/25 text-emerald-600 dark:text-emerald-300 font-bold border border-emerald-500/40 shadow-sm"
-                            : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-                        }`}
-                        title="Modo Monitor: Diseño amplio"
-                      >
-                        Monitor
-                      </button>
+                    <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 font-mono text-[11px] font-bold">
+                      {isLaptop ? "Laptop Activo" : "Monitor Activo"}
                     </div>
                   </div>
 

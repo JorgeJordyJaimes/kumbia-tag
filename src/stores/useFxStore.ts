@@ -73,6 +73,15 @@ const getInitialFxLevel = (): FxLevel => {
     if (saved === "full" || saved === "reduced" || saved === "min" || saved === "auto") {
       return saved as FxLevel;
     }
+    const savedDensity =
+      localStorage.getItem("kumbia_app_density") ||
+      localStorage.getItem("kumbia_player_density");
+    if (savedDensity === "laptop") {
+      return "reduced";
+    }
+    if (savedDensity === "monitor") {
+      return "full";
+    }
   } catch {
     // ignore
   }
