@@ -102,9 +102,12 @@ El Explorador ofrece cuatro sub-vistas analíticas de la fonoteca:
        - **Enfoque Lumínico Sin Vacíos Excesivos:** La frase activa resplandece en el centro exacto con tipografía grande (`text-2xl` a `text-5xl font-black`) y brillo esmeralda neón (`text-emerald-500` / `text-emerald-400`), eliminando los grandes márgenes blancos desaprovechados.
        - **Desplazamiento Ascendente Fluido:** El verso recién cantado sube y se desvanece por el degradado superior de la máscara, mientras el verso siguiente entra subiendo suavemente desde el degradado inferior.
        - **Contención de Ruido:** Los versos a más de 2 líneas de distancia se ocultan (`opacity-0 pointer-events-none`), garantizando que la letra se perciba limpia, dosificada y concentrada en el momento presente.
-  - *Zona Superior Limpia y Controles Flotantes:* Botonera minimalista en la esquina superior derecha con el botón `[⚙️ Herramientas]` (ecualizador, calibración milimétrica de timestamps, grabación al vuelo y LRCLIB) y el botón `[ListMusic Cola]` (para añadir pistas desde la biblioteca o vaciar la lista).
+  - *Zona Superior Limpia y Controles Flotantes:* Botonera minimalista en la esquina superior derecha con:
+    - **Selector de Densidad (Laptop vs. Monitor):** Botonera segmentada con iconos alusivos que permite alternar entre `Modo Laptop` (diseño ultracompacto con paddings reducidos a 10-16 px, tipografías calibradas `text-xl` a `text-3xl`, mini-cola de 84 px a 3 filas de 28 px y márgenes de estrofas compactos para evitar recortes en pantallas de 13 a 15 pulgadas) y `Modo Monitor` (diseño holgado con tipografías `text-5xl` a `text-6xl`, mini-cola de 114 px y paddings amplios de 24 a 32 px para monitores de 24 a 32+ pulgadas). Se auto-detecta por altura de viewport (`window.innerHeight < 860`) y persiste en `localStorage` (`kumbia_player_density`).
+    - Botón `[⚙️ Herramientas]` (ecualizador, calibración milimétrica de timestamps, grabación al vuelo y LRCLIB).
+    - Botón `[ListMusic Cola]` (para añadir pistas desde la biblioteca o vaciar la lista).
 - **Drawer Lateral de Herramientas y Ajustes del Reproductor:** Panel deslizante derecho que agrupa de manera organizada:
-  - Diseño de Pantalla: conmutador para mostrar/ocultar el recuadro de 3 pistas en cola.
+  - Diseño de Pantalla: selector de densidad de pantalla (`Laptop` vs. `Monitor`) y conmutador para mostrar/ocultar el recuadro de 3 pistas en cola.
   - Herramientas de Letras: estado de sincronía, botón `[✏️ Modo Edición Milimétrica]`, botón `[⚡ Grabar al Vuelo con Espacio]` y botón `[🔍 Buscar Letra Online (LRCLIB)]`.
   - Acústica y Espectro FFT: visualizador de espectro reactivo de 24 barras en tiempo real, detección de BPM y botón directo al Ecualizador de 20 bandas (AIMP).
 - **Drawer de Cola de Reproducción:** Panel lateral deslizable para buscar temas en la cola, agregar canciones de la biblioteca o vaciar la lista.

@@ -27,6 +27,7 @@ interface KaraokeStageProps {
   onSeek: (time: number) => void;
   onFetchOnline?: () => void;
   isLoadingLyrics?: boolean;
+  isLaptop?: boolean;
 }
 
 type StageMode = "normal" | "edit" | "tap_record";
@@ -46,6 +47,7 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
   onSeek,
   onFetchOnline,
   isLoadingLyrics = false,
+  isLaptop = false,
 }) => {
   const viewportRef = useRef<HTMLDivElement>(null);
   const lineRefs = useRef<(HTMLDivElement | null)[]>([]);
@@ -139,17 +141,17 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
       const lineTop = targetEl.offsetTop;
       const lineHeight = targetEl.offsetHeight;
 
-      // En modo normal de teleprompter, centrar la línea activa exactamente al 48% vertical del viewport
+      // En modo normal de teleprompter, centrar la línea activa exactamente al 48% vertical del viewport (44% en laptop para dar más margen superior)
       const targetOffset = stageMode === "normal"
-        ? lineTop - (viewportHeight * 0.48) + (lineHeight / 2)
+        ? lineTop - (viewportHeight * (isLaptop ? 0.44 : 0.48)) + (lineHeight / 2)
         : targetIndex === 0
         ? 0
-        : Math.max(0, lineTop - viewportHeight * 0.38 + lineHeight / 2);
+        : Math.max(0, lineTop - viewportHeight * (isLaptop ? 0.35 : 0.38) + lineHeight / 2);
       setTranslateY(-targetOffset);
     } else {
       setTranslateY(0);
     }
-  }, [activeIndex, activeSoundingIndex, currentSyncIndex, selectedEditIndex, synced, userScrolling, stageMode]);
+  }, [activeIndex, activeSoundingIndex, currentSyncIndex, selectedEditIndex, synced, userScrolling, stageMode, isLaptop]);
 
   // 2. Control de rueda del ratón manual con reanudación automática tras 3.2s
   const handleWheel = (e: React.WheelEvent) => {
@@ -717,8 +719,14 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
       >
         {currentLines && currentLines.length > 0 ? (
           <div
-            className={`w-full px-4 sm:px-6 md:px-8 will-change-transform ${
-              stageMode === "normal" && synced ? "py-14 sm:py-16" : "py-10 sm:py-14"
+            className={`w-full ${isLaptop ? "px-3 sm:px-4 md:px-5" : "px-4 sm:px-6 md:px-8"} will-change-transform ${
+              stageMode === "normal" && synced
+                ? isLaptop
+                  ? "py-8 sm:py-10"
+                  : "py-14 sm:py-16"
+                : isLaptop
+                ? "py-6 sm:py-8"
+                : "py-10 sm:py-14"
             }`}
             style={{
               transform: `translate3d(0, ${translateY}px, 0)`,
@@ -794,8 +802,8 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
                   }}
                   className={`
                     group cursor-pointer origin-left transition-all duration-350 ease-out w-full relative
-                    ${isStanzaStart ? "mt-6 sm:mt-8" : "mt-1.5 sm:mt-2.5"}
-                    mb-1.5 sm:mb-2.5
+                    ${isStanzaStart ? (isLaptop ? "mt-3 sm:mt-4" : "mt-6 sm:mt-8") : (isLaptop ? "mt-1 sm:mt-1.5" : "mt-1.5 sm:mt-2.5")}
+                    ${isLaptop ? "mb-1 sm:mb-1.5" : "mb-1.5 sm:mb-2.5"}
                     ${
                       stageMode === "edit"
                         ? isCurrentlySounding
@@ -830,10 +838,18 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
                     className={`leading-tight tracking-tight font-sans select-none transition-all duration-300 ${
                       stageMode === "normal" && synced
                         ? isNormalActive
-                          ? "text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-black"
+                          ? isLaptop
+                            ? "text-lg sm:text-xl md:text-2xl font-black"
+                            : "text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-black"
                           : distance === 1
-                          ? "text-xl sm:text-2xl md:text-3xl lg:text-4xl font-bold"
+                          ? isLaptop
+                            ? "text-sm sm:text-base md:text-lg font-bold"
+                            : "text-xl sm:text-2xl md:text-3xl lg:text-4xl font-bold"
+                          : isLaptop
+                          ? "text-xs sm:text-sm font-medium"
                           : "text-base sm:text-lg md:text-xl font-medium"
+                        : isLaptop
+                        ? "text-sm sm:text-base md:text-lg font-semibold"
                         : "text-xl sm:text-2xl md:text-3xl font-semibold"
                     }`}
                   >
@@ -1067,27 +1083,27 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
           </div>
         ) : (
           /* Estado Vacío: Sin Letra */
-          <div className="w-full h-full flex flex-col items-center justify-center p-8 text-center text-slate-400">
-            <div className="w-16 h-16 rounded-2xl bg-white/[0.04] border border-white/10 flex items-center justify-center mb-4 shadow-xl">
-              <Music2 className="w-8 h-8 text-emerald-400" />
+          <div className={`w-full h-full flex flex-col items-center justify-center ${isLaptop ? "p-4" : "p-8"} text-center text-slate-400`}>
+            <div className={`${isLaptop ? "w-10 h-10 mb-2" : "w-16 h-16 mb-4"} rounded-2xl bg-white/[0.04] border border-white/10 flex items-center justify-center shadow-xl`}>
+              <Music2 className={`${isLaptop ? "w-5 h-5" : "w-8 h-8"} text-emerald-400`} />
             </div>
 
-            <h3 className="text-lg font-bold text-slate-100 mb-1">
+            <h3 className={`${isLaptop ? "text-sm mb-0.5" : "text-lg mb-1"} font-bold text-slate-100`}>
               Letra no encontrada en este archivo
             </h3>
-            <p className="text-xs text-slate-400 max-w-sm mb-6 leading-relaxed">
+            <p className={`${isLaptop ? "text-[11px] mb-3 max-w-xs" : "text-xs mb-6 max-w-sm"} text-slate-400 leading-relaxed`}>
               El archivo no contiene letra incrustada ni archivo .lrc en su carpeta. Puedes buscarla automáticamente en internet o escribirla/importarla en el Editor.
             </p>
 
-            <div className="flex flex-wrap items-center justify-center gap-3">
+            <div className="flex flex-wrap items-center justify-center gap-2">
               {onFetchOnline && (
                 <button
                   type="button"
                   onClick={onFetchOnline}
                   disabled={isLoadingLyrics}
-                  className="px-4 py-2.5 rounded-xl bg-gradient-to-b from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-slate-950 font-bold text-xs flex items-center gap-2 shadow-lg transition active:scale-95 disabled:opacity-50"
+                  className={`rounded-xl bg-gradient-to-b from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-slate-950 font-bold text-xs flex items-center gap-2 shadow-lg transition active:scale-95 disabled:opacity-50 ${isLaptop ? "px-3 py-1.5" : "px-4 py-2.5"}`}
                 >
-                  <Search className="w-4 h-4" />
+                  <Search className="w-3.5 h-3.5" />
                   <span>{isLoadingLyrics ? "Buscando..." : "Buscar Letra en Internet"}</span>
                 </button>
               )}
@@ -1095,9 +1111,9 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
               <button
                 type="button"
                 onClick={() => setActiveTab("editor")}
-                className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 text-slate-200 font-semibold text-xs flex items-center gap-2 transition active:scale-95"
+                className={`rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 text-slate-200 font-semibold text-xs flex items-center gap-2 transition active:scale-95 ${isLaptop ? "px-3 py-1.5" : "px-4 py-2.5"}`}
               >
-                <ExternalLink className="w-4 h-4 text-slate-400" />
+                <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
                 <span>Cargar .txt en el Editor</span>
               </button>
             </div>
