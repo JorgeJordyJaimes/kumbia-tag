@@ -305,20 +305,23 @@ export const PlayerView: React.FC = () => {
         } overflow-hidden relative shadow-2xl transition-all duration-300 bg-white/85 dark:bg-[#0b0f17]/90 backdrop-blur-2xl border border-slate-200/90 dark:border-white/[0.08] shadow-[0_20px_50px_rgba(0,0,0,0.08)] dark:shadow-[0_25px_60px_-15px_rgba(0,0,0,0.85)] ring-1 ring-slate-900/5 dark:ring-white/10 group/card`}>
           
           {/* ========================================================================= */}
-          {/* 1. SECCIÓN SUPERIOR (50% DEL ESPACIO): FICHA EDITORIAL + COLA DE 3 TEMAS */}
+          {/* 1. SECCIÓN SUPERIOR (60% EN LAPTOP / 50% EN MONITOR): FICHA EDITORIAL + COLA DE 3 TEMAS */}
           {/* ========================================================================= */}
-          <div className={`w-full flex-1 min-h-0 flex flex-col justify-end ${
-            isLaptop ? "gap-1.5 sm:gap-2" : "gap-2.5 sm:gap-3"
-          } animate-fade-in`}>
+          <div
+            style={{ flex: isLaptop ? "60 1 0%" : "1 1 0%" }}
+            className={`w-full min-h-0 flex flex-col justify-end ${
+              isLaptop ? "gap-2 sm:gap-2.5" : "gap-2.5 sm:gap-3"
+            } animate-fade-in`}
+          >
             {/* Ficha Editorial */}
             <div className={`w-full flex-shrink-0 ${isLaptop ? "pr-24" : "pr-28"}`}>
               {/* Nombre del Grupo en grande y en itálica con color verde neón esmeralda */}
               {currentTrack && (
-                <div className={isLaptop ? "mb-0.5 sm:mb-1" : "mb-1.5 sm:mb-2"}>
+                <div className={isLaptop ? "mb-1 sm:mb-1.5" : "mb-1.5 sm:mb-2"}>
                   <h2
                     className={`font-serif italic font-bold ${
                       isLaptop
-                        ? "text-xl sm:text-2xl md:text-3xl leading-snug"
+                        ? "text-2xl sm:text-3xl md:text-4xl leading-tight"
                         : "text-3xl sm:text-4xl md:text-5xl lg:text-6xl leading-[1.08]"
                     } text-emerald-500 dark:text-emerald-400 tracking-tight drop-shadow-[0_4px_24px_rgba(52,211,153,0.35)] select-text`}
                     title={`Grupo: ${currentTrack.artist || currentTrack.album_artist || "Desconocido"}`}
@@ -401,7 +404,7 @@ export const PlayerView: React.FC = () => {
 
                 return (
                   <div className={`flex flex-wrap items-center ${
-                    isLaptop ? "gap-1.5 text-[10.5px] sm:text-[11px]" : "gap-2 text-xs md:text-sm"
+                    isLaptop ? "gap-2 text-[11px] sm:text-xs" : "gap-2 text-xs md:text-sm"
                   } font-mono tracking-widest uppercase font-semibold text-slate-500 dark:text-slate-400`}>
                     {items.map((item, idx) => (
                       <React.Fragment key={item.key}>
@@ -416,10 +419,10 @@ export const PlayerView: React.FC = () => {
               })()}
 
               {/* Giant Editorial Title with Next Track Sneak Peek */}
-              <div className={`${isLaptop ? "mt-0.5 sm:mt-1" : "mt-1.5"} flex items-baseline justify-between gap-4`}>
+              <div className={`${isLaptop ? "mt-1" : "mt-1.5"} flex items-baseline justify-between gap-4`}>
                 <h1 className={`${
                   isLaptop
-                    ? "text-lg sm:text-xl md:text-2xl"
+                    ? "text-xl sm:text-2xl md:text-3xl"
                     : "text-2xl sm:text-3xl md:text-4xl lg:text-5xl"
                 } font-black text-slate-900 dark:text-white tracking-tight leading-none uppercase drop-shadow-sm truncate`}>
                   <span className="text-slate-400 dark:text-slate-500 mr-2">{currentTrackNumber}—</span>
@@ -544,9 +547,12 @@ export const PlayerView: React.FC = () => {
           </div>
 
           {/* ========================================================================= */}
-          {/* 2. SECCIÓN INFERIOR (50% DEL ESPACIO): RECUADRO DE LETRA / KARAOKE (ZONA VERDE) */}
+          {/* 2. SECCIÓN INFERIOR (40% EN LAPTOP / 50% EN MONITOR): RECUADRO DE LETRA / KARAOKE (ZONA VERDE) */}
           {/* ========================================================================= */}
-          <div className="w-full flex-1 min-h-0 rounded-xl overflow-hidden relative border border-slate-200/90 dark:border-white/[0.08] bg-slate-50/70 dark:bg-black/35 backdrop-blur-md shadow-inner flex flex-col animate-fade-in">
+          <div
+            style={{ flex: isLaptop ? "40 1 0%" : "1 1 0%" }}
+            className="w-full min-h-0 rounded-xl overflow-hidden relative border border-slate-200/90 dark:border-white/[0.08] bg-slate-50/70 dark:bg-black/35 backdrop-blur-md shadow-inner flex flex-col animate-fade-in"
+          >
             <KaraokeStage
               lines={lyrics?.lines || []}
               activeIndex={activeLyricIndex}

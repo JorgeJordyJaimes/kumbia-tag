@@ -141,9 +141,9 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
       const lineTop = targetEl.offsetTop;
       const lineHeight = targetEl.offsetHeight;
 
-      // En modo normal de teleprompter, centrar la línea activa exactamente al 48% vertical del viewport (44% en laptop para dar más margen superior)
+      // En modo normal de teleprompter, centrar la línea activa exactamente al 48% vertical del viewport
       const targetOffset = stageMode === "normal"
-        ? lineTop - (viewportHeight * (isLaptop ? 0.44 : 0.48)) + (lineHeight / 2)
+        ? lineTop - (viewportHeight * 0.48) + (lineHeight / 2)
         : targetIndex === 0
         ? 0
         : Math.max(0, lineTop - viewportHeight * (isLaptop ? 0.35 : 0.38) + lineHeight / 2);
@@ -722,10 +722,10 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
             className={`w-full ${isLaptop ? "px-3 sm:px-4 md:px-5" : "px-4 sm:px-6 md:px-8"} will-change-transform ${
               stageMode === "normal" && synced
                 ? isLaptop
-                  ? "py-8 sm:py-10"
+                  ? "py-5 sm:py-6"
                   : "py-14 sm:py-16"
                 : isLaptop
-                ? "py-6 sm:py-8"
+                ? "py-4 sm:py-5"
                 : "py-10 sm:py-14"
             }`}
             style={{
