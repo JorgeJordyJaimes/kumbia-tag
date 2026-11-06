@@ -39,3 +39,13 @@ Siempre que se realicen uno o varios cambios grandes, nuevas funcionalidades, re
    - Identificador/Hash corto y mensaje del commit.
    - Rama destino (`main`).
    - Confirmación de publicación sincronizada en GitHub (`git push origin main`).
+
+---
+
+## 4. ⚡ Protocolo Mandatorio de Activación de Test de Rendimiento ([`docs/06-calidad/rendimiento.md`](./docs/06-calidad/rendimiento.md))
+
+> **Regla de Activación:** El test de rendimiento **SOLO se ejecuta cuando el usuario lo ordena de forma explícita**.
+> - **Prohibición:** NUNCA ejecutarlo por iniciativa propia, tras un cambio ordinario ni al terminar una tarea.
+> - **Fase 0 (Bifurcación Obligatoria):** Al recibir la orden explícita del usuario, el asistente debe leer [`docs/06-calidad/rendimiento.md`](./docs/06-calidad/rendimiento.md) y detenerse de inmediato para formular **una sola pregunta**:
+>   > *"¿La medición se ejecutará en una laptop o en un PC de escritorio?"*
+> - **Bloqueo:** Prohibido empezar las mediciones o inferir el entorno antes de recibir la respuesta expresa del usuario.

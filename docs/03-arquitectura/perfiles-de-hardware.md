@@ -8,6 +8,8 @@
 > **Entregar a otra IA para:** Implementar el instalador con auto-detección, ajustar reglas de CSS de bajo consumo o calibrar umbrales de hardware.  
 > **Estado:** VIGENTE · **Última revisión:** 2026-10-31 · **Describe la versión:** v0.1.0 / commit 600bbca  
 
+> ⚠️ **Aviso de vigencia:** Documento descrito para v0.1.0 / commit `600bbca`; el proyecto está en v0.3.0 (ver Hallazgos H3 y H4 en el reporte de reorganización).  
+
 ---
 
 ## 1. 🎛️ Definición de Perfiles de Hardware
@@ -35,15 +37,9 @@ KumbiaTag cuenta con tres niveles de fidelidad gráfica y consumo de cómputo pa
 
 ## 3. 🖥️ Ficha Técnica de Equipos de Prueba Reales
 
-| Parámetro | Equipo 1: PC de Escritorio Principal | Equipo 2: Laptop de Movilidad |
-| :--- | :--- | :--- |
-| **Rol** | Estación de trabajo y catalogación masiva. | Pruebas de campo y portabilidad. |
-| **Procesador (CPU)** | AMD Ryzen 7 (8 núcleos / 16 hilos) | Intel Core i5 (4 núcleos / 8 hilos) |
-| **Tarjeta Gráfica (GPU)** | GPU dedicada de alto rendimiento | Gráficos integrados Intel HD / Iris |
-| **Memoria RAM** | 32 GB DDR4/DDR5 | 8 GB / 16 GB DDR4 |
-| **Almacenamiento** | SSD NVMe PCIe + Unidades mecánicas `D:`, `F:` | SSD NVMe local |
-| **Perfil Asignado** | **`FULL`** | **`FULL` / `REDUCED`** |
-| **Rendimiento Verificado** | > 60 FPS sostenidos en scroll masivo. | 55–60 FPS sostenidos tras optimización CSS. |
+> **Nota:** Las especificaciones de hardware reales y verificadas viven en las bitácoras de medición, que constituyen la fuente de verdad empírica (ver Hallazgo H1):
+> - **Laptops:** [`docs/06-calidad/registro-mediciones/bitacora-laptops.md#registro-de-equipos`](../06-calidad/registro-mediciones/bitacora-laptops.md#registro-de-equipos) (Equipo medido: `EQ-L01` — Lenovo IdeaPad Slim 3, Ryzen 5 7520U / Radeon 610M / 16 GB LPDDR5).
+> - **PC de Escritorio:** [`docs/06-calidad/registro-mediciones/bitacora-pc-escritorio.md#registro-de-equipos`](../06-calidad/registro-mediciones/bitacora-pc-escritorio.md#registro-de-equipos) (Equipo medido: `EQ-D01` — AMD Ryzen 5 5600X / RTX 3070 / 32 GB DDR4).
 
 ---
 
