@@ -1,363 +1,419 @@
-# Protocolo Maestro de Medición y Optimización de Rendimiento: KumbiaTag
+# Protocolo Maestro de Test de Rendimiento — KumbiaTag
 
-> **Propósito:** Definir los escenarios de benchmarking, los umbrales de rendimiento cuantitativos por nivel de hardware, el protocolo de telemetría y el árbol de activación para KumbiaTag.  
-> **Responde a:** ¿Cómo y cuándo se mide el rendimiento? ¿Cuáles son los escenarios estandarizados E1–E19? ¿Qué umbrales de FPS, latencia y memoria aplican a cada nivel de hardware?  
-> **Fuente principal de:** Protocolo de rendimiento, escenarios estandarizados de medición (`E1` a `E19`), metodología de aislamiento de cuellos de botella y umbrales de aceptación por nivel de hardware.  
-> **No contiene (ver):** Evidencias inmutables de medición → [`docs/06-calidad/registro-mediciones/`](./registro-mediciones/); Perfiles de hardware y heurística del instalador → [`docs/03-arquitectura/perfiles-de-hardware.md`](../03-arquitectura/perfiles-de-hardware.md).  
-> **Depende de:** [`docs/02-requisitos/requisitos.md`](../02-requisitos/requisitos.md), [`docs/03-arquitectura/perfiles-de-hardware.md`](../03-arquitectura/perfiles-de-hardware.md).  
-> **Entregar a otra IA para:** Replicar mediciones de rendimiento, auditar regresiones o diagnosticar cuellos de botella en CPU/GPU siguiendo el protocolo oficial.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-06 · **Describe la versión:** v0.3.0  
-
----
-
-## 0. 🚦 Fase 0 — Activación y bifurcación obligatoria (Laptop vs. PC de escritorio)
-
-**Regla de activación:** Este protocolo se ejecuta **solo cuando el usuario lo ordena de forma explícita**. No se ejecuta al terminar una tarea, tras un cambio, ni por iniciativa del agente. Si no hay orden explícita, el agente no lee el resto del documento.
-
-Al recibir la orden, el agente debe:
-1. Leer este documento completo.
-2. Detenerse y preguntar una sola cosa: **"¿La medición se ejecutará en una laptop o en un PC de escritorio?"**
-3. No empezar nada hasta recibir respuesta. No asumir por el hardware actual, no inferir por la sesión, no saltar la pregunta.
-4. Según la respuesta, seguir la rama correspondiente:
-
-| Respuesta | Bitácora destino | Protocolo de energía | Perfil data-fx esperado |
-| :--- | :--- | :--- | :--- |
-| **Laptop** | [`bitacora-laptops.md`](./registro-mediciones/bitacora-laptops.md) | Doble: enchufada y a batería (obligatorio) | `auto` → `reduced` (o `min` en Nivel A) |
-| **PC de escritorio** | [`bitacora-pc-escritorio.md`](./registro-mediciones/bitacora-pc-escritorio.md) | Única: siempre enchufado | `full` |
-
-5. Registrar en la corrida la respuesta del usuario y el equipo concreto (ID del registro de equipos de la bitácora).
-6. Solo entonces iniciar la Fase 1 (ejecución).
-
-*Por qué es obligatorio:* mezclar escenarios de energía, ignorar el `data-fx` vigente o aplicar umbrales de PC a una laptop invalida la comparabilidad de la bitácora. La pregunta es la única barrera que impide ese error.
+> **Propósito:** Definir, en un solo documento, cómo se mide, se diagnostica y se registra el rendimiento de KumbiaTag en laptops de gama baja, laptops intermedias y PC de escritorio.
+> **Responde a:** ¿Cuándo se ejecuta el test? ¿Qué se mide y con qué umbrales? ¿Qué equipos se consideran objetivo? ¿Cómo se registra cada corrida y cómo se detectan regresiones?
+> **Fuente principal de:** Reglas de activación, piso de soporte, niveles de equipo, umbrales, catálogo de escenarios `E1–E19`, protocolo por fases, captura de hardware y plantillas de bitácora.
+> **No contiene (ver):** Resultados medidos → [registro-mediciones/bitacora-laptops.md](./registro-mediciones/bitacora-laptops.md) y [registro-mediciones/bitacora-pc-escritorio.md](./registro-mediciones/bitacora-pc-escritorio.md); Definición de perfiles `FULL/REDUCED/MIN` → [03-arquitectura/perfiles-de-hardware.md](../03-arquitectura/perfiles-de-hardware.md); Pruebas funcionales → [pruebas.md](./pruebas.md).
+> **Depende de:** [02-requisitos/requisitos.md](../02-requisitos/requisitos.md), [05-entorno-y-operacion/instalacion-y-entorno.md](../05-entorno-y-operacion/instalacion-y-entorno.md).
+> **Entregar a otra IA para:** Ejecutar una corrida de medición, replicarla en otro equipo, auditar regresiones o proponer optimizaciones.
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-06 · **Describe la versión:** v0.3.0
 
 ---
 
-## 1. 🎯 Objetivos y umbrales cuantitativos por nivel
+## 0. Reglas de oro (obligatorias)
 
-KumbiaTag divide su rendimiento en dos dominios independientes (render/GPU y E/S) y lo evalúa por nivel de hardware. Los umbrales no son únicos: una laptop Nivel A no se juzga con la vara de un PC Nivel C.
+| # | Regla |
+| :-: | :--- |
+| **R1** | **El test solo se ejecuta cuando el usuario lo ordena de forma explícita** ("ejecuta el test de rendimiento", "corre el test", "mide el rendimiento"). Ningún cambio de código, build, commit o fin de tarea lo dispara. Si crees que convendría medir, sugiérelo en una línea al final de tu respuesta y no lo ejecutes. |
+| **R2** | **Pregunta obligatoria.** Tras recibir la orden, tu primera y única acción es preguntar: **"¿Estás en una laptop o en un PC de escritorio?"** Antes de la respuesta solo puedes leer este documento: no compiles, no ejecutes scripts, no leas hardware. Si la respuesta no es clara (tablet, mini PC, "ambas"), repite la pregunta. "Ambas" significa una corrida por equipo, en sesiones separadas. |
+| **R3** | La respuesta decide la bitácora: laptop → `bitacora-laptops.md`; PC de escritorio → `bitacora-pc-escritorio.md`. |
+| **R4** | Contrasta la respuesta con la detección (presencia de batería). Si hay discrepancia, **sigue la respuesta del usuario** y deja la discrepancia anotada en la corrida. |
+| **R5** | **Nunca inventes ni estimes un valor.** Lo no medido se registra como `NO MEDIDO (motivo)`. |
+| **R6** | No modifiques código durante el test. Las optimizaciones se **proponen** (Fase 7) y solo se aplican con aprobación del usuario. |
+| **R7** | **Nunca escribas etiquetas sobre la fonoteca real durante un test.** Los escenarios de escritura usan copias (E11). |
+| **R8** | Al terminar, restaura todo lo que cambiaste (índice, plan de energía, límites de CPU, lastre de RAM). |
+| **R9** | Las fechas se toman del sistema (`Get-Date -Format yyyy-MM-dd`), nunca de memoria. |
 
-| Dominio | Métrica | Nivel A (piso objetivo) | Nivel B (laptop estándar) | Nivel C (equipo holgado) |
-| :--- | :--- | :---: | :---: | :---: |
-| **Render / GPU** | FPS mínimos en scroll de 50.000 pistas (E3) | $\ge 30\text{ FPS}$ | $\ge 45\text{ FPS}$ | $\ge 58\text{ FPS}$ |
-| **Render / GPU** | FPS objetivo en scroll de 50.000 pistas (E3) | $\ge 45\text{ FPS}$ | $\ge 58\text{ FPS}$ | $\ge 60\text{ FPS}$ |
-| **Render / GPU** | Frame p95 aceptable en E3 | $\le 33\text{ ms}$ | $\le 22\text{ ms}$ | $\le 18\text{ ms}$ |
-| **Render / GPU** | Frame p95 objetivo en E3 | $\le 22\text{ ms}$ | $\le 18\text{ ms}$ | $\le 17\text{ ms}$ |
-| **Render / GPU** | FPS mínimos en karaoke (E17, E18) | $\ge 30\text{ FPS}$ | $\ge 50\text{ FPS}$ | $\ge 58\text{ FPS}$ |
-| **Latencia** | Respuesta a tecleo en búsqueda global (E5) | $< 40\text{ ms}$ | $< 30\text{ ms}$ | $< 30\text{ ms}$ |
-| **Latencia** | Respuesta a tecleo óptima (E5) | $< 30\text{ ms}$ | $< 16\text{ ms}$ | $< 16\text{ ms}$ |
-| **Memoria** | RAM total (Rust + WebView2) en biblioteca de 30.000 pistas | $< 450\text{ MB}$ | $< 650\text{ MB}$ | $< 800\text{ MB}$ |
-| **Memoria** | RAM total objetivo | $< 300\text{ MB}$ | $< 450\text{ MB}$ | $< 650\text{ MB}$ |
-| **Memoria** | Fugas en sesión de 30 min (E16) | 0 leaks | 0 leaks | 0 leaks |
-| **E/S** | Escaneo en SSD local | $> 800\text{ pistas/s}$ | $> 1.000\text{ pistas/s}$ | $> 1.000\text{ pistas/s}$ |
-| **E/S** | Escaneo en SSD óptimo | $> 1.500\text{ pistas/s}$ | $> 2.500\text{ pistas/s}$ | $> 2.500\text{ pistas/s}$ |
-| **E/S** | Escaneo en disco USB mecánico (5400 RPM) | $> 60\text{ pistas/s}$ | $> 90\text{ pistas/s}$ | $> 90\text{ pistas/s}$ |
-| **E/S** | Congelamiento de UI durante lectura masiva | $0\text{ ms}$ | $0\text{ ms}$ | $0\text{ ms}$ |
-| **Estabilidad** | Tareas largas (>50 ms) en escenarios de UI (E3, E4, E5, E10, E17) | $\le 2$ | $\le 1$ | 0 |
+**Modo de la corrida.** Se deduce de la orden del usuario: "test rápido" → modo **Rápido**; cualquier otra → modo **Completo** (no hagas otra pregunta para decidirlo).
 
-**Regla de evaluación:** un escenario falla si no alcanza el mínimo de su nivel. Un escenario aprueba con observación si alcanza el mínimo pero no el objetivo. Un escenario aprueba si alcanza el objetivo.
+- **Rápido:** `E1, E2b, E3, E10, E12, E17` y una instantánea de RAM al final.
+- **Completo:** `E1–E19`. `E16` dura 30 minutos; avisa al usuario del tiempo total aproximado antes de empezar (en laptop se repite el bloque por cada alimentación).
 
 ---
 
-## 2. 🖥️ Niveles de hardware y equipos de referencia
+## 1. Principio de equilibrio rendimiento / estética
 
-Los niveles clasifican el hardware objetivo de optimización, no el hardware de desarrollo. Los equipos concretos medidos viven en el registro de equipos de cada bitácora (ver §7).
+El objetivo no es reducir efectos, sino **conservar el mayor nivel visual que aún cumple los umbrales en cada nivel de equipo**.
 
-| Nivel | Definición | Hardware objetivo | Equipo medido actual |
-| :---: | :--- | :--- | :--- |
-| **A** | **Piso objetivo de la aplicación.** El mínimo soportado y aceptable. | RAM 8 GB, iGPU (Intel UHD 620 o superior / AMD Vega 8 o Radeon 610M o superior), CPU 4c/8t de 8.ª gen Intel o Ryzen 2000+ en adelante, Windows 11 compatible (TPM 2.0 + Secure Boot). No se soporta hardware anterior a esta generación. | Ninguno todavía. Se aproxima con el Modo Piso Simulado (§6). |
-| **B** | **Laptop estándar moderna.** | RAM 16 GB, iGPU moderna (Radeon 610M, Intel Iris Xe, Vega 8+), CPU 4c/8t Zen 2+ o equivalente. | **EQ-L01** (Lenovo IdeaPad Slim 3 15AMN8, Ryzen 5 7520U, Radeon 610M, 16 GB LPDDR5). |
-| **C** | **Equipo holgado (PC de escritorio o laptop para creadores).** | GPU dedicada (GTX/RTX o Radeon RX), RAM 32 GB o más, CPU 6c/12t+. | **EQ-D01** (Ryzen 5 5600X, RTX 3070, 32 GB DDR4). |
-
-**Equipos de referencia de almacenamiento (transversal a todos los niveles):**
-
-| ID | Etiqueta | Tipo | Notas |
-| :--- | :--- | :--- | :--- |
-| **DSK-01** | TOSHIBA EXTERNAL_USB | Disco extraíble USB 3.0, HDD 2.5" 5400 RPM, 1 TB | Serial de volumen `0x7069C6B1` (identificación Win32). Montado como `D:` en laptop y `F:` en PC. Es el mismo disco físico; se referencia por ID, no por letra. |
-
-*Pendiente estructural:* no existe ningún equipo Nivel A físico. Toda corrida que se pretenda representativa del piso debe declararse como Modo Piso Simulado (§6) o registrar un equipo Nivel A cuando se consiga. Ver §10.
+1. Se exige que el nivel automático (`auto`) cumpla los umbrales en **todos** los niveles de equipo.
+2. No se degrada ningún efecto en un nivel de equipo que ya cumple los umbrales.
+3. Si algo falla, se prefiere **sustituir** el efecto por un equivalente barato (por ejemplo, `backdrop-filter: blur` → fondo opaco `rgba(10, 15, 20, 0.95)`; halos `blur-[100px]` → `radial-gradient` estático, como ya se hizo) antes que eliminarlo.
+4. Se propone el **conjunto mínimo** de cambios que lleva el escenario al umbral, medido con la prueba A/B (sección 8).
 
 ---
 
-## 3. 🧪 Escenarios estandarizados de medición (E1–E19)
+## 2. Piso de soporte y niveles de equipo
 
-La nomenclatura `E-NN` reemplaza a la antigua `ESC-NN` (ver §8 para el mapeo). Los escenarios `E17–E19` son nuevos de v0.3.0 (funciones de karaoke).
+### 2.1 Piso de soporte (propuesto, pendiente de confirmación del usuario)
 
-| ID | Escenario | Set / Origen | Qué se mide | Aplica a |
-| :--- | :--- | :--- | :--- | :---: |
-| **E1** | Arranque en frío hasta UI usable | S | Tiempo total, FPS, tareas largas | A/B/C |
-| **E2** | Carga/escaneo de biblioteca desde disco | M (USB D: / F:) | FPS, latencia, tasa de escaneo | A/B/C |
-| **E3** | Scroll continuo en tabla (10 s rueda + barra) | L (50.000 pistas, en RAM) | FPS medio, p95, GPU%, tareas largas | A/B/C |
-| **E4** | Selección masiva (Ctrl+A / Shift 500 filas) | L (en RAM) | FPS, latencia de input | A/B/C |
-| **E5** | Búsqueda reactiva (filtrado global en vivo) | L (en RAM) | Latencia de tecleo p95, FPS | A/B/C |
-| **E6** | Ordenamiento de columnas (BPM / Título) | L (en RAM) | FPS, latencia | A/B/C |
-| **E7** | Colapso / expansión de carpetas (Maestro) | M (en RAM) | FPS | A/B/C |
-| **E8** | Cambio de pestaña (Editor ↔ Player ↔ Explorer) | M (en RAM) | FPS, tareas largas | A/B/C |
-| **E9** | Reproducción en Editor (consola con espectro) | S (desde USB) | FPS, CPU% | A/B/C |
-| **E10** | Reproductor Inmersivo (carátula HD + halos) | S (desde USB) | FPS, GPU%, p95 | A/B/C |
-| **E11** | Inspector: guardado en lote (100 pistas) | M (escritura USB) | Tiempo total, FPS, tareas largas | A/B/C |
-| **E12** | Análisis DSP de BPM (200 pistas en background) | S (desde USB) | Tiempo, CPU%, FPS concurrente | A/B/C |
-| **E13** | Explorador Facetado (Artista 15+ LPs) | M (en RAM) | FPS | A/B/C |
-| **E14** | Auditoría de Discrepancias (Álbum / Sello) | L (en RAM) | FPS, tareas largas | A/B/C |
-| **E15** | Alternancia de Tema (Claro ↔ Oscuro 5×) | M (en RAM) | FPS, latencia | A/B/C |
-| **E16** | Sesión larga de 30 min (uso mixto) | L (mixto USB) | RAM, heap JS, nodos DOM, listeners, FPS, fugas | A/B/C |
-| **E17** | Karaoke: reproducción de letras sincronizadas | S (con .lrc completo) | FPS, GPU%, p95, frames perdidos al cambiar de verso, latencia de seek por clic | A/B/C |
-| **E18** | Karaoke: edición de timestamps en vivo (tap-to-sync, micro-ajustes ±50/±200 ms, fijar al compás) | S | FPS durante edición, latencia del botón Play/Pausa, latencia de seek, frames perdidos al marcar | A/B/C |
-| **E19** | Karaoke: búsqueda y descarga LRCLIB | S | Tiempo de búsqueda, tiempo de parseo y aplicación, impacto en FPS | A/B/C |
+La app se optimiza para equipos **iguales o superiores** a este piso. Por debajo, el comportamiento se documenta pero no se persigue.
 
-**Condiciones comunes de corrida (obligatorias):**
-- Build de release con `VITE_PERF=1` activo (panel de telemetría `Ctrl+Shift+P` disponible).
-- Mediana de 3 repeticiones por escenario.
-- La misma versión de WebView2 y driver de GPU en las 3 repeticiones.
-- La misma escala de Windows y resolución que el uso real del equipo (no se normaliza a 100%).
-- En laptops: cada escenario se mide dos veces (enchufada y a batería) salvo indicación contraria.
-
----
-
-## 4. 🔬 Instrumentación y panel Profiler A/B
-
-En builds con `VITE_PERF=1` (o modo DEV), el panel de telemetría se abre con **`Ctrl+Shift+P`**:
-- Monitor de FPS y Jitter (frame a frame).
-- Tarjeta Set R (biblioteca real: nº de pistas, carpetas activas, carátulas en caché, peso).
-- Exportación de reporte JSON (métricas de hardware, memoria, FPS, estadísticas de biblioteca).
-
-**Banderas de aislamiento de efectos:** Actúan en caliente sobre CSS y permiten identificar la causa de un tirón:
-
-| Bandera (nombre canónico) | Alias en bitácoras | Qué apaga |
-| :--- | :--- | :--- |
-| `perf-no-blur` | `blur-off` | `backdrop-filter: blur(...)` y halos difusos pre-renderizados |
-| `perf-no-shadow` | `fx-off` | `box-shadow` y `text-shadow` |
-| `perf-no-grad` | `grad-off` | Degradados de fondo (los reemplaza por planos) |
-| `perf-no-anim` | `anim-off` | Transiciones y animaciones CSS continuas |
-| `perf-no-hover` | `hover-off` | Pseudo-clase `:hover` en filas y celdas |
-| `ALL-OFF` | `ALL-OFF` | Todas las banderas anteriores a la vez (línea base mínima) |
-
-**Regla de uso:** las banderas son para aislar la causa de un tirón, no para medir el rendimiento real. La corrida se juzga contra el estado real del `data-fx` configurado por el usuario, no contra `ALL-OFF`. Cuando se mida `ALL-OFF` para diagnóstico, se anota explícitamente en la corrida.
-
-**Registro de evidencias:** cada corrida se vuelca al JSON exportado y se migra a [`docs/06-calidad/registro-mediciones/datos-crudos/`](./registro-mediciones/datos-crudos/) (carpeta con `.gitkeep`).
-
----
-
-## 5. 📋 Protocolo de ejecución
-
-### 5.1. Rama Laptop
-1. Confirmar equipo concreto en el registro de equipos de [`bitacora-laptops.md`](./registro-mediciones/bitacora-laptops.md) (ID, nivel, hardware).
-2. Ejecutar la matriz E1–E19 dos veces: enchufada (con cargador) y a batería (sin cargador, batería $\ge 70\%$ al inicio). Anotar plan de energía activo, driver, build del SO, WebView2, escala de Windows y `data-fx` vigente.
-3. Anotar si el disco USB está conectado y qué letra tiene (`D:` para `DSK-01` en laptop).
-4. Registrar el `data-fx` efectivo (no el forzado). Si se fuerza `min` para diagnóstico, anotarlo.
-5. Volcar el JSON exportado a `datos-crudos/` con nombre `RN-XX-NNNN-laptop-YYYY-MM-DD.json`.
-
-### 5.2. Rama PC de escritorio
-1. Confirmar equipo concreto en el registro de equipos de [`bitacora-pc-escritorio.md`](./registro-mediciones/bitacora-pc-escritorio.md).
-2. Ejecutar la matriz E1–E19 una sola vez (siempre enchufado). Anotar driver, SO, WebView2, resolución, escala y `data-fx` efectivo.
-3. Anotar la letra del disco `DSK-01` en el PC (`F:`).
-4. Volcar el JSON exportado a `datos-crudos/` con nombre `RN-XX-NNNN-pc-YYYY-MM-DD.json`.
-
-### 5.3. Cierre de la corrida (ambas ramas)
-1. Comparar los resultados contra los umbrales del nivel del equipo (§1).
-2. Asignar veredicto:
-   - ✅ **Aprobada:** todos los escenarios alcanzan el objetivo.
-   - ⚠️ **Aprobada con observaciones:** todos alcanzan el mínimo, alguno no el objetivo.
-   - ❌ **Rechazada:** algún escenario no alcanza el mínimo $\rightarrow$ requiere optimización.
-3. Añadir la entrada a la bitácora usando la plantilla de §7.
-4. Actualizar la tabla índice de corridas de la bitácora (ordenada de más antigua a más reciente).
-5. Actualizar los pendientes abiertos de la bitácora (tareas de optimización derivadas o hallazgos abiertos).
-6. Si la corrida es Nivel A (real o simulada), anotarlo explícitamente en el título y en la tabla índice.
-
----
-
-## 6. 🌡️ Modo Piso Simulado (Nivel A)
-
-Como no existe hardware Nivel A físico (8 GB / iGPU antigua), el piso se aproxima con una corrida simulada. Su veredicto no reemplaza al hardware real; sirve como cota inferior y como disparador de optimización.
-
-**Procedimiento:**
-1. Equipo base: preferentemente una laptop Nivel B (`EQ-L01`) o cualquier equipo que tenga WebView2 actualizable.
-2. Forzar perfil de efectos mínimo: Configuración $\rightarrow$ Modo Laptop con `data-fx="min"` verificado en el panel de telemetría.
-3. En DevTools (`F12`) $\rightarrow$ panel Performance $\rightarrow$ CPU throttling 4× (simula CPU 4c/8t de gama baja).
-4. En DevTools $\rightarrow$ panel Network $\rightarrow$ sin throttling (la app es local; no aplica).
-5. Forzar escala de Windows al 125% y resolución 1920×1080 aunque el equipo base sea de mayor resolución (peor caso de iGPU).
-6. Ejecutar E1–E19 con la misma matriz de 3 repeticiones y el JSON exportado.
-7. Etiquetar la corrida como `[PISO SIMULADO]` y añadir la nota: *«Modo Piso Simulado — no equivale a hardware real; cota inferior.»* en la bitácora de laptops.
-
-**Criterio de aceptación del piso simulado:**
-- E3 (scroll) $\ge 30\text{ FPS}$ con `data-fx="min"` + CPU throttle 4× $\rightarrow$ se estima viable en hardware real de 8 GB.
-- E17 (karaoke) $\ge 30\text{ FPS}$ en las mismas condiciones $\rightarrow$ idem.
-- RAM total $< 450\text{ MB}$ $\rightarrow$ idem.
-
-Si no cumple, el escenario correspondiente se marca como pendiente de optimización y se abre una tarea en la bitácora.
-
-*Limitación documentada:* el throttling 4× no simula una iGPU antigua con exactitud (la GPU no se throttlea con la misma granularidad). Los resultados del piso simulado son indicativos, no concluyentes. Cuando se consiga hardware Nivel A real, se reemplaza el piso simulado por una corrida física y se anota en pendientes abiertos.
-
----
-
-## 7. 📊 Plantillas de bitácora
-
-Las dos bitácoras viven en `docs/06-calidad/registro-mediciones/`. Comparten estructura; solo cambia el encabezado, el registro de equipos y el protocolo de energía.
-
-### 7.1. Encabezado estándar (común, adaptar el corchete)
-
-```markdown
-# Bitácora de Mediciones de Rendimiento — [Laptops | PC de Escritorio]
-
-> **Propósito:** Registrar cronológicamente cada corrida de medición ejecutada en [laptops | PCs de escritorio], con su hardware, configuración de corrida y resultados, sin perder ningún valor original.  
-> **Responde a:** ¿Qué rendimiento tuvo la app en [laptops | PCs de escritorio] en una corrida específica? ¿Cómo evolucionó entre versiones?  
-> **No contiene (ver):** Protocolo de medición → [rendimiento.md](../rendimiento.md); Perfiles de hardware → [03-arquitectura/perfiles-de-hardware.md](../../03-arquitectura/perfiles-de-hardware.md).  
-> **Depende de:** [rendimiento.md](../rendimiento.md).  
-> **Entregar a otra IA para:** Añadir una nueva corrida, auditar regresiones o comparar dos corridas.  
-> **Estado:** VIGENTE · **Última revisión:** YYYY-MM-DD · **Describe la versión:** vX.Y.Z / commit <hash>  
-```
-
-### 7.2. Registro de equipos (tabla, una vez por equipo)
-
-```markdown
-## 🖥️ Registro de Equipos
-
-> Fuente de verdad del hardware. Cada equipo se registra **una sola vez**; las corridas solo referencian su ID. Los periféricos/almacenamiento transversal (ej. `DSK-01`) se registran en la sección de equipos de la laptop o del PC, y se referencian por ID desde ambos.
-
-| ID | Etiqueta | Nivel | Tipo | CPU | GPU | RAM | SO | Pantalla | Almacenamiento | Notas |
-| :--- | :--- | :---: | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **EQ-L01** | Lenovo IdeaPad Slim 3 15AMN8 | **B** | Laptop | AMD Ryzen 5 7520U (4c/8t, Zen 2, 15 W) | AMD Radeon 610M (iGPU RDNA 2, 2 CU) | 16 GB LPDDR5-5500 | Windows 11 Pro 64-bit `26300` | 1920×1080 @ 60 Hz, 125% (120 DPI) | SSD NVMe SK Hynix `HFS512GEJ4X112N` 512 GB (`C:`) | Equipo principal de laptop. Driver GPU 32.0.11039.13000. WebView2 155.0.4283.62. |
-| **DSK-01** | TOSHIBA EXTERNAL_USB | — | Disco extraíble | — | — | — | — | — | HDD 2.5" 5400 RPM USB 3.0, 1 TB | Serial de volumen `0x7069C6B1`. En laptop: `D:\Musica`. En PC: `F:\Musica`. **Mismo disco físico.** |
-```
-
-### 7.3. Tabla índice de corridas (ordenada de más antigua a más reciente)
-
-```markdown
-## 📇 Índice de Corridas
-
-| ID | Fecha | Commit | Disparador | Equipo | Veredicto | Enlace |
-| :--- | :---: | :---: | :--- | :---: | :---: | :--- |
-| **RN-L-0001** | 2026-10 (día no registrado) | `bdc7c1a` | Línea base inicial (antes de optimizar) | EQ-L01 | Baseline | [Ir](#rn-l-0001) |
-| **RN-L-0002** | 2026-10 (día no registrado) | `4ac34d4` | Fases A, B y C + Ronda 2 (Set R) | EQ-L01 | ✅ Aprobada | [Ir](#rn-l-0002) |
-```
-
-### 7.4. Pendientes abiertos
-
-```markdown
-## ⏳ Pendientes Abiertos
-
-- [ ] **Equipo Nivel A (8 GB) físico:** aún no existe. Cubrir con Modo Piso Simulado (§6) o registrar equipo Nivel A cuando se adquiera.
-- [ ] **Cobertura karaoke `E17–E19`:** primera corrida pendiente con la nueva matriz de escenarios.
-- [ ] **Limitación de Rayon en escáner USB (`library_scanner.rs`):** la recomendación de acotar a 2 hilos de lectura no figura en la corrida post-optimización (`RN-L-0002`). Verificar código y registrar estado.
-- [ ] Otros pendientes derivados de cada corrida.
-```
-
-### 7.5. Entrada de corrida (una por corrida)
-
-```markdown
----
-
-### RN-XX-NNNN — [Título corto]
-
-> **Fecha:** YYYY-MM-DD · **Commit:** `abc1234` · **Disparador:** "…"  
-> **Nota de migración (si aplica):** `Migrado desde <archivo original>; valores originales sin recalcular.`  
-> **Modo:** [Real | Piso Simulado]  
-
-#### Configuración de la corrida
-
-| Parámetro | Valor |
+| Componente | Piso propuesto |
 | :--- | :--- |
-| Equipo | EQ-L01 (Nivel B) |
-| Alimentación | Enchufada / A batería |
-| Plan de energía | Equilibrado (`381b4222-…`) |
-| Escala Windows | 125% (120 DPI) |
-| Resolución | 1920×1080 @ 60 Hz |
-| WebView2 | 155.0.4283.62 |
-| Driver GPU | 32.0.11039.13000 |
-| Gobernador `data-fx` | `full` / `reduced` / `min` |
-| Build | `VITE_PERF=1` |
-| Set de datos | S / M / L |
-| Almacenamiento biblioteca | `D:\Musica` (DSK-01) |
+| CPU | Clase Intel Core i3/i5 de 7.ª–8.ª gen (serie U) o Ryzen 3 3200U equivalente: 2–4 núcleos, 4–8 hilos |
+| RAM | **8 GB** (se admite un solo canal) |
+| Gráficos | Integrados (Intel HD/UHD 620, AMD Vega 3/6 o superior). Sin GPU dedicada |
+| Almacenamiento de la app e índice | **SSD** (SATA o NVMe). HDD como disco del sistema: no soportado |
+| Pantalla de diseño | 1920×1080 a 60 Hz con escala 100 %–125 % |
+| Sistema | Windows 10 22H2 o Windows 11, 64 bits, WebView2 vigente |
 
-#### Resultados E1–E16
-[Tabla completa con las columnas que traiga el original. No perder ninguna columna. Puedes reordenar al formato estándar si ninguna se pierde.]
+### 2.2 Niveles de equipo (los asigna el agente al clasificar el hardware)
 
-#### Resultados E17–E19 (Karaoke)
-[Tabla específica de karaoke]
+| Nivel | Definición | Qué se exige |
+| :---: | :--- | :--- |
+| **A — Piso** | Gráficos integrados **y** RAM ≤ 8 GB | `auto` cumple todos los umbrales. Es el nivel que manda en las decisiones de optimización. |
+| **B — Laptop intermedia** | Gráficos integrados **y** RAM > 8 GB | `auto` cumple todos los umbrales. |
+| **C — Equipo con GPU dedicada** | GPU dedicada (laptop o escritorio) | `auto` elige `full` y cumple umbrales sin recortar estética. |
 
-#### Pruebas A/B (scroll y reproductor)
-[Tabla A/B con banderas `perf-no-*`]
+Hoy existen `EQ-L01` (nivel **B**) y `EQ-D01` (nivel **C**). **No existe aún ningún equipo nivel A**, que es el más importante para el objetivo; mientras tanto se usa el modo de piso simulado (sección 10), que **aproxima pero no sustituye** a un equipo real.
 
-#### Hilo principal (DevTools Performance, 5 s)
-[Tabla de Scripting / Rendering / Painting / Compositing / Idle]
+---
 
-#### Sesión E16 (30 min)
-[Tabla min 0/5/15/30 con RAM, heap, nodos, listeners, FPS]
+## 3. Umbrales de aceptación
 
-#### Observaciones
-[Análisis, hallazgos, veredicto. Si hay narrativa larga, envolver en <details><summary>…</summary> … </details>]
+Pantalla de referencia 60 Hz. En pantallas de mayor frecuencia el umbral sigue siendo 60; se registra además la frecuencia real.
+Origen: `[doc]` = ya definido en documentación previa; `[prop]` = propuesto a partir de las mediciones existentes, a calibrar.
+
+| Métrica | 🟢 Objetivo | 🟡 Aceptable | 🔴 Falla | Origen |
+| :--- | :---: | :---: | :---: | :---: |
+| FPS medio en scroll / animación | ≥ 58 | ≥ 50 | < 50 | [doc] |
+| Frame p95 | ≤ 17.5 ms | ≤ 20 ms | > 20 ms | [prop] |
+| Tareas largas (> 50 ms) en escenarios de UI | 0 | ≤ 1 por corrida de 10 s | más | [prop] |
+| Latencia de búsqueda (E5), p95 | < 16 ms | < 30 ms | ≥ 30 ms | [doc] |
+| GPU 3D en iGPU | ≤ 30 % | ≤ 50 % | > 50 % | [prop] |
+| RAM total (Rust + WebView2), ≈ 7.000 pistas | ≤ 450 MB | ≤ 500 MB | > 500 MB | [doc] |
+| RAM total, 30.000 pistas | < 450 MB | < 650 MB | ≥ 650 MB | [doc] |
+| Carga desde índice (E2b) | ≤ 1.0 s | ≤ 2.0 s | > 2.0 s | [doc] |
+| Escaneo en SSD (E2a) | > 2.500 pistas/s | > 1.000 pistas/s | ≤ 1.000 | [doc] |
+| Congelamiento de ventana durante lectura masiva | 0 ms | 0 ms | > 0 ms | [doc] |
+| Arranque en frío (E1) | ≤ 1.2 s | ≤ 2.0 s | > 2.0 s | [prop] |
+| UI durante análisis DSP (E12) | ≥ 58 FPS, 0 tareas largas, CPU ≤ 80 % | ≥ 50 FPS | < 50 FPS | [doc] |
+| Precisión de BPM (solo si cambió el DSP) | ≥ 95 % dentro de ±1 BPM | — | < 95 % | [doc] |
+| Estabilidad E16 | Heap JS +≤ 10 % entre min 15 y 30; nodos DOM < 850 | — | crecimiento sostenido | [prop] |
+
+**Informativo (sin umbral, por ser físico):** velocidad de escaneo y guardado sobre el disco USB mecánico (E2a/E11 en `DSK-01`). Se registran y se comparan entre corridas, pero no se califican.
+
+---
+
+## 4. Catálogo de escenarios
+
+**Conjuntos de datos:** `S` ≈ 1.000 pistas · `M` ≈ 6.800 pistas (Cumbia Peruana) · `L` 30.000–50.000 pistas · `R` biblioteca real del usuario (≈ 6.850 pistas). Si un equipo no tiene el conjunto requerido, el escenario se registra como `NO MEDIDO (sin Set X)`.
+
+**Dominios:** IO (disco), CPU, JS (lógica de React), RND (pintado / GPU), MEM (memoria).
+
+| ID | Escenario | Set | Dominio | Procedimiento | Criterio principal |
+| :-: | :--- | :-: | :---: | :--- | :--- |
+| **E1** | Arranque en frío hasta UI usable | S | CPU/RND | Cerrar la app, abrirla y cronometrar hasta interfaz interactiva | Arranque ≤ 2.0 s |
+| **E2a** | Primer escaneo sin índice | M | IO | Respaldar y retirar el índice (sección 7), escanear la carpeta, medir tiempo hasta `library-load-finished` y pistas/s | Escaneo SSD y 0 ms de congelamiento; en USB, informativo |
+| **E2b** | Carga desde índice persistente | M/R | IO/CPU | Abrir con el índice existente; medir hasta tabla usable | ≤ 1.0 s |
+| **E3** | Scroll continuo en tabla | L (o M) | RND | 10 s con rueda + 10 s arrastrando la barra; registrar FPS medio, 1 % low, p95, tareas largas, GPU | FPS y p95 |
+| **E4** | Selección masiva | L | JS | `Ctrl+A`, `Esc`, invertir selección | Sin tareas largas, FPS ≥ 50 |
+| **E5** | Búsqueda reactiva global | L | JS/RND | Teclear `Cumbia`, `Destellos`, `Infopesa` | Latencia p95 |
+| **E6** | Ordenamiento de columnas | L | JS | BPM y Título, ascendente y descendente | Sin tareas largas |
+| **E7** | Colapso/expansión de carpetas | M | RND | 10 ciclos en vista maestra | FPS y p95 |
+| **E8** | Cambio de pestaña | M | RND | Editor ↔ Explorador ↔ Reproductor × 10 | FPS y p95 |
+| **E9** | Reproducción en Editor con ecualizador de 20 bandas y espectro FFT | S | CPU/RND | 60 s de audio con ecualizador AIMP activo | CPU y FPS |
+| **E10** | Reproductor inmersivo (carátula HD + halos) | S | RND (GPU) | 60 s con la carátula abierta | FPS, p95, GPU |
+| **E11** | Guardado en lote (100 pistas; opcional 500) | **copia** de M | IO | **Sobre copias** en una unidad del mismo tipo que la biblioteca. Cambio reversible (p. ej. campo Comentario) | Informativo; sin congelar la UI |
+| **E12** | Análisis DSP de BPM (200 pistas) | S | CPU | **Desmarcar** "Omitir pistas con BPM ya analizado"; ventana Estándar (60 s); medir tiempo total, CPU y FPS durante el análisis | UI fluida (sección 3) |
+| **E13** | Explorador facetado | M | RND | Artista con 15+ LPs, navegar por facetas | FPS y p95 |
+| **E14** | Auditoría de discrepancias | L | JS | Análisis por Álbum / Sello | Sin tareas largas > 1 |
+| **E15** | Alternancia de tema | M | RND | Claro ↔ Oscuro × 5 | FPS y p95 |
+| **E16** | Sesión larga de 30 min | L (o M) | MEM | Uso mixto; muestrear en min 0, 5, 15, 30: RAM Rust, RAM WebView2, heap JS, nodos DOM, listeners, FPS de E3. Una sola alimentación (la más exigente: batería en laptop) | Estabilidad (sección 3) |
+| **E17** 🆕 | Karaoke: reproducción con letra sincronizada | S (pista con letra sincronizada) | RND/JS | 3 min de canción en el escenario de karaoke; FPS, p95, tareas largas, GPU y, si hay profiler de React, número de renders por segundo | FPS ≥ 58, p95 ≤ 20 ms, 0 tareas largas |
+| **E18** 🆕 | Karaoke: modo edición | S | RND/JS | Entrar y salir de edición × 5 y desplazar estrofas con herramientas (altura ~100 px vs ~35 px) | Sin saltos de layout, sin letra fuera de cuadro, FPS ≥ 50 |
+| **E19** 🆕 | Modal de texto expandido con letra larga | S | JS | Pegar y escribir una letra larga; abrir menú contextual | Latencia de entrada p95 < 30 ms |
+
+**Regla de crecimiento.** Cada funcionalidad nueva con costo visual o de cómputo apreciable recibe un escenario nuevo con ID consecutivo (`E20`, `E21`…). Los IDs no se reutilizan ni se renumeran.
+
+### Mapeo de escenarios antiguos (protocolo anterior `ESC-NN`)
+
+| Antiguo | Equivale a | Nota |
+| :--- | :--- | :--- |
+| `ESC-01` Carga inicial y escaneo en frío (≥ 15.000 pistas, tras reiniciar el SO) | `E2a` | El reinicio del SO para vaciar la caché de disco solo se exige si el usuario lo pide; se anota en la corrida. |
+| `ESC-02` Fast scroll (20 s, FPS mín/medio/1 % low) | `E3` | Mismo procedimiento (10 s + 10 s). |
+| `ESC-03` Búsqueda global con filtrado dinámico | `E5` | |
+| `ESC-04` Selección masiva e inversión (25.000 pistas) | `E4` | |
+| `ESC-05` Reproducción con ecualizador de 20 bandas y FFT | `E9` | |
+| `ESC-06` Escritura masiva de etiquetas (500 archivos) | `E11` | 100 pistas estándar; 500 como variante. |
+
+---
+
+## 5. Protocolo de ejecución por fases
+
+### Fase 0 — Orden y pregunta obligatoria
+Aplica R1 y R2. **Detente** hasta recibir la respuesta. Después registra el tipo de equipo, el modo (Rápido/Completo) y la fecha del sistema.
+
+### Fase 1 — Captura de hardware y nivel
+1. Ejecuta el script de la sección 6 (solo lectura).
+2. Busca el equipo en el **registro de equipos** de la bitácora correspondiente.
+   - **Existe y coincide:** reutiliza su ID.
+   - **Existe pero cambió algún componente** (RAM, disco, GPU): crea una revisión (`EQ-L01-rB`) y anota qué cambió.
+   - **No existe:** créalo con el siguiente ID (`EQ-L02`, `EQ-D02`…) con la ficha completa y su nivel (sección 2.2).
+3. Si la unidad de biblioteca es un disco que ya está en el catálogo de `DSK-xx` (por serial de volumen), reutilízalo; si no, créalo.
+
+### Fase 2 — Condiciones de medición
+Pide al usuario que confirme: apps cerradas (navegador, mensajería, sincronizadores), sin actualizaciones ni escaneos del antivirus en curso, plan de energía activo anotado, brillo y escala de pantalla sin cambios durante la corrida. En laptop: batería > 50 % para el bloque "a batería" y laptop sin sobrecalentamiento (reposar unos minutos entre bloques). Verifica y anota el **nivel de efectos** (`data-fx`) y el **perfil de pantalla** (Modo Laptop / Modo Monitor) que eligió el gobernador en `auto`.
+
+### Fase 3 — Código y disparador
+1. Obtén `git rev-parse --short HEAD` y `git status --porcelain` (anota si el árbol está limpio o sucio).
+2. Lee la bitácora y localiza el commit de la última corrida **del mismo equipo**. Revisa el `changelog.md` y `git log` desde ese commit para proponer el **disparador** ("tras insertar: …"). El usuario puede corregirlo; si no hay corrida previa, el disparador es "Primera corrida del equipo".
+3. Construye en modo release con el profiler activado (`VITE_PERF=1`) usando **el comando documentado** en `instalacion-y-entorno.md` o `package.json`; no inventes uno.
+
+### Fase 4 — Ejecución de escenarios
+- Los escenarios se ejecutan **en orden de la sección 4**, agrupados por bloque. Cada escenario se repite **3 veces** y se registra la **mediana**. Si las 3 repeticiones difieren más de 5 %, repítelas y marca "medición ruidosa".
+- Las métricas salen del panel de telemetría (`Ctrl+Shift+P`) y del Administrador de Tareas (CPU, GPU 3D, RAM). Si tu entorno puede automatizar la interfaz, hazlo; si no, **guía al usuario paso a paso** (qué hacer, cuánto tiempo, qué leer) y registra lo que te reporte o exporte (botón "Exportar Reporte JSON"; los archivos van a `registro-mediciones/datos-crudos/AAAA-MM-DD_<EQ-ID>/`).
+- **Laptop:** repite el bloque completo en **dos alimentaciones**, *enchufada* y *a batería* (salvo E16, una sola).
+- **Escenarios críticos de render (E3, E10, E17):** además de `auto`, mide en los tres niveles de efectos (`min`, `reduced`, `full`) para conocer el margen y comprobar que el gobernador elige el más rico que cumple (sección 1).
+- **PC de escritorio:** una sola alimentación; mide `auto` y `full`.
+- En cada escenario aplica el criterio de la sección 3 y asigna 🟢 / 🟡 / 🔴.
+
+### Fase 5 — Diagnóstico y A/B (solo si algún escenario quedó en 🟡 o 🔴)
+Sigue la sección 8.
+
+### Fase 6 — Registro
+1. Añade la entrada `RN-L-000N` o `RN-D-000N` al final de la bitácora (plantilla de la sección 9).
+2. Actualiza la **tabla índice** y los **pendientes abiertos** de la bitácora.
+3. No modifiques el `changelog.md`.
+
+### Fase 7 — Cierre
+1. Restaura lo cambiado (R8).
+2. Responde en el chat con un resumen de máximo ~10 líneas: escenarios en 🔴/🟡, regresiones frente a la corrida anterior, y las propuestas de optimización (sección 12).
+3. **No apliques nada.** Termina con **una** pregunta: si el usuario aprueba alguna propuesta.
+
+---
+
+## 6. Captura de hardware (solo lectura)
+
+```powershell
+# captura-hardware.ps1 — no modifica nada
+$cs  = Get-CimInstance Win32_ComputerSystem
+$cpu = Get-CimInstance Win32_Processor
+$gpu = Get-CimInstance Win32_VideoController
+$ram = Get-CimInstance Win32_PhysicalMemory
+$os  = Get-CimInstance Win32_OperatingSystem
+$bat = Get-CimInstance Win32_Battery -ErrorAction SilentlyContinue
+
+"Fecha: " + (Get-Date -Format 'yyyy-MM-dd')
+"Equipo: $($cs.Manufacturer) $($cs.Model)"
+"Bateria presente: " + [bool]$bat
+
+$cpu | Select-Object Name, NumberOfCores, NumberOfLogicalProcessors, MaxClockSpeed | Format-List
+$gpu | Select-Object Name, DriverVersion, AdapterRAM, CurrentHorizontalResolution, CurrentVerticalResolution, CurrentRefreshRate | Format-List
+$ram | Select-Object Manufacturer, PartNumber, @{n='GB';e={$_.Capacity/1GB}}, Speed, ConfiguredClockSpeed | Format-Table
+"RAM total (GB): {0:N1}" -f ($cs.TotalPhysicalMemory/1GB)
+"RAM utilizable por el SO (GB): {0:N1}" -f ($os.TotalVisibleMemorySize/1MB)
+$os | Select-Object Caption, Version, BuildNumber | Format-List
+powercfg /getactivescheme
+
+Get-PhysicalDisk | Select-Object FriendlyName, MediaType, BusType, @{n='GB';e={[math]::Round($_.Size/1GB)}} | Format-Table
+Get-Volume | Where-Object DriveLetter | Select-Object DriveLetter, FileSystemLabel, DriveType, @{n='GB';e={[math]::Round($_.Size/1GB)}} | Format-Table
+
+$wv = 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
+if (Test-Path $wv) { "WebView2: " + (Get-ItemProperty $wv).pv }
+"DPI aplicado (96=100%, 120=125%): " + (Get-ItemProperty 'HKCU:\Control Panel\Desktop\WindowMetrics' -ErrorAction SilentlyContinue).AppliedDPI
+if ($bat) { $bat | Select-Object BatteryStatus, EstimatedChargeRemaining | Format-List }   # BatteryStatus 2 = con corriente
+
+git rev-parse --short HEAD
+git status --porcelain
+```
+
+**Notas:**
+- `AdapterRAM` está limitado a 4 GB por el propio WMI y no es fiable en GPU modernas; para la VRAM de una iGPU usa lo que muestre el Administrador de Tareas (memoria dedicada / compartida).
+- Si no se obtiene el DPI o la escala, pídelos al usuario (Configuración → Pantalla).
+- Si el disco de biblioteca es extraíble, anota también su serial de volumen (el índice persistente lo usa para reconocerlo entre equipos).
+
+---
+
+## 7. Condiciones y reproducibilidad
+
+- **Índice persistente:** antes de `E2a`, **mueve** (no borres) `%LOCALAPPDATA%\KumbiaTag\indices\` a una carpeta de respaldo y restáurala al terminar (R8).
+- **Datos de escritura:** `E11` solo sobre copias. Documenta dónde estaba la copia (tipo de disco).
+- **Caché:** declara si `E2a` se midió en frío (tras reinicio) o en caliente.
+- **Una variable a la vez:** no cambies el nivel de efectos, la escala ni el plan de energía en mitad de un bloque.
+- **Comparabilidad:** solo se comparan corridas del **mismo equipo, misma alimentación y mismo nivel `data-fx`**. Nunca se promedian equipos distintos.
+- **Aislamiento de causa:** si un escenario falla mientras el disco está activo (E2a, E11), la causa es de IO; si falla con todo ya en RAM (E3, E8, E10, E17), la causa es de render o de JS.
+
+---
+
+## 8. Diagnóstico y prueba A/B
+
+### 8.1 Árbol de decisión
+
+1. **¿El escenario es de IO (E2a, E11)?** → causa: disco / bus USB / ahorro de energía del puerto. Compara enchufada vs. batería. Revisa el paralelismo de lectura sobre unidades extraíbles.
+2. **¿Es de render o JS?** Mira el desglose del hilo principal (DevTools → Performance, 5 s representativos):
+   - **Idle < 80 %** con *Scripting* alto → cuello de botella de JS / re-renders de React.
+   - **Idle alto** con *Painting* + *Compositing* altos y GPU 3D alta → cuello de botella gráfico (iGPU, desenfoques, sombras, escala de pantalla).
+3. **¿Es de CPU (E12)?** Comprueba hilos activos, CPU total y que quede al menos un núcleo libre para el renderizador.
+
+### 8.2 Banderas de aislamiento
+Confirma los nombres reales leyendo `PerfDebugPanel.tsx` y `useFxStore.ts`; esta es la equivalencia conocida:
+
+| Nombre en bitácoras | Nombre en el protocolo anterior | Qué desactiva |
+| :--- | :--- | :--- |
+| `blur-off` | `perf-no-blur` | `backdrop-filter: blur` y halos difusos |
+| `fx-off` | `perf-no-shadow` | `box-shadow` / `text-shadow` |
+| `grad-off` | — | Gradientes (fondos planos) |
+| `anim-off` | `perf-no-anim` | Transiciones y animaciones |
+| `hover-off` | `perf-no-hover` | Efectos `:hover` en filas |
+| `ALL-OFF` | — | Todo lo anterior (techo del hardware) |
+
+### 8.3 Procedimiento
+1. Mide el escenario fallido con **cada bandera por separado** y con `ALL-OFF` (una corrida de 3 repeticiones cada una).
+2. Calcula ΔFPS, Δp95 y ΔGPU de cada bandera frente a la referencia.
+3. Si `ALL-OFF` no alcanza el umbral, el problema **no es visual** (vuelve al árbol 8.1).
+4. Propón el **conjunto mínimo** que alcanza el umbral y, para cada efecto, la alternativa barata (sección 1, punto 3). Estima el costo estético (bajo / medio / alto).
+
+---
+
+## 9. Plantillas de bitácora
+
+### 9.1 Encabezado de cada bitácora
+
+```markdown
+# Bitácora de Rendimiento — <Laptops | PC de Escritorio>
+
+> **Propósito:** Registrar, corrida por corrida, el rendimiento de KumbiaTag tras cada funcionalidad evaluada.
+> **Responde a:** ¿Cómo rindió la app en cada equipo, cuándo y tras qué cambio? ¿Hay regresiones?
+> **Fuente principal de:** Registro de equipos, historial de corridas y pendientes de optimización.
+> **No contiene (ver):** Protocolo y umbrales → [../rendimiento.md](../rendimiento.md)
+> **Estado:** VIGENTE · **Última revisión:** AAAA-MM-DD · **Describe la versión:** vX.Y.Z
+
+## Registro de equipos
+(una ficha por equipo/revisión; ver 9.2)
+
+## Catálogo de unidades de biblioteca
+(DSK-01: Toshiba External USB 1 TB, HDD 2,5" 5400 RPM, USB 3.0 · serial de volumen · letra por equipo)
+
+## Índice de corridas
+| ID | Fecha | Equipo | Commit | Disparador (funcionalidad evaluada) | Alim. | E3 FPS | E10 FPS | E17 FPS | RAM total | Estado global |
+| :-- | :-- | :-- | :-- | :-- | :-- | :-: | :-: | :-: | :-: | :-: | :-: |
+
+## Pendientes abiertos
+| ID | Hallazgo | Equipo / nivel | Estado (abierto · aplicado · verificado) | Verificado en |
+| :-- | :-- | :-- | :-- | :-- |
+
+## Corridas
+(de la más antigua a la más reciente; ver 9.3)
+```
+
+### 9.2 Ficha de equipo (registro de equipos)
+
+```markdown
+### EQ-L01 (rev A) — <Fabricante Modelo>
+- **Nivel:** A | B | C
+- **Tipo:** Laptop | Escritorio
+- **CPU:** modelo, núcleos/hilos, frecuencias, TDP
+- **GPU:** modelo, tipo (integrada/dedicada), memoria
+- **RAM:** capacidad, tipo, velocidad, canales, módulos (soldada o no)
+- **Almacenamiento:** disco del sistema y la app (modelo, tipo, bus), otras unidades
+- **Pantalla:** resolución, frecuencia
+- **Primera corrida:** RN-X-NNNN
+```
+
+Lo que **cambia entre corridas** (driver, SO, WebView2, plan de energía, alimentación, escala, perfil de pantalla, nivel `data-fx`, unidad y letra de la biblioteca) **no** va en la ficha, sino en la corrida.
+
+### 9.3 Entrada de corrida
+
+```markdown
+## RN-L-0003 — AAAA-MM-DD
+- **Equipo:** EQ-L01 (rev A) · **Nivel:** B
+- **Disparador:** tras insertar <funcionalidad> (commits <a>..<b>; changelog vX.Y.Z)
+- **Commit:** <hash> (árbol limpio | sucio) · **Build:** release, VITE_PERF=1
+- **Modo:** Rápido | Completo · **Corrida anterior comparable:** RN-L-000N
+- **Configuración de la corrida:** driver GPU · SO y compilación · WebView2 · plan de energía · alimentación (enchufada / batería y %) · escala y refresco · perfil de pantalla (Laptop/Monitor) · `data-fx` elegido por `auto` · biblioteca (Set, unidad, letra) · caché fría/caliente
+- **Discrepancias:** (p. ej. el usuario respondió "PC" y se detectó batería)
+
+### Resultados (una tabla por alimentación)
+| ID | Escenario | Set | FPS medio | Frame p95 (ms) | Tareas largas | Latencia input p95 (ms) | CPU % | RAM app + WebView2 (MB) | GPU 3D % | Estado | Δ vs anterior |
+| :-- | :-- | :-: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+
+### Márgenes por nivel de efectos (E3, E10, E17)
+| Escenario | min | reduced | full | Nivel elegido por `auto` | ¿Es el más rico que cumple? |
+| :-- | :-: | :---: | :---: | :---: | :---: |
+
+### Prueba A/B (solo si hubo 🟡/🔴)
+| Modo | ΔFPS | Δp95 | ΔGPU | Costo estético |
+| :-- | :-: | :---: | :---: | :---: |
+
+### Desglose del hilo principal (si hubo A/B)
+Scripting · Rendering · Painting · Compositing · Idle (ms y %)
+
+### Diagnóstico
+Por escenario fallido: dominio (IO / JS / RND / CPU) y evidencia.
+
+### Hallazgos y propuestas (no aplicadas)
+Cada propuesta: efecto esperado, costo estético, escenario(s) que debe re-medirse.
+
+### No medido
+Escenario · motivo.
 ```
 
 ---
 
-## 8. 🗺️ Mapeo de escenarios antiguos (ESC-NN → E-NN)
+## 10. Modo de piso simulado (opcional; aproxima, no sustituye)
 
-La nomenclatura `ESC-01..06` del protocolo antiguo se unifica en `E1–E19`. No se pierde ningún escenario.
+Sirve para acercar un equipo intermedio (p. ej. `EQ-L01`) al comportamiento de un nivel A. **No reproduce** el ancho de banda de memoria, los gráficos más lentos ni el calentamiento de un equipo real; su resultado se etiqueta siempre como **"piso simulado"** y nunca se mezcla con corridas normales. Solo se ejecuta si el usuario lo pide en la orden ("test con piso simulado").
 
-| Antiguo | Nuevo | Notas |
-| :--- | :---: | :--- |
-| **ESC-01** — Carga Inicial y Escaneo en Frío ($\ge 15.000$ pistas) | **E1 + E2** | E1 mide arranque hasta UI usable; E2 mide el escaneo de biblioteca propiamente dicho. |
-| **ESC-02** — Desplazamiento Vertical Rápido (FPS mín/medios/1% low) | **E3** | Se conserva la medición de FPS mín, medio y p95 (el 1% low se reemplaza por p95, más estable con 3 repeticiones). |
-| **ESC-03** — Búsqueda Global con Filtrado Dinámico | **E5** | Se añade umbral de latencia de tecleo por nivel. |
-| **ESC-04** — Selección Masiva e Inversión | **E4** | Idéntico. |
-| **ESC-05** — Reproducción con Ecualizador 20 bandas + FFT | **E9 + E10** | E9 cubre la reproducción en editor con espectro; E10 cubre el reproductor inmersivo. |
-| **ESC-06** — Escritura Masiva de Etiquetas (500 archivos) | **E11** | E11 conserva el guardado en lote de 100 pistas del protocolo original (reducido a 100 por medibilidad). Si se quiere medir 500, se anota como variante E11b. |
-| *(sin equivalente)* | **E6** | Ordenamiento de columnas (nuevo). |
-| *(sin equivalente)* | **E7** | Colapso/expansión de carpetas (nuevo). |
-| *(sin equivalente)* | **E8** | Cambio de pestaña (nuevo). |
-| *(sin equivalente)* | **E12** | Análisis DSP de BPM (nuevo). |
-| *(sin equivalente)* | **E13** | Explorador Facetado (nuevo). |
-| *(sin equivalente)* | **E14** | Auditoría de Discrepancias (nuevo). |
-| *(sin equivalente)* | **E15** | Alternancia de tema (nuevo). |
-| *(sin equivalente)* | **E16** | Sesión larga de 30 min (nuevo). |
-| *(sin equivalente)* | **E17–E19** | Karaoke (nuevo en v0.3.0). |
+1. **Escala:** 125 % (la del uso real).
+2. **Límite de CPU** (aproximación de un procesador más lento):
 
-*Regla de compatibilidad:* las bitácoras migradas conservan las etiquetas `E1–E16` tal como las usaron los archivos originales. Las corridas nuevas usan `E1–E19`. La tabla índice de corridas no necesita reescribir las viejas; solo añade las nuevas.
+```powershell
+powercfg /setacvalueindex SCHEME_CURRENT SUB_PROCESSOR PROCTHROTTLEMAX 60
+powercfg /setdcvalueindex SCHEME_CURRENT SUB_PROCESSOR PROCTHROTTLEMAX 60
+powercfg /setactive SCHEME_CURRENT
+# Restaurar al terminar: repetir los tres comandos con 100
+```
 
----
+3. **Lastre de RAM** (para dejar libre aproximadamente lo que dejaría un equipo de 8 GB; calcula `GB = RAM utilizable actual − 6.5`):
 
-## 9. ✅ Criterios de aceptación
+```powershell
+# lastre-ram.ps1 — mantener la ventana abierta durante el test
+param([int]$GB = 6)
+$bloques = foreach ($i in 1..$GB) {
+  $b = New-Object byte[] 1GB
+  for ($p = 0; $p -lt $b.Length; $p += 4096) { $b[$p] = 1 }
+  $b
+}
+Write-Host "Lastre de $GB GB reservado. Pulsa Enter para liberarlo."
+[void](Read-Host)
+```
 
-Una corrida se considera **aprobada** si y solo si:
-1. Todos los escenarios E1–E19 alcanzan el objetivo de su nivel (§1).
-2. La RAM total en E16 se mantiene por debajo del umbral de memoria de su nivel, y no hay fugas.
-3. Las tareas largas en escenarios de UI no superan el máximo de su nivel.
-4. La corrida se registró completa en la bitácora (configuración + resultados + JSON exportado).
-5. La tabla índice de corridas quedó actualizada.
-
-- **Aprobada con observaciones:** todos los escenarios alcanzan el mínimo pero alguno no el objetivo. Se documenta la diferencia y se abre una tarea de optimización en pendientes abiertos de la bitácora.
-- **Rechazada:** algún escenario no alcanza el mínimo de su nivel. Se abre una tarea de optimización prioritaria; la corrida se registra igual (no se oculta) y se marca con ❌ en el índice.
+4. Mide `E1, E2b, E3, E8, E10, E12, E16, E17` y, además, el **margen de RAM libre** del sistema durante E16.
+5. Al terminar: restaura el límite de CPU a 100 y libera el lastre (R8).
 
 ---
 
-## 10. 📌 Pendientes abiertos conocidos (heredados de la reorganización)
+## 11. Detección de regresiones
 
-Estos puntos no se resuelven en este documento; se listan para que el usuario decida y para que las bitácoras los reflejen:
+Se compara con la última corrida comparable (mismo equipo, alimentación y `data-fx`). Se marca **🔻 regresión** si ocurre cualquiera de estas (umbrales propuestos, a calibrar con el ruido real de las mediciones):
 
-- **H1 — Fichas de equipo contradictorias.** `perfiles-de-hardware.md` describe el PC como Ryzen 7 / 8c-16t y la laptop como Intel Core i5. Las mediciones reales registran Ryzen 5 5600X y Lenovo IdeaPad Slim 3 / Ryzen 5 7520U. Se toma la medición como fuente de verdad (ver §2 y registro de equipos). Si el Ryzen 7 / i5 corresponden a otros equipos, deben registrarse como equipos nuevos cuando se midan.
-- **H2 — Heurística del instalador no coincide con el hardware real.** `cores >= 8 y RAM >= 16 GB → FULL` deja fuera al PC (6c/12t) y a la laptop (16 GB / 4c-8t). Además, la heurística no aclara si cores son físicos o lógicos. Reportar; no corregir aquí.
-- **H3 — DEC-008 puede estar superada.** El changelog v0.3.0 introduce Configuración con perfiles Modo Laptop / Modo Monitor (con reinicio) y restaura el gobernador visual automático (`auto`), usado en las mediciones post-optimización. Reportar; el usuario decide si la decisión se actualiza.
-- **H4 — Posible límite de detección en navegador.** Chromium limita `deviceMemory` a 8 (comportable en consola: `navigator.deviceMemory`), por lo que no distingue una laptop de 8 GB de una de 16 GB. Para el objetivo "mínimo 8 GB" conviene que la RAM real la reporte el backend de Rust. Reportar.
-- **H6 — Recomendación sin estado.** La línea base de la laptop recomendó limitar Rayon a 2 hilos de lectura en unidades USB/removibles (`library_scanner.rs`). El post-optimización documenta B1 y C1/C2 pero no menciona esa limitación. Verificar en código y registrar el estado en pendientes abiertos de la bitácora de laptops.
-- **H7 — Sin cobertura del piso ni de karaoke.** Ninguna medición existente es de 8 GB y no hay medición de karaoke de v0.3.0. Cubierto por E17–E19 y por el Modo Piso Simulado (§6).
+| Métrica | Señal |
+| :--- | :--- |
+| FPS medio | baja ≥ 3 FPS |
+| Frame p95 | sube ≥ 2 ms |
+| Tareas largas | sube ≥ 1 |
+| GPU 3D | sube ≥ 10 puntos |
+| RAM total | sube ≥ 10 % o ≥ 30 MB |
+| Tiempos de operación (E2b, E11, E12) | sube ≥ 15 % |
 
----
-
-## 11. 🔄 Actualizar cuando
-
-- Se agregue un nuevo escenario de benchmarking (y se actualice §3 y §8).
-- Se modifiquen los umbrales de FPS, memoria o E/S (§1).
-- Se añada un nuevo nivel de hardware o se mida el primer equipo Nivel A real (§2, §6 y bitácora).
-- Se modifique el protocolo de activación (§0) o el de energía.
-- Se cambie la política de migración de datos de bitácora (§7).
-- Se confirme o descarte alguno de los hallazgos H1–H7 (§10).
-- Se optimicen los algoritmos de filtrado, virtualización, DSP o karaoke.
+Una regresión se reporta con el disparador de esa corrida como primer sospechoso, junto con los commits intermedios.
 
 ---
 
-## Anexo — Resumen de la instalación
+## 12. Después del test: optimizar con control
 
-Este documento se instala como `docs/06-calidad/rendimiento.md`. Después de la instalación:
-1. Las bitácoras viven en `docs/06-calidad/registro-mediciones/bitacora-laptops.md` y `bitacora-pc-escritorio.md`.
-2. Los JSON exportados viven en `docs/06-calidad/registro-mediciones/datos-crudos/`.
-3. La regla de activación del agente (Fase 0) se copia al archivo de reglas del proyecto (ver §0 y orden 01, paso 3.7).
-4. El test no se ejecuta al terminar esta instalación. Solo cuando el usuario lo ordene.
+1. El agente **propone**, ordenadas por impacto y por costo estético, las optimizaciones que lleven los escenarios 🟡/🔴 a 🟢, empezando por los del **nivel A** (o su simulación).
+2. El usuario aprueba cuáles se aplican.
+3. Tras aplicarlas se hace una **re-medición dirigida**: solo los escenarios afectados, en el mismo equipo y con el mismo procedimiento. Se registra como una corrida nueva cuyo disparador es la optimización aplicada.
+4. Los pendientes de la bitácora pasan de *abierto* → *aplicado* → *verificado* (con el ID de la corrida que lo verificó).
+
+---
+
+## 13. Actualizar cuando
+
+- Se añada una funcionalidad con costo visual o de cómputo (nuevo escenario `E20+`).
+- El usuario confirme o cambie el piso de soporte (sección 2.1).
+- Se incorpore un equipo nivel A real y se pueda calibrar el modo simulado.
+- Se calibren los umbrales marcados `[prop]` o los de regresión.
+- Cambien los nombres de las banderas del panel de telemetría.

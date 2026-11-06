@@ -11,30 +11,39 @@
 
 ## 🖥️ Registro de Equipos
 
-> Fuente de verdad del hardware. Cada equipo se registra **una sola vez**; las corridas solo referencian su ID. Los periféricos/almacenamiento transversal (ej. `DSK-01`) se registran en la sección de equipos de la laptop o del PC, y se referencian por ID desde ambos.
+> Fuente de verdad del hardware. Cada equipo se registra **una sola vez**; las corridas solo referencian su ID. Los periféricos/almacenamiento transversal se registran en el catálogo de unidades.
 
 | ID | Etiqueta | Nivel | Tipo | CPU | GPU | RAM | SO | Pantalla | Almacenamiento | Notas |
 | :--- | :--- | :---: | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **EQ-L01** | Lenovo IdeaPad Slim 3 15AMN8 (Modelo 82YU) | **B** | Laptop | AMD Ryzen 5 7520U with Radeon Graphics (4 núcleos físicos, 8 hilos lógicos @ 2.80 GHz base / hasta 4.30 GHz boost, arquitectura Zen 2 *"Mendocino"*, 6 nm TSMC, 4 MB L3 caché, TDP 15W) | AMD Radeon(TM) 610M (GPU Integrada RDNA 2 con 2 Compute Units / 128 Stream Processors @ 1.90 GHz) | 16 GB LPDDR5-5500 (2 módulos soldados Samsung `K3KL9L90CM-MGCT` de 8 GB @ 5500 MT/s en Dual Channel; 13.8 GB efectivos para el SO tras 2 GB VRAM dedicada reservada por BIOS + hasta 6.9 GB compartidos dinámicos) | Microsoft Windows 11 Pro 64-bit (Versión `10.0.26300`, Compilación `26300`) | 1920 × 1080 (Full HD 1080p) @ 60 Hz nativos, escalado de Windows al 125% (120 DPI; área visible de trabajo lógico: 1536 × 864 px) | SSD NVMe SK Hynix `HFS512GEJ4X112N` 512 GB (PCIe 3.0/4.0 x4, ~3.200 MB/s, 345 GB libres, `C:`) | Equipo principal de laptop estándar. Driver GPU 32.0.11039.13000 (AMD Software: Adrenalin Edition, WDDM 3.1). WebView2 155.0.4283.62. Presupuesto por fotograma a 60 Hz: 16.67 ms. |
-| **DSK-01** | TOSHIBA EXTERNAL_USB | — | Disco extraíble | — | — | — | — | — | HDD 2.5" 5400 RPM USB 3.0, 1 TB | Serial de volumen `0x7069C6B1`. Montado en laptop como unidad `D:\Musica`. Montado en PC como unidad `F:\Musica`. **Mismo disco físico transversal.** |
+
+---
+
+## 💾 Catálogo de Unidades de Biblioteca
+
+| ID | Etiqueta | Tipo | Serial de volumen | Montaje por equipo | Notas |
+| :--- | :--- | :--- | :---: | :--- | :--- |
+| **DSK-01** | TOSHIBA EXTERNAL_USB | HDD 2.5" 5400 RPM USB 3.0, 1 TB | `0x7069C6B1` | En laptop: `D:\Musica`<br>En PC: `F:\Musica` | Mismo disco físico transversal; referenciado por ID. |
 
 ---
 
 ## 📇 Índice de Corridas
 
-| ID | Fecha | Commit | Disparador | Equipo | Veredicto | Enlace |
-| :--- | :---: | :---: | :--- | :---: | :---: | :--- |
-| **RN-L-0001** | 2026-10 (día no registrado) | `bdc7c1a` | Línea base inicial (antes de optimizar) | EQ-L01 | Baseline | [Ir](#rn-l-0001) |
-| **RN-L-0002** | 2026-10 (día no registrado) | `4ac34d4` | Fases A, B y C del plan de optimización + Ronda 2 (Set R) | EQ-L01 | ✅ Aprobada | [Ir](#rn-l-0002) |
+| ID | Fecha | Equipo | Commit | Disparador (funcionalidad evaluada) | Alim. | E3 FPS | E10 FPS | E17 FPS | RAM total | Estado global | Enlace |
+| :--- | :---: | :---: | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **RN-L-0001** | 2026-10 (día no reg.) | EQ-L01 | `bdc7c1a` | Línea base inicial (antes de optimizar) | Ench./Bat. | 49 / 38 | 46 / 35 | — | 507 MB | Baseline | [Ir](#rn-l-0001) |
+| **RN-L-0002** | 2026-10 (día no reg.) | EQ-L01 | `4ac34d4` | Fases A, B y C del plan de optimización + Ronda 2 (Set R) | Ench./Bat. | 59 / 56 | 60 / 58 | — | 353 / 439 MB | ✅ Aprobada | [Ir](#rn-l-0002) |
 
 ---
 
 ## ⏳ Pendientes Abiertos
 
-- [ ] **Equipo Nivel A (8 GB) físico:** aún no existe. Cubrir con Modo Piso Simulado (ver [`rendimiento.md`](../rendimiento.md) §6) o registrar equipo Nivel A cuando se adquiera.
-- [ ] **Cobertura karaoke `E17–E19` en Laptop:** primera corrida pendiente con la nueva matriz de escenarios de v0.3.0.
-- [ ] **Limitación de Rayon en escáner USB (`library_scanner.rs` / `library.rs`):** La recomendación de la línea base fue limitar a 2 hilos en unidades USB. El código en `src-tauri/src/commands/library.rs` implementa concurrencia adaptativa: inicia en 2 hilos (`let mut pool_threads = 2;`) y solo aumenta a `num_cpus.min(8)` si el primer lote supera 500 pistas/s (SSD). En disco USB mecánico (~110-190 pistas/s) se mantiene en 2 hilos. Registrar validación formal de esta heurística en próximas corridas (H6).
-- [ ] **Aclaración de Ficha Técnica:** confirmar si la laptop con Intel Core i5 descrita en `perfiles-de-hardware.md` corresponde a otro equipo físico no medido (H1).
+| ID | Hallazgo | Equipo / nivel | Estado (abierto · aplicado · verificado) | Verificado en |
+| :--- | :--- | :---: | :---: | :--- |
+| **P-L-01** | Equipo Nivel A (8 GB) físico: aún no existe. Cubrir con Modo Piso Simulado (ver [`rendimiento.md`](../rendimiento.md) §10) o registrar equipo Nivel A cuando se adquiera | Nivel A | Abierto | — |
+| **P-L-02** | Cobertura karaoke `E17–E19` en Laptop: primera corrida pendiente con la nueva matriz de escenarios de v0.3.0 | EQ-L01 / B | Abierto | — |
+| **P-L-03** | Limitación de Rayon en escáner USB (`library.rs`): implementada concurrencia adaptativa (inicia en 2 hilos, solo eleva si > 500 pistas/s). Pendiente validación formal en corrida de benchmark | EQ-L01 / B | Aplicado | RN-L-0002 (Set R) |
+| **P-L-04** | Aclaración de Ficha Técnica: confirmar si la laptop con Intel Core i5 descrita en `perfiles-de-hardware.md` corresponde a otro equipo físico no medido (H1) | Transversal | Abierto | — |
 
 ---
 

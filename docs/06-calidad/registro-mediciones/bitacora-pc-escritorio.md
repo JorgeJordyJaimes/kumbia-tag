@@ -11,27 +11,36 @@
 
 ## 🖥️ Registro de Equipos
 
-> Fuente de verdad del hardware. Cada equipo se registra **una sola vez**; las corridas solo referencian su ID. Los periféricos/almacenamiento transversal (ej. `DSK-01`) se registran en la sección de equipos de la laptop o del PC, y se referencian por ID desde ambos.
+> Fuente de verdad del hardware. Cada equipo se registra **una sola vez**; las corridas solo referencian su ID. Los periféricos/almacenamiento transversal se registran en el catálogo de unidades.
 
 | ID | Etiqueta | Nivel | Tipo | CPU | GPU | RAM | SO | Pantalla | Almacenamiento | Notas |
 | :--- | :--- | :---: | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **EQ-D01** | AMD Ryzen 5 5600X / RTX 3070 | **C** | PC de Escritorio | AMD Ryzen 5 5600X (6 núcleos físicos, 12 hilos lógicos @ 3.70 GHz base / 4.60 GHz boost) | NVIDIA GeForce RTX 3070 (8 GB GDDR6 dedicada, Bus 256-bit) | 32 GB DDR4 (4 módulos de 8 GB A-DATA @ 3200 MHz en Quad/Dual Channel) | Microsoft Windows 11 Pro 64-bit (Versión `10.0.26200`, Compilación `26200`) | 2560 × 1440 (QHD 2K) @ 240 Hz nativos, escala nativa 100% (DPI 96) | SSD NVMe Crucial CT500P3PSSD8 500 GB (`C:`) / SSD NVMe Crucial CT1000P3PSSD8 1 TB (`D:`) | Equipo holgado de escritorio. Driver GPU 32.0.16.1742 (NVIDIA GeForce Studio/Game Ready 561.74). WebView2 156.0.4314.50. Fuente AC 750W Gold. |
-| **DSK-01** | TOSHIBA EXTERNAL_USB | — | Disco extraíble | — | — | — | — | — | HDD 2.5" 5400 RPM USB 3.0, 1 TB | Serial de volumen `0x7069C6B1`. Montado en PC como unidad `F:\Musica`. Montado en laptop como unidad `D:\Musica`. **Mismo disco físico transversal.** |
+
+---
+
+## 💾 Catálogo de Unidades de Biblioteca
+
+| ID | Etiqueta | Tipo | Serial de volumen | Montaje por equipo | Notas |
+| :--- | :--- | :--- | :---: | :--- | :--- |
+| **DSK-01** | TOSHIBA EXTERNAL_USB | HDD 2.5" 5400 RPM USB 3.0, 1 TB | `0x7069C6B1` | En PC: `F:\Musica`<br>En laptop: `D:\Musica` | Mismo disco físico transversal; referenciado por ID. |
 
 ---
 
 ## 📇 Índice de Corridas
 
-| ID | Fecha | Commit | Disparador | Equipo | Veredicto | Enlace |
-| :--- | :---: | :---: | :--- | :---: | :---: | :--- |
-| **RN-D-0001** | 2026-10 (día no registrado) | `9229add` | Línea base inicial | EQ-D01 | Baseline | [Ir](#rn-d-0001) |
+| ID | Fecha | Equipo | Commit | Disparador (funcionalidad evaluada) | Alim. | E3 FPS | E10 FPS | E17 FPS | RAM total | Estado global | Enlace |
+| :--- | :---: | :---: | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **RN-D-0001** | 2026-10 (día no reg.) | EQ-D01 | `9229add` | Línea base inicial | Red AC | 238 | 238 | — | 475 MB | Baseline | [Ir](#rn-d-0001) |
 
 ---
 
 ## ⏳ Pendientes Abiertos
 
-- [ ] **Cobertura karaoke `E17–E19` en PC:** primera corrida pendiente con la nueva matriz de escenarios de v0.3.0.
-- [ ] **Aclaración de Ficha Técnica:** confirmar si el Ryzen 7 descrito en `perfiles-de-hardware.md` corresponde a otro equipo físico no medido (H1).
+| ID | Hallazgo | Equipo / nivel | Estado (abierto · aplicado · verificado) | Verificado en |
+| :--- | :--- | :---: | :---: | :--- |
+| **P-D-01** | Cobertura karaoke `E17–E19`: primera corrida pendiente con la nueva matriz de escenarios de v0.3.0 | EQ-D01 / C | Abierto | — |
+| **P-D-02** | Aclaración de Ficha Técnica: confirmar si el Ryzen 7 descrito en `perfiles-de-hardware.md` corresponde a otro equipo físico no medido (H1) | Transversal | Abierto | — |
 
 ---
 
