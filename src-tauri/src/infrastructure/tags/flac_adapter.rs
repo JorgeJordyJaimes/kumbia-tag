@@ -287,7 +287,6 @@ impl TagRepository for FlacAdapter {
                     }
                 } else {
                     vorbis.set("LYRICS", vec![l.clone()]);
-                    let _ = std::fs::write(&lrc_path, l);
                 }
             }
 

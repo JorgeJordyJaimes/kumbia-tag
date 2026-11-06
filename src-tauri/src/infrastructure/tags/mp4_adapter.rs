@@ -281,7 +281,6 @@ impl TagRepository for Mp4Adapter {
                 }
             } else {
                 tag.set_lyrics(l);
-                let _ = std::fs::write(&lrc_path, l);
             }
         }
 

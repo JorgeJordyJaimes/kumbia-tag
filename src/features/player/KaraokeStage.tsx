@@ -544,7 +544,7 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
                   onClick={handleSaveSyncedLyrics}
                   disabled={isSavingSync || markedCount === 0}
                   className={`flex items-center gap-1.5 ${isLaptop ? "px-2.5 py-1 text-[11px]" : "px-3 py-1.5 text-xs"} rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold transition disabled:opacity-40 active:scale-95 shadow-md`}
-                  title="Guardar los timestamps actuales en las etiquetas del archivo y archivo .lrc"
+                  title="Guardar los timestamps actuales directamente en las etiquetas del archivo de audio"
                 >
                   {syncSavedSuccess ? (
                     <>

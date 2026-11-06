@@ -432,10 +432,6 @@ impl TagRepository for Id3Adapter {
                         content: sylt_entries,
                     });
                 }
-
-                // 3. Escribir archivo hermano .lrc para máxima compatibilidad externa
-                let lrc_path = path.with_extension("lrc");
-                let _ = std::fs::write(&lrc_path, l);
             } else {
                 let lrc_path = path.with_extension("lrc");
                 if lrc_path.exists() {
