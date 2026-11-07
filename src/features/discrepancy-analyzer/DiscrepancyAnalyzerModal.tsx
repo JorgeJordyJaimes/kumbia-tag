@@ -9,16 +9,24 @@ import {
   Search,
   Loader2,
   EyeOff,
+  AlertOctagon,
+  Wrench,
+  RefreshCw,
+  Maximize2,
 } from "lucide-react";
 import { useLibraryStore } from "../../stores/useLibraryStore";
+import { usePlayerStore } from "../../stores/usePlayerStore";
+import { ExpandedTextModal } from "../inspector/ExpandedTextModal";
 import {
   TargetField,
   TARGET_FIELDS,
   DiscrepancyCluster,
   UndoAction,
   findDiscrepancies,
+  findEncodingIssues,
+  EncodingIssue,
 } from "./discrepancyService";
-import { MetadataUpdate, BatchOperationReport } from "../../types";
+import { MetadataUpdate, BatchOperationReport, AudioMetadata } from "../../types";
 
 interface DiscrepancyAnalyzerModalProps {
   isOpen: boolean;
@@ -40,6 +48,163 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
   const { tracks, updateTracksFromUpdates } = useLibraryStore();
 
   const [selectedField, setSelectedField] = useState<TargetField>("album_artist");
+  const [viewMode, setViewMode] = useState<"fields" | "encoding">("fields");
+  const [encodingSearch, setEncodingSearch] = useState("");
+  const [editingEncodingValues, setEditingEncodingValues] = useState<Record<string, string>>({});
+  const [ignoredEncodingIds, setIgnoredEncodingIds] = useState<Set<string>>(new Set());
+  const [isScanningLyrics, setIsScanningLyrics] = useState(false);
+  const [expandedLyricTrack, setExpandedLyricTrack] = useState<{ path: string; title: string; lyrics: string } | null>(null);
+
+  // Escaneo de caracteres corruptos / codificación
+  const rawEncodingIssues: EncodingIssue[] = useMemo(() => {
+    if (!isOpen) return [];
+    return findEncodingIssues(tracks);
+  }, [tracks, isOpen]);
+
+  const filteredEncodingIssues = useMemo(() => {
+    const q = encodingSearch.toLowerCase().trim();
+    return rawEncodingIssues.filter((issue) => {
+      if (ignoredEncodingIds.has(issue.id)) return false;
+      if (!q) return true;
+      return (
+        issue.trackTitle.toLowerCase().includes(q) ||
+        issue.trackArtist.toLowerCase().includes(q) ||
+        issue.corruptSnippet.toLowerCase().includes(q) ||
+        issue.fieldLabel.toLowerCase().includes(q)
+      );
+    });
+  }, [rawEncodingIssues, ignoredEncodingIds, encodingSearch]);
+
+  const unfetchedLyricsCount = useMemo(() => {
+    return tracks.filter((t) => t.has_lyrics && !t.lyrics).length;
+  }, [tracks]);
+
+  // Manejador para aplicar corrección individual de codificación
+  const handleApplyEncodingFix = async (issue: EncodingIssue) => {
+    const finalValue = editingEncodingValues[issue.id] ?? issue.suggestedFix;
+    if (!finalValue) return;
+
+    setIsApplying(true);
+    setApplyingClusterId(issue.id);
+    try {
+      const update: MetadataUpdate = {
+        path: issue.trackPath,
+        [issue.field]: finalValue,
+      };
+
+      const { invoke } = await import("@tauri-apps/api/core");
+      const report = await invoke<BatchOperationReport>("save_tracks_metadata", {
+        updates: [update],
+      });
+
+      if (report && report.failed > 0) {
+        alert("Atención: No se pudo actualizar el archivo en disco. Puede estar abierto o en reproducción.");
+        return;
+      }
+
+      updateTracksFromUpdates([update]);
+
+      // Si es la pista en reproducción actual o en cola, sincronizarla también
+      usePlayerStore.getState().syncTrackMetadata(update);
+
+      setSuccessMessage(`Corrección aplicada con éxito en "${issue.trackTitle}" (${issue.fieldLabel}).`);
+      setTimeout(() => setSuccessMessage(null), 3000);
+    } catch (err) {
+      console.error("Error guardando corrección de codificación:", err);
+      alert("Error al guardar la corrección.");
+    } finally {
+      setIsApplying(false);
+      setApplyingClusterId(null);
+    }
+  };
+
+  // Manejador para auto-reparar todas las sugerencias limpias
+  const handleApplyAllEncodingFixes = async () => {
+    const repairable = filteredEncodingIssues.filter(
+      (iss) => iss.suggestedFix !== iss.originalValue && !iss.suggestedFix.includes("\uFFFD")
+    );
+
+    if (repairable.length === 0) {
+      alert("No hay sugerencias automáticas seguras pendientes en los elementos filtrados.");
+      return;
+    }
+
+    if (
+      !confirm(
+        `¿Deseas aplicar la corrección automática a ${repairable.length} elemento(s) con caracteres corruptos?`
+      )
+    ) {
+      return;
+    }
+
+    setIsApplying(true);
+    try {
+      const updates: MetadataUpdate[] = repairable.map((iss) => ({
+        path: iss.trackPath,
+        [iss.field]: editingEncodingValues[iss.id] ?? iss.suggestedFix,
+      }));
+
+      const { invoke } = await import("@tauri-apps/api/core");
+      const report = await invoke<BatchOperationReport>("save_tracks_metadata", { updates });
+
+      if (report && report.failed > 0) {
+        alert(`Atención: ${report.failed} de ${updates.length} pista(s) no pudieron ser actualizadas.`);
+      }
+
+      const failedPaths = new Set(report?.errors?.map((e) => e.path) || []);
+      const successfulUpdates = updates.filter((u) => !failedPaths.has(u.path));
+      updateTracksFromUpdates(successfulUpdates);
+
+      setSuccessMessage(`Se repararon ${successfulUpdates.length} elemento(s) automáticamente con éxito.`);
+      setTimeout(() => setSuccessMessage(null), 3500);
+    } catch (err) {
+      console.error("Error aplicando reparaciones masivas de codificación:", err);
+      alert("Error al aplicar las correcciones.");
+    } finally {
+      setIsApplying(false);
+    }
+  };
+
+  // Escanear letras no cargadas en memoria de forma progresiva
+  const handleScanAllLyrics = async () => {
+    const tracksToFetch = tracks.filter((t) => t.has_lyrics && !t.lyrics);
+    if (tracksToFetch.length === 0) return;
+
+    setIsScanningLyrics(true);
+    try {
+      const { invoke } = await import("@tauri-apps/api/core");
+      const chunkSize = 50;
+      const updates: MetadataUpdate[] = [];
+
+      for (let i = 0; i < tracksToFetch.length; i += chunkSize) {
+        const chunk = tracksToFetch.slice(i, i + chunkSize);
+        const paths = chunk.map((t) => t.path);
+        const metas = await invoke<AudioMetadata[]>("read_tracks_metadata", { paths });
+        if (metas) {
+          for (const meta of metas) {
+            if (meta.lyrics) {
+              updates.push({
+                path: meta.path,
+                lyrics: meta.lyrics,
+              });
+            }
+          }
+        }
+      }
+
+      if (updates.length > 0) {
+        updateTracksFromUpdates(updates);
+        setSuccessMessage(`Se escanearon las letras de ${updates.length} pista(s) con éxito.`);
+        setTimeout(() => setSuccessMessage(null), 3000);
+      }
+    } catch (err) {
+      console.error("Error escaneando letras:", err);
+      alert("Ocurrió un error al leer las letras desde el disco.");
+    } finally {
+      setIsScanningLyrics(false);
+    }
+  };
+
   const [isApplying, setIsApplying] = useState<boolean>(false);
   const [applyingClusterId, setApplyingClusterId] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -441,12 +606,15 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
               Columna:
             </span>
             {TARGET_FIELDS.map((field) => {
-              const isSelected = selectedField === field.key;
+              const isSelected = viewMode === "fields" && selectedField === field.key;
               return (
                 <button
                   key={field.key}
                   type="button"
-                  onClick={() => setSelectedField(field.key)}
+                  onClick={() => {
+                    setSelectedField(field.key);
+                    setViewMode("fields");
+                  }}
                   className={`px-3 py-1 rounded-md text-xs font-medium transition active:translate-y-[1px] flex items-center gap-1.5 ${
                     isSelected
                       ? "bg-emerald-500 text-slate-950 font-bold shadow-[0_2px_8px_rgba(16,185,129,0.3)]"
@@ -457,17 +625,46 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
                 </button>
               );
             })}
+
+            <div className="h-4 w-[1px] bg-slate-300 dark:bg-white/10 mx-1 flex-shrink-0" />
+
+            <button
+              type="button"
+              onClick={() => setViewMode("encoding")}
+              className={`px-3 py-1 rounded-md text-xs font-medium transition active:translate-y-[1px] flex items-center gap-1.5 flex-shrink-0 ${
+                viewMode === "encoding"
+                  ? "bg-rose-500 text-white font-bold shadow-[0_2px_8px_rgba(244,63,94,0.3)]"
+                  : "bg-white dark:bg-[#070a0e] text-rose-600 dark:text-rose-400 hover:text-rose-700 dark:hover:text-rose-300 border border-rose-500/30 hover:bg-rose-500/10"
+              }`}
+              title="Detecta caracteres de reemplazo unicode () y secuencias mojibake en títulos, artistas y letras"
+            >
+              <AlertOctagon className="w-3.5 h-3.5" />
+              <span>Caracteres Corruptos ()</span>
+              {rawEncodingIssues.length > 0 && (
+                <span className="px-1.5 py-0.2 rounded-full bg-rose-500/20 text-rose-300 font-mono text-[10px] font-bold border border-rose-500/30">
+                  {rawEncodingIssues.length}
+                </span>
+              )}
+            </button>
           </div>
 
           <div className="text-[11px] font-mono text-slate-400 flex items-center gap-2">
-            {visibleClusters.length === 0 ? (
+            {viewMode === "encoding" ? (
+              filteredEncodingIssues.length === 0 ? (
+                <span className="text-emerald-400 font-semibold">0 caracteres corruptos detectados</span>
+              ) : (
+                <span className="text-rose-400 font-semibold">
+                  {filteredEncodingIssues.length} error(es) en {new Set(filteredEncodingIssues.map((i) => i.trackPath)).size} pista(s)
+                </span>
+              )
+            ) : visibleClusters.length === 0 ? (
               <span className="text-emerald-400 font-semibold">0 discrepancias pendientes</span>
             ) : (
               <span className="text-amber-300 font-semibold">
                 {visibleClusters.length} grupo(s) con variantes ({visibleClusters.reduce((sum, c) => sum + c.totalAffectedTracks, 0)} pistas)
               </span>
             )}
-            {ignoredClusterIds.size > 0 && (
+            {viewMode === "fields" && ignoredClusterIds.size > 0 && (
               <span className="text-slate-500">
                 ({ignoredClusterIds.size} ignorado{ignoredClusterIds.size > 1 ? "s" : ""})
               </span>
@@ -485,7 +682,220 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
 
         {/* ================= CONTENIDO PRINCIPAL: LISTA DE CLUSTERS ================= */}
         <div className="flex-1 overflow-y-auto p-5 space-y-4 bg-slate-100/40 dark:bg-transparent">
-          {visibleClusters.length === 0 ? (
+          {viewMode === "encoding" ? (
+            <div className="space-y-4">
+              {/* Barra de Búsqueda y Acciones de Codificación */}
+              <div className="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-[#0B0F12] p-3 rounded-xl border border-slate-200 dark:border-white/[0.08] shadow-sm">
+                <div className="flex items-center gap-2 flex-1 min-w-[240px]">
+                  <div className="relative flex-1">
+                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      value={encodingSearch}
+                      onChange={(e) => setEncodingSearch(e.target.value)}
+                      placeholder="Buscar por canción, artista o fragmento con ..."
+                      className="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 dark:bg-black/40 border border-slate-300 dark:border-white/10 rounded-md text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-rose-500"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 flex-wrap">
+                  {unfetchedLyricsCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={handleScanAllLyrics}
+                      disabled={isScanningLyrics}
+                      className="px-2.5 py-1.5 rounded-md bg-sky-500/10 hover:bg-sky-500/20 text-sky-400 border border-sky-500/30 text-xs font-medium flex items-center gap-1.5 transition active:translate-y-[1px] disabled:opacity-50"
+                      title="Lee las letras de todas las pistas que aún no se han cargado en memoria RAM"
+                    >
+                      {isScanningLyrics ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <RefreshCw className="w-3.5 h-3.5" />
+                      )}
+                      <span>
+                        {isScanningLyrics
+                          ? "Escaneando letras..."
+                          : `Escanear letras pendientes (${unfetchedLyricsCount})`}
+                      </span>
+                    </button>
+                  )}
+
+                  {filteredEncodingIssues.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={handleApplyAllEncodingFixes}
+                      disabled={isApplying}
+                      className="px-3 py-1.5 rounded-md bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-[0_2px_10px_rgba(244,63,94,0.3)] transition active:translate-y-[1px] disabled:opacity-50"
+                      title="Aplica automáticamente las sugerencias de tildes conocidas a todos los elementos filtrados"
+                    >
+                      <Wrench className="w-3.5 h-3.5" />
+                      <span>
+                        Auto-reparar Sugerencias (
+                        {
+                          filteredEncodingIssues.filter(
+                            (i) => !i.suggestedFix.includes("\uFFFD")
+                          ).length
+                        }
+                        )
+                      </span>
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Lista de Errores de Codificación */}
+              {filteredEncodingIssues.length === 0 ? (
+                <div className="py-16 flex flex-col items-center justify-center text-center space-y-3">
+                  <div className="w-14 h-14 rounded-full bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shadow-[0_0_20px_rgba(52,211,153,0.25)]">
+                    <CheckCircle2 className="w-7 h-7" />
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-sm text-white">¡Cero Caracteres Corruptos!</h3>
+                    <p className="text-slate-400 text-xs mt-1 max-w-md">
+                      No se encontraron caracteres de reemplazo unicode () ni secuencias mojibake en los títulos, artistas ni letras analizadas.
+                    </p>
+                    {unfetchedLyricsCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={handleScanAllLyrics}
+                        className="mt-3 text-xs text-sky-400 hover:text-sky-300 underline font-mono flex items-center justify-center gap-1 mx-auto"
+                      >
+                        <RefreshCw className="w-3 h-3" />
+                        <span>Profundizar: escanear letras de las {unfetchedLyricsCount} pistas restantes</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                filteredEncodingIssues.map((issue, idx) => {
+                  const currentValue = editingEncodingValues[issue.id] ?? issue.suggestedFix;
+                  const isThisApplying = isApplying && applyingClusterId === issue.id;
+
+                  return (
+                    <div
+                      key={issue.id}
+                      className="bg-white dark:bg-[#0B0F12] rounded-xl border border-rose-500/20 dark:border-rose-500/30 shadow-sm dark:shadow-[0_4px_20px_rgba(0,0,0,0.5)] p-4 space-y-3 relative overflow-hidden"
+                    >
+                      {/* Cabecera del Item */}
+                      <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-200 dark:border-white/[0.06]">
+                        <div className="flex items-center gap-2">
+                          <span className="w-5 h-5 rounded-full bg-rose-500/15 text-rose-400 border border-rose-500/40 flex items-center justify-center font-mono font-bold text-[10px]">
+                            {idx + 1}
+                          </span>
+                          <span className="font-bold text-slate-800 dark:text-slate-200 text-xs">
+                            {issue.trackTitle}
+                          </span>
+                          <span className="text-slate-400 text-xs">— {issue.trackArtist}</span>
+                          <span className="px-2 py-0.5 rounded-full bg-slate-800 text-sky-300 font-mono text-[10px] border border-sky-500/30">
+                            {issue.fieldLabel}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <span className="px-2 py-0.5 rounded bg-rose-950/60 border border-rose-500/30 text-rose-300 text-[10px] font-mono flex items-center gap-1">
+                            <AlertOctagon className="w-3 h-3 text-rose-400" />
+                            <span>{issue.issueDescription}</span>
+                          </span>
+
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setIgnoredEncodingIds((prev) => new Set(prev).add(issue.id))
+                            }
+                            className="p-1 text-slate-500 hover:text-slate-300 transition"
+                            title="Ignorar esta advertencia"
+                          >
+                            <EyeOff className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Snippet con el Error Resaltado */}
+                      <div className="bg-black/50 p-2.5 rounded-lg border border-white/5 space-y-1.5 font-mono text-xs">
+                        <div className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">
+                          Texto Original con Error:
+                        </div>
+                        <div className="text-slate-200 leading-relaxed break-words">
+                          {issue.corruptSnippet.split("\uFFFD").map((part: string, pIdx: number, arr: string[]) => (
+                            <React.Fragment key={pIdx}>
+                              <span>{part}</span>
+                              {pIdx < arr.length - 1 && (
+                                <span className="inline-flex items-center justify-center px-1 py-0.2 mx-0.5 bg-rose-500/30 text-rose-300 font-black rounded border border-rose-500/60 text-xs animate-pulse">
+                                  
+                                </span>
+                              )}
+                            </React.Fragment>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Campo de Corrección Propuesta y Acciones */}
+                      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-1">
+                        <div className="flex-1 space-y-1">
+                          <div className="flex justify-between items-center text-[10px] text-emerald-400 font-semibold font-mono">
+                            <span>Corrección sugerida (editable):</span>
+                            {currentValue !== issue.originalValue && (
+                              <span className="text-slate-400">
+                                {currentValue.includes("\uFFFD")
+                                  ? "⚠️ Aún contiene caracteres por corregir"
+                                  : "✓ Tildes / codificación reparada"}
+                              </span>
+                            )}
+                          </div>
+                          <input
+                            type="text"
+                            value={currentValue}
+                            onChange={(e) =>
+                              setEditingEncodingValues({
+                                ...editingEncodingValues,
+                                [issue.id]: e.target.value,
+                              })
+                            }
+                            className="w-full px-3 py-1.5 text-xs bg-slate-50 dark:bg-black/60 border border-slate-300 dark:border-white/10 rounded-md text-slate-900 dark:text-emerald-300 font-mono focus:outline-none focus:border-emerald-500 transition"
+                          />
+                        </div>
+
+                        <div className="flex items-center gap-2 self-end sm:self-auto pt-3 sm:pt-4">
+                          {issue.field === "lyrics" && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setExpandedLyricTrack({
+                                  path: issue.trackPath,
+                                  title: issue.trackTitle,
+                                  lyrics: issue.originalValue,
+                                })
+                              }
+                              className="px-2.5 py-1.5 rounded-md bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white border border-white/10 text-xs flex items-center gap-1.5 transition active:translate-y-[1px]"
+                              title="Abrir editor completo para revisar estrofa por estrofa"
+                            >
+                              <Maximize2 className="w-3.5 h-3.5 text-sky-400" />
+                              <span className="hidden md:inline">Ver Letra Completa</span>
+                            </button>
+                          )}
+
+                          <button
+                            type="button"
+                            onClick={() => handleApplyEncodingFix(issue)}
+                            disabled={isThisApplying || isApplying}
+                            className="px-3.5 py-1.5 rounded-md bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs flex items-center gap-1.5 shadow-[0_2px_10px_rgba(16,185,129,0.35)] transition active:translate-y-[1px] disabled:opacity-50"
+                          >
+                            {isThisApplying ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            ) : (
+                              <Check className="w-3.5 h-3.5" />
+                            )}
+                            <span>{isThisApplying ? "Guardando..." : "Guardar Corrección"}</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          ) : visibleClusters.length === 0 ? (
             <div className="py-16 flex flex-col items-center justify-center text-center space-y-3">
               <div className="w-14 h-14 rounded-full bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shadow-[0_0_20px_rgba(52,211,153,0.25)]">
                 <CheckCircle2 className="w-7 h-7" />
@@ -852,6 +1262,31 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
           </button>
         </div>
       </div>
+
+      {/* Modal de Edición de Letra Expandida si se invoca desde Codificación */}
+      {expandedLyricTrack && (
+        <ExpandedTextModal
+          isOpen={true}
+          title="Editar Letra de la Canción"
+          value={expandedLyricTrack.lyrics}
+          trackTitle={expandedLyricTrack.title}
+          isLyrics={true}
+          onSave={async (newLyrics: string) => {
+            const update: MetadataUpdate = {
+              path: expandedLyricTrack.path,
+              lyrics: newLyrics,
+            };
+            const { invoke } = await import("@tauri-apps/api/core");
+            await invoke("save_tracks_metadata", { updates: [update] });
+            updateTracksFromUpdates([update]);
+            usePlayerStore.getState().syncTrackMetadata(update);
+            setExpandedLyricTrack(null);
+            setSuccessMessage("Letra actualizada y guardada con éxito en disco.");
+            setTimeout(() => setSuccessMessage(null), 3000);
+          }}
+          onClose={() => setExpandedLyricTrack(null)}
+        />
+      )}
     </div>
   );
 };

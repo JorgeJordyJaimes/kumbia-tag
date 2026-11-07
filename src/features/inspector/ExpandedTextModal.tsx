@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
+import { readTextFileWithEncodingFallback } from "../../lib/fileEncoding";
 import {
   X,
   UploadCloud,
@@ -159,14 +160,9 @@ export const ExpandedTextModal: React.FC<ExpandedTextModalProps> = ({
   const handleFileInput = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const text = event.target?.result;
-      if (typeof text === "string") {
-        setDraft(text);
-      }
-    };
-    reader.readAsText(file, "UTF-8");
+    readTextFileWithEncodingFallback(file)
+      .then((text) => setDraft(text))
+      .catch((err) => console.error("Error al leer archivo:", err));
     e.target.value = "";
   };
 
@@ -175,14 +171,9 @@ export const ExpandedTextModal: React.FC<ExpandedTextModalProps> = ({
     e.stopPropagation();
     const file = e.dataTransfer.files?.[0];
     if (file && (file.name.endsWith(".txt") || file.name.endsWith(".lrc"))) {
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        const text = event.target?.result;
-        if (typeof text === "string") {
-          setDraft(text);
-        }
-      };
-      reader.readAsText(file, "UTF-8");
+      readTextFileWithEncodingFallback(file)
+        .then((text) => setDraft(text))
+        .catch((err) => console.error("Error al leer archivo arrastrado:", err));
     }
   };
 

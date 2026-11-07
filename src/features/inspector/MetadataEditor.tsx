@@ -23,6 +23,7 @@ import { Input, VARIOS_SIN_CAMBIAR } from "../../components/Input";
 import { setCachedCover, getTrackCoverBase64 } from "../../services/coverCache";
 import { formatDurationMMSS } from "../../services/kumbiaSoundExport";
 import { useTauriEvent } from "../../hooks/useTauriEvent";
+import { readTextFileWithEncodingFallback } from "../../lib/fileEncoding";
 
 function getCommonValue<T>(
   tracks: AudioMetadata[],
@@ -744,15 +745,12 @@ export const MetadataEditor: React.FC = () => {
   const handleLyricsFileInput = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const text = event.target?.result;
-      if (typeof text === "string") {
+    readTextFileWithEncodingFallback(file)
+      .then((text) => {
         setLyrics(text.trim());
         markTouched("lyrics");
-      }
-    };
-    reader.readAsText(file, "UTF-8");
+      })
+      .catch((err) => console.error("Error cargando archivo de letra:", err));
     e.target.value = "";
   };
 
@@ -762,15 +760,12 @@ export const MetadataEditor: React.FC = () => {
     const files = e.dataTransfer.files;
     if (files && files.length > 0) {
       const file = files[0];
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        const text = event.target?.result;
-        if (typeof text === "string") {
+      readTextFileWithEncodingFallback(file)
+        .then((text) => {
           setLyrics(text.trim());
           markTouched("lyrics");
-        }
-      };
-      reader.readAsText(file, "UTF-8");
+        })
+        .catch((err) => console.error("Error al procesar archivo de letra arrastrado:", err));
     }
   };
 
