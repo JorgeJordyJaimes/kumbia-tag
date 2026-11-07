@@ -64,7 +64,7 @@ La siguiente tabla establece la equivalencia exacta entre los campos lógicos de
 | **Director Musical** | `String` | `TPE3` | `CONDUCTOR` | `©dir` | `WM/Conductor` |
 | **BPM (Tempo)** | `u32` | `TBPM` | `BPM` | `tmpo` | `WM/BeatsPerMinute` |
 | **Tono Camelot** | `String` | `TKEY` / `TXXX:INITIALKEY` | `INITIALKEY` | `----:com.apple.iTunes:INITIALKEY` | `WM/InitialKey` |
-| **Letra de Canción** | `String` | `USLT` (descripción `""`) | `LYRICS` | `©lyr` | `WM/Lyrics` |
+| **Letra de Canción** | `String` | `USLT` (máster LRC/texto) + `SYLT` binario sincr. | `LYRICS` | `©lyr` | `WM/Lyrics` |
 | **Comentarios** | `String` | `COMM` | `COMMENT` | `©cmt` | `Description` |
 
 ---

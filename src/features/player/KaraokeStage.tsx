@@ -291,14 +291,15 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
   const recordCurrentLineTimestamp = useCallback(() => {
     if (stageMode !== "tap_record" || currentSyncIndex >= syncDraftLines.length) return;
 
-    const recordedTime = Math.max(0, parseFloat(currentTime.toFixed(2)));
+    const curAudioTime = usePlayerStore.getState().currentTime;
+    const recordedTime = Math.max(0, parseFloat(curAudioTime.toFixed(2)));
     const updated = syncDraftLines.map((l, i) => (i === currentSyncIndex ? { ...l, time: recordedTime } : l));
     setSyncDraftLines(updated);
     updateLyricLinesDraft(updated);
 
     setUserScrolling(false);
     setCurrentSyncIndex((prev) => Math.min(prev + 1, syncDraftLines.length - 1));
-  }, [stageMode, currentSyncIndex, syncDraftLines, currentTime, updateLyricLinesDraft]);
+  }, [stageMode, currentSyncIndex, syncDraftLines, updateLyricLinesDraft]);
 
   // 7. Deshacer última marca en Modo Grabación (Ctrl+Z)
   const undoLastTimestamp = () => {
@@ -322,7 +323,8 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
   // 9. Micro-ajuste milimétrico (+/- milisegundos) con actualización reactiva instantánea
   const nudgeTimestamp = (idx: number, deltaSec: number, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
-    const cur = syncDraftLines[idx]?.time >= 0 ? syncDraftLines[idx].time : currentTime;
+    const curAudioTime = usePlayerStore.getState().currentTime;
+    const cur = syncDraftLines[idx]?.time >= 0 ? syncDraftLines[idx].time : curAudioTime;
     const newTime = Math.max(0, parseFloat((cur + deltaSec).toFixed(2)));
     const updated = syncDraftLines.map((l, i) => (i === idx ? { ...l, time: newTime } : l));
     setSyncDraftLines(updated);
@@ -359,7 +361,8 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
   // 11. Fijar en el segundo exacto que suena ahora
   const snapToCurrentTime = (idx: number, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
-    const snapSec = Math.max(0, parseFloat(currentTime.toFixed(2)));
+    const curAudioTime = usePlayerStore.getState().currentTime;
+    const snapSec = Math.max(0, parseFloat(curAudioTime.toFixed(2)));
     const updated = syncDraftLines.map((l, i) => (i === idx ? { ...l, time: snapSec } : l));
     setSyncDraftLines(updated);
     updateLyricLinesDraft(updated);
@@ -419,6 +422,16 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
     }
   };
 
+  // Refs estables para evitar registrar y destruir listeners en cada frame de reproducción
+  const recordRef = useRef(recordCurrentLineTimestamp);
+  recordRef.current = recordCurrentLineTimestamp;
+  const undoRef = useRef(undoLastTimestamp);
+  undoRef.current = undoLastTimestamp;
+  const exitRef = useRef(exitMode);
+  exitRef.current = exitMode;
+  const syncDraftLinesLenRef = useRef(syncDraftLines.length);
+  syncDraftLinesLenRef.current = syncDraftLines.length;
+
   // Atajos de teclado: en Modo Grabación Tap intercepta Barra Espaciadora; en Modo Edición la deja para Play/Pause
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -434,22 +447,22 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
         if (e.code === "Space") {
           e.preventDefault();
           e.stopImmediatePropagation();
-          recordCurrentLineTimestamp();
+          recordRef.current();
         } else if (e.code === "KeyZ" && (e.ctrlKey || e.metaKey)) {
           e.preventDefault();
           e.stopImmediatePropagation();
-          undoLastTimestamp();
+          undoRef.current();
         } else if (e.code === "ArrowDown") {
           e.preventDefault();
           setUserScrolling(false);
-          setCurrentSyncIndex((prev) => Math.min(prev + 1, syncDraftLines.length - 1));
+          setCurrentSyncIndex((prev) => Math.min(prev + 1, syncDraftLinesLenRef.current - 1));
         } else if (e.code === "ArrowUp") {
           e.preventDefault();
           setUserScrolling(false);
           setCurrentSyncIndex((prev) => Math.max(prev - 1, 0));
         } else if (e.code === "Escape") {
           e.preventDefault();
-          exitMode();
+          exitRef.current();
         }
       } else if (stageMode === "edit") {
         if (e.code === "Escape") {
@@ -457,7 +470,7 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
           if (editingLineIndex !== null) {
             setEditingLineIndex(null);
           } else {
-            exitMode();
+            exitRef.current();
           }
         }
         // En Modo Edición la Barra Espaciadora NO se previene: fluye libremente hacia App.tsx para Play/Pausa
@@ -468,7 +481,7 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [stageMode, editingLineIndex, recordCurrentLineTimestamp, syncDraftLines.length]);
+  }, [stageMode, editingLineIndex]);
 
   const currentLines =
     stageMode === "normal"

@@ -123,7 +123,18 @@ impl TagRepository for Id3Adapter {
 
         let mut lyrics = None;
 
-        // 1. Prioridad: Marco binario oficial SYLT (Synchronised Lyrics) en ID3v2
+        // 1. Extraer marco USLT (formato LRC estructurado o texto plano completo)
+        let mut uslt_text: Option<String> = None;
+        if let Some(l) = tag.lyrics().next() {
+            uslt_text = Some(l.text.clone());
+        } else if let Some(frame) = tag.get("USLT") {
+            if let Some(txt) = frame.content().text() {
+                uslt_text = Some(txt.to_string());
+            }
+        }
+
+        // 2. Extraer marco binario oficial SYLT (Synchronised Lyrics) en ID3v2
+        let mut sylt_text: Option<String> = None;
         for frame in tag.frames() {
             if frame.id() == "SYLT" {
                 if let id3::Content::SynchronisedLyrics(sylt) = frame.content() {
@@ -139,22 +150,35 @@ impl TagRepository for Id3Adapter {
                         }
                     }
                     if !lrc_lines.is_empty() {
-                        lyrics = Some(lrc_lines.join("\n"));
+                        sylt_text = Some(lrc_lines.join("\n"));
                         break;
                     }
                 }
             }
         }
 
-        // 2. Segunda prioridad: Marco USLT (texto plano o formato LRC guardado como texto)
-        if lyrics.is_none() {
-            if let Some(l) = tag.lyrics().next() {
-                lyrics = Some(l.text.clone());
-            } else if let Some(frame) = tag.get("USLT") {
-                if let Some(txt) = frame.content().text() {
-                    lyrics = Some(txt.to_string());
+        // 3. Resolución inteligente entre USLT y SYLT:
+        // USLT en KumbiaTag y reproductores modernos almacena el máster íntegro (versos sincronizados y versos aún pendientes).
+        // SYLT solo almacena entradas con tiempo. Si una sincronización está en progreso, SYLT omite los versos restantes.
+        // Si USLT contiene timestamps o tiene igual o mayor número de líneas que SYLT, USLT es prioritario para no truncar la letra.
+        match (uslt_text, sylt_text) {
+            (Some(u), Some(s)) => {
+                let u_has_lrc = u.lines().any(|l| {
+                    let t = l.trim();
+                    t.starts_with('[') && t.contains(']')
+                });
+                let u_lines = u.lines().filter(|l| !l.trim().is_empty()).count();
+                let s_lines = s.lines().filter(|l| !l.trim().is_empty()).count();
+
+                if u_has_lrc || u_lines >= s_lines {
+                    lyrics = Some(u);
+                } else {
+                    lyrics = Some(s);
                 }
             }
+            (Some(u), None) => lyrics = Some(u),
+            (None, Some(s)) => lyrics = Some(s),
+            (None, None) => {}
         }
 
         // 3. Tercera prioridad: Archivo hermano .lrc en el mismo directorio
