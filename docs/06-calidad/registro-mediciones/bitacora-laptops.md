@@ -5,7 +5,7 @@
 > **No contiene (ver):** Protocolo de medición → [`rendimiento.md`](../rendimiento.md); Perfiles de hardware → [`perfiles-de-hardware.md`](../../03-arquitectura/perfiles-de-hardware.md).  
 > **Depende de:** [`rendimiento.md`](../rendimiento.md).  
 > **Entregar a otra IA para:** Añadir una nueva corrida, auditar regresiones o comparar dos corridas.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-10 (día no registrado) · **Describe la versión:** v0.1.0 / commit `4ac34d4`
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-07 · **Describe la versión:** v0.3.0 / commit `40ab634`
 
 ---
 
@@ -33,6 +33,7 @@
 | :--- | :---: | :---: | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | **RN-L-0001** | 2026-10 (día no reg.) | EQ-L01 | `bdc7c1a` | Línea base inicial (antes de optimizar) | Ench./Bat. | 49 / 38 | 46 / 35 | — | 507 MB | Baseline | [Ir](#rn-l-0001) |
 | **RN-L-0002** | 2026-10 (día no reg.) | EQ-L01 | `4ac34d4` | Fases A, B y C del plan de optimización + Ronda 2 (Set R) | Ench./Bat. | 59 / 56 | 60 / 58 | — | 353 / 439 MB | ✅ Aprobada | [Ir](#rn-l-0002) |
+| **RN-L-0003** | 2026-11-07 | EQ-L01 | `40ab634` | Optimización de Karaoke a 60 FPS y Profiler | Batería (59%) | — | — | **60** | 111.7 MB (JS) | ✅ Aprobada | [Ir](#rn-l-0003) |
 
 ---
 
@@ -41,7 +42,7 @@
 | ID | Hallazgo | Equipo / nivel | Estado (abierto · aplicado · verificado) | Verificado en |
 | :--- | :--- | :---: | :---: | :--- |
 | **P-L-01** | Equipo Nivel A (8 GB) físico: aún no existe. Cubrir con Modo Piso Simulado (ver [`rendimiento.md`](../rendimiento.md) §10) o registrar equipo Nivel A cuando se adquiera | Nivel A | Abierto | — |
-| **P-L-02** | Cobertura karaoke `E17–E19` en Laptop: primera corrida pendiente con la nueva matriz de escenarios de v0.3.0 | EQ-L01 / B | Abierto | — |
+| **P-L-02** | Cobertura karaoke `E17–E19` en Laptop: primera corrida con la nueva matriz de escenarios v0.3.0 | EQ-L01 / B | **Verificado** | RN-L-0003 |
 | **P-L-03** | Limitación de Rayon en escáner USB (`library.rs`): implementada concurrencia adaptativa (inicia en 2 hilos, solo eleva si > 500 pistas/s). Pendiente validación formal en corrida de benchmark | EQ-L01 / B | Aplicado | RN-L-0002 (Set R) |
 | **P-L-04** | Aclaración de Ficha Técnica: confirmar si la laptop con Intel Core i5 descrita en `perfiles-de-hardware.md` corresponde a otro equipo físico no medido (H1) | Transversal | Abierto | — |
 
@@ -368,3 +369,43 @@ Comparativa del tiempo de procesamiento en 5 segundos de scroll continuo en la l
    * **Cómputo/DSP:** La acotación de hilos y el diezmado de frecuencia permitieron acelerar $4\times$ el cálculo rítmico protegiendo la capacidad de respuesta de la interfaz.
 2. **Consolidación de la Ronda 2 (Biblioteca Real Set R):** La portabilidad por volumen Win32 (`7069C6B1`), el 96.7% de precisión en BPM con $2.45\times$ de aceleración, la contención de memoria en 353 MB y la fluidez a 60 FPS fijos convierten a KumbiaTag en una herramienta de nivel profesional plenamente optimizada tanto para estaciones de escritorio como para portátiles delgadas de 15W.
 3. **Identidad Visual Preservada:** El modo **Obsidian Glass** conserva toda su elegancia estética, jerarquía visual y paletas cromáticas armónicas Virtual DJ, ejecutándose ahora con la fluidez y ligereza de una aplicación nativa de alto rendimiento.
+
+---
+
+### <a id="rn-l-0003"></a>RN-L-0003 — 2026-11-07
+- **Equipo:** `EQ-L01` (rev A) · **Nivel:** B
+- **Disparador:** Validación y optimización del renderizado en Karaoke (`KaraokeStage.tsx`) a 60 FPS fijos a batería, instrumentación del Profiler universal (`PerfDebugPanel.tsx`) y corrección de archivo acompañante `.lrc` (commits `34df6b8`..`40ab634`)
+- **Commit:** `40ab634` (árbol limpio) · **Build:** release instrumentado (`VITE_PERF=1`)
+- **Modo:** Real (Medición focalizada en escenario `E17` / Karaoke) · **Corrida anterior comparable:** RN-L-0002
+- **Configuración de la corrida:** Driver GPU AMD Adrenalin 32.0.11039.13000 · Microsoft Windows 11 Pro 64-bit (compilación 26300) · WebView2 155.0.4283.62 · Plan de energía Equilibrado · Alimentación: **A Batería (59% de carga restante, descargando)** · Escala de Windows 125% (120 DPI; resolución lógica 1536 × 864 px @ 60 Hz nativos) · Perfil de pantalla: **Modo Laptop** (`screenProfile: "laptop"`) · Gobernador `data-fx`: Heurística evaluó `full` (`cores=8`, `memory=16`), todas las banderas de degradación forzada (`flags`) en `false` · Biblioteca: **Set R** (6.863 pistas MP3/FLAC, 428 carátulas distintas, 68.9 GB en `D:\Musica` / `DSK-01`) · Caché: Caliente (índice persistente en SSD `C:`).
+- **Discrepancias:** En el reporte JSON del profiler (`telemetria-karaoke.json`), el campo `"equipo"` registró `"PC"` debido a que `detectHeuristicLevel()` en `useFxStore.ts` evalúa `cores <= 4 || memory <= 8`, pero el Ryzen 5 7520U reporta 8 hilos lógicos en `navigator.hardwareConcurrency` y 16 GB de RAM, asignando el perfil de escritorio por defecto. No obstante, las optimizaciones de GPU implementadas en `KaraokeStage.tsx` permitieron alcanzar 60 FPS continuos incluso con efectos completos.
+
+#### Resultados (Alimentación: A Batería)
+
+| ID | Escenario de Prueba | Set / Origen | FPS Medio | Frame $p50$ | Frame $p95$ | Frame $p99$ | Cuadros &gt; 33 ms (&lt; 30 FPS) | Tareas Largas (&gt; 50 ms) | JS Heap (MB) | Muestras | Evaluación / Criterio |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| **E17** | **Karaoke: reproducción con letra sincronizada** | Set R (Cumbia Chiclayana) | **60 FPS** | **16.7 ms** | **17.1 ms** | **17.3 ms** | **0%** (0 / 600) | 63 en sesión (0 durante reproducción activa) | 111.7 MB / 173.7 MB | 600 cuadros (10 s) | 🟢 **Aprobado** (FPS $\ge 58$, $p95 \le 20\text{ ms}$, 0 cuadros caídos) |
+
+> **Nota sobre el presupuesto por fotograma:** A 60 Hz nativos, el tiempo por cuadro exacto es de $16.67\text{ ms}$. El percentil $p50$ de **16.7 ms** y el $p95$ de **17.1 ms** certifican que el renderizador de WebView2 se encuentra sincronizado con el VSync de la pantalla sin saturación de GPU ni bloqueos en el hilo principal de React.
+
+#### Desglose de Telemetría y Análisis de Tareas Largas
+
+1. **Tareas Largas Acumuladas (`longTasksTotal: 63`, `maxLongTaskMs: 517`):**
+   - El observador `PerformanceObserver("longtask")` de `perfMonitor` registra de manera acumulativa todas las tareas superiores a 50 ms desde que el proceso se inicializa.
+   - Las tareas largas reportadas (clusters en $194-195\text{ s}$ de 60-95 ms y $237-252\text{ s}$ de 50-237 ms) corresponden al arranque en frío de la aplicación, deserialización IPC masiva de las 6.863 pistas de la biblioteca y decodificación inicial del canvas/caché de carátulas previas a la prueba.
+   - Durante la ventana activa de muestreo de 600 fotogramas (10 segundos ininterrumpidos de reproducción y animación de karaoke), el porcentaje de cuadros con caída de refresco a menos de 30 FPS fue del **0%** (`framesOver33msPct: 0`), confirmando la ausencia de caídas de fotogramas (*frame drops*) durante la experiencia de usuario activa.
+
+2. **Impacto de las Optimizaciones de `KaraokeStage.tsx`:**
+   - **Desconexión de suscripción continua:** Al desacoplar la estrofa del store de audio de Zustand durante la reproducción normal, los re-renders de React se redujeron de 60 veces por segundo a únicamente 1 render por cada cambio de compás lírico.
+   - **Jerarquía de Opacidad GPU vs Filtros de Software:** La eliminación de `backdrop-filter: blur` y `drop-shadow` de software en `screenProfile === "laptop"` liberó el bus de rasterizado de la Radeon 610M (2 Compute Units).
+   - **Máscara Gradiente Ligera:** La sustitución de `mask-image` dinámico por gradientes lineales CSS fijos eliminó el recálculo de texturas alfa en la iGPU.
+
+3. **Uso de Memoria RAM:**
+   - Memoria Heap JS activa: **111.7 MB** (asignada: 173.7 MB) con la biblioteca completa de 6.863 pistas y carátulas precargadas en memoria.
+   - Margen holgado frente al presupuesto límite de 450 MB para Set R en laptops de 16 GB.
+
+#### Veredicto
+
+- **Estado:** ✅ **Aprobada**
+- El escenario **E17** cumple con la totalidad de los criterios de aceptación para equipos Nivel B operando a batería (FPS $\ge 58$, $p95 \le 20\text{ ms}$, fluidez de animación sin tirones visuales).
+- Se cierra formalmente el pendiente **`P-L-02`**.

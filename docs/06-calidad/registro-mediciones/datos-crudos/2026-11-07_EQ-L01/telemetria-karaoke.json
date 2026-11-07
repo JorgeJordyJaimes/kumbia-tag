@@ -1,0 +1,152 @@
+{
+  "timestamp": "2026-11-07T13:19:54.113Z",
+  "equipo": "PC",
+  "biblioteca": {
+    "pistasCargadas": 6863,
+    "totalCarpetas": 0,
+    "caratulasDistintas": 428,
+    "tamanoTotalMB": 68922.3
+  },
+  "hardware": {
+    "hardwareConcurrency": 8,
+    "deviceMemory": 16,
+    "devicePixelRatio": 1.25,
+    "screenWidth": 1536,
+    "screenHeight": 864,
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36 Edg/157.0.0.0"
+  },
+  "flags": {
+    "fxOff": false,
+    "filterOff": false,
+    "blurOff": false,
+    "gradOff": false,
+    "animOff": false,
+    "pulseOff": false,
+    "spectrumOff": false,
+    "coverOff": false,
+    "hoverOff": false,
+    "allOff": false
+  },
+  "metrics": {
+    "frames": {
+      "fps": 60,
+      "p50": 16.7,
+      "p95": 17.1,
+      "p99": 17.3,
+      "framesOver16msPct": 56,
+      "framesOver33msPct": 0,
+      "sampleCount": 600
+    },
+    "longTasksTotal": 63,
+    "maxLongTaskMs": 517,
+    "longTasks": [
+      {
+        "startTime": 194938.40000000002,
+        "duration": 70,
+        "name": "self"
+      },
+      {
+        "startTime": 195204.00000000012,
+        "duration": 95,
+        "name": "self"
+      },
+      {
+        "startTime": 195468.40000000002,
+        "duration": 89,
+        "name": "self"
+      },
+      {
+        "startTime": 195737.09999999998,
+        "duration": 78,
+        "name": "self"
+      },
+      {
+        "startTime": 195815.40000000002,
+        "duration": 60,
+        "name": "self"
+      },
+      {
+        "startTime": 234918.79999999993,
+        "duration": 76,
+        "name": "self"
+      },
+      {
+        "startTime": 237703.79999999993,
+        "duration": 135,
+        "name": "self"
+      },
+      {
+        "startTime": 237893.20000000007,
+        "duration": 125,
+        "name": "self"
+      },
+      {
+        "startTime": 238018.29999999993,
+        "duration": 114,
+        "name": "self"
+      },
+      {
+        "startTime": 238133.09999999998,
+        "duration": 80,
+        "name": "self"
+      },
+      {
+        "startTime": 238213.50000000012,
+        "duration": 102,
+        "name": "self"
+      },
+      {
+        "startTime": 238315.79999999993,
+        "duration": 237,
+        "name": "self"
+      },
+      {
+        "startTime": 238553.29999999993,
+        "duration": 112,
+        "name": "self"
+      },
+      {
+        "startTime": 238984.70000000007,
+        "duration": 51,
+        "name": "self"
+      },
+      {
+        "startTime": 239155.79999999993,
+        "duration": 58,
+        "name": "self"
+      },
+      {
+        "startTime": 241853.90000000002,
+        "duration": 59,
+        "name": "self"
+      },
+      {
+        "startTime": 242536.90000000002,
+        "duration": 69,
+        "name": "self"
+      },
+      {
+        "startTime": 244167.79999999993,
+        "duration": 142,
+        "name": "self"
+      },
+      {
+        "startTime": 248898.29999999993,
+        "duration": 50,
+        "name": "self"
+      },
+      {
+        "startTime": 252949.79999999993,
+        "duration": 83,
+        "name": "self"
+      }
+    ],
+    "interactions": [],
+    "renderCounts": {},
+    "memory": {
+      "usedJSHeapSizeMB": 111.7,
+      "totalJSHeapSizeMB": 173.7,
+      "jsHeapSizeLimitMB": 4192
+    }
+  }
+}
