@@ -191,8 +191,8 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = ({ onOp
         {/* Tooltip de tiempo al pasar el mouse por encima */}
         {hoverTime !== null && (
           <div
-            style={{ left: `${hoverPosition}px` }}
-            className="absolute bottom-3 -translate-x-1/2 px-1.5 py-0.5 rounded bg-slate-900 text-white font-mono text-[10px] pointer-events-none shadow-md border border-white/20 whitespace-nowrap z-50"
+            style={{ left: `${hoverPosition}px`, color: "#ffffff" }}
+            className="absolute bottom-3 -translate-x-1/2 px-2 py-0.5 rounded bg-slate-900 text-white font-mono text-[10.5px] font-bold pointer-events-none shadow-md border border-slate-700/80 dark:border-white/25 whitespace-nowrap z-50 timeline-tooltip"
           >
             {formatTime(hoverTime)}
           </div>

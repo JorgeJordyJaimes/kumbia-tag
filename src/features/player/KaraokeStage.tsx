@@ -144,9 +144,9 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
       const lineTop = targetEl.offsetTop;
       const lineHeight = targetEl.offsetHeight;
 
-      // En modo normal de teleprompter, centrar la línea activa exactamente al 48% vertical del viewport
+      // En modo normal de teleprompter, centrar la línea activa exactamente al 46% vertical del viewport
       const targetOffset = stageMode === "normal"
-        ? lineTop - (viewportHeight * 0.48) + (lineHeight / 2)
+        ? lineTop - (viewportHeight * 0.46) + (lineHeight / 2)
         : targetIndex === 0
         ? 0
         : Math.max(0, lineTop - viewportHeight * (isLaptop ? 0.35 : 0.38) + lineHeight / 2);
@@ -761,11 +761,11 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
             className={`w-full ${isLaptop ? "px-3 sm:px-4 md:px-5" : "px-4 sm:px-6 md:px-8"} will-change-transform ${
               stageMode === "normal" && synced
                 ? isLaptop
-                  ? "py-5 sm:py-6"
-                  : "py-14 sm:py-16"
+                  ? "py-3 sm:py-4"
+                  : "py-5 sm:py-6"
                 : isLaptop
-                ? "py-4 sm:py-5"
-                : "py-10 sm:py-14"
+                ? "py-3 sm:py-4"
+                : "py-4 sm:py-5"
             }`}
             style={{
               transform: `translate3d(0, ${translateY}px, 0)`,
@@ -847,8 +847,8 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
                   }}
                   className={`
                     group cursor-pointer origin-left transition-[opacity,transform,color] duration-300 ease-out w-full relative
-                    ${isStanzaStart ? (isLaptop ? "mt-3 sm:mt-4" : "mt-6 sm:mt-8") : (isLaptop ? "mt-1 sm:mt-1.5" : "mt-1.5 sm:mt-2.5")}
-                    ${isLaptop ? "mb-1 sm:mb-1.5" : "mb-1.5 sm:mb-2.5"}
+                    ${isStanzaStart ? (isLaptop ? "mt-2.5 sm:mt-3" : "mt-3.5 sm:mt-4") : (isLaptop ? "mt-1 sm:mt-1.5" : "mt-1.5 sm:mt-2")}
+                    ${isLaptop ? "mb-1 sm:mb-1.5" : "mb-1 sm:mb-1.5"}
                     ${
                       stageMode === "edit"
                         ? isCurrentlySounding
