@@ -18,6 +18,7 @@ import {
   Laptop,
   Monitor,
   Activity,
+  Sparkles,
 } from "lucide-react";
 import { KaraokeStage } from "./KaraokeStage";
 import { usePlayerStore } from "../../stores/usePlayerStore";
@@ -28,7 +29,8 @@ import { SpectrumVisualizer } from "../../components/SpectrumVisualizer";
 import { FormatBadge } from "../../components/FormatBadge";
 import { ConfirmModal } from "../../components/ConfirmModal";
 import { AudioMetadata } from "../../types";
-import { useSettingsStore } from "../../stores/useSettingsStore";
+import { useSettingsStore, KaraokeGradientPalette } from "../../stores/useSettingsStore";
+import { KARAOKE_PALETTES } from "./KaraokeAuroraBackground";
 
 export type PlayerDensityMode = "laptop" | "monitor";
 
@@ -70,8 +72,16 @@ export const PlayerView: React.FC = () => {
   const [showMiniSummary, setShowMiniSummary] = useState<boolean>(true);
   const [queueSearch, setQueueSearch] = useState<string>("");
 
-  // Densidad de pantalla (Laptop vs Monitor centralizado en useSettingsStore)
-  const { densityMode } = useSettingsStore();
+  // Densidad de pantalla y fondo de escenario (centralizado en useSettingsStore)
+  const {
+    densityMode,
+    karaokeGradientEnabled,
+    setKaraokeGradientEnabled,
+    karaokeGradientAnimated,
+    setKaraokeGradientAnimated,
+    karaokeGradientPalette,
+    setKaraokeGradientPalette,
+  } = useSettingsStore();
   const isLaptop = densityMode === "laptop";
 
   // Queue manipulation states
@@ -269,7 +279,7 @@ export const PlayerView: React.FC = () => {
           isLaptop
             ? "rounded-xl md:rounded-2xl p-2.5 sm:p-3 md:p-3.5 gap-2"
             : "rounded-2xl md:rounded-3xl p-4 sm:p-5 md:p-6 gap-3 sm:gap-4"
-        } overflow-hidden relative shadow-2xl transition-all duration-300 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-white via-slate-50/90 to-emerald-50/40 dark:bg-[radial-gradient(ellipse_at_bottom,_var(--tw-gradient-stops))] dark:from-[#09221b] dark:via-[#071418] dark:to-[#04070a] backdrop-blur-2xl border border-slate-200/90 dark:border-white/[0.08] shadow-[0_20px_50px_rgba(0,0,0,0.08)] dark:shadow-[0_25px_60px_-15px_rgba(0,0,0,0.85)] ring-1 ring-slate-900/5 dark:ring-white/10 group/card`}>
+        } overflow-hidden relative shadow-2xl transition-all duration-300 bg-white/95 dark:bg-[#0b0f17]/95 backdrop-blur-2xl border border-slate-200/90 dark:border-white/[0.08] shadow-[0_20px_50px_rgba(0,0,0,0.08)] dark:shadow-[0_25px_60px_-15px_rgba(0,0,0,0.85)] ring-1 ring-slate-900/5 dark:ring-white/10 group/card`}>
           
           {/* ========================================================================= */}
           {/* 1. CABECERA SUPERIOR INTEGRADA (Selector Densidad, Herramientas, Cola) */}
@@ -918,6 +928,103 @@ export const PlayerView: React.FC = () => {
                         }`}
                       />
                     </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Bloque: Fondo Aurora Animado de la Letra */}
+              <div>
+                <h4 className="text-[11px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold mb-2 flex items-center justify-between">
+                  <span>Fondo Aurora del Escenario</span>
+                  <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold font-mono">
+                    {KARAOKE_PALETTES[karaokeGradientPalette]?.label || "Esmeralda"}
+                  </span>
+                </h4>
+                <div className="space-y-2">
+                  {/* Switch Animación Fluida */}
+                  <div className="p-3 rounded-xl bg-white dark:bg-black/40 border border-slate-200 dark:border-white/10 flex items-center justify-between">
+                    <div className="flex items-center gap-2.5">
+                      <Sparkles className="w-4 h-4 text-emerald-500" />
+                      <div>
+                        <div className="text-xs font-bold text-slate-900 dark:text-white">
+                          Animación Fluida (Estilo Apple Music)
+                        </div>
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                          {karaokeGradientAnimated
+                            ? "Movimiento continuo de orbes de color tras la letra"
+                            : "Animación pausada en posición estática fija"}
+                        </div>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setKaraokeGradientAnimated(!karaokeGradientAnimated)}
+                      className={`w-10 h-6 rounded-full transition-colors relative flex items-center p-0.5 ${
+                        karaokeGradientAnimated ? "bg-emerald-500" : "bg-slate-300 dark:bg-white/20"
+                      }`}
+                      title={karaokeGradientAnimated ? "Pausar animación" : "Activar animación"}
+                    >
+                      <div
+                        className={`w-5 h-5 rounded-full bg-white shadow-md transform transition-transform ${
+                          karaokeGradientAnimated ? "translate-x-4" : "translate-x-0"
+                        }`}
+                      />
+                    </button>
+                  </div>
+
+                  {/* Switch Activar/Desactivar Fondo */}
+                  <div className="p-3 rounded-xl bg-white dark:bg-black/40 border border-slate-200 dark:border-white/10 flex items-center justify-between">
+                    <div>
+                      <div className="text-xs font-bold text-slate-900 dark:text-white">
+                        Fondo Aurora Visible
+                      </div>
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                        Mostrar gradiente coloreado detrás del teleprompter lírico
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setKaraokeGradientEnabled(!karaokeGradientEnabled)}
+                      className={`w-10 h-6 rounded-full transition-colors relative flex items-center p-0.5 ${
+                        karaokeGradientEnabled ? "bg-emerald-500" : "bg-slate-300 dark:bg-white/20"
+                      }`}
+                    >
+                      <div
+                        className={`w-5 h-5 rounded-full bg-white shadow-md transform transition-transform ${
+                          karaokeGradientEnabled ? "translate-x-4" : "translate-x-0"
+                        }`}
+                      />
+                    </button>
+                  </div>
+
+                  {/* Selector de 4 Paletas (Modo Oscuro y Claro) */}
+                  <div className="grid grid-cols-2 gap-2 pt-1">
+                    {(Object.keys(KARAOKE_PALETTES) as KaraokeGradientPalette[]).map((palKey) => {
+                      const pal = KARAOKE_PALETTES[palKey];
+                      const isSelected = karaokeGradientPalette === palKey;
+                      return (
+                        <button
+                          key={palKey}
+                          type="button"
+                          onClick={() => setKaraokeGradientPalette(palKey)}
+                          className={`p-2.5 rounded-xl border flex items-center gap-2 text-left transition ${
+                            isSelected
+                              ? "bg-emerald-50 dark:bg-emerald-950/30 border-emerald-500 text-slate-900 dark:text-white font-bold shadow-sm"
+                              : "bg-white dark:bg-black/40 border-slate-200 dark:border-white/10 hover:border-slate-300 dark:hover:border-white/20 text-slate-600 dark:text-slate-300"
+                          }`}
+                        >
+                          <span className="text-base">{pal.emoji}</span>
+                          <div className="truncate">
+                            <div className="text-xs font-bold truncate leading-tight">
+                              {pal.label}
+                            </div>
+                            <div className="text-[10px] text-slate-400 dark:text-slate-500 capitalize">
+                              {palKey}
+                            </div>
+                          </div>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
               </div>
