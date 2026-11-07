@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from "react";
 import { perfMonitor, FrameMetrics, ABFlags } from "../lib/perf";
 import { useFxStore, FxLevel } from "../stores/useFxStore";
 import { useLibraryStore } from "../stores/useLibraryStore";
+import { useSettingsStore } from "../stores/useSettingsStore";
 import {
   Activity,
   X,
@@ -23,6 +24,8 @@ export const PerfDebugPanel: React.FC<PerfDebugPanelProps> = ({ defaultOpen = fa
   const [heapMB, setHeapMB] = useState<number | null>(null);
   const { fxLevel, effectiveLevel, governorActive, setFxLevel } = useFxStore();
   const { tracks, folderStats } = useLibraryStore();
+  const { densityMode } = useSettingsStore();
+  const equipoTag = densityMode === "laptop" ? "Laptop" : "PC";
 
   const libraryStats = useMemo(() => {
     const trackCount = tracks.length;
@@ -80,20 +83,20 @@ export const PerfDebugPanel: React.FC<PerfDebugPanelProps> = ({ defaultOpen = fa
   };
 
   const handleCopyJson = () => {
-    const json = perfMonitor.exportReportJson("PC", libraryStats);
+    const json = perfMonitor.exportReportJson(equipoTag, libraryStats);
     navigator.clipboard.writeText(json);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
 
   const handleDownloadJson = () => {
-    const json = perfMonitor.exportReportJson("PC", libraryStats);
+    const json = perfMonitor.exportReportJson(equipoTag, libraryStats);
     const blob = new Blob([json], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     const dateStr = new Date().toISOString().replace(/[:.]/g, "-");
     a.href = url;
-    a.download = `perf-PC-${dateStr}.json`;
+    a.download = `perf-${equipoTag}-${dateStr}.json`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -117,6 +120,9 @@ export const PerfDebugPanel: React.FC<PerfDebugPanelProps> = ({ defaultOpen = fa
         <div className="flex items-center gap-2 text-emerald-400 font-bold tracking-wider">
           <Activity className="w-4 h-4 text-emerald-400" />
           <span>KUMBIA-PERF // PROFILER</span>
+          <span className="text-[9.5px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-mono font-bold uppercase border border-emerald-500/30">
+            {equipoTag}
+          </span>
         </div>
         <div className="flex items-center gap-1.5">
           <span className="text-[10px] text-slate-500">Ctrl+Shift+P</span>
@@ -316,7 +322,7 @@ export const PerfDebugPanel: React.FC<PerfDebugPanelProps> = ({ defaultOpen = fa
           className="flex-1 py-1.5 px-2 bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white rounded border border-white/10 flex items-center justify-center gap-1.5 transition-colors"
         >
           <Copy className="w-3.5 h-3.5" />
-          <span>{copied ? "¡Copiado!" : "Copiar JSON"}</span>
+          <span>{copied ? "¡Copiado!" : `Copiar JSON (${equipoTag})`}</span>
         </button>
 
         <button
@@ -324,7 +330,7 @@ export const PerfDebugPanel: React.FC<PerfDebugPanelProps> = ({ defaultOpen = fa
           className="flex-1 py-1.5 px-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded font-bold flex items-center justify-center gap-1.5 transition-colors shadow-sm"
         >
           <Download className="w-3.5 h-3.5" />
-          <span>Exportar</span>
+          <span>Exportar ({equipoTag})</span>
         </button>
       </div>
     </div>

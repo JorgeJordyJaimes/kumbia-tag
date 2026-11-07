@@ -21,11 +21,27 @@ export function detectHeuristicLevel(): EffectiveFx {
     return "min";
   }
 
-  // 2. Hardware concurrency <= 4 o memoria <= 8GB (laptop o equipo modesto)
+
   const cores = navigator.hardwareConcurrency || 8;
   const memory = (navigator as any).deviceMemory || 16;
 
-  if (cores <= 4 || memory <= 8) {
+  // 2. Comprobar si el modo de densidad configurado o persistido es laptop
+  try {
+    const savedDensity =
+      localStorage.getItem("kumbia_app_density") ||
+      localStorage.getItem("kumbia_player_density");
+    if (savedDensity === "laptop") {
+      return "reduced";
+    }
+  } catch {
+    // ignore
+  }
+
+  // 3. Heurística de hardware:
+  // - Cores <= 4 o memoria <= 8 GB (equipos modestos o laptops de entrada)
+  // - Cores <= 8 en pantallas compactas (<= 900px vertical, ej. 1366x768 o 1080p al 125% = 864px)
+  const isCompactScreen = typeof window !== "undefined" && window.innerHeight <= 900;
+  if (cores <= 4 || memory <= 8 || (cores <= 8 && isCompactScreen)) {
     return "reduced";
   }
 

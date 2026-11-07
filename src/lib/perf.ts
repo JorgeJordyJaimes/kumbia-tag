@@ -261,7 +261,7 @@ class PerfMonitor {
   }
 
   public exportReportJson(
-    equipo: string = "PC",
+    equipo?: string,
     libraryStats?: {
       trackCount: number;
       folderCount: number;
@@ -269,6 +269,14 @@ class PerfMonitor {
       totalSizeBytes: number;
     }
   ): string {
+    const inferredEquipo =
+      equipo ||
+      (typeof window !== "undefined" &&
+      (localStorage.getItem("kumbia_app_density") === "laptop" ||
+        localStorage.getItem("kumbia_player_density") === "laptop" ||
+        window.innerHeight <= 900)
+        ? "Laptop"
+        : "PC");
     const memory = (performance as any).memory
       ? {
           usedJSHeapSizeMB: Math.round(((performance as any).memory.usedJSHeapSize / 1048576) * 10) / 10,
@@ -279,7 +287,7 @@ class PerfMonitor {
 
     const report = {
       timestamp: new Date().toISOString(),
-      equipo,
+      equipo: inferredEquipo,
       biblioteca: libraryStats
         ? {
             pistasCargadas: libraryStats.trackCount,
