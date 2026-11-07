@@ -144,9 +144,9 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
       const lineTop = targetEl.offsetTop;
       const lineHeight = targetEl.offsetHeight;
 
-      // En modo normal de teleprompter, centrar la línea activa exactamente al 46% vertical del viewport
+      // En modo normal de teleprompter, centrar la línea activa exactamente al 48% vertical del viewport
       const targetOffset = stageMode === "normal"
-        ? lineTop - (viewportHeight * 0.46) + (lineHeight / 2)
+        ? lineTop - (viewportHeight * 0.48) + (lineHeight / 2)
         : targetIndex === 0
         ? 0
         : Math.max(0, lineTop - viewportHeight * (isLaptop ? 0.35 : 0.38) + lineHeight / 2);
@@ -738,6 +738,9 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
               : undefined,
         }}
       >
+        {/* Destello de Escenario Aurora (Gradiente de alta fidelidad y 0% coste GPU) */}
+        <div className="absolute inset-x-0 bottom-0 h-44 sm:h-60 pointer-events-none select-none bg-[radial-gradient(ellipse_at_bottom,rgba(16,185,129,0.16)_0%,rgba(14,165,233,0.06)_40%,transparent_75%)] dark:bg-[radial-gradient(ellipse_at_bottom,rgba(52,211,153,0.22)_0%,rgba(16,185,129,0.12)_35%,rgba(6,78,59,0.05)_60%,transparent_80%)]" />
+
         {/* Micro-Espectro Orgánico de Fondo: late suavemente con el audio sin invadir la lectura */}
         <div className="absolute inset-x-0 bottom-2 flex justify-center pointer-events-none opacity-20 dark:opacity-25 z-0 select-none">
           <SpectrumVisualizer
@@ -792,21 +795,21 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
 
               if (stageMode === "normal" && synced) {
                 if (isNormalActive) {
-                  // Verso activo cantándose: alumbrado, enfocado y con máximo contraste
+                  // Verso activo cantándose: centrado, gigante, alumbrado y con resplandor esmeralda
                   normalLineClasses = isLaptop
-                    ? "scale-[1.01] text-emerald-500 dark:text-emerald-400 font-black opacity-100 select-text z-10"
-                    : "scale-[1.02] text-emerald-500 dark:text-emerald-400 font-black opacity-100 drop-shadow-[0_4px_24px_rgba(52,211,153,0.45)] select-text z-10";
+                    ? "scale-[1.02] text-emerald-600 dark:text-emerald-400 font-black opacity-100 select-text z-10 drop-shadow-sm dark:drop-shadow-[0_4px_30px_rgba(52,211,153,0.5)]"
+                    : "scale-[1.03] text-emerald-600 dark:text-emerald-400 font-black opacity-100 drop-shadow-md dark:drop-shadow-[0_6px_36px_rgba(52,211,153,0.6)] select-text z-10";
                   normalFilter = "blur(0px)";
                 } else if (distance === 1) {
                   // Contiguos inmediatos (verso anterior y verso siguiente)
                   normalLineClasses =
-                    "scale-100 text-slate-700 dark:text-slate-300 font-bold opacity-65 hover:opacity-95 hover:text-slate-900 dark:hover:text-white";
-                  normalFilter = isLaptop ? "blur(0px)" : "blur(0.3px)";
+                    "scale-100 text-slate-800 dark:text-slate-200 font-bold opacity-70 hover:opacity-95 hover:text-slate-900 dark:hover:text-white";
+                  normalFilter = isLaptop ? "blur(0px)" : "blur(0.2px)";
                 } else if (distance === 2) {
                   // Segundo escalón de periferia
                   normalLineClasses =
-                    "scale-98 text-slate-500 dark:text-slate-400 font-medium opacity-40 hover:opacity-75";
-                  normalFilter = isLaptop ? "blur(0px)" : "blur(0.8px)";
+                    "scale-98 text-slate-600 dark:text-slate-400 font-semibold opacity-45 hover:opacity-75";
+                  normalFilter = isLaptop ? "blur(0px)" : "blur(0.6px)";
                 } else if (distance === 3) {
                   // Tercer escalón de periferia
                   normalLineClasses = userScrolling
@@ -821,9 +824,9 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
                   normalFilter = "blur(0px)";
                 }
               } else if (stageMode === "normal" && !synced) {
-                // Letra en texto plano sin timestamps: legible para lectura continua
+                // Letra en texto plano sin timestamps: legible para lectura continua centrada
                 normalLineClasses =
-                  "text-slate-700 dark:text-slate-200 font-medium opacity-85 hover:opacity-100";
+                  "text-slate-800 dark:text-slate-200 font-medium opacity-85 hover:opacity-100";
               }
 
               return (
@@ -846,8 +849,8 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
                     }
                   }}
                   className={`
-                    group cursor-pointer origin-left transition-[opacity,transform,color] duration-300 ease-out w-full relative
-                    ${isStanzaStart ? (isLaptop ? "mt-2.5 sm:mt-3" : "mt-3.5 sm:mt-4") : (isLaptop ? "mt-1 sm:mt-1.5" : "mt-1.5 sm:mt-2")}
+                    group cursor-pointer origin-center text-center flex flex-col items-center justify-center transition-[opacity,transform,color] duration-300 ease-out w-full relative
+                    ${isStanzaStart ? (isLaptop ? "mt-3 sm:mt-3.5" : "mt-4 sm:mt-5") : (isLaptop ? "mt-1.5 sm:mt-2" : "mt-2 sm:mt-2.5")}
                     ${isLaptop ? "mb-1 sm:mb-1.5" : "mb-1 sm:mb-1.5"}
                     ${
                       stageMode === "edit"
@@ -880,27 +883,31 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
                   )}
 
                   <p
-                    className={`leading-tight tracking-tight font-sans select-none transition-all duration-300 ${
+                    className={`leading-tight tracking-tight font-sans select-none transition-all duration-300 text-center mx-auto ${
                       stageMode === "normal" && synced
                         ? isNormalActive
                           ? isLaptop
-                            ? "text-base sm:text-lg md:text-xl font-black"
-                            : "text-xl sm:text-2xl md:text-3xl lg:text-4xl font-black"
+                            ? "text-xl sm:text-2xl md:text-3xl font-black"
+                            : "text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black tracking-tight"
                           : distance === 1
                           ? isLaptop
-                            ? "text-xs sm:text-sm md:text-base font-bold"
-                            : "text-base sm:text-lg md:text-xl lg:text-2xl font-bold"
+                            ? "text-base sm:text-lg md:text-xl font-bold"
+                            : "text-xl sm:text-2xl md:text-3xl lg:text-4xl font-bold"
+                          : distance === 2
+                          ? isLaptop
+                            ? "text-sm sm:text-base font-semibold"
+                            : "text-lg sm:text-xl md:text-2xl font-semibold"
                           : isLaptop
-                          ? "text-[11px] sm:text-xs font-medium"
-                          : "text-sm sm:text-base md:text-lg font-medium"
+                          ? "text-xs sm:text-sm font-medium"
+                          : "text-base sm:text-lg font-medium"
                         : isLaptop
-                        ? "text-xs sm:text-sm md:text-base font-semibold"
-                        : "text-base sm:text-lg md:text-xl font-semibold"
+                        ? "text-base sm:text-lg font-semibold text-center"
+                        : "text-xl sm:text-2xl md:text-3xl font-semibold text-center"
                     }`}
                   >
                     {line.text === "♪" ? (
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-xs sm:text-sm font-mono font-bold tracking-wider border border-emerald-500/20 shadow-sm">
-                        <Music2 className="w-3.5 h-3.5 animate-pulse" />
+                      <span className="inline-flex items-center justify-center gap-2 px-4 py-1.5 rounded-full bg-emerald-500/15 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-xs sm:text-sm font-mono font-bold tracking-wider border border-emerald-500/30 shadow-sm mx-auto">
+                        <Music2 className="w-4 h-4 animate-pulse" />
                         <span>Pasaje Instrumental</span>
                       </span>
                     ) : (

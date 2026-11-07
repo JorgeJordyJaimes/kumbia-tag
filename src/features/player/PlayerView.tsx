@@ -269,7 +269,7 @@ export const PlayerView: React.FC = () => {
           isLaptop
             ? "rounded-xl md:rounded-2xl p-2.5 sm:p-3 md:p-3.5 gap-2"
             : "rounded-2xl md:rounded-3xl p-4 sm:p-5 md:p-6 gap-3 sm:gap-4"
-        } overflow-hidden relative shadow-2xl transition-all duration-300 bg-white/85 dark:bg-[#0b0f17]/90 backdrop-blur-2xl border border-slate-200/90 dark:border-white/[0.08] shadow-[0_20px_50px_rgba(0,0,0,0.08)] dark:shadow-[0_25px_60px_-15px_rgba(0,0,0,0.85)] ring-1 ring-slate-900/5 dark:ring-white/10 group/card`}>
+        } overflow-hidden relative shadow-2xl transition-all duration-300 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-white via-slate-50/90 to-emerald-50/40 dark:bg-[radial-gradient(ellipse_at_bottom,_var(--tw-gradient-stops))] dark:from-[#09221b] dark:via-[#071418] dark:to-[#04070a] backdrop-blur-2xl border border-slate-200/90 dark:border-white/[0.08] shadow-[0_20px_50px_rgba(0,0,0,0.08)] dark:shadow-[0_25px_60px_-15px_rgba(0,0,0,0.85)] ring-1 ring-slate-900/5 dark:ring-white/10 group/card`}>
           
           {/* ========================================================================= */}
           {/* 1. CABECERA SUPERIOR INTEGRADA (Selector Densidad, Herramientas, Cola) */}
@@ -312,9 +312,9 @@ export const PlayerView: React.FC = () => {
           </div>
 
           {/* ========================================================================= */}
-          {/* 2. FICHA EDITORIAL + COLA DE TEMAS (DISTRIBUCIÓN EQUITATIVA 50% CON KARAOKE) */}
+          {/* 2. FICHA EDITORIAL + COLA DE 3 TEMAS (COMPACTA, RESUMEN FIJO DE 3 TEMAS) */}
           {/* ========================================================================= */}
-          <div className={`w-full ${showMiniSummary ? "flex-1 min-h-0" : "flex-shrink-0"} flex flex-col ${
+          <div className={`w-full flex-shrink-0 flex flex-col ${
             isLaptop ? "gap-1.5 sm:gap-2" : "gap-2.5 sm:gap-3"
           } animate-fade-in`}>
             {/* Ficha Editorial */}
@@ -451,26 +451,26 @@ export const PlayerView: React.FC = () => {
               </div>
             </div>
 
-            {/* Listado de Temas con Scroll y Altura Flexible Proporcional */}
+            {/* Listado de 3 Temas con Scroll (Exactamente 3 filas visibles) */}
             {showMiniSummary && (
-              <div className={`w-full flex-1 min-h-0 flex flex-col rounded-xl bg-slate-50 dark:bg-white/[0.02] border border-slate-200 dark:border-white/[0.08] ${
+              <div className={`w-full rounded-xl bg-slate-50/80 dark:bg-black/35 border border-slate-200/80 dark:border-white/[0.08] ${
                 isLaptop ? "p-1.5" : "p-2 sm:p-2.5"
-              } shadow-sm dark:shadow-[0_10px_25px_rgba(0,0,0,0.5)] animate-fade-in`}>
+              } shadow-sm dark:shadow-[0_10px_25px_rgba(0,0,0,0.5)] flex-shrink-0 animate-fade-in`}>
                 <div className={`flex items-center justify-between ${
                   isLaptop ? "mb-0.5 px-1.5 text-[9.5px]" : "mb-1 px-2 text-[10px]"
-                } font-mono uppercase text-slate-500 dark:text-slate-400 font-bold tracking-wider flex-shrink-0`}>
+                } font-mono uppercase text-slate-500 dark:text-slate-400 font-bold tracking-wider`}>
                   <span>Resumen de Pista en Reproductor</span>
                   <span className="text-emerald-600 dark:text-emerald-400 font-normal">
                     Posición {queueIndex >= 0 ? queueIndex + 1 : 0} de {queue.length}
                   </span>
                 </div>
 
-                {/* Contenedor flexible con scroll vertical para filas visibles */}
+                {/* Contenedor con altura fija para exactamente 3 filas visibles con scroll vertical */}
                 <div
                   ref={miniQueueListRef}
-                  className={`flex-1 min-h-0 overflow-y-auto overflow-x-hidden scrollbar-thin divide-y divide-slate-200/60 dark:divide-white/[0.04] font-mono pr-0.5 snap-y snap-mandatory ${
-                    isLaptop ? "text-[11px]" : "text-xs"
-                  }`}
+                  className={`${
+                    isLaptop ? "h-[90px] text-[11px]" : "h-[114px] text-xs"
+                  } overflow-y-auto overflow-x-hidden scrollbar-thin divide-y divide-slate-200/60 dark:divide-white/[0.04] font-mono pr-0.5 snap-y snap-mandatory`}
                 >
                   {queue.length > 0 ? (
                     queue.map((track, idx) => {
@@ -551,9 +551,9 @@ export const PlayerView: React.FC = () => {
           </div>
 
           {/* ========================================================================= */}
-          {/* 3. SECCIÓN INFERIOR: LIENZO EDITORIAL SEAMLESS (DISTRIBUCIÓN EQUITATIVA 50%) */}
+          {/* 3. SECCIÓN INFERIOR: LIENZO EDITORIAL SEAMLESS (LETRA GRANDE, CENTRADA Y FONDO GRADIENTE) */}
           {/* ========================================================================= */}
-          <div className="w-full flex-1 min-h-0 overflow-hidden relative flex flex-col pt-1 sm:pt-2 border-t border-slate-200/60 dark:border-white/[0.06] animate-fade-in">
+          <div className="w-full flex-1 min-h-[200px] overflow-hidden relative flex flex-col pt-1 sm:pt-2 border-t border-slate-200/60 dark:border-white/[0.06] animate-fade-in">
             <KaraokeStage
               lines={lyrics?.lines || []}
               activeIndex={activeLyricIndex}
