@@ -551,9 +551,9 @@ export const PlayerView: React.FC = () => {
           </div>
 
           {/* ========================================================================= */}
-          {/* 3. SECCIÓN INFERIOR: RECUADRO DE LETRA / KARAOKE (EXPANDE FLEX-1) */}
+          {/* 3. SECCIÓN INFERIOR: LIENZO EDITORIAL SEAMLESS (OPCIÓN 1) */}
           {/* ========================================================================= */}
-          <div className="w-full flex-1 min-h-[170px] rounded-xl overflow-hidden relative border border-slate-200/90 dark:border-white/[0.08] bg-slate-50/70 dark:bg-black/35 backdrop-blur-md shadow-inner flex flex-col animate-fade-in">
+          <div className="w-full flex-1 min-h-[180px] overflow-hidden relative flex flex-col pt-1 sm:pt-2 border-t border-slate-200/60 dark:border-white/[0.06] animate-fade-in">
             <KaraokeStage
               lines={lyrics?.lines || []}
               activeIndex={activeLyricIndex}
