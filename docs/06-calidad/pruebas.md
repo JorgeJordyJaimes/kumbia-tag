@@ -53,6 +53,7 @@ cargo check --manifest-path src-tauri/Cargo.toml
 | **Ecualizador AIMP** | Subir bandas de graves (31, 63 Hz) y hacer clic derecho sobre una banda. | El cambio tímbrico es audible al instante; el clic derecho devuelve la banda a $0.0\text{ dB}$. |
 | **Sincronizador VirtualDJ** | Abrir `database.xml` con temas de la sesión. | Los valores de BPM y clave Camelot se completan en la tabla con sus colores distintivos. |
 | **Carátulas HD** | Abrir modal de carátula en el inspector (icono de ojo). | Se abre el modal con zoom HD sin bloquear el hilo de la música. |
+| **Escenario de Karaoke y Telemetría** | Reproducir tema con letra sincronizada en Modo Laptop; abrir Profiler con `Ctrl+Shift+P` o desde *Herramientas*. | El teleprompter se desplaza a 60 FPS fijos sin micro-tirones; el profiler registra métricas estables con 0 tareas largas. |
 
 ---
 

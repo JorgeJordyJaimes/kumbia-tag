@@ -73,6 +73,9 @@
 ### ⚡ Rendimiento y Arquitectura (`perf`)
 - **Arquitectura Basada en Eventos Nativos de Audio:** Eliminación total de bucles continuos `requestAnimationFrame` y mutaciones al DOM raíz; la detección de estrofa se evalúa en el evento nativo `timeupdate` disparando re-renderizados únicamente cuando el índice de línea cambia, garantizando 0% de sobrecarga de CPU y cero congelamientos en Windows WebView2.
 
+### 📚 Documentación y Calidad (`docs`)
+- **Formalización de Protocolos y Escenarios de Rendimiento para Karaoke (`rendimiento.md`, `pruebas.md`, `2026-10-laptop-post-optimizacion.md`, `pantallas.md`):** Incorporación formal del escenario estandarizado `ESC-07` / `E17` (*Teleprompter y Desplazamiento Continuo de Letras*) en el protocolo de benchmarking cuantitativo (meta obligatoria $\ge 55\text{ FPS}$ y $60\text{ FPS}$ constantes en laptops y monitores), receta de prueba manual en `pruebas.md`, documentación del panel Profiler universal en `pantallas.md` y registro empírico del Hito 5 en la constancia técnica de hardware portátil.
+
 ---
 
 ## [0.2.0] — 2026-11-03

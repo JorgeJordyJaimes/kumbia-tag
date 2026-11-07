@@ -117,14 +117,17 @@ El Explorador ofrece cuatro sub-vistas analíticas de la fonoteca:
   - Diseño de Pantalla: selector de densidad de pantalla (`Laptop` vs. `Monitor`) y conmutador para mostrar/ocultar el recuadro de 3 pistas en cola.
   - Herramientas de Letras: estado de sincronía, botón `[✏️ Modo Edición Milimétrica]`, botón `[⚡ Grabar al Vuelo con Espacio]` y botón `[🔍 Buscar Letra Online (LRCLIB)]`.
   - Acústica y Espectro FFT: visualizador de espectro reactivo de 24 barras en tiempo real, detección de BPM y botón directo al Ecualizador de 20 bandas (AIMP).
+  - Preferencias: visor/ocultador del resumen de 3 pistas en la Ficha Editorial.
+  - Diagnóstico y Rendimiento: botón directo `[🧪 Test de Rendimiento // Profiler]` para alternar el HUD de telemetría de FPS, tareas largas y aislamiento de efectos (con atajo global `Ctrl+Shift+P`).
 - **Drawer de Cola de Reproducción:** Panel lateral deslizable para buscar temas en la cola, agregar canciones de la biblioteca o vaciar la lista.
 
 ---
 
-## 6. 🪟 Catálogo de Ventanas Modales
+## 6. 🪟 Catálogo de Ventanas Modales y Herramientas
 
-| Modal | Componente React | Propósito y Contenido |
+| Modal / Panel | Componente React | Propósito y Contenido |
 | :--- | :--- | :--- |
+| **Profiler de Telemetría A/B** | `PerfDebugPanel.tsx` | HUD flotante de monitorización en vivo (`Ctrl+Shift+P`) con FPS instantáneo, min/avg/p95/1% low, tareas largas (>50ms), heap JS y conmutadores de aislamiento A/B de sombras, filtros, desenfoques y animaciones. |
 | **Ecualizador AIMP** | `EqualizerModal.tsx` | Ventana Obsidian Glass de 20 bandas (31 Hz a 22 kHz), curva spline interactiva, faders intercalados, preamplificación, selector de presets y reinicio con clic derecho. |
 | **Sincronizador VirtualDJ** | `VirtualDjModal.tsx` | Selector de `database.xml`, barra de progreso con tiempo restante, visor de coincidencias y discrepancias de ruta de audio. |
 | **Exportador Kumbia Sound** | `ExportMetadataModal.tsx`| Generador de CSV RFC 4180 de 32 columnas para ingesta fonográfica masiva con validación previa de invariantes. |
