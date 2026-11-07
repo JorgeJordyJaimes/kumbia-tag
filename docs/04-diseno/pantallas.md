@@ -93,9 +93,10 @@ El Explorador ofrece cuatro sub-vistas analíticas de la fonoteca:
 - **Controles Joya:** Botones maquinados con pulsación táctil (`active:translate-y-[1px]`) para Play/Pause, Stop, Anterior, Siguiente, Aleatorio y Repetición.
 - **Contador de Tiempo con Alerta Serena:** Formato `MM:SS / -MM:SS`. Cuando restan menos de 30 segundos, el tiempo restante adopta un color rojo nítido y fijo, eliminando animaciones parpadeantes molestas.
 - **Botón Ecualizador (EQ) y Acceso a Karaoke:** Acceso directo a la ventana AIMP con badge iluminado si está activo, y botón dedicado de acceso directo al modo Karaoke (`[🎤 Karaoke]`).
-- **Zona Central en Dos Pisos:**
-  - *Piso 1:* Título de la obra • Grupo orquestal • Cantante solista.
-  - *Piso 2:* Álbum • Badge de género • BPM • Clave Camelot coloreada.
+- **Zona Central en Dos Pisos (Adaptativa y Anti-Solapamiento):**
+  - *Piso 1 (Identidad Principal):* Título de la obra (`font-semibold`, hasta 420 px sin colisiones) • Grupo orquestal (esmeralda) • Cantante solista (icono de micrófono y azul cielo). Separadores visuales sutiles `•` (`text-slate-400/60 dark:text-white/20`) y tipografía sin compresión negativa (`tracking-normal`) para evitar el solapamiento de glifos en pantallas con escalado de DPI.
+  - *Piso 2 (Catalogación Técnica):* Nombre de álbum con padding derecho compensatorio (`pr-1.5`) para prevenir el recorte de caracteres itálicos por desbordamiento (`overflow: hidden`), badge de género calibrado con relleno equilibrado (`px-2 py-0.5`), tempo interactivo en BPM y tonalidad Camelot coloreada.
+  - *Régimen de Densidad Laptop/Monitor:* Contenedor flexible con espaciado vertical calibrado (`gap-1` en laptop a `gap-1.5` en monitor) y espaciado horizontal holgado (`gap-2.5` a `gap-3.5`), aprovechando armónicamente todo el espacio vacío horizontal sin apiñar los elementos ni colisionar entre sí.
 - **Calificación por Estrellas:** Selector interactivo de 1 a 5 estrellas doradas con hover y deselección al clic repetido.
 
 ---

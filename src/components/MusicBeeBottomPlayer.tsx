@@ -20,6 +20,7 @@ import {
 import { usePlayerStore } from "../stores/usePlayerStore";
 import { useNavigationStore } from "../stores/useNavigationStore";
 import { useEqualizerStore } from "../stores/useEqualizerStore";
+import { useSettingsStore } from "../stores/useSettingsStore";
 import { FormatBadge } from "./FormatBadge";
 import { getCachedCoverSync, getTrackCoverBase64 } from "../services/coverCache";
 
@@ -61,6 +62,8 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = ({ onOp
 
   const { setIsOpen: setIsEqOpen, isEnabled: isEqEnabled } = useEqualizerStore();
   const { setActiveTab } = useNavigationStore();
+  const { densityMode } = useSettingsStore();
+  const isLaptop = densityMode === "laptop";
   const progressBarRef = useRef<HTMLDivElement | null>(null);
 
   // Cover image thumbnail state
@@ -393,13 +396,13 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = ({ onOp
         {/* Piso 1: Título • Grupo • Cantante */}
         {/* Piso 2: Álbum • [Badge Género] • BPM • Key */}
         {/* =================================================================== */}
-        <div className="flex flex-col justify-center min-w-0 flex-1 px-3 border-x border-slate-200 dark:border-white/[0.06] h-full overflow-hidden">
+        <div className="flex flex-col justify-center min-w-0 flex-1 px-3 sm:px-4 border-x border-slate-200 dark:border-white/[0.06] h-full overflow-hidden">
           {currentTrack ? (
-            <>
+            <div className={`flex flex-col justify-center ${isLaptop ? "gap-1" : "gap-1.5"} min-w-0 overflow-hidden`}>
               {/* Piso 1: Identidad Principal */}
-              <div className="flex items-center gap-2 truncate text-xs tracking-[-0.015em]">
+              <div className={`flex items-center ${isLaptop ? "gap-2.5 sm:gap-3" : "gap-3 sm:gap-3.5"} min-w-0 overflow-hidden text-xs`}>
                 <span
-                  className="font-sans font-semibold text-slate-900 dark:text-slate-50 truncate"
+                  className="font-sans font-semibold text-slate-900 dark:text-slate-100 truncate flex-shrink-0 max-w-[280px] sm:max-w-[420px]"
                   title={`Tema: ${title}`}
                 >
                   {title}
@@ -407,9 +410,9 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = ({ onOp
 
                 {groupName && (
                   <>
-                    <span className="text-slate-400 dark:text-slate-600 select-none flex-shrink-0">•</span>
+                    <span className="text-slate-400/60 dark:text-white/20 select-none flex-shrink-0 text-[10px]">•</span>
                     <span
-                      className="font-sans font-medium text-emerald-600 dark:text-emerald-400 truncate"
+                      className="font-sans font-medium text-emerald-600 dark:text-emerald-400 truncate max-w-[220px] sm:max-w-[340px]"
                       title={`Grupo: ${groupName}`}
                     >
                       {groupName}
@@ -419,9 +422,9 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = ({ onOp
 
                 {singerName && (
                   <>
-                    <span className="text-slate-400 dark:text-slate-600 select-none flex-shrink-0">•</span>
+                    <span className="text-slate-400/60 dark:text-white/20 select-none flex-shrink-0 text-[10px]">•</span>
                     <span
-                      className="font-sans text-[11px] text-sky-600 dark:text-sky-400 truncate"
+                      className="font-sans text-[11px] text-sky-600 dark:text-sky-400 truncate max-w-[240px] sm:max-w-[360px]"
                       title={`Cantante: ${singerName}`}
                     >
                       🎤 {singerName}
@@ -431,25 +434,25 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = ({ onOp
               </div>
 
               {/* Piso 2: Contexto Técnico y Catalogación */}
-              <div className="flex items-center gap-2 truncate mt-0.5">
+              <div className={`flex items-center ${isLaptop ? "gap-2.5 sm:gap-3" : "gap-3 sm:gap-3.5"} min-w-0 overflow-hidden text-[11px]`}>
                 {albumName ? (
                   <span
-                    className="font-sans text-[11px] text-slate-500 dark:text-slate-400 italic truncate"
+                    className="font-sans text-[11px] text-slate-500 dark:text-slate-400 italic truncate max-w-[240px] sm:max-w-[340px] pr-1.5"
                     title={`Álbum: ${albumName}`}
                   >
                     {albumName}
                   </span>
                 ) : (
-                  <span className="font-sans text-[11px] text-slate-400 dark:text-slate-500 italic truncate">
+                  <span className="font-sans text-[11px] text-slate-400 dark:text-slate-500 italic truncate pr-1.5">
                     Sin Álbum
                   </span>
                 )}
 
                 {genreName && (
                   <>
-                    <span className="text-slate-400 dark:text-slate-600 select-none flex-shrink-0">•</span>
+                    <span className="text-slate-400/60 dark:text-white/20 select-none flex-shrink-0 text-[10px]">•</span>
                     <span
-                      className="rounded px-1.5 py-0.2 bg-purple-500/10 text-purple-700 dark:text-purple-300 border border-purple-500/20 font-sans text-[10.5px] font-medium flex-shrink-0"
+                      className="rounded-md px-2 py-0.5 bg-purple-500/10 text-purple-700 dark:text-purple-300 border border-purple-500/25 font-sans text-[10px] font-semibold tracking-wide flex-shrink-0 inline-flex items-center shadow-xs"
                       title={`Género: ${genreName}`}
                     >
                       {genreName}
@@ -459,11 +462,11 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = ({ onOp
 
                 {bpmDisplay && (
                   <>
-                    <span className="text-slate-400 dark:text-slate-600 select-none flex-shrink-0">•</span>
+                    <span className="text-slate-400/60 dark:text-white/20 select-none flex-shrink-0 text-[10px]">•</span>
                     <button
                       type="button"
                       onClick={onOpenDspModal}
-                      className="font-mono text-[10.5px] font-bold tabular-nums text-amber-600 dark:text-amber-400 hover:underline flex-shrink-0"
+                      className="font-mono text-[10.5px] font-bold tabular-nums text-amber-600 dark:text-amber-400 hover:text-amber-500 dark:hover:text-amber-300 hover:underline flex-shrink-0 transition-colors"
                       title={`Tempo: ${bpmDisplay} (clic para abrir analizador DSP)`}
                     >
                       {bpmDisplay}
@@ -473,11 +476,11 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = ({ onOp
 
                 {keyDisplay && (
                   <>
-                    <span className="text-slate-400 dark:text-slate-600 select-none flex-shrink-0">•</span>
+                    <span className="text-slate-400/60 dark:text-white/20 select-none flex-shrink-0 text-[10px]">•</span>
                     <button
                       type="button"
                       onClick={onOpenDspModal}
-                      className="font-mono text-[10.5px] font-bold tabular-nums text-sky-600 dark:text-sky-400 hover:underline flex-shrink-0"
+                      className="font-mono text-[10.5px] font-bold tabular-nums text-sky-600 dark:text-sky-400 hover:text-sky-500 dark:hover:text-sky-300 hover:underline flex-shrink-0 transition-colors"
                       title={`Tonalidad Camelot: ${keyDisplay}`}
                     >
                       {keyDisplay}
@@ -487,11 +490,11 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = ({ onOp
 
                 {!bpmDisplay && !keyDisplay && onOpenDspModal && (
                   <>
-                    <span className="text-slate-400 dark:text-slate-600 select-none flex-shrink-0">•</span>
+                    <span className="text-slate-400/60 dark:text-white/20 select-none flex-shrink-0 text-[10px]">•</span>
                     <button
                       type="button"
                       onClick={onOpenDspModal}
-                      className="font-mono text-[10px] text-sky-600 dark:text-sky-400/80 hover:underline flex items-center gap-1 flex-shrink-0"
+                      className="font-mono text-[10px] text-sky-600 dark:text-sky-400/80 hover:text-sky-500 dark:hover:text-sky-300 hover:underline flex items-center gap-1.5 flex-shrink-0 transition-colors"
                       title="Analizar BPM de esta pista"
                     >
                       <Activity className="w-3 h-3 text-sky-500" />
@@ -500,7 +503,7 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = ({ onOp
                   </>
                 )}
               </div>
-            </>
+            </div>
           ) : (
             <span className="text-slate-400 dark:text-slate-500 text-xs italic">
               Sin pista en reproducción. Haz doble clic en una canción para reproducir.
