@@ -57,6 +57,15 @@ impl BatchTagger {
 
             let path = Path::new(&update.path);
 
+            if let Err(e) = crate::infrastructure::fs::validate_audio_file_path(path) {
+                report.failed += 1;
+                report.errors.push(FileError {
+                    path: update.path.clone(),
+                    error: format!("Archivo rechazado por seguridad: {}", e),
+                });
+                continue;
+            }
+
             // En Windows, si el archivo tiene el atributo de 'solo lectura', lo removemos para permitir guardar tags
             if let Ok(metadata) = std::fs::metadata(path) {
                 let mut perms = metadata.permissions();

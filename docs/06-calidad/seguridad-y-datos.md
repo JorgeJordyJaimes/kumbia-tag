@@ -47,7 +47,29 @@ Muchos usuarios operan con discos duros externos conectados por USB:
 
 ---
 
-## 4. Actualizar cuando
+## 4. 🛡️ Blindaje de Seguridad IPC y Límites de Entrada (Auditoría de Seguridad)
+
+A raíz de la auditoría de seguridad del codebase, se formalizaron las siguientes barreras defensivas:
+
+1. **Validación Estricta de Extensiones y Rutas de Audio (`infrastructure/fs/security.rs`):**
+   - Validación centralizada en Rust de todas las rutas recibidas vía comandos IPC (`read_audio_file`, `read_track_cover`, `read_tracks_metadata`, `save_tracks_metadata`).
+   - Se rechazan terminantemente archivos no regulares, rutas con bytes nulos (`\0`) y extensiones que no pertenezcan al conjunto canónico de audio (`.mp3`, `.flac`, `.m4a`, `.mp4`, `.aac`, `.wav`, `.wave`, `.ogg`, `.wma`, `.aiff`, `.aif`, `.opus`), impidiendo la lectura o alteración arbitraria de archivos del sistema, credenciales o claves privadas.
+2. **Prevención de Traversal y Renombrado Atómico Seguro (`validate_safe_rename`):**
+   - Validación nativa e independiente antes de tocar disco. Se exige que el archivo de destino resida exactamente en el mismo directorio contenedor del archivo origen, bloqueando cualquier intento de Directory Traversal (`../`), movimiento cross-directory o colisión/sobreescritura no autorizada.
+3. **Límites de Carga en Memoria (Defensa contra DoS / OOM):**
+   - `read_audio_file`: límite estricto de 350 MB para lecturas binarias en memoria.
+   - `decode_image_data`: límite de 25 MB para cadenas base64 de carátulas (~18 MB binario decodificado).
+   - `parse_virtualdj_database`: validación de extensión `.xml`, verificación de archivo regular y tope de 250 MB de tamaño.
+4. **Content Security Policy Estricta (`tauri.conf.json`):**
+   - Configuración restrictiva de CSP que confina la ejecución de scripts al origen empaquetado (`'self'`), habilita la reproducción de audio/imágenes locales mediante el protocolo de activos seguro (`asset:`, `https://asset.localhost`), y limita las conexiones salientes exclusivamente a la API pública de letras (`https://lrclib.net`).
+5. **Sanitización de Inyección de Fórmulas CSV (CWE-1236):**
+   - En la exportación a hoja de cálculo (`escapeCsvField`), se neutralizan los caracteres de inicio que disparan ejecución de fórmulas en Microsoft Excel o Google Sheets (`=`, `+`, `-`, `@`, `\t`, `\r`) anteponiendo un apóstrofe escapador.
+6. **Salvaguarda de Límites de Canales en Decodificador DSP (`decoder.rs`):**
+   - La decodificación mono acota dinámicamente el conteo de canales leyendo `buf.spec().channels.count().min(channels).max(1)`, eliminando cualquier panic por desbordamiento de búfer ante archivos de audio corruptos o maliciosamente alterados.
+
+---
+
+## 5. Actualizar cuando
 
 - Se agregue un sistema de respaldo o papelera antes de operaciones destructivas.
 - Se implemente sincronización opcional con servicios remotos o bases de datos institucionales.

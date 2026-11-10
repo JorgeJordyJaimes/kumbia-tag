@@ -95,7 +95,14 @@ export function formatDurationMMSS(secs?: number | null): string {
 
 export function escapeCsvField(val: string | number | undefined | null, delimiter: string): string {
   if (val === undefined || val === null) return "";
-  const str = String(val);
+  let str = String(val);
+
+  // Sanitización de inyección de fórmulas CSV (CWE-1236)
+  // Si el valor inicia con caracteres de fórmula (=, +, -, @, \t, \r), anteponer apóstrofe para forzar modo texto en hojas de cálculo
+  if (/^[=+\-@\t\r]/.test(str)) {
+    str = `'${str}`;
+  }
+
   const needsEscaping =
     str.includes(delimiter) ||
     str.includes('"') ||

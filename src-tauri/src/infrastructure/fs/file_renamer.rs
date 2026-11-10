@@ -3,6 +3,7 @@ use std::path::Path;
 use regex::Regex;
 use crate::domain::metadata::AudioMetadata;
 use crate::domain::track::{BatchOperationReport, FileError, RenamePreview};
+use super::security::validate_safe_rename;
 
 pub struct FileRenamer;
 
@@ -97,15 +98,36 @@ impl FileRenamer {
     }
 
     /// Phase 2: Transactional Execution
-    /// Verifies that no collisions exist before touching disk.
+    /// Verifies that no collisions exist and validates safety before touching disk.
     pub fn execute_transaction(previews: &[RenamePreview]) -> Result<BatchOperationReport, String> {
-        // Pre-flight check: Abort transaction if ANY conflict was flagged
+        // Pre-flight check 1: Abort transaction if ANY conflict was flagged in preview
         let conflicts: Vec<&RenamePreview> = previews.iter().filter(|p| p.has_conflict).collect();
         if !conflicts.is_empty() {
             return Err(format!(
                 "Transacción abortada: se detectaron {} conflictos de nombres para prevenir sobreescritura.",
                 conflicts.len()
             ));
+        }
+
+        // Pre-flight check 2: Server-side security validation of every operation
+        let mut target_set = HashSet::new();
+        for item in previews {
+            if item.original_path == item.new_path {
+                continue;
+            }
+
+            let orig = Path::new(&item.original_path);
+            let target = Path::new(&item.new_path);
+
+            validate_safe_rename(orig, target)
+                .map_err(|e| format!("Validación de seguridad rechazada para '{}': {}", item.original_path, e))?;
+
+            if !target_set.insert(item.new_path.clone()) {
+                return Err(format!(
+                    "Transacción abortada: múltiples pistas intentan renombrarse al mismo destino '{}'.",
+                    item.new_path
+                ));
+            }
         }
 
         let mut report = BatchOperationReport {

@@ -168,6 +168,28 @@ pub fn parse_virtualdj_database(
         return Err(format!("El archivo de base de datos no existe: {}", xml_path));
     }
 
+    if !path.is_file() {
+        return Err(format!("La ruta de base de datos no es un archivo regular: {}", xml_path));
+    }
+
+    let is_xml = path
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(|e| e.eq_ignore_ascii_case("xml"))
+        .unwrap_or(false);
+
+    if !is_xml {
+        return Err("El archivo de base de datos debe tener extensión .xml".to_string());
+    }
+
+    let meta = fs::metadata(path).map_err(|e| format!("Error al inspeccionar metadatos de {}: {}", xml_path, e))?;
+    if meta.len() > crate::infrastructure::fs::MAX_VDJ_XML_BYTES {
+        return Err(format!(
+            "El archivo XML excede el tamaño máximo permitido de {} MB",
+            crate::infrastructure::fs::MAX_VDJ_XML_BYTES / (1024 * 1024)
+        ));
+    }
+
     let content = fs::read_to_string(path).map_err(|e| format!("Error al leer {}: {}", xml_path, e))?;
 
     let mut total_xml_songs = 0usize;

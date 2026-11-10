@@ -372,7 +372,21 @@ fn run_incremental_rescan(
 
 #[tauri::command]
 pub async fn read_audio_file(path: String) -> Result<Vec<u8>, String> {
-    tokio::fs::read(&path)
+    let p = Path::new(&path);
+    crate::infrastructure::fs::validate_audio_file_path(p)?;
+
+    let meta = tokio::fs::metadata(p)
+        .await
+        .map_err(|e| format!("Error accediendo a metadatos de '{}': {}", path, e))?;
+
+    if meta.len() > crate::infrastructure::fs::MAX_AUDIO_READ_BYTES {
+        return Err(format!(
+            "El archivo de audio excede el límite de seguridad de {} MB para carga en memoria",
+            crate::infrastructure::fs::MAX_AUDIO_READ_BYTES / (1024 * 1024)
+        ));
+    }
+
+    tokio::fs::read(p)
         .await
         .map_err(|e| format!("Error al leer archivo de audio: {}", e))
 }

@@ -17,6 +17,14 @@ use wma_adapter::WmaAdapter;
 /// diferentes alfabetos base64 (estándar, sin padding, URL-safe) y detecta automáticamente
 /// el tipo MIME real leyendo los bytes mágicos de la cabecera.
 pub fn decode_image_data(raw: &str) -> Result<(Vec<u8>, String), String> {
+    // 0. Validación de tamaño máximo de entrada para prevenir saturación de memoria (DoS)
+    if raw.len() > crate::infrastructure::fs::MAX_IMAGE_BASE64_BYTES {
+        return Err(format!(
+            "La imagen en base64 excede el tamaño máximo permitido de {} MB",
+            crate::infrastructure::fs::MAX_IMAGE_BASE64_BYTES / (1024 * 1024)
+        ));
+    }
+
     // 1. Quitar prefijo data URL si existe (ej. "data:image/png;base64,")
     let b64_clean = if let Some(idx) = raw.find(',') {
         &raw[idx + 1..]

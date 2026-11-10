@@ -107,84 +107,90 @@ fn decode_audio_mono_raw(
                     continue;
                 }
 
-                // Decodificar a mono
+                // Decodificar a mono con salvaguarda de límites de canales por buffer
                 match decoded {
                     AudioBufferRef::F32(buf) => {
+                        let actual_channels = buf.spec().channels.count().min(channels).max(1);
                         for frame in 0..frames_in_packet {
                             if skipped_frames < skip_frames {
                                 skipped_frames += 1;
                                 continue;
                             }
                             let mut sum = 0.0f32;
-                            for ch in 0..channels {
+                            for ch in 0..actual_channels {
                                 sum += buf.chan(ch)[frame];
                             }
-                            mono_samples.push(sum / channels as f32);
+                            mono_samples.push(sum / actual_channels as f32);
                         }
                     }
                     AudioBufferRef::S16(buf) => {
+                        let actual_channels = buf.spec().channels.count().min(channels).max(1);
                         for frame in 0..frames_in_packet {
                             if skipped_frames < skip_frames {
                                 skipped_frames += 1;
                                 continue;
                             }
                             let mut sum = 0.0f32;
-                            for ch in 0..channels {
+                            for ch in 0..actual_channels {
                                 sum += (buf.chan(ch)[frame] as f32) / 32768.0;
                             }
-                            mono_samples.push(sum / channels as f32);
+                            mono_samples.push(sum / actual_channels as f32);
                         }
                     }
                     AudioBufferRef::U8(buf) => {
+                        let actual_channels = buf.spec().channels.count().min(channels).max(1);
                         for frame in 0..frames_in_packet {
                             if skipped_frames < skip_frames {
                                 skipped_frames += 1;
                                 continue;
                             }
                             let mut sum = 0.0f32;
-                            for ch in 0..channels {
+                            for ch in 0..actual_channels {
                                 sum += ((buf.chan(ch)[frame] as f32) - 128.0) / 128.0;
                             }
-                            mono_samples.push(sum / channels as f32);
+                            mono_samples.push(sum / actual_channels as f32);
                         }
                     }
                     AudioBufferRef::S24(buf) => {
+                        let actual_channels = buf.spec().channels.count().min(channels).max(1);
                         for frame in 0..frames_in_packet {
                             if skipped_frames < skip_frames {
                                 skipped_frames += 1;
                                 continue;
                             }
                             let mut sum = 0.0f32;
-                            for ch in 0..channels {
+                            for ch in 0..actual_channels {
                                 sum += (buf.chan(ch)[frame].0 as f32) / 8388608.0;
                             }
-                            mono_samples.push(sum / channels as f32);
+                            mono_samples.push(sum / actual_channels as f32);
                         }
                     }
                     AudioBufferRef::S32(buf) => {
+                        let actual_channels = buf.spec().channels.count().min(channels).max(1);
                         for frame in 0..frames_in_packet {
                             if skipped_frames < skip_frames {
                                 skipped_frames += 1;
                                 continue;
                             }
                             let mut sum = 0.0f32;
-                            for ch in 0..channels {
+                            for ch in 0..actual_channels {
                                 sum += (buf.chan(ch)[frame] as f32) / 2147483648.0;
                             }
-                            mono_samples.push(sum / channels as f32);
+                            mono_samples.push(sum / actual_channels as f32);
                         }
                     }
                     AudioBufferRef::F64(buf) => {
+                        let actual_channels = buf.spec().channels.count().min(channels).max(1);
                         for frame in 0..frames_in_packet {
                             if skipped_frames < skip_frames {
                                 skipped_frames += 1;
                                 continue;
                             }
                             let mut sum = 0.0f64;
-                            for ch in 0..channels {
+                            for ch in 0..actual_channels {
                                 sum += buf.chan(ch)[frame];
                             }
-                            mono_samples.push((sum / channels as f64) as f32);
+                            mono_samples.push((sum / actual_channels as f64) as f32);
                         }
                     }
                     _ => {}

@@ -75,9 +75,7 @@ pub async fn rename_single_file(
 
         let new_path = parent.join(&final_filename);
 
-        if new_path.exists() && new_path != old {
-            return Err(format!("Ya existe un archivo llamado '{}' en esta carpeta.", final_filename));
-        }
+        crate::infrastructure::fs::validate_safe_rename(old, &new_path)?;
 
         if new_path != old {
             std::fs::rename(old, &new_path)

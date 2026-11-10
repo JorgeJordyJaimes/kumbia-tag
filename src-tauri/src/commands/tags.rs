@@ -13,9 +13,20 @@ pub async fn read_tracks_metadata(paths: Vec<String>) -> Result<Vec<AudioMetadat
         let results: Vec<AudioMetadata> = paths
             .par_iter()
             .map(|p| {
-                registry.read_tags(Path::new(p)).unwrap_or_else(|_| AudioMetadata {
+                let path = Path::new(p);
+                if !crate::infrastructure::fs::is_valid_audio_path(path) || !path.exists() {
+                    return AudioMetadata {
+                        path: p.clone(),
+                        filename: path
+                            .file_name()
+                            .map(|f| f.to_string_lossy().to_string())
+                            .unwrap_or_default(),
+                        ..Default::default()
+                    };
+                }
+                registry.read_tags(path).unwrap_or_else(|_| AudioMetadata {
                     path: p.clone(),
-                    filename: Path::new(p)
+                    filename: path
                         .file_name()
                         .map(|f| f.to_string_lossy().to_string())
                         .unwrap_or_default(),
@@ -49,8 +60,10 @@ pub async fn save_tracks_metadata(
 #[tauri::command]
 pub async fn read_track_cover(path: String) -> Result<Option<String>, String> {
     tokio::task::spawn_blocking(move || {
+        let p = Path::new(&path);
+        crate::infrastructure::fs::validate_audio_file_path(p)?;
         let registry = TagRepositoryRegistry::new();
-        registry.read_cover_base64(Path::new(&path))
+        registry.read_cover_base64(p)
     })
     .await
     .map_err(|e| e.to_string())?
