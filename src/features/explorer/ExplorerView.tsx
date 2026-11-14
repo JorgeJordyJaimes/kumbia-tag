@@ -53,13 +53,23 @@ const FORMAT_PRIORITY_ORDER: Record<ReleaseFormat, number> = {
 function detectFormatType(
   rawAlbum: string,
   isSingle: boolean,
-  badgeText: string
+  badgeText: string,
+  releaseFormat?: string
 ): ReleaseFormat {
+  if (releaseFormat) {
+    const rf = releaseFormat.trim().toUpperCase();
+    if (rf === "45" || rf === "SINGLE" || rf === "SENCILLO") return "Single";
+    if (rf === "LP") return "LP";
+    if (rf === "EP") return "EP";
+    if (rf === "CASSETTE" || rf === "CASSETE" || rf === "K7") return "Cassette";
+    if (rf === "CD") return "CD";
+  }
+
   const text = `${rawAlbum} ${badgeText}`.toLowerCase();
   if (/\b(cassette|casete|k7)\b/i.test(text)) return "Cassette";
   if (/\b(cd|compact\s*disc)\b/i.test(text)) return "CD";
   if (/\bep\b/i.test(text)) return "EP";
-  if (isSingle || /\b(single|45\s*rpm|sencillo|lado\s*[ab])\b/i.test(text)) return "Single";
+  if (isSingle || /\b(single|singles|45\s*rpm|45rpm|45\b|sencillo|lado\s*[ab])\b/i.test(text)) return "Single";
   return "LP";
 }
 
@@ -203,11 +213,58 @@ function getTrackParentFolder(filePath: string): string {
 }
 
 function cleanSideSuffix(text: string): string {
+  if (!text) return "";
   return text
-    .replace(/\s*[\(\[\-_]?\s*(lado|side|cara)\s*[ab][\)\]]?\s*/gi, "")
-    .replace(/\s*[\(\[]\s*[ab]\s*[\)\]]\s*/gi, "")
-    .replace(/\s+-\s+[ab]$/gi, "")
+    // "Lado A", "Lado B", "Cara A", "Cara B", "Side A", "Side B", etc.
+    .replace(/\s*[\(\[\-_/]?\s*(lado|side|cara)\s*[ab12][\)\]]?\s*/gi, " ")
+    // "A1", "B1", "A2", "B2" al final o como token independiente
+    .replace(/\s*[\(\[\-_/]?\s*[ab][12][\)\]]?\s*$/gi, " ")
+    .replace(/\s*[\(\[\-_/]?\s*[ab][12][\)\]]?\s+/gi, " ")
+    // "(A)", "(B)", "[A]", "[B]"
+    .replace(/\s*[\(\[]\s*[ab]\s*[\)\]]\s*/gi, " ")
+    // " - A", " - B", " / A", " / B" al final
+    .replace(/\s*[\-_/]\s*[ab]$/gi, " ")
+    // " A" o " B" al final tras espacio
+    .replace(/\s+[ab]$/gi, " ")
+    // Espacios múltiples a un solo espacio
+    .replace(/\s+/g, " ")
     .trim();
+}
+
+/**
+ * Detecta si el nombre del álbum comienza con un prefijo numérico de Single/45
+ * (ej: "01", "02", "10", "20", "01 A1", "02 Lado A", "01 - Tema").
+ * Excluye años de 4 dígitos (ej: 1980, 2005) y títulos de compilaciones/LPs (ej: "20 Años", "10 Éxitos").
+ * Retorna el número formateado con padding de 2 dígitos (ej: "01", "02", "10").
+ */
+function getSingleNumberPrefix(albumName?: string | null): string | null {
+  if (!albumName) return null;
+  const trimmed = albumName.trim();
+  if (!trimmed) return null;
+
+  // Si contiene palabras clave explícitas de LP / compilación con números, no es un single numérico
+  if (
+    /\b(a[ñn]os|aniversario|[eé]xitos|volumen|vol\b|vol\.|ca[ñn]onazos|antolog[ií]a|colecci[oó]n|disco\s+de\s+oro|grandes)\b/i.test(
+      trimmed
+    )
+  ) {
+    return null;
+  }
+
+  // Coincide con 1 a 3 dígitos al inicio: "01", "02", "10", "01 A1", "01-A", "02 Lado A", etc.
+  const match = trimmed.match(/^(\d{1,3})(?:[\s\-_\/.]+(.*)|([a-zA-Z].*)|$)/);
+  if (!match) return null;
+
+  const numStr = match[1];
+  const numVal = parseInt(numStr, 10);
+
+  // Descartar si parece un año
+  if (numStr.length >= 4 || (numVal >= 1900 && numVal <= 2099)) {
+    return null;
+  }
+
+  // Normalizar con padding mínimo de 2 dígitos ("1" -> "01", "01" -> "01", "10" -> "10")
+  return numVal < 100 ? numVal.toString().padStart(2, "0") : numVal.toString();
 }
 
 function isGenericSingleAlbum(albumName?: string | null): boolean {
@@ -514,6 +571,7 @@ export const ExplorerView: React.FC = () => {
 
     // Paso 1: Agrupar preliminarmente por disco físico / producción
     // Un LP o Single se identifica por su álbum + grupo, o por su número de catálogo,
+    // o por su prefijo numérico de single (ej: "01", "02", "10", "20") + grupo,
     // o por su carpeta y nombre base si es single genérico.
     const discMap = new Map<string, {
       tracks: AudioMetadata[];
@@ -521,6 +579,8 @@ export const ExplorerView: React.FC = () => {
       groupName: string;
       isExplicitGenericSingle: boolean;
       catalogNumber?: string;
+      singleNumPrefix?: string;
+      hasExplicitSingleFormat?: boolean;
     }>();
 
     for (const t of activeArtist.tracks) {
@@ -530,13 +590,34 @@ export const ExplorerView: React.FC = () => {
       const catalog = t.catalog_number?.trim() || "";
       const folder = getTrackParentFolder(t.path);
 
+      // Metadato explícito de formato (45, LP, EP, Cassette, CD)
+      const rf = t.release_format?.trim().toUpperCase();
+      const isExplicitSingleFormat = rf === "45" || rf === "SINGLE" || rf === "SENCILLO";
+      const isExplicitLPFormat = rf === "LP";
+
+      // Prefijo numérico si el álbum empieza por un número como "01", "02", "10", "20"...
+      const singleNumPrefix = !isExplicitLPFormat ? getSingleNumberPrefix(rawAlb) : null;
+
       let discKey: string;
 
       if (catalog) {
         // Catálogo es el identificador físico más fiable
         discKey = `cat:::${catalog.toLowerCase()}:::${group.toLowerCase()}`;
+      } else if (singleNumPrefix) {
+        // Si el álbum empieza por un número (ej. "01 A1", "01 B1", "02 Lado A", "10", "20"),
+        // se agrupan ambos lados bajo el mismo prefijo numérico de 45 y grupo musical
+        discKey = `sgl_num:::${singleNumPrefix.toLowerCase()}:::${group.toLowerCase()}`;
+      } else if (isExplicitSingleFormat) {
+        // Si tiene formato explícito 45/Single, limpiamos el sufijo de lado si tiene álbum
+        const cleanAlb = cleanSideSuffix(rawAlb);
+        if (cleanAlb && !isGeneric) {
+          discKey = `sgl_rf:::${cleanAlb.toLowerCase()}:::${group.toLowerCase()}`;
+        } else {
+          const baseName = cleanSideSuffix(t.title || t.filename);
+          discKey = `sgl:::${folder.toLowerCase()}:::${baseName.toLowerCase()}:::${group.toLowerCase()}`;
+        }
       } else if (!isGeneric) {
-        // Álbum con nombre específico (ej. "Disco de Oro") separado ESTRICTAMENTE por grupo
+        // Álbum con nombre específico (ej. "Disco de Oro", "Invasión Musical")
         discKey = `alb:::${rawAlb.toLowerCase()}:::${group.toLowerCase()}`;
       } else {
         // Single genérico (sin álbum o álbum "Single"/"45 RPM"):
@@ -552,9 +633,18 @@ export const ExplorerView: React.FC = () => {
           groupName: group,
           isExplicitGenericSingle: isGeneric,
           catalogNumber: catalog || undefined,
+          singleNumPrefix: singleNumPrefix || undefined,
+          hasExplicitSingleFormat: isExplicitSingleFormat || undefined,
         });
       }
-      discMap.get(discKey)!.tracks.push(t);
+      const entry = discMap.get(discKey)!;
+      entry.tracks.push(t);
+      if (singleNumPrefix && !entry.singleNumPrefix) {
+        entry.singleNumPrefix = singleNumPrefix;
+      }
+      if (isExplicitSingleFormat) {
+        entry.hasExplicitSingleFormat = true;
+      }
     }
 
     const releases: ReleaseContainer[] = [];
@@ -574,73 +664,120 @@ export const ExplorerView: React.FC = () => {
       // Sello / Publisher común
       const unifiedPublisher = discTracks.find((t) => t.publisher && t.publisher.trim())?.publisher?.trim();
 
-      // Es un Single/45 RPM únicamente si:
-      // - El álbum es genérico o vacío ("Single", "45 RPM", "Sencillo", "Desconocido", etc.)
-      // - O el nombre del álbum/título indica explícitamente formato Single / 45 RPM
-      // Si el álbum tiene un título real (como "Invasión Musical"), es siempre un LP completo
-      // y nunca debe separarse en lados sueltos aunque tenga 1 o 2 temas.
-      const isExplicitSingle =
-        entry.isExplicitGenericSingle ||
-        /\b(single|singles|45\s*rpm|45rpm|sencillo|sencillos|disco\s*de\s*45)\b/i.test(rawAlbum);
-
-      if (isExplicitSingle) {
-        // Ordenar internamente los lados del 45 (Lado A antes que Lado B, o por track_number)
-        discTracks.sort((a, b) => {
-          if (a.track_number && b.track_number && a.track_number !== b.track_number) {
-            return a.track_number - b.track_number;
-          }
-          const aText = `${a.title || ""} ${a.filename}`.toLowerCase();
-          const bText = `${b.title || ""} ${b.filename}`.toLowerCase();
-          const aIsA = /lado\s*a|\(a\)|side\s*a|\b0?1\b/.test(aText);
-          const bIsA = /lado\s*a|\(a\)|side\s*a|\b0?1\b/.test(bText);
-          const aIsB = /lado\s*b|\(b\)|side\s*b|\b0?2\b/.test(aText);
-          const bIsB = /lado\s*b|\(b\)|side\s*b|\b0?2\b/.test(bText);
-          if (aIsA && !bIsA) return -1;
-          if (!aIsA && bIsA) return 1;
-          if (!aIsB && bIsB) return -1;
-          if (aIsB && !bIsB) return 1;
-          return a.filename.localeCompare(b.filename);
+      // Comprobar si algún track tiene formato explícito
+      const hasExplicitSingleFormat =
+        entry.hasExplicitSingleFormat ||
+        discTracks.some((t) => {
+          const rf = t.release_format?.trim().toUpperCase();
+          return rf === "45" || rf === "SINGLE" || rf === "SENCILLO";
         });
+      const isFormatLP = discTracks.some(
+        (t) => t.release_format?.trim().toUpperCase() === "LP"
+      );
+      const hasSingleNumber = !!entry.singleNumPrefix;
 
-        // Crear una tarjeta por cada lado del 45, vinculadas por discKey y con el año heredado
-        discTracks.forEach((singleTrack, sIdx) => {
-          const trackTitle = singleTrack.title || singleTrack.filename;
-          const plays = trackStats[singleTrack.path]?.playCount || 0;
-          const badgeText = discTracks.length === 2
-            ? (sIdx === 0 ? "45 · LADO A" : "45 · LADO B")
-            : "SINGLE 45";
+      // Un release es Single / 45 RPM si:
+      // 1. Tiene formato explícito "45" o "Single" (y no es LP)
+      // 2. O empieza por prefijo numérico (ej: "01", "02", "10", "20") con <= 4 canciones y no es LP explícito
+      // 3. O el álbum es genérico ("Single", "45 RPM", "Sencillo", etc.)
+      // 4. O el nombre del álbum contiene palabras explícitas de single/45rpm
+      const isSingle45 =
+        !isFormatLP &&
+        (hasExplicitSingleFormat ||
+          (hasSingleNumber && discTracks.length <= 4) ||
+          entry.isExplicitGenericSingle ||
+          /\b(single|singles|45\s*rpm|45rpm|sencillo|sencillos|disco\s*de\s*45)\b/i.test(rawAlbum));
 
-          releases.push({
-            id: `single-${singleTrack.path}-${sIdx}`,
-            isSingle: true,
-            formatType: detectFormatType(rawAlbum, true, badgeText),
-            displayTitle: trackTitle,
-            originalAlbumName: rawAlbum && !entry.isExplicitGenericSingle ? rawAlbum : undefined,
-            groupName: group,
-            year: unifiedYear, // Ambos lados comparten exactamente el mismo año heredado
-            publisher: unifiedPublisher || singleTrack.publisher,
-            badgeText,
-            tracks: [singleTrack],
-            totalPlays: plays,
-            repTrack: singleTrack,
-            discKey,
-            discTrackIndex: sIdx, // 0 para Lado A, 1 para Lado B
-          });
+      // Ordenar internamente las pistas: Lado A antes que Lado B, o por track_number
+      discTracks.sort((a, b) => {
+        // 1. Por physical_side si existe
+        const sideA = (a.physical_side || "").trim().toUpperCase();
+        const sideB = (b.physical_side || "").trim().toUpperCase();
+        if (sideA && sideB && sideA !== sideB) {
+          if (sideA.startsWith("A") && !sideB.startsWith("A")) return -1;
+          if (!sideA.startsWith("A") && sideB.startsWith("A")) return 1;
+        }
+
+        // 2. Por track_number si existe
+        if (a.track_number && b.track_number && a.track_number !== b.track_number) {
+          return a.track_number - b.track_number;
+        }
+
+        // 3. Por detección de Lado A / Lado B / A1 / B1 en álbum, título o filename
+        const aText = `${a.album || ""} ${a.title || ""} ${a.filename}`.toLowerCase();
+        const bText = `${b.album || ""} ${b.title || ""} ${b.filename}`.toLowerCase();
+        const aIsA = /\b(a1|lado\s*a|cara\s*a|side\s*a|\(a\)|\[a\]|- a\b)\b/i.test(aText);
+        const bIsA = /\b(a1|lado\s*a|cara\s*a|side\s*a|\(a\)|\[a\]|- a\b)\b/i.test(bText);
+        const aIsB = /\b(b1|lado\s*b|cara\s*b|side\s*b|\(b\)|\[b\]|- b\b)\b/i.test(aText);
+        const bIsB = /\b(b1|lado\s*b|cara\s*b|side\s*b|\(b\)|\[b\]|- b\b)\b/i.test(bText);
+
+        if (aIsA && !bIsA) return -1;
+        if (!aIsA && bIsA) return 1;
+        if (!aIsB && bIsB) return -1;
+        if (aIsB && !bIsB) return 1;
+
+        return a.filename.localeCompare(b.filename, undefined, { numeric: true });
+      });
+
+      if (isSingle45) {
+        const totalSinglePlays = discTracks.reduce(
+          (acc, t) => acc + (trackStats[t.path]?.playCount || 0),
+          0
+        );
+        const rep = discTracks.find((t) => t.has_cover || t.cover_base64) || discTracks[0];
+
+        // Determinar título a mostrar para el Single:
+        // Si tiene prefijo numérico ("01", "02"...), limpiar sufijos de lado de "01 A1" -> "01"
+        let displayTitle = "";
+        if (entry.singleNumPrefix) {
+          const cleaned = cleanSideSuffix(rawAlbum);
+          displayTitle = cleaned || entry.singleNumPrefix;
+        } else if (rawAlbum && !entry.isExplicitGenericSingle) {
+          displayTitle = cleanSideSuffix(rawAlbum) || rawAlbum;
+        } else {
+          displayTitle = cleanSideSuffix(discTracks[0].title || discTracks[0].filename) || "Single 45";
+        }
+
+        const badgeText = `45 (${discTracks.length} ${discTracks.length === 1 ? "tema" : "temas"})`;
+
+        releases.push({
+          id: `single-${discKey}`,
+          isSingle: true,
+          formatType: "Single",
+          displayTitle,
+          originalAlbumName: rawAlbum && !entry.isExplicitGenericSingle ? rawAlbum : undefined,
+          groupName: group,
+          year: unifiedYear,
+          publisher: unifiedPublisher || rep.publisher,
+          badgeText,
+          tracks: discTracks,
+          totalPlays: totalSinglePlays,
+          repTrack: rep,
+          discKey,
+          discTrackIndex: 0,
         });
       } else {
-        // Es un LP completo (o EP / Cassette / CD según tags)
+        // Es un LP completo (o EP / Cassette / CD según tags y metadato release_format)
         const totalAlbumPlays = discTracks.reduce(
           (acc, t) => acc + (trackStats[t.path]?.playCount || 0),
           0
         );
-        const rep = discTracks.find((t) => t.has_cover) || discTracks[0];
-        const badgeText = `LP (${discTracks.length} ${discTracks.length === 1 ? "tema" : "temas"})`;
+        const rep = discTracks.find((t) => t.has_cover || t.cover_base64) || discTracks[0];
+        const detectedFormat = detectFormatType(
+          rawAlbum,
+          false,
+          "",
+          discTracks[0]?.release_format
+        );
+        const badgeText = `${detectedFormat} (${discTracks.length} ${
+          discTracks.length === 1 ? "tema" : "temas"
+        })`;
 
         releases.push({
           id: `album-${discKey}`,
           isSingle: false,
-          formatType: detectFormatType(rawAlbum, false, badgeText),
-          displayTitle: rawAlbum,
+          formatType: detectedFormat,
+          displayTitle: rawAlbum || "Álbum sin título",
           originalAlbumName: rawAlbum,
           groupName: group,
           year: unifiedYear,
@@ -673,7 +810,7 @@ export const ExplorerView: React.FC = () => {
     // 1. Grupos ordenados por el año más antiguo en que el cantante grabó con ellos (primer grupo primero)
     // 2. Para cada grupo, orden por Formato: LP -> Single (45 RPM) -> EP -> Cassette -> CD
     // 3. Para cada formato del mismo grupo, orden cronológico ascendente (el LP más antiguo primero: 1980, 1981...; el Single más antiguo primero)
-    // 4. Para singles físicos del mismo disco (mismo discKey), Lado A antes de Lado B
+    // 4. Desempate por título con orden numérico natural ("01", "02", "10"...)
     releases.sort((a, b) => {
       const groupA = (a.groupName || "").trim().toLowerCase();
       const groupB = (b.groupName || "").trim().toLowerCase();
@@ -696,13 +833,8 @@ export const ExplorerView: React.FC = () => {
       const yearB = b.year && b.year > 0 ? b.year : 9999;
       if (yearA !== yearB) return yearA - yearB;
 
-      // Regla 4: Singles de un mismo 45 físico (Lado A antes que Lado B)
-      if (a.discKey && b.discKey && a.discKey === b.discKey) {
-        return (a.discTrackIndex ?? 0) - (b.discTrackIndex ?? 0);
-      }
-
-      // Desempate por título
-      return a.displayTitle.localeCompare(b.displayTitle);
+      // Regla 4: Desempate por título natural numérico ("01", "02", "10"...)
+      return a.displayTitle.localeCompare(b.displayTitle, undefined, { numeric: true });
     });
 
     return releases;
@@ -1085,7 +1217,12 @@ export const ExplorerView: React.FC = () => {
                         ▶ {getArtistPlayCount(activeArtist.key) || activeArtist.totalPlays} reproducciones
                       </span>
                       <span>·</span>
-                      <span className="text-slate-200">{artistReleases.length} producciones</span>
+                      <span className="text-slate-200">
+                        {artistReleases.length}{" "}
+                        {artistReleases.length === 1
+                          ? "producción"
+                          : "producciones"}
+                      </span>
                       <span>·</span>
                       <span className="text-slate-400">{activeArtist.count} temas locales</span>
                     </div>
@@ -1425,8 +1562,10 @@ export const ExplorerView: React.FC = () => {
                                         </>
                                       ) : (
                                         <>
-                                          <span className="group-hover:hidden tabular-nums">
-                                            {track.track_number || idx + 1}
+                                          <span className="group-hover:hidden tabular-nums font-mono">
+                                            {currentRelease.isSingle && track.physical_side
+                                              ? track.physical_side
+                                              : (track.track_number || idx + 1)}
                                           </span>
                                           <Play className="w-3.5 h-3.5 hidden group-hover:inline fill-emerald-400 text-emerald-400" />
                                         </>
@@ -1556,10 +1695,16 @@ export const ExplorerView: React.FC = () => {
                               className={`absolute ${isLaptop ? "top-1 left-1 px-1.5 py-0.2 text-[8px]" : "top-1.5 left-1.5 px-2 py-0.5 text-[9px]"} rounded font-mono font-bold border ${
                                 rel.isSingle
                                   ? "bg-red-950/90 text-red-300 border-red-500/40"
+                                  : rel.formatType === "EP"
+                                  ? "bg-purple-950/90 text-purple-300 border-purple-500/40"
+                                  : rel.formatType === "Cassette"
+                                  ? "bg-cyan-950/90 text-cyan-300 border-cyan-500/40"
+                                  : rel.formatType === "CD"
+                                  ? "bg-sky-950/90 text-sky-300 border-sky-500/40"
                                   : "bg-black/80 text-amber-300 border-amber-500/30"
                               }`}
                             >
-                              {rel.badgeText.includes("LADO") ? rel.badgeText.replace("45 · ", "") : (rel.isSingle ? "45" : "LP")}
+                              {rel.isSingle ? "45" : (rel.formatType || "LP")}
                             </span>
 
                             {/* Overlay Play Icon on Hover */}

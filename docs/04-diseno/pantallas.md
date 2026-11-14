@@ -80,7 +80,12 @@ La ventana de KumbiaTag se estructura verticalmente en cuatro estratos inmutable
 ## 3. 🧭 Pestaña [ Explorador ]: Auditorías y Detector de Versiones
 
 El Explorador ofrece cuatro sub-vistas analíticas de la fonoteca:
-1. **Artistas:** Agrupación facetada y conteo de obras por intérprete/grupo.
+1. **Artistas / Discografía:** Agrupación facetada y conteo de obras por intérprete o grupo orquestal. Incluye el escenario Vinyl Hero Stage con portada centrada, cascada de metadatos (año, sello, formato), tabla interactiva de canciones y carrusel inferior de producciones discográficas.
+   - **Clasificación y Agrupación de Singles 45 RPM:**
+     - *Detección por Prefijo Numérico del Álbum:* Si el nombre de álbum inicia con un prefijo numérico de 1 a 3 dígitos (ej: `01 A1`, `01 B1`, `02 Lado A`, `02 Lado B`, `10`, `20`), la vista extrae el prefijo normalizado (`01`, `02`, `10`) y agrupa ambos lados del disco (Lado A y Lado B) bajo una sola producción fonográfica unificada con la etiqueta y badge de **`45`** (en lugar de tratarlos como LPs independientes). Se descartan años de 4 dígitos (1900–2099) y compilaciones con palabras clave de LP (`años`, `aniversario`, `éxitos`, `volumen`, `cañonazos`, `antología`, `disco de oro`).
+     - *Detección por Metadato `release_format`:* Si los archivos poseen el metadato explícito `release_format` (`45`, `Single`, `Sencillo`), se agrupan y etiquetan de forma prioritaria con badge `45`.
+     - *Badges Físicos de Vinilo y Colores:* El distintivo de formato proyecta `45 (X temas)` en estilo vinilo rojo/rosa (`bg-rose-950/80 text-rose-300 border-rose-500/40`), mientras que los LPs mantienen `LP (X temas)` en ámbar/oro (`bg-black/80 text-amber-300 border-amber-500/30`). En el carrusel de producciones, el badge superior de la carátula proyecta `45` de forma concisa.
+     - *Ordenación Interna de Lados:* Las pistas de un 45 se ordenan automáticamente situando el Lado A antes del Lado B (verificando `physical_side` 'A'/'B', `track_number` o marcas `Lado A` / `A1` / `Lado B` / `B1` en títulos y nombres de archivo). En la columna `#` de la tabla de temas, se despliega el lado físico de vinilo (`A`, `B`) cuando está disponible.
 2. **Sellos y Catálogo:** Desglose cronológico de lanzamientos por casa disquera.
 3. **Carpetas:** Árbol físico de directorios con salud de metadatos.
 4. **Versiones (Letras):** Algoritmo de detección de temas camuflados o versiones alternativas basado en similitud de texto normalizado (Jaccard token overlap y n-gramas). Agrupa pistas que comparten letras idénticas o ligeramente modificadas con nombres de canción o intérpretes distintos, permitiendo reproducir cada pista in situ o cargarlas en bloque en el Editor.
