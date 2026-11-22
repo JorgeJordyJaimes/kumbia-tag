@@ -55,6 +55,18 @@ export const MetadataEditor: React.FC = () => {
   const isSingle = selectedTracks.length === 1;
   const isMultiple = selectedTracks.length > 1;
   const current = isSingle ? selectedTracks[0] : null;
+  const isBasicOnlyFormat =
+    selectedTracks.length > 0 &&
+    selectedTracks.every((track) =>
+      ["WMA", "ASF"].includes((track.format || "").toUpperCase())
+    );
+
+  // WMA/ASF no escriben campos fonográficos: evitar que el usuario edite una pestaña engañosa.
+  useEffect(() => {
+    if (isBasicOnlyFormat && activeInspectorTab === "advanced") {
+      setActiveInspectorTab("general");
+    }
+  }, [isBasicOnlyFormat, activeInspectorTab]);
 
   // Form state - Campos Estándar
   const [title, setTitle] = useState("");
@@ -802,8 +814,16 @@ export const MetadataEditor: React.FC = () => {
 
         <button
           type="button"
-          onClick={() => setActiveInspectorTab("advanced")}
-          className={`flex-1 py-1.5 text-xs font-semibold rounded-t-md border-b-2 transition flex items-center justify-center gap-1.5 ${
+          onClick={() => {
+            if (!isBasicOnlyFormat) setActiveInspectorTab("advanced");
+          }}
+          disabled={isBasicOnlyFormat}
+          title={
+            isBasicOnlyFormat
+              ? "WMA/ASF solo admite metadatos básicos: los campos fonográficos no se guardan en este formato"
+              : "Catalogación fonográfica avanzada"
+          }
+          className={`flex-1 py-1.5 text-xs font-semibold rounded-t-md border-b-2 transition flex items-center justify-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed ${
             activeInspectorTab === "advanced"
               ? "text-emerald-500 border-emerald-500 bg-white dark:bg-[#0B0F12]"
               : "text-slate-400 hover:text-slate-200 border-transparent hover:bg-white/[0.03]"
@@ -816,6 +836,13 @@ export const MetadataEditor: React.FC = () => {
           </span>
         </button>
       </div>
+
+      {isBasicOnlyFormat && (
+        <div className="mx-3 mt-2 px-2.5 py-1.5 rounded-md bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-700 dark:text-amber-300 flex items-center gap-1.5 flex-shrink-0">
+          <span className="font-bold">WMA/ASF:</span>
+          <span>soporte básico. Los campos fonográficos avanzados no se guardan en este formato.</span>
+        </div>
+      )}
 
       {/* Editor Form */}
       <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-3.5 space-y-3">

@@ -21,7 +21,7 @@ La siguiente matriz describe el comportamiento **verificado en código** a trav�
 | **`.wav` / `.wave`** | Waveform PCM | ✔ chunk ID3 | ✔ chunk ID3 | ✔ / ✔ | ✔ | `id3` 1.16 | El chunk ID3 se añade al RIFF. |
 | **`.aiff` / `.aif`** | Audio Interchange File Format | ✔ chunk ID3 | ✔ chunk ID3 | ✔ / ✔ | ✔ | `id3` 1.16 | Mismo adaptador que MP3/WAV. |
 | **`.m4a` / `.mp4` / `.aac`** | MPEG-4 Part 14 | ✔ átomos MP4 | ✔ átomos MP4 | ✔ / ✔ | ✔ | `mp4ameta` 0.12 | Campos fonográficos en `----:com.apple.iTunes:*`. |
-| **`.wma` / `.asf`** | Windows Media / ASF | ✔ básico | ✔ básico | ✔ / ✔ (ID3 embebido) | ⚠️ no verificado | Adaptador ASF/WMA propio | **Soporte básico oficial.** Escribe título, artista, álbum, artista del álbum, año, género, BPM, tono, comentario, letra, catálogo y carátula. No escribe campos fonográficos, discos ni letras estructuradas. |
+| **`.wma` / `.asf`** | Windows Media / ASF | ✔ básico | ✔ básico | ✔ / ✔ (ID3 embebido) | ⚠️ no verificado | Adaptador ASF/WMA propio | **Soporte básico oficial.** Escribe título, artista, álbum, artista del álbum, año, género, BPM, tono, comentario, letra, catálogo y carátula. No escribe campos fonográficos, discos ni letras estructuradas. El inspector deshabilita la pestaña **Avanzadas** para estos formatos. |
 
 ### 1.1. Leyenda
 

@@ -17,7 +17,7 @@
 ### 🎵 Formatos (`fix` / `feat`)
 
 - **OGG y Opus retirados (`DEC-014`):** ya no se escanean, no se listan y no se aceptan por IPC. Se eliminaron de `SUPPORTED_AUDIO_EXTENSIONS`, del escáner y del rescan incremental. El escáner ahora usa `is_valid_audio_extension()` como fuente única.
-- **WMA/ASF declarado soporte básico oficial (`DEC-015`):** `.asf` se añadió a la allowlist. Se mantiene lectura/escritura de campos generales, carátula y letra simple; los campos fonográficos avanzados y discos no se escriben en WMA.
+- **WMA/ASF declarado soporte básico oficial (`DEC-015`):** `.asf` se añadió a la allowlist. Se mantiene lectura/escritura de campos generales, carátula y letra simple; los campos fonográficos avanzados y discos no se escriben en WMA. El inspector deshabilita la pestaña **Avanzadas** y muestra un aviso para estos formatos.
 - **CSV Kumbia Sound:** corregido el contrato documental a **31 columnas** (la fuente es `KUMBIA_SOUND_HEADERS`).
 
 ### 🌐 Red (`chore`)

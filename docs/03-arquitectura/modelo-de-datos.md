@@ -104,7 +104,7 @@ export interface AudioMetadata {
 | **Letra** | `String` | `USLT` (texto/LRC) + `SYLT` (sincronía binaria) | `LYRICS` | `©lyr` | `WM/Lyrics` |
 | **Comentario** | `String` | `COMM` | `COMMENT` | `©cmt` | `Description` |
 
-> **Nota WMA:** el adaptador ASF/WMA tiene **soporte básico oficial**. Lee los campos generales y la carátula, pero al escribir usa un bloque ID3 embebido y solo cubre título, artista, álbum, artista del álbum, año, género, BPM, tono, comentario, letra, catálogo y carátula. No escribe los campos fonográficos avanzados ni los discos. `.asf` está aceptado en la allowlist.
+> **Nota WMA:** el adaptador ASF/WMA tiene **soporte básico oficial**. Lee los campos generales y la carátula, pero al escribir usa un bloque ID3 embebido y solo cubre título, artista, álbum, artista del álbum, año, género, BPM, tono, comentario, letra, catálogo y carátula. No escribe los campos fonográficos avanzados ni los discos. `.asf` está aceptado en la allowlist y el inspector deshabilita la pestaña **Avanzadas** para estos formatos.
 
 ---
 
