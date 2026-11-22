@@ -1,6 +1,6 @@
 [package]
 name = "kumbia-tag"
-version = "0.3.1"
+version = "0.4.0"
 default-run = "kumbia-tag"
 description = "Modern Audio Tagger & DJ Analyzer (MATA)"
 authors = ["you"]
@@ -34,6 +34,3 @@ base64 = "0.22"
 # Audio Decoding & DSP
 symphonia = { version = "0.5", features = ["all"] }
 rustfft = "6.2"
-
-# Network & APIs
-reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
