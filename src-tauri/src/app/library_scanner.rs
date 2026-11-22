@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 use walkdir::WalkDir;
 use crate::domain::metadata::FolderStats;
 use crate::domain::track::TrackSummary;
+use crate::infrastructure::fs::is_valid_audio_extension;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ScanResult {
@@ -17,7 +18,6 @@ impl LibraryScanner {
     pub fn scan(dir_path: &Path) -> Result<ScanResult, String> {
         let mut tracks = Vec::new();
         let mut folder_stats: HashMap<String, FolderStats> = HashMap::new();
-        let valid_audio = ["mp3", "flac", "m4a", "mp4", "aac", "wav", "ogg", "wma", "aiff", "aif", "opus"];
         let valid_image = ["jpg", "jpeg", "png", "webp", "bmp", "gif"];
 
         // Ensure root is in folder_stats
@@ -87,7 +87,7 @@ impl LibraryScanner {
 
                     if let Some(ext) = path.extension().and_then(|s| s.to_str()) {
                         let ext_lower = ext.to_lowercase();
-                        if valid_audio.contains(&ext_lower.as_str()) {
+                        if is_valid_audio_extension(&ext_lower) {
                             let file_size_bytes = entry.metadata().map(|m| m.len()).unwrap_or(0);
                             let filename = path
                                 .file_name()

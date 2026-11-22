@@ -15,7 +15,7 @@ export interface FormatColorDef {
  * - WAV:  #828e5d (Verde Oliva Técnico)
  * - WMA:  #9f5f97 (Púrpura Malva / Violeta)
  * 
- * Cualquier otro formato (AAC, M4A, OGG, OPUS, AIFF, etc.) queda en blanco
+ * Cualquier otro formato (AAC, M4A, AIFF, ASF, etc.) queda en blanco
  * (estilo neutro aluminio/platino translúcido: bg-white/[0.04] text-white).
  */
 export function getFormatColor(format?: string | null): FormatColorDef {

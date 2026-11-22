@@ -11,6 +11,7 @@ use crate::app::{LibraryIndex, LibraryScanner, IndexedTrack};
 use crate::domain::metadata::AudioMetadata;
 use crate::domain::track::TrackSummary;
 use crate::infrastructure::tags::TagRepositoryRegistry;
+use crate::infrastructure::fs::is_valid_audio_extension;
 use crate::commands::perf::record_scan;
 
 static CANCEL_SCAN: AtomicBool = AtomicBool::new(false);
@@ -271,7 +272,6 @@ fn run_incremental_rescan(
     mut cached_index: LibraryIndex,
     window: &tauri::Window,
 ) -> Result<(), String> {
-    let valid_audio = ["mp3", "flac", "m4a", "mp4", "aac", "wav", "ogg", "wma", "aiff", "aif", "opus"];
     let mut current_disk_files: HashMap<String, (u64, u64)> = HashMap::new();
     let mut modified_or_new: Vec<(String, String)> = Vec::new(); // (rel, abs)
 
@@ -279,7 +279,7 @@ fn run_incremental_rescan(
         if entry.file_type().is_file() {
             let p = entry.path();
             if let Some(ext) = p.extension().and_then(|s| s.to_str()) {
-                if valid_audio.contains(&ext.to_lowercase().as_str()) {
+                if is_valid_audio_extension(&ext.to_lowercase()) {
                     let path_str = p.to_string_lossy().to_string();
                     if let Ok(meta) = entry.metadata() {
                         let size = meta.len();

@@ -1,7 +1,7 @@
 use std::path::Path;
 
 pub const SUPPORTED_AUDIO_EXTENSIONS: &[&str] = &[
-    "mp3", "flac", "m4a", "mp4", "aac", "wav", "wave", "ogg", "wma", "aiff", "aif", "opus",
+    "mp3", "flac", "m4a", "mp4", "aac", "wav", "wave", "wma", "asf", "aiff", "aif",
 ];
 
 pub const MAX_AUDIO_READ_BYTES: u64 = 350 * 1024 * 1024; // 350 MB límite para lectura en memoria
@@ -97,4 +97,30 @@ pub fn validate_safe_rename(original_path: &Path, new_path: &Path) -> Result<(),
     }
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::path::Path;
+
+    #[test]
+    fn acepta_los_formatos_con_adaptador() {
+        for ext in ["mp3", "flac", "m4a", "mp4", "aac", "wav", "wave", "wma", "asf", "aiff", "aif"] {
+            assert!(is_valid_audio_extension(ext), "debería aceptar .{ext}");
+        }
+    }
+
+    #[test]
+    fn rechaza_ogg_y_opus_tras_la_decision_de_alcance() {
+        assert!(!is_valid_audio_extension("ogg"));
+        assert!(!is_valid_audio_extension("opus"));
+        assert!(!is_valid_audio_extension("txt"));
+    }
+
+    #[test]
+    fn valida_rutas_por_extension_sin_tocar_disco() {
+        assert!(is_valid_audio_path(Path::new("C:/Musica/tema.flac")));
+        assert!(!is_valid_audio_path(Path::new("C:/Musica/tema.ogg")));
+    }
 }
