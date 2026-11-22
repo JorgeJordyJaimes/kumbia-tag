@@ -69,7 +69,10 @@ export const StanzaView: React.FC<StanzaViewProps> = ({
       {stanza.isInstrumental ? (
         <>
           <InstrumentalPassage
+            startTime={stanza.startTime}
+            endTime={stanza.endTime}
             duration={instrumentalDuration}
+            isActive={synced && isActiveStanza}
             isLaptop={isLaptop}
             lineRef={(element) =>
               registerRef(
