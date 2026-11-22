@@ -37,6 +37,20 @@ interface KaraokeStageProps {
   isLaptop?: boolean;
 }
 
+/** Lee la traslación vertical actual del contenedor (incluida la animación en curso). */
+function readTranslateY(element: HTMLElement | null): number {
+  if (!element) return 0;
+  const transform = getComputedStyle(element).transform;
+  if (!transform || transform === "none") return 0;
+  try {
+    return new DOMMatrixReadOnly(transform).m42;
+  } catch {
+    return 0;
+  }
+}
+
+const easeOutCubic = (progress: number) => 1 - Math.pow(1 - progress, 3);
+
 export const KaraokeStage: React.FC<KaraokeStageProps> = ({
   lines,
   activeIndex,
@@ -47,6 +61,7 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
   isLaptop = false,
 }) => {
   const viewportRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
   const lineRefs = useRef<(HTMLElement | null)[]>([]);
   const [translateY, setTranslateY] = useState<number>(0);
   const [userScrolling, setUserScrolling] = useState<boolean>(false);
@@ -163,27 +178,80 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
     const viewport = viewportRef.current;
     const targetEl = lineRefs.current[targetIndex] || lineRefs.current[0];
 
-    if (viewport && targetEl) {
+    if (!viewport || !targetEl) {
+      setTranslateY(0);
+      return;
+    }
+
+    const computeOffset = () => {
       const viewportHeight = viewport.clientHeight;
       const lineTop = targetEl.offsetTop;
       const lineHeight = targetEl.offsetHeight;
 
       // En modo normal de teleprompter, centrar la línea activa exactamente al 48% vertical del viewport
-      const targetOffset = stageMode === "normal"
-        ? lineTop - (viewportHeight * 0.48) + (lineHeight / 2)
+      return stageMode === "normal"
+        ? lineTop - viewportHeight * 0.48 + lineHeight / 2
         : targetIndex === 0
         ? 0
         : Math.max(0, lineTop - viewportHeight * (isLaptop ? 0.35 : 0.38) + lineHeight / 2);
+    };
+
+    if (stageMode !== "normal") {
+      const targetOffset = computeOffset();
       setTranslateY((prev) => (Math.abs(prev - (-targetOffset)) > 0.5 ? -targetOffset : prev));
-    } else {
-      setTranslateY(0);
+      return;
     }
+
+    if (
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      setTranslateY(-computeOffset());
+      return;
+    }
+
+    // En modo normal el tamaño de los versos se anima durante 300 ms. Si el
+    // ancla se midiera una sola vez, el verso activo se saldría del centro
+    // mientras la letra crece o encoge. Por eso el destino se recalcula en
+    // cada fotograma y se interpola con la misma curva de 420 ms.
+    const content = contentRef.current;
+    const startValue = readTranslateY(content);
+    const startedAt = performance.now();
+    const GLIDE_MS = 420;
+    let raf = 0;
+
+    const step = () => {
+      const elapsed = performance.now() - startedAt;
+      const progress = Math.min(1, elapsed / GLIDE_MS);
+      const targetValue = -computeOffset();
+      const value = startValue + (targetValue - startValue) * easeOutCubic(progress);
+
+      if (content) {
+        content.style.transition = "none";
+        content.style.transform = `translate3d(0, ${value}px, 0)`;
+      }
+
+      if (progress < 1) {
+        raf = requestAnimationFrame(step);
+      } else {
+        if (content) content.style.transition = "";
+        setTranslateY(targetValue);
+      }
+    };
+
+    raf = requestAnimationFrame(step);
+
+    return () => {
+      cancelAnimationFrame(raf);
+      if (content) content.style.transition = "";
+    };
   }, [activeIndex, activeSoundingIndex, currentSyncIndex, selectedEditIndex, synced, userScrolling, stageMode, isLaptop, stanzaGrouping]);
 
   // 2. Control de rueda del ratón manual con reanudación automática tras 3.2s
   const handleWheel = (e: React.WheelEvent) => {
     setUserScrolling(true);
-    setTranslateY((prev) => Math.min(0, prev - e.deltaY));
+    const current = readTranslateY(contentRef.current);
+    setTranslateY(Math.min(0, current - e.deltaY));
 
     if (scrollTimeoutRef.current) window.clearTimeout(scrollTimeoutRef.current);
     scrollTimeoutRef.current = window.setTimeout(() => {
@@ -816,6 +884,7 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
         )}
         {currentLines && currentLines.length > 0 ? (
           <div
+            ref={contentRef}
             className={`w-full ${isLaptop ? "px-3 sm:px-4 md:px-5" : "px-4 sm:px-6 md:px-8"} will-change-transform motion-reduce:transition-none ${
               stageMode === "normal" && synced
                 ? isLaptop
