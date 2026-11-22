@@ -64,14 +64,15 @@ Los demás formatos aceptados (M4A, AAC, AIFF, ASF) usan el estilo neutro alumin
 | :--- | :--- |
 | Fondo del escenario | Gradiente Aurora (4 paletas bimodales, claro/oscuro) |
 | Verso activo | Esmeralda `emerald-600` / `emerald-400` con `drop-shadow` |
-| Verso contiguo | `slate-800` / `slate-200`, 70 % de opacidad |
-| Segundo verso | `slate-600` / `slate-400`, 45 % de opacidad |
-| Tercer verso | `slate-400` / `slate-500`, 20 % de opacidad |
-| Cuarto verso en adelante | Oculto salvo scroll manual |
-| Cabecera de estrofa | `emerald-700` / `emerald-300` al 70 %; activa al 100 % |
+| Ya cantado (por encima) | `slate-400` / `slate-500`, 25 % de opacidad |
+| Verso siguiente | `slate-800` / `slate-200`, 80 % de opacidad, un escalón menor |
+| Segundo siguiente | `slate-600` / `slate-400`, 45 % de opacidad |
+| Tercero siguiente | `slate-400` / `slate-500`, 20 % de opacidad |
+| Cuarto siguiente en adelante | Oculto salvo scroll manual |
+| Cabecera de estrofa | `red-600` / `red-400`; inactiva `red-700` / `red-300` al 75 % |
 
-- **Tipografía:** centrada; activo `text-4xl → text-7xl` en monitor y `text-2xl → text-4xl` en laptop con `font-black` y `scale-[1.03]`; contiguos `font-bold`, segundo `font-semibold`, tercero `font-normal`.
-- **Cabecera:** mono 14 px `font-bold` en esmeralda (`emerald-800` al 80 % inactiva, `emerald-600` activa en claro; `emerald-200`/`emerald-300` en oscuro), `Estrofa N / total` a la izquierda y `MM:SS` a la derecha, en una fila de ancho máximo `4xl`. Las estrofas cuyos versos quedan todos fuera del foco no muestran cabecera.
+- **Tipografía:** centrada; activo `text-4xl → text-7xl` en monitor y `text-2xl → text-4xl` en laptop con `font-black` y `scale-[1.03]`; el siguiente baja a `text-xl → text-4xl` y el resto a `text-lg → text-2xl` o menos.
+- **Cabecera:** mono 14 px `font-bold` en rojo (`red-700` al 75 % inactiva, `red-600` activa en claro; `red-300`/`red-400` en oscuro), `Estrofa N / total` a la izquierda y `MM:SS` a la derecha, en una fila de ancho máximo `4xl`. Las estrofas cuyos versos quedan todos fuera del foco no muestran cabecera.
 - **Transición:** solo se animan `color`, `opacity` y `transform`; el `font-size` y el `filter` cambian de golpe para que el ancla del scroll no se desplace mientras la letra crece.
 - **Movimiento:** desplazamiento vertical de renglón a renglón de 420 ms con `translate3d` y transición de 300 ms para color, escala y opacidad.
 - **Pasaje instrumental:** cápsula esmeralda con nota musical que flota 3 px cada 3.2 s; barra esmeralda de 4 px con `scaleX(1 → 0)` y cuenta de 3 s con tres puntos y `Entra en N`.

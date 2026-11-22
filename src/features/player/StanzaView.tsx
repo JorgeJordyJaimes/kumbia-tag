@@ -43,8 +43,8 @@ export const StanzaView: React.FC<StanzaViewProps> = ({
     return null;
   }
   const headerTone = isActiveStanza
-    ? "text-emerald-600 dark:text-emerald-300"
-    : "text-emerald-800/80 dark:text-emerald-200/80";
+    ? "text-red-600 dark:text-red-400"
+    : "text-red-700/75 dark:text-red-300/75";
   const timeLabel =
     synced && stanza.startTime >= 0
       ? formatArchiveTimestamp(stanza.startTime)
@@ -110,6 +110,7 @@ export const StanzaView: React.FC<StanzaViewProps> = ({
                 time={line.time}
                 isActive={synced && lineIndex === activeIndex}
                 distance={Math.abs(lineIndex - focusIndex)}
+                isPast={lineIndex < focusIndex}
                 userScrolling={userScrolling}
                 synced={synced}
                 isLaptop={isLaptop}
