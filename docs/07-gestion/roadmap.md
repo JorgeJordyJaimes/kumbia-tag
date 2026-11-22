@@ -42,7 +42,7 @@
 
 ## 3. 🚀 Hito 2: Enriquecimiento de Herramientas y Ajustes de Audio (ACTUAL)
 
-- [x] **Visualizador de Letras — Estrofa Fija (Fases 1–3):** agrupación de estrofas, render normal con movimiento vertical de renglón a renglón y pasaje instrumental con cuenta de entrada. Pendientes: retiro de Aurora, accesibilidad final y medición.
+- [x] **Visualizador de Letras — Estrofa Fija (Fases 1–4):** agrupación de estrofas, render con movimiento vertical de renglón a renglón, pasaje instrumental con cuenta de entrada y retiro total de Aurora y sus paletas. Pendiente: medición de rendimiento (solo bajo orden explícita).
 - [ ] **Efectos de Audio Complementarios en AIMP:** Implementación de simulación acústica de sala/reverberación para vinilos históricos mediante convolución Web Audio.
 - [ ] **Control de Pitch / Velocidad Fina:** Ajuste de velocidad de reproducción para corregir transferencias de 45 RPM aceleradas o ralentizadas.
 - [ ] **Refinamiento de Filtros Facetados:** Mejoras adicionales en el explorador por décadas y sellos discográficos.

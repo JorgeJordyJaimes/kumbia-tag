@@ -173,6 +173,14 @@
 
 ---
 
+### `DEC-021` - Escenario Lírico Plano sin Aurora ni Paletas
+- **Fecha:** 2026-11-22 · **Estado:** `CONFIRMADA · IMPLEMENTADO`
+- **Contexto:** El visualizador por estrofas prioriza lectura estable y movimiento de renglón a renglón. El fondo Aurora, sus cuatro paletas y el micro-espectro competían con la letra y añadían controles que ya no aportaban a la lectura.
+- **Decisión:** El escenario lírico usa un fondo plano único (`#F7F8F7` claro / `#050505` oscuro) en reproducción, calibración y grabación. Se elimina `KaraokeAuroraBackground.tsx`, el estado `karaokeGradient*` de `useSettingsStore`, el bloque «Fondo Aurora del Escenario» del panel de herramientas y los keyframes `aurora-*`.
+- **Consecuencias:** Menos superficie de GPU y menos estado persistido. Los valores antiguos de `localStorage` (`kumbia_karaoke_gradient_*`) quedan huérfanos e inertes; no se migran. El color deja de usarse como decoración y pasa a reservarse para estado (verso activo, instrumental).
+
+---
+
 ## 2. Actualizar cuando
 
 - Se tome una nueva decisión técnica, de arquitectura o de diseño de interfaz.
