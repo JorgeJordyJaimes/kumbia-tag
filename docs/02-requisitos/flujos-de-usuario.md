@@ -6,7 +6,7 @@
 > **No contiene (ver):** Especificación de requisitos → [02-requisitos/requisitos.md](./requisitos.md); Diseño visual de pantallas → [04-diseno/pantallas.md](../04-diseno/pantallas.md).  
 > **Depende de:** [02-requisitos/requisitos.md](./requisitos.md).  
 > **Entregar a otra IA para:** Diseñar interfaces, flujos interactivos, pruebas E2E o implementar nuevos modos de navegación por teclado.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.4.0  
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-22 · **Describe la versión:** v0.4.0  
 
 ---
 
@@ -67,10 +67,13 @@
 
 ### `UC-006`: Calibración de Karaoke y Sincronización de Letras
 1. El usuario abre la pestaña **Reproductor** y entra al escenario de karaoke.
-2. Si la pista no tiene letra, pulsa **Buscar en LRCLIB** (opcional, requiere red) o carga un archivo `.lrc`/`.txt`.
+2. **Flujo principal de esta fonoteca:** el usuario construye la letra y los timestamps manualmente mientras escucha. **Buscar en LRCLIB** es una ayuda opcional que puede no encontrar música poco conocida.
 3. Pulsa **Calibrar** para entrar en modo edición: puede fijar cada verso al compás actual, ajustar `-200 ms`, `-50 ms`, `+50 ms`, `+200 ms` o escribir el tiempo exacto `MM:SS.cc`.
 4. En **Grabación al Vuelo**, reproduce la canción y marca cada verso con la barra espaciadora; `Ctrl+Z` deshace la última marca.
-5. Pulsa **Guardar Cambios** para persistir en `USLT`/`SYLT` (MP3), `LYRICS` (FLAC) o `©lyr` (MP4). No se crean archivos `.lrc` externos.
+5. Para separar estrofas, inserta una **línea en blanco** en la letra; se conserva como corte de estrofa (`isStanzaStart`). Si no la insertas, la app agrupará por pausas.
+6. Pulsa **Guardar Cambios** para persistir en `USLT`/`SYLT` (MP3), `LYRICS` (FLAC) o `©lyr` (MP4). No se crean archivos `.lrc` externos.
+
+> **Nota:** no existe un corpus externo de `.lrc` para estas grabaciones; la letra y los timestamps son creados por el propietario y se guardan en los metadatos del audio. Ver [`catalogacion-y-metodologia.md`](../01-proyecto/catalogacion-y-metodologia.md) §5.
 
 ---
 
