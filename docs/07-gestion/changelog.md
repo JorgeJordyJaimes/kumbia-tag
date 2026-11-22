@@ -6,7 +6,39 @@
 > **No contiene (ver):** Hitos futuros y roadmap → [07-gestion/roadmap.md](./roadmap.md); Decisiones técnicas consolidadas → [03-arquitectura/decisiones.md](../03-arquitectura/decisiones.md).  
 > **Depende de:** [07-gestion/git.md](./git.md).  
 > **Entregar a otra IA para:** Conocer el historial de cambios recientes, redactar notas de lanzamiento o auditar la evolución del código.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.3.1
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.4.0
+
+---
+
+## [0.4.0] — 2026-11-21
+
+> Versión de definición de alcance: formatos, red, pruebas e instalador. Incluye cambios de comportamiento en el escaneo de bibliotecas.
+
+### 🎵 Formatos (`fix` / `feat`)
+
+- **OGG y Opus retirados (`DEC-014`):** ya no se escanean, no se listan y no se aceptan por IPC. Se eliminaron de `SUPPORTED_AUDIO_EXTENSIONS`, del escáner y del rescan incremental. El escáner ahora usa `is_valid_audio_extension()` como fuente única.
+- **WMA/ASF declarado soporte básico oficial (`DEC-015`):** `.asf` se añadió a la allowlist. Se mantiene lectura/escritura de campos generales, carátula y letra simple; los campos fonográficos avanzados y discos no se escriben en WMA.
+- **CSV Kumbia Sound:** corregido el contrato documental a **31 columnas** (la fuente es `KUMBIA_SOUND_HEADERS`).
+
+### 🌐 Red (`chore`)
+
+- **MusicBrainz, AcoustID y `reqwest` retirados (`DEC-016`):** se eliminó `infrastructure/network/` y la dependencia HTTP. La aplicación vuelve a ser estrictamente local, salvo LRCLIB opcional.
+
+### 🧪 Pruebas (`test`)
+
+- **Vitest + `cargo test` (`DEC-018`):** incorporadas 28 pruebas de lógica pura en frontend (6 archivos) y 9 pruebas de dominio en Rust.
+- Scripts nuevos: `npm test` y `npm run test:watch`.
+- Cobertura inicial: agrupación del Explorador, jerarquía de carpetas, campos comunes del inspector, formato de karaoke, duración, CSV/Camelot, BPM, claves musicales y allowlist de seguridad.
+- **Corrección detectada por las pruebas:** `getSingleNumberPrefix` no filtraba títulos como “10 Éxitos” por el tratamiento de tildes con `\b`; ahora normaliza a ASCII antes de evaluar palabras clave.
+
+### 📦 Instalador (`docs`)
+
+- **NSIS sin firma, diferido (`DEC-019`):** decisión registrada para uso personal y distribución reducida. No se genera instalador hasta que el propietario considere la aplicación “terminada”. `bundle.active` sigue en `false`.
+
+### 📚 Documentación (`docs`)
+
+- Actualizados `formatos-soportados.md`, `arquitectura.md`, `decisiones.md`, `problemas-conocidos.md`, `pruebas.md`, `despliegue.md`, `roadmap.md`, `requisitos.md`, `presentacion.md`, `pantallas.md`, `seguridad-y-datos.md`, `git.md` e `instalacion-y-entorno.md`.
+- `TD-003`, `TD-005` y `TD-006` resueltos; `TD-004` aceptado como limitación documentada; `PEND-001` decidido y diferido; `PEND-002` a `PEND-004` resueltos.
 
 ---
 

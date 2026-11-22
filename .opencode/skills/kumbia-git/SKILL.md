@@ -11,10 +11,12 @@ Ejecuta y confirma **0 errores**:
 
 ```powershell
 npm run build
+npm test
 cargo check --manifest-path src-tauri/Cargo.toml
+cargo test --manifest-path src-tauri/Cargo.toml
 ```
 
-No commitees si falla TypeScript, Vite o Rust.
+No commitees si falla TypeScript, Vite, Vitest, Rust o las pruebas de `cargo test`.
 
 ## Convención
 

@@ -33,8 +33,14 @@ npm install
 # 2. Validar compilación de TypeScript y empaquetado Vite
 npm run build
 
-# 3. Validar compilación nativa de Rust en el backend
+# 3. Ejecutar pruebas unitarias del frontend
+npm test
+
+# 4. Validar compilación nativa de Rust en el backend
 cargo check --manifest-path src-tauri/Cargo.toml
+
+# 5. Ejecutar pruebas unitarias del dominio Rust
+cargo test --manifest-path src-tauri/Cargo.toml
 ```
 
 ### Ejecución

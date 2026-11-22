@@ -6,7 +6,7 @@
 > **No contiene (ver):** Casos de uso y atajos de teclado → [02-requisitos/flujos-de-usuario.md](./flujos-de-usuario.md); Arquitectura interna de software → [03-arquitectura/arquitectura.md](../03-arquitectura/arquitectura.md).  
 > **Depende de:** [01-proyecto/glosario.md](../01-proyecto/glosario.md), [01-proyecto/dominio.md](../01-proyecto/dominio.md).  
 > **Entregar a otra IA para:** Verificar cumplimiento de funcionalidad, diseñar pruebas de aceptación automatizadas o evaluar el impacto de un cambio.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.3.1  
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.4.0  
 
 ---
 
@@ -21,7 +21,7 @@
 | **`RF-005`** | **Selección Masiva Directa** | Botones superiores para seleccionar todo visible (`Ctrl+A`), deseleccionar (`Esc`) con contador dinámico e invertir selección activa. | CONFIRMADA · IMPLEMENTADO |
 | **`RF-006`** | **Inspector de Metadatos Unificado** | Formulario ergonómico en pares para edición individual y por lote múltiple, con persistencia física garantizada en las cabeceras de los archivos de audio. | CONFIRMADA · IMPLEMENTADO |
 | **`RF-007`** | **Catalogación Fonográfica Avanzada** | Pestaña desplegable *Avanzadas* con activación contextual según formato físico (`45`, `LP`, `EP`, `CASSETE`, `CD`) para catalogación fonográfica completa. | CONFIRMADA · IMPLEMENTADO |
-| **`RF-008`** | **Exportación Kumbia Sound (CSV RFC 4180)** | Generación de un único archivo CSV unificado codificado en UTF-8 con delimitador coma/punto y coma y 32 encabezados estrictos para ingesta musicológica. | CONFIRMADA · IMPLEMENTADO |
+| **`RF-008`** | **Exportación Kumbia Sound (CSV RFC 4180)** | Generación de un único archivo CSV unificado codificado en UTF-8 con delimitador coma/punto y coma y 31 encabezados estrictos para ingesta musicológica. | CONFIRMADA · IMPLEMENTADO |
 | **`RF-009`** | **Gestor y Optimizador de Carátulas** | Extracción, visualización HD (modal con zoom) y compresión automática de imágenes incrustadas para evitar saturación del Explorador de Windows. Botón de guardado independiente de carátula. | CONFIRMADA · IMPLEMENTADO |
 | **`RF-010`** | **Análisis DSP de BPM** | Motor de análisis de tempo por autocorrelación y flujo espectral en segundo plano mediante Rayon multihilo. Preserva intacta la tonalidad Camelot. | CONFIRMADA · IMPLEMENTADO |
 | **`RF-011`** | **Importador de Metadatos VirtualDJ** | Módulo para parsear el archivo `database.xml` de VirtualDJ, comparar rutas con normalización de volúmenes e importar masivamente BPM y clave Camelot. | CONFIRMADA · IMPLEMENTADO |

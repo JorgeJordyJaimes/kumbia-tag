@@ -6,18 +6,18 @@
 > **No contiene (ver):** Protocolo de medición de FPS y benchmarking → [06-calidad/rendimiento.md](./rendimiento.md); Seguridad e integridad de archivos → [06-calidad/seguridad-y-datos.md](./seguridad-y-datos.md).  
 > **Depende de:** [02-requisitos/requisitos.md](../02-requisitos/requisitos.md).  
 > **Entregar a otra IA para:** Escribir nuevos tests unitarios, diseñar casos de prueba automatizados o validar un hito de entrega.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.3.1  
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.4.0  
 
 ---
 
 ## 1. 🧪 Estrategia de Pruebas por Niveles
 
-KumbiaTag implementa actualmente dos capas de verificación continua y una tercera planificada:
+KumbiaTag implementa tres capas de verificación continua:
 
 ```mermaid
 flowchart TD
-    N1["1. Verificación de Compilación Estática\n(0 errores en TypeScript y Rust)"] --> N2["2. Recetas de Verificación Manual\n(validación visual y escucha de audio)"]
-    N2 -.-> N3["3. Pruebas Automatizadas\n(PLANIFICADAS · TD-006)"]
+    N1["1. Verificación de Compilación Estática\n(0 errores en TypeScript y Rust)"] --> N2["2. Pruebas Unitarias de Lógica Pura\n(Vitest + cargo test)"]
+    N2 --> N3["3. Recetas de Verificación Manual\n(validación visual y escucha de audio)"]
 ```
 
 ### 1.1. Nivel 1: Verificación Estática Obligatoria
@@ -30,13 +30,24 @@ npm run build
 cargo check --manifest-path src-tauri/Cargo.toml
 ```
 
-### 1.2. Nivel 2: Verificación Manual y Telemetría
-- **Estado real:** no existen archivos `*.test.*`, `*.spec.*` ni bloques `#[cfg(test)]` en el repositorio. `cargo test` no ejecuta ninguna prueba de dominio hoy y no hay script de validación CSV versionado.
-- **Verificación funcional:** se realiza con las recetas de la sección 2 y con el panel de telemetría `Ctrl+Shift+P`.
-- **Deuda registrada:** `TD-006` en [`07-gestion/problemas-conocidos.md`](../07-gestion/problemas-conocidos.md).
+### 1.2. Nivel 2: Pruebas Unitarias de Lógica Pura
+- **Frontend (Vitest):**
+  ```powershell
+  npm test          # ejecución única
+  npm run test:watch
+  ```
+  Cubre `explorer/grouping`, `track-table/grouping`, `inspector/fieldUtils`, `player/karaokeUtils`, `lib/format` y `services/kumbiaSoundExport`.
+  **Estado actual:** 6 archivos, 28 casos.
+- **Backend (Rust):**
+  ```powershell
+  cargo test --manifest-path src-tauri/Cargo.toml
+  ```
+  Cubre `Bpm`, `MusicalKey` y la allowlist/validación de `security.rs`.
+  **Estado actual:** 9 casos.
+- **No hay pruebas de componentes React ni E2E**; eso requeriría una decisión adicional.
 
-### 1.3. Nivel 3: Pruebas Automatizadas (planificadas)
-La incorporación de pruebas unitarias en Rust y de un runner para el frontend requiere una decisión de toolchain (por ejemplo Vitest) y debe registrarse como `DEC` antes de añadir dependencias.
+### 1.3. Nivel 3: Verificación Manual
+Las recetas de la sección 2 siguen siendo obligatorias para todo cambio visual, de audio o de flujo de usuario.
 
 ---
 

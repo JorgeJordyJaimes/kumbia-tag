@@ -6,7 +6,7 @@
 > **No contiene (ver):** Tokens de diseño y colores → [04-diseno/sistema-visual.md](./sistema-visual.md); Atajos de teclado y flujos → [02-requisitos/flujos-de-usuario.md](../02-requisitos/flujos-de-usuario.md).  
 > **Depende de:** [04-diseno/sistema-visual.md](./sistema-visual.md).  
 > **Entregar a otra IA para:** Maquetar nuevas vistas, refactorizar componentes de interfaz o diseñar pruebas de regresión visual.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.3.1  
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.4.0  
 
 ---
 
@@ -142,7 +142,7 @@ El Explorador ofrece cuatro sub-vistas analíticas de la fonoteca:
 | **Profiler de Telemetría A/B** | `PerfDebugPanel.tsx` | HUD flotante de monitorización en vivo (`Ctrl+Shift+P`) con FPS instantáneo, min/avg/p95/1% low, tareas largas (>50ms), heap JS y conmutadores de aislamiento A/B de sombras, filtros, desenfoques y animaciones. |
 | **Ecualizador AIMP** | `EqualizerModal.tsx` | Ventana Obsidian Glass de 20 bandas (31 Hz a 22 kHz), curva spline interactiva, faders intercalados, preamplificación, selector de presets y reinicio con clic derecho. |
 | **Sincronizador VirtualDJ** | `VirtualDjModal.tsx` | Selector de `database.xml`, barra de progreso con tiempo restante, visor de coincidencias y discrepancias de ruta de audio. |
-| **Exportador Kumbia Sound** | `ExportMetadataModal.tsx`| Generador de CSV RFC 4180 de 32 columnas para ingesta fonográfica masiva con validación previa de invariantes. |
+| **Exportador Kumbia Sound** | `ExportMetadataModal.tsx`| Generador de CSV RFC 4180 de 31 columnas para ingesta fonográfica masiva con validación previa de invariantes. |
 | **Analizador de Tempo DSP** | `AnalyzerModal.tsx` | Configuración y ejecución de análisis rítmico multihilo Rayon para BPM con barra de avance porcentual. |
 | **Renombrador Masivo** | `BatchRenamerModal.tsx` | Renombrador en dos fases con previsualización en vivo, tokens de formato y prevención de colisiones. |
 | **Analizador de Discrepancias** | `DiscrepancyAnalyzerModal.tsx` | Auditoría ortográfica por columnas críticas con unificación canónica y pila de Deshacer (*Undo*). Incluye detector y reparador especializado de caracteres corruptos de reemplazo unicode (`\uFFFD` / ) y secuencias mojibake en títulos, metadatos y letras (Karaoke), con sugerencias automáticas de tildes en español y decodificación tolerante ANSI/Windows-1252. |

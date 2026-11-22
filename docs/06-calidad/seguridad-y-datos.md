@@ -6,7 +6,7 @@
 > **No contiene (ver):** Mapeo técnico de tags → [03-arquitectura/modelo-de-datos.md](../03-arquitectura/modelo-de-datos.md); Resiliencia ante códecs dañados → [03-arquitectura/formatos-soportados.md](../03-arquitectura/formatos-soportados.md).  
 > **Depende de:** [02-requisitos/requisitos.md](../02-requisitos/requisitos.md).  
 > **Entregar a otra IA para:** Auditar la seguridad de operaciones de guardado, implementar mecanismos de respaldo o revisar el manejo de errores de disco.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.3.1  
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.4.0  
 
 ---
 
@@ -54,7 +54,7 @@ A raíz de la auditoría de seguridad del codebase, se formalizaron las siguient
 
 1. **Validación Estricta de Extensiones y Rutas de Audio (`infrastructure/fs/security.rs`):**
    - Validación centralizada en Rust de todas las rutas recibidas vía comandos IPC (`read_audio_file`, `read_track_cover`, `read_tracks_metadata`, `save_tracks_metadata`).
-   - Se rechazan terminantemente archivos no regulares, rutas con bytes nulos (`\0`) y extensiones que no pertenezcan al conjunto canónico de audio (`.mp3`, `.flac`, `.m4a`, `.mp4`, `.aac`, `.wav`, `.wave`, `.ogg`, `.wma`, `.aiff`, `.aif`, `.opus`), impidiendo la lectura o alteración arbitraria de archivos del sistema, credenciales o claves privadas.
+   - Se rechazan terminantemente archivos no regulares, rutas con bytes nulos (`\0`) y extensiones que no pertenezcan al conjunto canónico de audio (`.mp3`, `.flac`, `.m4a`, `.mp4`, `.aac`, `.wav`, `.wave`, `.wma`, `.asf`, `.aiff`, `.aif`), impidiendo la lectura o alteración arbitraria de archivos del sistema, credenciales o claves privadas.
 2. **Prevención de Traversal y Renombrado Atómico Seguro (`validate_safe_rename`):**
    - Validación nativa e independiente antes de tocar disco. Se exige que el archivo de destino resida exactamente en el mismo directorio contenedor del archivo origen, bloqueando cualquier intento de Directory Traversal (`../`), movimiento cross-directory o colisión/sobreescritura no autorizada.
 3. **Límites de Carga en Memoria (Defensa contra DoS / OOM):**

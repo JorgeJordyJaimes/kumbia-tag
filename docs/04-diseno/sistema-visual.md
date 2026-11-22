@@ -6,7 +6,7 @@
 > **No contiene (ver):** Flujos de usuario y atajos → [02-requisitos/flujos-de-usuario.md](../02-requisitos/flujos-de-usuario.md); Especificación de pantallas y modales → [04-diseno/pantallas.md](./pantallas.md).  
 > **Depende de:** Ninguno.  
 > **Entregar a otra IA para:** Crear nuevos componentes visuales, implementar ventanas modales coherentes o migrar estilos sin romper la identidad de hardware maquinado.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.3.1  
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.4.0  
 
 ---
 
@@ -34,14 +34,12 @@ KumbiaTag se inspira en el diseño industrial de las consolas de estudio analóg
 - **Alerta Serena (Rojo Coral):** `#EF4444` / `#F43F5E` (tiempo restante menor a 30s sin parpadeos, cancelaciones).
 
 ### 2.3. Paleta Oficial de Formatos de Audio (`FormatBadge`)
-- **FLAC:** `#F59E0B` (Dorado)
-- **MP3:** `#3B82F6` (Azul Rey)
-- **WAV:** `#A855F7` (Púrpura)
-- **M4A / AAC:** `#10B981` (Verde Esmeralda)
-- **OGG:** `#F97316` (Naranja)
-- **AIFF:** `#06B6D4` (Cian Neón)
-- **WMA:** `#EF4444` (Rojo Coral)
-- **OPUS:** `#14B8A6` (Turquesa)
+- **FLAC:** `#428769` (Verde Esmeralda Salvia)
+- **MP3:** `#BF4F4F` (Rojo Coral Ladrillo)
+- **WAV / WAVE:** `#828E5D` (Verde Oliva Técnico)
+- **WMA:** `#9F5F97` (Púrpura Malva)
+
+Los demás formatos aceptados (M4A, AAC, AIFF, ASF) usan el estilo neutro aluminio/platino translúcido: `rgba(255,255,255,0.04)` de fondo y borde `rgba(255,255,255,0.12)`.
 
 ### 2.4. Ficha Editorial en Reproductor Inmersivo
 - **Cantante:** `text-sky-400` (Azul Cielo Neón)

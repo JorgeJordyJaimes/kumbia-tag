@@ -6,7 +6,7 @@
 > **No contiene (ver):** Arquitectura técnica del sistema → [03-arquitectura/arquitectura.md](./arquitectura.md); Requisitos del producto → [02-requisitos/requisitos.md](../02-requisitos/requisitos.md).  
 > **Depende de:** [03-arquitectura/arquitectura.md](./arquitectura.md).  
 > **Entregar a otra IA para:** Comprender el porqué detrás del código antes de proponer refactorizaciones o cambios estructurales que violen decisiones previas.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.3.1  
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.4.0  
 
 ---
 
@@ -89,6 +89,7 @@
 - **Contexto:** Se realizaba doble trabajo manual al ingresar metadatos en los archivos de audio y luego transcribirlos en hojas de cálculo para la ingesta musicológica.
 - **Decisión:** Implementar pestaña desplegable *Avanzadas* con activación contextual según formato físico (`45`, `LP`, `EP`, etc.) y exportador directo a CSV unificado de 32 encabezados estrictos.
 - **Consecuencias:** Eliminación del doble trabajo manual e integración directa con Kumbia Sound.
+- **Nota de vigencia (v0.4.0):** el contrato actual de `KUMBIA_SOUND_HEADERS` tiene **31 columnas**. La cifra de 32 correspondía a una versión previa del exportador; la fuente principal es `src/services/kumbiaSoundExport.ts`.
 
 ---
 
@@ -116,27 +117,27 @@
 
 ---
 
-### `DEC-014` — Alcance de OGG y Opus
-- **Fecha:** 2026-11-21 · **Estado:** `PROPUESTA`
-- **Contexto:** La allowlist acepta `.ogg` y `.opus`, pero no existe adaptador de escritura; la UI podría intentar guardar y fallar.
-- **Decisión propuesta:** Mantener ambos formatos en el escaneo y declarar explícitamente que la escritura de etiquetas no está disponible hasta implementar un `TagRepository` (por ejemplo con `lofty`). Alternativa: retirarlos de la allowlist.
-- **Consecuencias:** Debe resolverse `PEND-002`; la matriz de formatos ya refleja el estado real.
+### `DEC-014` — Retiro de OGG y Opus
+- **Fecha:** 2026-11-21 · **Estado:** `CONFIRMADA · IMPLEMENTADO`
+- **Contexto:** La allowlist aceptaba `.ogg` y `.opus`, pero no existía adaptador de escritura; la UI podía intentar guardar y fallar.
+- **Decisión:** Retirar ambos formatos del escaneo, del rescan incremental y de `SUPPORTED_AUDIO_EXTENSIONS`. No se listan ni se aceptan por IPC en v0.4.0.
+- **Consecuencias:** `TD-003` queda resuelto. Si en el futuro se implementa un `TagRepository`, deberán reincorporarse con pruebas y documentación.
 
 ---
 
-### `DEC-015` — Alcance de WMA/ASF
-- **Fecha:** 2026-11-21 · **Estado:** `PROPUESTA`
-- **Contexto:** El adaptador ASF/WMA escribe solo campos básicos mediante ID3 embebido e ignora campos fonográficos y discos.
-- **Decisión propuesta:** Declarar WMA como soporte básico y completar el adaptador nativo de ASF en una fase posterior. Añadir `.asf` a la allowlist solo cuando la escritura sea consistente.
-- **Consecuencias:** Debe resolverse `PEND-003`.
+### `DEC-015` — Soporte Básico Oficial de WMA/ASF
+- **Fecha:** 2026-11-21 · **Estado:** `CONFIRMADA · IMPLEMENTADO`
+- **Contexto:** El adaptador ASF/WMA escribe solo campos básicos mediante ID3 embebido e ignora campos fonográficos y discos. El propietario conserva archivos WMA temporales que migrará a WAV/FLAC.
+- **Decisión:** Declarar WMA/ASF como soporte básico oficial: lectura/escritura de campos generales, carátula y letra simple. Añadir `.asf` a la allowlist. No se completará el adaptador nativo ASF por ahora.
+- **Consecuencias:** `TD-004` queda aceptado como limitación documentada. Los campos fonográficos avanzados no se guardan en WMA.
 
 ---
 
-### `DEC-016` — Módulos de Red MusicBrainz/AcoustID
-- **Fecha:** 2026-11-21 · **Estado:** `PENDIENTE`
-- **Contexto:** `reqwest` y los módulos de red no se usan desde ningún comando registrado y generan una advertencia de compilación.
-- **Decisión propuesta:** Activarlos como enriquecimiento opcional o retirarlos junto con la dependencia.
-- **Consecuencias:** Debe resolverse `PEND-004`.
+### `DEC-016` — Retiro de MusicBrainz, AcoustID y `reqwest`
+- **Fecha:** 2026-11-21 · **Estado:** `CONFIRMADA · IMPLEMENTADO`
+- **Contexto:** Los módulos de red eran stubs sin comando asociado y `reqwest` generaba una advertencia de dependencia sin uso. El propietario publicará las letras en su propio sitio web en una fase futura.
+- **Decisión:** Eliminar `infrastructure/network/` y la dependencia `reqwest`. La aplicación vuelve a ser estrictamente local, salvo LRCLIB opcional.
+- **Consecuencias:** `TD-005` queda resuelto. Cualquier enriquecimiento futuro exigirá una nueva `DEC` con consentimiento, CSP y manejo de API keys.
 
 ---
 
@@ -145,6 +146,22 @@
 - **Contexto:** Las llamadas `invoke` estaban dispersas en componentes, stores y servicios, con nombres de comando y payloads repetidos y sin una fuente única.
 - **Decisión:** Centralizar todos los comandos en `src/lib/ipc.ts`, exponer `IPC_EVENTS` para los eventos y prohibir `invoke` fuera de ese módulo. Los tipos que cruzan el puente viven en `src/types/bindings.ts`.
 - **Consecuencias:** Un cambio de firma se hace en un solo lugar; los componentes quedan desacoplados de Tauri. Regla registrada en `arquitectura.md` §3.3.
+
+---
+
+### `DEC-018` — Toolchain de Pruebas Unitarias: Vitest + `cargo test`
+- **Fecha:** 2026-11-21 · **Estado:** `CONFIRMADA · IMPLEMENTADO`
+- **Contexto:** No existían pruebas automatizadas; toda verificación dependía de compilación y revisión manual.
+- **Decisión:** Adoptar **Vitest** para lógica pura del frontend y `cargo test` para el dominio Rust. No se añaden pruebas E2E ni de componentes en esta fase. Scripts: `npm test` y `npm run test:watch`.
+- **Consecuencias:** 6 archivos de prueba en frontend (28 casos) y 9 pruebas Rust. `TD-006` queda resuelto. Cualquier prueba de componentes o E2E requerirá una nueva decisión.
+
+---
+
+### `DEC-019` — Instalador NSIS sin Firma, Diferido
+- **Fecha:** 2026-11-21 · **Estado:** `CONFIRMADA · DIFERIDO`
+- **Contexto:** El propietario distribuirá la aplicación de forma personal y a un círculo reducido de amigos, sin fines de lucro y sin presupuesto para firma de código.
+- **Decisión:** Usar **NSIS** con asistente en español y detección de hardware (`FULL`/`REDUCED`/`MIN`), sin firma digital. No se generará instalador hasta que el propietario considere la aplicación “terminada”.
+- **Consecuencias:** `PEND-001` queda decidido pero diferido. Windows SmartScreen mostrará advertencias al instalar; se documentará en `despliegue.md`. `bundle.active` permanece en `false`.
 
 ---
 

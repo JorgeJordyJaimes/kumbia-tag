@@ -6,7 +6,7 @@
 > **No contiene (ver):** Hitos y roadmap → [07-gestion/roadmap.md](./roadmap.md); Decisiones arquitectónicas tomadas → [03-arquitectura/decisiones.md](../03-arquitectura/decisiones.md).  
 > **Depende de:** [02-requisitos/requisitos.md](../02-requisitos/requisitos.md), [03-arquitectura/decisiones.md](../03-arquitectura/decisiones.md).  
 > **Entregar a otra IA para:** Evaluar el impacto antes de realizar cambios en áreas con deuda técnica o resolver problemas conocidos sin repetir errores pasados.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.3.1  
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.4.0  
 
 ---
 
@@ -16,10 +16,10 @@
 | :--- | :--- | :--- | :--- |
 | **`TD-001`** | **Reimplementación de Visor de Letras (Karaoke) Nativo Ultraliviano**<br>Motor de letras sincronizadas con scroll reactivo GPU `translate3d`, búsqueda binaria $O(\log N)$ sobre eventos de audio nativos y modo estudio Tap-to-Sync con barra espaciadora. | **RESUELTO** (Implementado en v0.3.0 sin sobrecarga de CPU ni bucles intensivos). | [`DEC-003`](../03-arquitectura/decisiones.md) |
 | **`TD-002`** | **Normalización de Rutas sin Letra de Volumen en Windows**<br>Actualmente el remapeo de rutas asume letras de unidad (`C:`, `D:`, `F:`). Las rutas UNC de red (`\\servidor\musica`) no están probadas formalmente para escaneo recursivo. | **Bajo** (El software está destinado a discos locales y unidades USB). | [`INV-001`](../01-proyecto/dominio.md) |
-| **`TD-003`** | **OGG y Opus sin Adaptador de Escritura**<br>El escáner y la allowlist de seguridad aceptan `.ogg` y `.opus`, pero `TagRepositoryRegistry` solo registra adaptadores ID3, FLAC, MP4 y WMA. La lectura cae en el fallback sin etiquetas y `save_tracks_metadata` devuelve «No tag adapter found». | **Medio** (La UI puede prometer un formato que no puede guardar). | [`DEC-014`](../03-arquitectura/decisiones.md) |
-| **`TD-004`** | **Adaptador WMA/ASF Parcial**<br>La escritura usa un bloque ID3 embebido y cubre solo campos básicos; ignora campos fonográficos, discos y letras estructuradas. Además `.asf` no está en la allowlist IPC aunque el adaptador lo reconozca. | **Bajo/Medio** (Formato heredado, no central para la fonoteca objetivo). | [`DEC-015`](../03-arquitectura/decisiones.md) |
-| **`TD-005`** | **Módulos de Red sin Uso**<br>`infrastructure/network/{musicbrainz,acoustid}.rs` y la dependencia `reqwest` no se invocan desde ningún comando registrado; `cargo check` advierte «unused dependency reqwest». | **Bajo** (Peso de compilación y superficie de dependencias). | [`DEC-016`](../03-arquitectura/decisiones.md) |
-| **`TD-006`** | **Ausencia de Pruebas Automatizadas**<br>No existen archivos `*.test.*`, `*.spec.*` ni bloques `#[cfg(test)]`. La verificación es manual mediante recetas y telemetría. | **Medio** (Riesgo de regresión en refactorizaciones). | [`pruebas.md`](../06-calidad/pruebas.md) |
+| **`TD-003`** | **OGG y Opus sin Adaptador de Escritura**<br>El escáner y la allowlist aceptaban `.ogg` y `.opus` sin adaptador real de tags. | **RESUELTO** (v0.4.0: ambos formatos se retiraron del escaneo y de la allowlist). | [`DEC-014`](../03-arquitectura/decisiones.md) |
+| **`TD-004`** | **Adaptador WMA/ASF Parcial**<br>La escritura usa un bloque ID3 embebido y cubre solo campos básicos; ignora campos fonográficos, discos y letras estructuradas. | **ACEPTADO** (v0.4.0: soporte básico oficial; `.asf` añadido a la allowlist). | [`DEC-015`](../03-arquitectura/decisiones.md) |
+| **`TD-005`** | **Módulos de Red sin Uso**<br>`infrastructure/network/{musicbrainz,acoustid}.rs` y `reqwest` no se usaban desde ningún comando. | **RESUELTO** (v0.4.0: módulos y dependencia retirados). | [`DEC-016`](../03-arquitectura/decisiones.md) |
+| **`TD-006`** | **Ausencia de Pruebas Automatizadas**<br>No existían pruebas de lógica ni de dominio. | **RESUELTO** (v0.4.0: Vitest + `cargo test`, 37 pruebas iniciales). | [`DEC-018`](../03-arquitectura/decisiones.md) |
 
 ---
 
@@ -35,12 +35,14 @@
 
 ## 3. ⏳ Pendientes Abiertos con el Propietario (`PEND-NNN`)
 
-| ID | Pendiente que Requiere Definición | Impacto en el Proyecto |
+| ID | Pendiente que Requiere Definición | Estado |
 | :--- | :--- | :--- |
-| **`PEND-001`** | **Iconos Finales y Formato de Instalador**<br>Definir si para el Hito 3 se prefiere instalador estándar `.msi` (Windows Installer) o `.exe` asistido por NSIS con asistente gráfico personalizado. | Requerido únicamente cuando se cierre la fase de desarrollo de funcionalidades y se inicie la preparación de distribución. |
-| **`PEND-002`** | **Alcance Definitivo de OGG y Opus**<br>Decidir si se implementa un adaptador de escritura (por ejemplo con `lofty`) o si ambos formatos se retiran de la allowlist y se documentan como solo lectura. | Afecta a `TD-003`, a la matriz de formatos y a la promesa de la UI. |
-| **`PEND-003`** | **Alcance Definitivo de WMA/ASF**<br>Decidir si se completa el adaptador ASF (campos fonográficos, discos, letras) o si se declara explícitamente como soporte básico de solo lectura/escritura limitada. | Afecta a `TD-004` y a la matriz de formatos. |
-| **`PEND-004`** | **Módulos de Red MusicBrainz/AcoustID**<br>Decidir si se activan como funciones de enriquecimiento o se retiran junto con `reqwest` para reducir dependencias. | Afecta a `TD-005` y al tamaño del binario. |
+| **`PEND-001`** | **Instalador NSIS sin firma, asistente en español con detección de hardware**<br>Decisión tomada: NSIS, sin firma de código, para uso personal y un círculo reducido de amigos. Se implementará **solo cuando el propietario considere la aplicación “terminada”**. | **DECIDIDO · DIFERIDO** ([`DEC-019`](../03-arquitectura/decisiones.md)) |
+| **`PEND-002`** | **Alcance de OGG y Opus**<br>Decisión tomada: retirarlos del escaneo y de la allowlist. | **RESUELTO** ([`DEC-014`](../03-arquitectura/decisiones.md)) |
+| **`PEND-003`** | **Alcance de WMA/ASF**<br>Decisión tomada: declarar soporte básico oficial y aceptar `.asf` en la allowlist. | **RESUELTO** ([`DEC-015`](../03-arquitectura/decisiones.md)) |
+| **`PEND-004`** | **Módulos de red MusicBrainz/AcoustID**<br>Decisión tomada: retirarlos junto con `reqwest`; se reevaluarán cuando exista una función real de enriquecimiento. | **RESUELTO** ([`DEC-016`](../03-arquitectura/decisiones.md)) |
+
+> No quedan pendientes abiertos que bloqueen el desarrollo actual. El único diferido es el instalador, por decisión expresa del propietario.
 
 ---
 

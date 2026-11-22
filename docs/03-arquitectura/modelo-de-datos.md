@@ -6,7 +6,7 @@
 > **No contiene (ver):** Vocabulario y conceptos del dominio → [01-proyecto/glosario.md](../01-proyecto/glosario.md); Reglas e invariantes de validación → [01-proyecto/dominio.md](../01-proyecto/dominio.md); Matriz de formatos y códecs → [03-arquitectura/formatos-soportados.md](./formatos-soportados.md).  
 > **Depende de:** [01-proyecto/glosario.md](../01-proyecto/glosario.md), [01-proyecto/dominio.md](../01-proyecto/dominio.md).  
 > **Entregar a otra IA para:** Implementar nuevos adaptadores de audio, extender el modelo de metadatos o sincronizar la ingesta de bases de datos.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.3.1
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.4.0
 
 ---
 
@@ -104,7 +104,7 @@ export interface AudioMetadata {
 | **Letra** | `String` | `USLT` (texto/LRC) + `SYLT` (sincronía binaria) | `LYRICS` | `©lyr` | `WM/Lyrics` |
 | **Comentario** | `String` | `COMM` | `COMMENT` | `©cmt` | `Description` |
 
-> **Nota WMA:** el adaptador ASF/WMA es **parcial**. Lee los campos básicos y la carátula, pero al escribir usa un bloque ID3 embebido y solo cubre título, artista, álbum, artista del álbum, año, género, BPM, tono, comentario, letra, catálogo y carátula. No escribe los campos fonográficos avanzados ni los discos.
+> **Nota WMA:** el adaptador ASF/WMA tiene **soporte básico oficial**. Lee los campos generales y la carátula, pero al escribir usa un bloque ID3 embebido y solo cubre título, artista, álbum, artista del álbum, año, género, BPM, tono, comentario, letra, catálogo y carátula. No escribe los campos fonográficos avanzados ni los discos. `.asf` está aceptado en la allowlist.
 
 ---
 

@@ -6,7 +6,7 @@
 > **No contiene (ver):** Empaquetado y distribución de instaladores → [05-entorno-y-operacion/despliegue.md](./despliegue.md); Flujo de ramas y Git → [07-gestion/git.md](../07-gestion/git.md).  
 > **Depende de:** Ninguno.  
 > **Entregar a otra IA para:** Configurar el entorno de desarrollo desde cero, depurar fallos de compilación nativa o ejecutar pipelines locales.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.3.1  
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.4.0  
 
 ---
 
@@ -68,14 +68,20 @@ npm run dev
 # Acceder en: http://localhost:1420
 ```
 
-### 2.4. Verificación de Compilación (Frontend y Backend)
+### 2.4. Verificación de Compilación y Pruebas
 Comandos mandatorios antes de realizar cualquier commit:
 ```powershell
 # 1. Verificación TypeScript y empaquetado Vite
 npm run build
 
-# 2. Verificación de crates en Rust
+# 2. Pruebas unitarias del frontend (Vitest)
+npm test
+
+# 3. Verificación de crates en Rust
 cargo check --manifest-path src-tauri/Cargo.toml
+
+# 4. Pruebas unitarias del dominio Rust
+cargo test --manifest-path src-tauri/Cargo.toml
 ```
 
 ---

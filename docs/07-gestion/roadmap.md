@@ -6,7 +6,7 @@
 > **No contiene (ver):** Historial cronológico de cambios pasados → [07-gestion/changelog.md](./changelog.md); Problemas conocidos y deuda técnica → [07-gestion/problemas-conocidos.md](./problemas-conocidos.md).  
 > **Depende de:** [02-requisitos/requisitos.md](../02-requisitos/requisitos.md).  
 > **Entregar a otra IA para:** Planificar la siguiente iteración de desarrollo, estimar esfuerzos o alinear prioridades con el propietario.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.3.1  
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.4.0  
 
 ---
 
@@ -16,7 +16,7 @@
 - [x] **Tabla Virtualizada:** Despliegue a 60 FPS con `@tanstack/react-virtual` para colecciones de hasta 50.000 pistas.
 - [x] **Inspector de Metadatos Unificado:** Formulario ergonómico en dos columnas y persistencia física en disco.
 - [x] **Catalogación Fonográfica Avanzada:** Sección *Avanzadas* con activación contextual según formato físico (`45`, `LP`, `EP`, `CASSETE`, `CD`).
-- [x] **Exportación Kumbia Sound:** Generador de CSV unificado RFC 4180 de 32 columnas para ingesta directa.
+- [x] **Exportación Kumbia Sound:** Generador de CSV unificado RFC 4180 de 31 columnas para ingesta directa.
 - [x] **Motor de Audio y Reproductor:** Consola permanente MusicBee y vista de Reproductor Inmersivo.
 - [x] **Ecualizador de 20 Bandas AIMP:** Curva spline interactiva, cascada de 20 filtros biquad, preamplificación y presets musicales.
 - [x] **Sincronizador VirtualDJ:** Importación masiva de BPM y clave armónica Camelot desde `database.xml`.
@@ -34,10 +34,13 @@
 - [x] **Dependencias limpias:** retiradas `@tanstack/react-table`, `clsx` y `tailwind-merge`.
 - [x] **Documentación sincronizada:** contrato IPC, modelo de datos, matriz de formatos, requisitos, decisiones, problemas conocidos y árbol modular.
 - [x] **Skills de OpenCode:** catálogo local con cinco skills del proyecto.
+- [x] **Alcance de formatos definido:** OGG/Opus retirados; WMA/ASF declarado soporte básico oficial.
+- [x] **Red retirada:** MusicBrainz, AcoustID y `reqwest` eliminados.
+- [x] **Pruebas unitarias:** Vitest + `cargo test` con 37 casos iniciales.
 
 ---
 
-## 2. 🚀 Hito 2: Enriquecimiento de Herramientas y Ajustes de Audio (ACTUAL)
+## 3. 🚀 Hito 2: Enriquecimiento de Herramientas y Ajustes de Audio (ACTUAL)
 
 - [ ] **Efectos de Audio Complementarios en AIMP:** Implementación de simulación acústica de sala/reverberación para vinilos históricos mediante convolución Web Audio.
 - [ ] **Control de Pitch / Velocidad Fina:** Ajuste de velocidad de reproducción para corregir transferencias de 45 RPM aceleradas o ralentizadas.
@@ -45,21 +48,24 @@
 
 ---
 
-## 3. 📦 Hito 3: Instalador Asistido y Auto-Detección de Hardware
+## 4. 📦 Hito 3: Instalador Asistido NSIS y Auto-Detección de Hardware (DIFERIDO)
 
-- [ ] **Setup Wizard Nativo (MSI / NSIS):** Construcción del asistente de instalación interactivo para Windows.
+> **Decisión tomada:** NSIS, sin firma de código, para uso personal y distribución reducida. Se implementará **solo cuando el propietario considere la aplicación “terminada”** ([`DEC-019`](../03-arquitectura/decisiones.md)).
+
+- [ ] **Setup Wizard NSIS en Español:** Asistente de instalación interactivo con pasos de bienvenida, ruta, detección de hardware, perfil y accesos directos.
 - [ ] **Auto-Detección Silenciosa de Hardware en Instalador:** Detección de núcleos de CPU y memoria RAM durante la instalación, asignando el perfil óptimo (`FULL`, `REDUCED` o `MIN`) sin botones invasivos en la interfaz.
 - [ ] **Configuración de Iconos y Rutas de Sistema:** Registro de accesos directos y configuración inicial de bibliotecas.
+- [ ] **Manejo de SmartScreen:** Documentar la advertencia de “editor desconocido” y las instrucciones de instalación sin firma.
 
 ---
 
-## 4. 🔮 Hito 4: Exploración de Letras Nativas Ultralivianas
+## 5. 🔮 Hito 4: Exploración de Letras Nativas Ultralivianas
 
 - [ ] **Motor de Letras en Rust / WebAssembly:** Evaluación de un visor de letras sincronizadas con cero impacto en la GPU, reimplementando la idea original de forma nativa sin los problemas de sobrecarga documentados en `TD-001`.
 
 ---
 
-## 5. Actualizar cuando
+## 6. Actualizar cuando
 
 - Se complete un hito de desarrollo o se entregue una funcionalidad planificada.
 - Se agregue un nuevo requerimiento prioritario a la hoja de ruta.

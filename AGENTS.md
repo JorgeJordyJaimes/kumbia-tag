@@ -31,7 +31,7 @@ Siempre que se realicen uno o varios cambios grandes, nuevas funcionalidades, re
 ## 3. 🔄 Flujo de Trabajo Git Mandatorio ([`docs/07-gestion/git.md`](./docs/07-gestion/git.md))
 
 1. **Atomicidad:** Un commit por cambio terminado; prohibido acumular múltiples requerimientos heterogéneos.
-2. **Verificación Previa Obligatoria:** Ejecutar `npm run build` (0 errores TS/Vite) y `cargo check --manifest-path src-tauri/Cargo.toml` (0 errores Rust) antes de cada commit.
+2. **Verificación Previa Obligatoria:** Ejecutar `npm run build` (0 errores TS/Vite), `npm test` (Vitest), `cargo check --manifest-path src-tauri/Cargo.toml` y `cargo test --manifest-path src-tauri/Cargo.toml` (0 errores) antes de cada commit.
 3. **Conventional Commits en Español:** `<tipo>(<alcance>): <descripción>` en minúsculas y sin punto final.
 4. **Publicación Inmediata:** Ejecutar `git push origin main` inmediatamente después de commitear.
 5. **Protección:** Prohibido `--force` en `main` y prohibido commitear archivos de credenciales o secretos (`.env*`).

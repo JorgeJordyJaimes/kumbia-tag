@@ -6,7 +6,7 @@
 > **No contiene (ver):** Vocabulario y definiciones → [01-proyecto/glosario.md](./glosario.md); Invariantes y reglas históricas → [01-proyecto/dominio.md](./dominio.md); Requisitos técnicos verificables → [02-requisitos/requisitos.md](../02-requisitos/requisitos.md).  
 > **Depende de:** [01-proyecto/glosario.md](./glosario.md).  
 > **Entregar a otra IA para:** Poner en contexto a cualquier modelo sobre qué es la herramienta, sus usuarios objetivo y sus principios de diseño antes de iniciar tareas de arquitectura o interfaz.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.3.1  
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.4.0  
 
 ---
 
@@ -39,7 +39,7 @@ KumbiaTag une la **velocidad extrema y seguridad de memoria de Rust** con una **
 - **Tabla Virtualizada a 60 FPS:** Manejo plano de memoria mediante `@tanstack/react-virtual`, permitiendo desplazamiento instantáneo a través de 50.000 canciones.
 - **Ecualizador Gráfico de 20 Bandas estilo AIMP:** Procesamiento Web Audio API con filtros biquad de fase mínima IIR a 64 bits, curva spline interactiva y respuesta en tiempo real.
 - **Importador de Metadatos VirtualDJ:** Sincronización ultrarrápida de BPM y Clave armónica Camelot desde el archivo `database.xml`.
-- **Exportación Estricta Kumbia Sound (CSV RFC 4180):** Generador de archivo unificado de 32 columnas para ingesta musicológica directa sin doble trabajo manual.
+- **Exportación Estricta Kumbia Sound (CSV RFC 4180):** Generador de archivo unificado de 31 columnas para ingesta musicológica directa sin doble trabajo manual.
 - **Analizador de Discrepancias Ortográficas:** Auditor fonográfico para detectar variaciones tipográficas, erratas y tildes perdidas con pila de Deshacer (*Undo*).
 - **Optimizador de Carátulas:** Redimensión y compresión inteligente en segundo plano que protege al Explorador de Windows contra bloqueos de memoria.
 

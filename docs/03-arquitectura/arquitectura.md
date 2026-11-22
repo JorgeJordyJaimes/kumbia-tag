@@ -6,7 +6,7 @@
 > **No contiene (ver):** Mapeo de campos y etiquetas → [03-arquitectura/modelo-de-datos.md](./modelo-de-datos.md); Contrato de comandos IPC → [03-arquitectura/interfaces.md](./interfaces.md); Decisiones técnicas → [03-arquitectura/decisiones.md](./decisiones.md).  
 > **Depende de:** [02-requisitos/requisitos.md](../02-requisitos/requisitos.md).  
 > **Entregar a otra IA para:** Modificar el backend de Rust, agregar nuevos comandos IPC, optimizar el rendimiento del motor o implementar nuevos procesadores de audio.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.3.1  
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.4.0  
 
 ---
 
@@ -86,8 +86,7 @@ src-tauri/src/
 └── infrastructure/         # Adaptadores de integración con librerías nativas
     ├── tags/               # id3, flac, mp4, wma y registro de adaptadores
     ├── dsp/                # decoder (symphonia), tempo (FFT/autocorrelación), key
-    ├── fs/                 # security.rs (validación/límites) y file_renamer.rs
-    └── network/            # musicbrainz / acoustid (módulos de integración)
+    └── fs/                 # security.rs (validación/límites) y file_renamer.rs
 ```
 
 ### 3.2. Capa de presentación (`src/`)
@@ -96,6 +95,7 @@ src-tauri/src/
 src/
 ├── lib/
 │   ├── ipc.ts               # Puente IPC tipado: comandos, eventos y payloads
+│   ├── constants.ts         # Marcadores compartidos (VARIOS_SIN_CAMBIAR)
 │   ├── perf.ts              # Telemetría de frames, long tasks y flags A/B
 │   ├── format.ts            # Formateo de duración compartido
 │   ├── fileEncoding.ts      # Detección de codificación para letras .lrc/.txt
@@ -121,7 +121,7 @@ src/
 │   ├── coverCache.ts        # Caché LRU de carátulas
 │   ├── equalizerService.ts  # Grafo Web Audio de 20 bandas
 │   ├── lyricsService.ts     # Parseo LRC y LRCLIB
-│   ├── kumbiaSoundExport.ts # CSV RFC 4180 de 32 columnas
+│   ├── kumbiaSoundExport.ts # CSV RFC 4180 de 31 columnas
 │   ├── imageOptimizer.ts    # Compresión preventiva de carátulas
 │   └── virtualDjService.ts  # Orquestación de importación VirtualDJ
 ├── stores/                  # 9 stores Zustand por dominio

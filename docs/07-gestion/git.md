@@ -6,7 +6,7 @@
 > **No contiene (ver):** Directivas globales del asistente → [AGENTS.md](../../AGENTS.md); Entorno de compilación → [05-entorno-y-operacion/instalacion-y-entorno.md](../05-entorno-y-operacion/instalacion-y-entorno.md).  
 > **Depende de:** Ninguno.  
 > **Entregar a otra IA para:** Configurar el flujo de trabajo con Git, auditar el historial de commits o automatizar pipelines de integración continua.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.3.1  
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.4.0  
 
 ---
 
@@ -24,9 +24,11 @@ flowchart LR
 
 ### Reglas Absolutas del Ciclo Git:
 1. **Un commit por cambio terminado:** Prohibido acumular múltiples tareas o refactorizaciones heterogéneas en un solo commit masivo.
-2. **Verificación previa obligatoria:** Antes de ejecutar `git commit`, es mandatorio comprobar que el proyecto compila limpiamente sin errores:
+2. **Verificación previa obligatoria:** Antes de ejecutar `git commit`, es mandatorio comprobar que el proyecto compila y pasa las pruebas:
    - Frontend: `npm run build` (0 errores de TypeScript y Vite).
+   - Pruebas frontend: `npm test` (Vitest, 0 fallos).
    - Backend: `cargo check --manifest-path src-tauri/Cargo.toml` (0 errores de Rust).
+   - Pruebas backend: `cargo test --manifest-path src-tauri/Cargo.toml` (0 fallos).
 3. **Publicación remota inmediata:** Tras cada commit, ejecutar de inmediato `git push origin main`.
 4. **Protección de ramas y secretos:** Prohibido el uso de flags destructivos (`--force`, `-f`) sobre `main`. Prohibido commitear archivos de credenciales, secretos o variables de entorno (`.env*`, `.pem`).
 5. **📢 Reporte Mandatorio de Git en Cada Respuesta:** Al finalizar cada cambio, el asistente DEBE presentar de forma visible en su respuesta de chat el commit efectuado (hash corto, mensaje en Conventional Commits, rama `main` y confirmación de `git push origin main`).

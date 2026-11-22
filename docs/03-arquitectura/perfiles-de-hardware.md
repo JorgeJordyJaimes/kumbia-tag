@@ -6,7 +6,7 @@
 > **No contiene (ver):** Tokens de diseño visual → [04-diseno/sistema-visual.md](../04-diseno/sistema-visual.md); Mediciones de rendimiento empíricas → [06-calidad/rendimiento.md](../06-calidad/rendimiento.md); Decisión confirmada → [03-arquitectura/decisiones.md](./decisiones.md) (`DEC-008`).  
 > **Depende de:** [02-requisitos/requisitos.md](../02-requisitos/requisitos.md).  
 > **Entregar a otra IA para:** Implementar el instalador con auto-detección, ajustar reglas de CSS de bajo consumo o calibrar umbrales de hardware.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.3.1  
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.4.0  
 
 ---
 

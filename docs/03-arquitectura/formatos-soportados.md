@@ -6,7 +6,7 @@
 > **No contiene (ver):** Mapeo de campos por etiqueta → [03-arquitectura/modelo-de-datos.md](./modelo-de-datos.md); Arquitectura del motor de audio → [03-arquitectura/arquitectura.md](./arquitectura.md).  
 > **Depende de:** [03-arquitectura/modelo-de-datos.md](./modelo-de-datos.md).  
 > **Entregar a otra IA para:** Evaluar la compatibilidad de una colección, agregar un nuevo códec o depurar errores de lectura de cabeceras.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.3.1
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.4.0
 
 ---
 
@@ -21,45 +21,51 @@ La siguiente matriz describe el comportamiento **verificado en código** a trav�
 | **`.wav` / `.wave`** | Waveform PCM | ✔ chunk ID3 | ✔ chunk ID3 | ✔ / ✔ | ✔ | `id3` 1.16 | El chunk ID3 se añade al RIFF. |
 | **`.aiff` / `.aif`** | Audio Interchange File Format | ✔ chunk ID3 | ✔ chunk ID3 | ✔ / ✔ | ✔ | `id3` 1.16 | Mismo adaptador que MP3/WAV. |
 | **`.m4a` / `.mp4` / `.aac`** | MPEG-4 Part 14 | ✔ átomos MP4 | ✔ átomos MP4 | ✔ / ✔ | ✔ | `mp4ameta` 0.12 | Campos fonográficos en `----:com.apple.iTunes:*`. |
-| **`.wma` / `.asf`** | Windows Media / ASF | ✔ parcial | ⚠️ parcial | ✔ / ✔ (ID3 embebido) | ⚠️ no verificado | Adaptador ASF/WMA propio | Escribe solo campos básicos mediante ID3 de respaldo; **ignora campos fonográficos, discos y letras estructuradas**. `.asf` no está en la allowlist IPC. |
-| **`.ogg`** | Ogg Vorbis | ⚠️ sin tags | ✖ no soportada | ✖ / ✖ | ✔ (Vorbis) | Ninguno | Aceptado por el escáner; la lectura cae en el fallback sin etiquetas y la escritura devuelve error. |
-| **`.opus`** | Ogg Opus | ⚠️ sin tags | ✖ no soportada | ✖ / ✖ | ⚠️ no verificado | Ninguno | Aceptado por el escáner; sin adaptador de tags. Symphonia 0.5 no garantiza decodificación Opus. |
+| **`.wma` / `.asf`** | Windows Media / ASF | ✔ básico | ✔ básico | ✔ / ✔ (ID3 embebido) | ⚠️ no verificado | Adaptador ASF/WMA propio | **Soporte básico oficial.** Escribe título, artista, álbum, artista del álbum, año, género, BPM, tono, comentario, letra, catálogo y carátula. No escribe campos fonográficos, discos ni letras estructuradas. |
 
 ### 1.1. Leyenda
 
 - **✔** Implementado y utilizado por la aplicación.
 - **⚠️** Implementación parcial o no verificada con archivos reales; requiere prueba antes de prometer soporte completo.
-- **✖** No implementado; el comando devuelve error o el escaneo omite la capacidad.
 
 ---
 
-## 2. 🛡️ Resiliencia ante Archivos Dañados o No Soportados
+## 2. 🚫 Formatos Retirados
+
+| Extensión | Estado | Motivo | Decisión |
+| :--- | :--- | :--- | :--- |
+| **`.ogg`** | **RETIRADO en v0.4.0** | No existía adaptador de escritura; la UI podía prometer una edición que fallaba. | [`DEC-014`](./decisiones.md) |
+| **`.opus`** | **RETIRADO en v0.4.0** | Sin adaptador de escritura y sin garantía de decodificación en Symphonia 0.5. | [`DEC-014`](./decisiones.md) |
+
+Desde v0.4.0, los archivos `.ogg` y `.opus` **no se escanean, no se listan y no son aceptados por los comandos IPC**. Si en el futuro se implementa un `TagRepository` para ellos, deben volver a añadirse a `SUPPORTED_AUDIO_EXTENSIONS` y a esta matriz.
+
+---
+
+## 3. 🛡️ Resiliencia ante Archivos Dañados o No Soportados
 
 1. **Aislamiento por pista:** si un archivo presenta cabeceras corruptas o un códec no reconocido, el adaptador captura el error con `Result` y omite la pista sin abortar el escaneo del resto del directorio.
-2. **Validación de extensión:** los comandos IPC (`read_track_cover`, `read_tracks_metadata`, `save_tracks_metadata`, `read_audio_file`) solo aceptan las extensiones de la allowlist: `mp3, flac, m4a, mp4, aac, wav, wave, ogg, wma, aiff, aif, opus`.
+2. **Fuente única de extensiones:** el escáner y el rescan incremental usan `is_valid_audio_extension()` de `security.rs`. La allowlist vigente es: `mp3, flac, m4a, mp4, aac, wav, wave, wma, asf, aiff, aif`.
 3. **Archivos de sistema:** se ignoran `Thumbs.db`, `.DS_Store`, `desktop.ini` y archivos que empiezan con `._`.
 4. **Imágenes sueltas:** `cover.jpg`, `folder.png`, `front.jpg`, etc. no entran a la tabla como canciones; se enlazan como carátula de soporte de la carpeta.
 5. **Límites de memoria:** 350 MB por lectura de audio, 25 MB por cadena base64 de carátula y 250 MB para `database.xml` de VirtualDJ.
 
 ---
 
-## 3. 🔎 Estado Real frente a la Promesa del Producto
+## 4. 🔎 Regla para Añadir un Formato Nuevo
 
-La aplicación **escanea** ocho familias de formato, pero el soporte de **escritura de metadatos** solo está garantizado hoy para MP3, FLAC, WAV, AIFF y MP4/M4A/AAC. La deuda `TD-003` registra la ausencia de adaptadores de escritura para OGG y Opus.
-
-Cualquier extensión nueva debe cumplir este orden antes de añadirse a la matriz:
+Antes de aceptar una extensión nueva:
 
 1. Implementar un `TagRepository` en `infrastructure/tags/`.
 2. Registrarlo en `TagRepositoryRegistry::new()`.
 3. Añadirlo a `SUPPORTED_AUDIO_EXTENSIONS` en `security.rs`.
 4. Verificar lectura, escritura, carátula y DSP con al menos tres archivos reales.
-5. Actualizar esta matriz y `modelo-de-datos.md`.
+5. Añadir sus pruebas unitarias y actualizar esta matriz y `modelo-de-datos.md`.
 
 ---
 
-## 4. Actualizar cuando
+## 5. Actualizar cuando
 
-- Se agregue soporte nativo para un formato nuevo (DSF, DFF, APE, WV, etc.).
-- Se implemente un adaptador de escritura para OGG/Opus.
+- Se agregue soporte nativo para un formato nuevo.
+- Se retire un formato del escaneo o de la allowlist.
 - Se actualice la versión de una librería de tags (`id3`, `metaflac`, `mp4ameta`).
 - Cambie el motor de decodificación PCM de `symphonia`.
