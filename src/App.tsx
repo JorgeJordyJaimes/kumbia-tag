@@ -16,6 +16,7 @@ import { useNavigationStore } from "./stores/useNavigationStore";
 import { useThemeStore } from "./stores/useThemeStore";
 import { usePlayerStore } from "./stores/usePlayerStore";
 import { useTauriEvent } from "./hooks/useTauriEvent";
+import { IPC_EVENTS } from "./lib/ipc";
 import { AnalysisProgressPayload, AudioMetadata, FolderStats } from "./types";
 
 export function App() {
@@ -61,27 +62,27 @@ export function App() {
   }, []);
 
   // 1. Listen to Progressive Library Loading Events (Live track counting & folder stats)
-  useTauriEvent<Record<string, FolderStats>>("library-folder-stats", (stats) => {
+  useTauriEvent<Record<string, FolderStats>>(IPC_EVENTS.libraryFolderStats, (stats) => {
     setFolderStats(stats);
   });
 
-  useTauriEvent<number>("library-load-started", (total) => {
+  useTauriEvent<number>(IPC_EVENTS.libraryLoadStarted, (total) => {
     startLoading(total);
   });
 
   useTauriEvent<{ tracks: AudioMetadata[]; current: number; total: number }>(
-    "library-load-batch",
+    IPC_EVENTS.libraryLoadBatch,
     (payload) => {
       appendTracksBatch(payload.tracks, payload.current, payload.total);
     }
   );
 
-  useTauriEvent("library-load-finished", () => {
+  useTauriEvent(IPC_EVENTS.libraryLoadFinished, () => {
     finishLoading();
   });
 
   // Listen to drive disconnection/connection status
-  useTauriEvent<{ connected: boolean; message: string }>("library-drive-status", (status) => {
+  useTauriEvent<{ connected: boolean; message: string }>(IPC_EVENTS.libraryDriveStatus, (status) => {
     if (!status.connected) {
       setDriveWarning(status.message);
     } else {
@@ -90,12 +91,12 @@ export function App() {
   });
 
   // Listen to library path remapped across volume letters (e.g. F: on PC -> D: on Laptop)
-  useTauriEvent<string>("library-path-remapped", (remappedPath) => {
+  useTauriEvent<string>(IPC_EVENTS.libraryPathRemapped, (remappedPath) => {
     setCurrentPath(remappedPath);
   });
 
   // 2. Listen to DSP progress stream emitted by Rayon backend
-  useTauriEvent<AnalysisProgressPayload>("dsp-progress", (payload) => {
+  useTauriEvent<AnalysisProgressPayload>(IPC_EVENTS.dspProgress, (payload) => {
     updateProgress(payload.current, payload.total, payload.path);
     updateSingleTrackFeatures(
       payload.path,
@@ -105,7 +106,7 @@ export function App() {
   });
 
   // 3. Listen to DSP completion
-  useTauriEvent("dsp-complete", () => {
+  useTauriEvent(IPC_EVENTS.dspComplete, () => {
     finishAnalysis();
   });
 

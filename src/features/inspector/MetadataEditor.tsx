@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { ExpandedTextModal } from "./ExpandedTextModal";
 import { useLibraryStore } from "../../stores/useLibraryStore";
-import { MetadataUpdate, AudioMetadata, BatchOperationReport } from "../../types";
+import { MetadataUpdate } from "../../types";
 import { CoverArtDropzone, DistinctCoverItem } from "./CoverArtDropzone";
 import { FormatBadge } from "../../components/FormatBadge";
 import { Button } from "../../components/Button";
@@ -24,31 +24,8 @@ import { setCachedCover, getTrackCoverBase64 } from "../../services/coverCache";
 import { formatDurationMMSS } from "../../services/kumbiaSoundExport";
 import { useTauriEvent } from "../../hooks/useTauriEvent";
 import { readTextFileWithEncodingFallback } from "../../lib/fileEncoding";
-
-function getCommonValue<T>(
-  tracks: AudioMetadata[],
-  getter: (t: AudioMetadata) => T | undefined | null
-): string {
-  if (tracks.length === 0) return "";
-  const first = getter(tracks[0]);
-  const firstNorm = first === undefined || first === null ? "" : String(first).trim();
-  const allMatch = tracks.every((t) => {
-    const val = getter(t);
-    const norm = val === undefined || val === null ? "" : String(val).trim();
-    return norm === firstNorm;
-  });
-  return allMatch ? firstNorm : VARIOS_SIN_CAMBIAR;
-}
-
-function getCommonBool(
-  tracks: AudioMetadata[],
-  getter: (t: AudioMetadata) => boolean | undefined | null
-): boolean {
-  if (tracks.length === 0) return false;
-  const first = !!getter(tracks[0]);
-  const allMatch = tracks.every((t) => !!getter(t) === first);
-  return allMatch ? first : false;
-}
+import { ipc, IPC_EVENTS } from "../../lib/ipc";
+import { getCommonBool, getCommonValue } from "./fieldUtils";
 
 export const MetadataEditor: React.FC = () => {
   const { tracks, selectedPaths, updateTracksFromUpdates, updateSingleTrackCover } = useLibraryStore();
@@ -123,7 +100,7 @@ export const MetadataEditor: React.FC = () => {
 
   // Escuchar eventos en vivo del backend para mostrar el progreso de guardado
   useTauriEvent<{ current: number; total: number; path: string }>(
-    "save-metadata-progress",
+    IPC_EVENTS.saveMetadataProgress,
     (payload) => {
       setSaveProgress({ current: payload.current, total: payload.total });
     }
@@ -195,8 +172,7 @@ export const MetadataEditor: React.FC = () => {
         let cancelledLyrics = false;
         (async () => {
           try {
-            const { invoke } = await import("@tauri-apps/api/core");
-            const res = await invoke<any[]>("read_tracks_metadata", { paths: [current.path] });
+            const res = await ipc.tags.readTracksMetadata([current.path]);
             if (!cancelledLyrics && res && res[0] && res[0].lyrics) {
               setLyrics(res[0].lyrics);
               current.lyrics = res[0].lyrics;
@@ -339,8 +315,7 @@ export const MetadataEditor: React.FC = () => {
 
     setIsSavingCover(true);
     try {
-      const { invoke } = await import("@tauri-apps/api/core");
-      await invoke<BatchOperationReport>("save_tracks_metadata", { updates });
+      await ipc.tags.saveTracksMetadata(updates);
 
       updates.forEach((u) => {
         const val = u.cover_bytes_base64 === "REMOVE" ? null : u.cover_bytes_base64 ?? null;
@@ -509,8 +484,7 @@ export const MetadataEditor: React.FC = () => {
     setSaveProgress({ current: 0, total: updates.length });
 
     try {
-      const { invoke } = await import("@tauri-apps/api/core");
-      const report = await invoke<BatchOperationReport>("save_tracks_metadata", { updates });
+      const report = await ipc.tags.saveTracksMetadata(updates);
 
       if (report && report.failed > 0) {
         console.error("Errores al guardar metadatos en archivos físicos:", report.errors);

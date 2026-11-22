@@ -1,0 +1,114 @@
+import { invoke } from "@tauri-apps/api/core";
+import type {
+  AnalysisProgressPayload,
+  AudioMetadata,
+  BackendPerfReport,
+  BatchOperationReport,
+  FolderStats,
+  MetadataUpdate,
+  RenamePreview,
+  SingleRenameResult,
+  TrackSummary,
+  VirtualDjDatabaseInfo,
+  VirtualDjParseResult,
+} from "../types";
+
+/**
+ * Puente IPC tipado entre React y el núcleo nativo de Tauri.
+ *
+ * Única fuente de verdad para nombres de comandos y forma de los argumentos.
+ * Los nombres de los parámetros viajan en camelCase y Tauri los convierte a
+ * snake_case en los comandos de Rust.
+ */
+export const ipc = {
+  library: {
+    scanDirectory: (path: string) =>
+      invoke<TrackSummary[]>("scan_directory", { path }),
+    loadLibraryStream: (path: string) =>
+      invoke<void>("load_library_stream", { path }),
+    reindexLibrary: (path: string) =>
+      invoke<void>("reindex_library", { path }),
+    cancelLibraryScan: () =>
+      invoke<void>("cancel_library_scan"),
+    readAudioFile: (path: string) =>
+      invoke<number[]>("read_audio_file", { path }),
+  },
+
+  tags: {
+    readTracksMetadata: (paths: string[]) =>
+      invoke<AudioMetadata[]>("read_tracks_metadata", { paths }),
+    saveTracksMetadata: (updates: MetadataUpdate[]) =>
+      invoke<BatchOperationReport>("save_tracks_metadata", { updates }),
+    readTrackCover: (path: string) =>
+      invoke<string | null>("read_track_cover", { path }),
+  },
+
+  dsp: {
+    analyzeBatch: (paths: string[], precisionMode?: string) =>
+      invoke<void>("analyze_batch", { paths, precisionMode }),
+    analyzeAudioFeatures: (paths: string[], precisionMode?: string) =>
+      invoke<void>("analyze_audio_features", { paths, precisionMode }),
+    cancelAnalysis: () =>
+      invoke<void>("cancel_analysis"),
+  },
+
+  renamer: {
+    previewRename: (paths: string[], pattern: string) =>
+      invoke<RenamePreview[]>("preview_rename", { paths, pattern }),
+    executeRename: (previews: RenamePreview[]) =>
+      invoke<BatchOperationReport>("execute_rename", { previews }),
+    renameSingleFile: (oldPath: string, newName: string) =>
+      invoke<SingleRenameResult>("rename_single_file", { oldPath, newName }),
+  },
+
+  virtualdj: {
+    detectDatabases: () =>
+      invoke<VirtualDjDatabaseInfo[]>("detect_virtualdj_databases"),
+    parseDatabase: (xmlPath: string, targetPaths: string[]) =>
+      invoke<VirtualDjParseResult>("parse_virtualdj_database", {
+        xmlPath,
+        targetPaths,
+      }),
+  },
+
+  perf: {
+    exportBackend: () =>
+      invoke<BackendPerfReport>("perf_export_backend"),
+  },
+} as const;
+
+/** Nombres canónicos de los eventos emitidos por el backend. */
+export const IPC_EVENTS = {
+  libraryFolderStats: "library-folder-stats",
+  libraryLoadStarted: "library-load-started",
+  libraryLoadBatch: "library-load-batch",
+  libraryLoadFinished: "library-load-finished",
+  libraryDriveStatus: "library-drive-status",
+  libraryPathRemapped: "library-path-remapped",
+  dspProgress: "dsp-progress",
+  audioAnalyzed: "audio-analyzed",
+  dspComplete: "dsp-complete",
+  saveMetadataProgress: "save-metadata-progress",
+} as const;
+
+/** Mapa de payloads de eventos, útil para tipar listeners. */
+export interface IpcEventPayloads {
+  [IPC_EVENTS.libraryFolderStats]: Record<string, FolderStats>;
+  [IPC_EVENTS.libraryLoadStarted]: number;
+  [IPC_EVENTS.libraryLoadBatch]: {
+    tracks: AudioMetadata[];
+    current: number;
+    total: number;
+  };
+  [IPC_EVENTS.libraryLoadFinished]: void;
+  [IPC_EVENTS.libraryDriveStatus]: { connected: boolean; message: string };
+  [IPC_EVENTS.libraryPathRemapped]: string;
+  [IPC_EVENTS.dspProgress]: AnalysisProgressPayload;
+  [IPC_EVENTS.audioAnalyzed]: AnalysisProgressPayload;
+  [IPC_EVENTS.dspComplete]: void;
+  [IPC_EVENTS.saveMetadataProgress]: {
+    current: number;
+    total: number;
+    path: string;
+  };
+}

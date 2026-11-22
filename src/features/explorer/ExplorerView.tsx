@@ -24,344 +24,27 @@ import { usePlayerStore } from "../../stores/usePlayerStore";
 import { useNavigationStore } from "../../stores/useNavigationStore";
 import { useStatsStore } from "../../stores/useStatsStore";
 import { calculateSimilarArtists } from "./similarityService";
-import { getTrackCoverBase64, getCachedCoverSync } from "../../services/coverCache";
 import { AudioMetadata } from "../../types";
 import { LyricMatchesView } from "./LyricMatchesView";
 import { FormatBadge } from "../../components/FormatBadge";
 import { HoverMarqueeText } from "../../components/HoverMarqueeText";
 
-type GroupByField =
-  | "album_artist" // Cantantes
-  | "artist"       // Grupos / Bandas
-  | "album"
-  | "genre"
-  | "year"
-  | "publisher";
+import {
+  type GroupByField,
+  type SortCriteria,
+  type ReleaseContainer,
+  FORMAT_PRIORITY_ORDER,
+  detectFormatType,
+  getTrackParentFolder,
+  cleanSideSuffix,
+  getSingleNumberPrefix,
+  isGenericSingleAlbum,
+  getTrackGroup,
+} from "./grouping";
+import { explorerSession, type ExplorerDensityMode } from "./sessionState";
+import { CoverArtImage } from "./CoverArtImage";
+import { ArtistAvatar } from "./ArtistAvatar";
 
-type SortCriteria = "name" | "count" | "plays";
-
-type ReleaseFormat = "LP" | "Single" | "EP" | "Cassette" | "CD";
-
-const FORMAT_PRIORITY_ORDER: Record<ReleaseFormat, number> = {
-  LP: 1,
-  Single: 2,
-  EP: 3,
-  Cassette: 4,
-  CD: 5,
-};
-
-function detectFormatType(
-  rawAlbum: string,
-  isSingle: boolean,
-  badgeText: string,
-  releaseFormat?: string
-): ReleaseFormat {
-  if (releaseFormat) {
-    const rf = releaseFormat.trim().toUpperCase();
-    if (rf === "45" || rf === "SINGLE" || rf === "SENCILLO") return "Single";
-    if (rf === "LP") return "LP";
-    if (rf === "EP") return "EP";
-    if (rf === "CASSETTE" || rf === "CASSETE" || rf === "K7") return "Cassette";
-    if (rf === "CD") return "CD";
-  }
-
-  const text = `${rawAlbum} ${badgeText}`.toLowerCase();
-  if (/\b(cassette|casete|k7)\b/i.test(text)) return "Cassette";
-  if (/\b(cd|compact\s*disc)\b/i.test(text)) return "CD";
-  if (/\bep\b/i.test(text)) return "EP";
-  if (isSingle || /\b(single|singles|45\s*rpm|45rpm|45\b|sencillo|lado\s*[ab])\b/i.test(text)) return "Single";
-  return "LP";
-}
-
-interface ReleaseContainer {
-  id: string;
-  isSingle: boolean;
-  formatType?: ReleaseFormat;
-  displayTitle: string;
-  originalAlbumName?: string;
-  groupName?: string;
-  year?: number;
-  publisher?: string;
-  badgeText: string;
-  tracks: AudioMetadata[];
-  totalPlays: number;
-  repTrack: AudioMetadata;
-  discKey?: string;
-  discTrackIndex?: number;
-}
-
-// ---------------------------------------------------------------------------
-// Variables de sesión en memoria: persisten la navegación durante la sesión
-// activa de la app sin reiniciar al alternar entre pestañas
-// ---------------------------------------------------------------------------
-let sessionSelectedArtistKey: string | null = null;
-let sessionSelectedReleaseId: string | null = null;
-let sessionGroupBy: GroupByField = "album_artist";
-let sessionSecondaryGenre: string = "ALL";
-let sessionActiveTab: "disco" | "similares" | "metricas" | "versiones" = "disco";
-let sessionSortCriteria: SortCriteria = "name";
-let sessionSortAscending: boolean = true;
-export type ExplorerDensityMode = "laptop" | "monitor";
-
-let sessionDensityMode: ExplorerDensityMode = (() => {
-  if (typeof window !== "undefined") {
-    const saved = localStorage.getItem("kumbia_explorer_density");
-    if (saved === "laptop" || saved === "monitor") return saved;
-    return window.innerHeight < 860 ? "laptop" : "monitor";
-  }
-  return "monitor";
-})();
-
-
-// ---------------------------------------------------------------------------
-// Component: Asynchronous Cover Art Thumbnail with Lazy Cache & Instant Reset
-// ---------------------------------------------------------------------------
-const CoverArtImage: React.FC<{
-  track?: AudioMetadata;
-  isSingle: boolean;
-  title: string;
-  className?: string;
-}> = ({ track, isSingle, title, className }) => {
-  const [coverUrl, setCoverUrl] = useState<string | null>(() => {
-    if (!track) return null;
-    if (track.cover_base64) return track.cover_base64;
-    if (track.has_cover && track.path) return getCachedCoverSync(track.path);
-    return null;
-  });
-
-  useEffect(() => {
-    // 1. Si no hay track o no tiene carátula ni en base64 ni incrustada: resetear inmediatamente a null
-    if (!track || (!track.cover_base64 && !track.has_cover)) {
-      setCoverUrl(null);
-      return;
-    }
-
-    // 2. Si ya viene con base64 precargado
-    if (track.cover_base64) {
-      setCoverUrl(track.cover_base64);
-      return;
-    }
-
-    // 3. Revisar caché síncrono primero
-    const cached = track.path ? getCachedCoverSync(track.path) : null;
-    if (cached) {
-      setCoverUrl(cached);
-      return;
-    }
-
-    // 4. Limpiar inmediatamente para no mostrar la imagen del tema anterior mientras se consulta
-    setCoverUrl(null);
-    let active = true;
-
-    if (track.has_cover && track.path) {
-      getTrackCoverBase64(track.path).then((b64) => {
-        if (active) {
-          setCoverUrl(b64 || null);
-        }
-      });
-    }
-
-    return () => {
-      active = false;
-    };
-  }, [track?.path, track?.has_cover, track?.cover_base64]);
-
-  if (coverUrl) {
-    const src = coverUrl.startsWith("data:")
-      ? coverUrl
-      : `data:image/jpeg;base64,${coverUrl}`;
-    return (
-      <img
-        src={src}
-        alt={title}
-        className={className || "w-full h-full object-cover rounded-lg shadow-md"}
-        loading="lazy"
-      />
-    );
-  }
-
-  // Fallback Gráfico cuando no hay imagen incrustada
-  if (isSingle) {
-    return (
-      <div className="w-full h-full rounded-lg bg-gradient-to-br from-red-950/90 via-[#120505] to-black border border-white/[0.08] flex flex-col items-center justify-center p-2 relative overflow-hidden group shadow-inner">
-        <div className="w-10 h-10 rounded-full border border-red-500/80 bg-red-900 flex flex-col items-center justify-center text-center shadow-md">
-          <span className="text-[7px] font-bold text-white leading-tight">45</span>
-          <span className="text-[5px] font-mono text-red-200">RPM</span>
-        </div>
-        <div className="w-2 h-2 rounded-full bg-[#050505] border border-white/20 absolute" />
-      </div>
-    );
-  }
-
-  return (
-    <div className="w-full h-full rounded-lg bg-gradient-to-br from-[#16212e] via-[#090e15] to-black border border-white/[0.08] flex items-center justify-center relative overflow-hidden shadow-inner">
-      <div className="w-10 h-10 rounded-full border border-amber-500/40 bg-black/60 flex items-center justify-center text-lg shadow-md">
-        💽
-      </div>
-      <div className="w-2 h-2 rounded-full bg-[#050505] border border-white/20 absolute" />
-    </div>
-  );
-};
-
-// ---------------------------------------------------------------------------
-// Helpers para clasificación discográfica precisa (LPs vs Singles 45 RPM)
-// ---------------------------------------------------------------------------
-function getTrackParentFolder(filePath: string): string {
-  const norm = filePath.replace(/\\/g, "/");
-  const lastSlash = norm.lastIndexOf("/");
-  return lastSlash !== -1 ? norm.substring(0, lastSlash) : norm;
-}
-
-function cleanSideSuffix(text: string): string {
-  if (!text) return "";
-  return text
-    // "Lado A", "Lado B", "Cara A", "Cara B", "Side A", "Side B", etc.
-    .replace(/\s*[\(\[\-_/]?\s*(lado|side|cara)\s*[ab12][\)\]]?\s*/gi, " ")
-    // "A1", "B1", "A2", "B2" al final o como token independiente
-    .replace(/\s*[\(\[\-_/]?\s*[ab][12][\)\]]?\s*$/gi, " ")
-    .replace(/\s*[\(\[\-_/]?\s*[ab][12][\)\]]?\s+/gi, " ")
-    // "(A)", "(B)", "[A]", "[B]"
-    .replace(/\s*[\(\[]\s*[ab]\s*[\)\]]\s*/gi, " ")
-    // " - A", " - B", " / A", " / B" al final
-    .replace(/\s*[\-_/]\s*[ab]$/gi, " ")
-    // " A" o " B" al final tras espacio
-    .replace(/\s+[ab]$/gi, " ")
-    // Espacios múltiples a un solo espacio
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-/**
- * Detecta si el nombre del álbum comienza con un prefijo numérico de Single/45
- * (ej: "01", "02", "10", "20", "01 A1", "02 Lado A", "01 - Tema").
- * Excluye años de 4 dígitos (ej: 1980, 2005) y títulos de compilaciones/LPs (ej: "20 Años", "10 Éxitos").
- * Retorna el número formateado con padding de 2 dígitos (ej: "01", "02", "10").
- */
-function getSingleNumberPrefix(albumName?: string | null): string | null {
-  if (!albumName) return null;
-  const trimmed = albumName.trim();
-  if (!trimmed) return null;
-
-  // Si contiene palabras clave explícitas de LP / compilación con números, no es un single numérico
-  if (
-    /\b(a[ñn]os|aniversario|[eé]xitos|volumen|vol\b|vol\.|ca[ñn]onazos|antolog[ií]a|colecci[oó]n|disco\s+de\s+oro|grandes)\b/i.test(
-      trimmed
-    )
-  ) {
-    return null;
-  }
-
-  // Coincide con 1 a 3 dígitos al inicio: "01", "02", "10", "01 A1", "01-A", "02 Lado A", etc.
-  const match = trimmed.match(/^(\d{1,3})(?:[\s\-_\/.]+(.*)|([a-zA-Z].*)|$)/);
-  if (!match) return null;
-
-  const numStr = match[1];
-  const numVal = parseInt(numStr, 10);
-
-  // Descartar si parece un año
-  if (numStr.length >= 4 || (numVal >= 1900 && numVal <= 2099)) {
-    return null;
-  }
-
-  // Normalizar con padding mínimo de 2 dígitos ("1" -> "01", "01" -> "01", "10" -> "10")
-  return numVal < 100 ? numVal.toString().padStart(2, "0") : numVal.toString();
-}
-
-function isGenericSingleAlbum(albumName?: string | null): boolean {
-  if (!albumName) return true;
-  const trimmed = albumName.trim();
-  if (!trimmed) return true;
-  return /^(single|singles|45\s*rpm|45rpm|desconocido|sin\s*t[ií]tulo|in[eé]dito|in[eé]ditos)$/i.test(trimmed);
-}
-
-function getTrackGroup(
-  track: AudioMetadata,
-  currentArtistKey: string,
-  currentGroupBy: GroupByField
-): string {
-  const normKey = currentArtistKey.trim().toLowerCase();
-  const art = (track.artist || "").trim();
-  const albArt = (track.album_artist || "").trim();
-
-  if (currentGroupBy === "album_artist") {
-    // Si estamos agrupados por Cantante (album_artist), el grupo está en track.artist
-    if (art && art.toLowerCase() !== normKey) return art;
-    if (albArt && albArt.toLowerCase() !== normKey) return albArt;
-    return art || albArt;
-  }
-
-  if (currentGroupBy === "artist") {
-    // Si estamos agrupados por Grupo (artist), el cantante o grupo secundario
-    if (albArt && albArt.toLowerCase() !== normKey) return albArt;
-    if (art && art.toLowerCase() !== normKey) return art;
-    return art || albArt;
-  }
-
-  return art || albArt;
-}
-
-// ---------------------------------------------------------------------------
-// Main Explorer View Component
-// ---------------------------------------------------------------------------
-// ---------------------------------------------------------------------------
-// Component: Artist Avatar with Real Cover Art Thumbnail
-// ---------------------------------------------------------------------------
-const ArtistAvatar: React.FC<{
-  tracks: AudioMetadata[];
-  isSelected: boolean;
-  initials: string;
-}> = ({ tracks, isSelected, initials }) => {
-  const [coverUrl, setCoverUrl] = useState<string | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    const coverTrack = tracks.find((t) => t.cover_base64 || t.has_cover);
-    if (!coverTrack) {
-      setCoverUrl(null);
-      return;
-    }
-    if (coverTrack.cover_base64) {
-      setCoverUrl(coverTrack.cover_base64);
-      return;
-    }
-    const cached = coverTrack.path ? getCachedCoverSync(coverTrack.path) : null;
-    if (cached) {
-      setCoverUrl(cached);
-      return;
-    }
-    if (coverTrack.has_cover && coverTrack.path) {
-      (async () => {
-        try {
-          const b64 = await getTrackCoverBase64(coverTrack.path);
-          if (!cancelled && b64) setCoverUrl(b64);
-        } catch {}
-      })();
-    }
-    return () => {
-      cancelled = true;
-    };
-  }, [tracks]);
-
-  const src = coverUrl ? (coverUrl.startsWith("data:") ? coverUrl : `data:image/jpeg;base64,${coverUrl}`) : null;
-
-  return (
-    <div
-      className={`w-9 h-9 rounded-md flex-shrink-0 overflow-hidden flex items-center justify-center font-bold text-xs shadow-sm border ${
-        isSelected
-          ? "border-emerald-400/60 shadow-[0_0_8px_rgba(52,211,153,0.3)]"
-          : "border-slate-200 dark:border-white/[0.08] bg-slate-100 dark:bg-[#0d1217]"
-      }`}
-    >
-      {src ? (
-        <img src={src} alt={initials} className="w-full h-full object-cover" />
-      ) : (
-        <span className={isSelected ? "text-emerald-500 dark:text-emerald-300" : "text-slate-500 dark:text-slate-400"}>
-          {initials}
-        </span>
-      )}
-    </div>
-  );
-};
 
 export const ExplorerView: React.FC = () => {
   const { tracks } = useLibraryStore();
@@ -370,19 +53,19 @@ export const ExplorerView: React.FC = () => {
   const { trackStats, getTrackPlayCount, getArtistPlayCount } = useStatsStore();
 
   // Navigation & Filter state con memoria de sesión activa
-  const [groupBy, setGroupByState] = useState<GroupByField>(sessionGroupBy);
-  const [selectedSecondaryGenre, setSelectedSecondaryGenreState] = useState<string>(sessionSecondaryGenre);
+  const [groupBy, setGroupByState] = useState<GroupByField>(explorerSession.groupBy);
+  const [selectedSecondaryGenre, setSelectedSecondaryGenreState] = useState<string>(explorerSession.secondaryGenre);
   const [artistSearchQuery, setArtistSearchQuery] = useState("");
-  const [selectedArtistKey, setSelectedArtistKeyState] = useState<string | null>(sessionSelectedArtistKey);
+  const [selectedArtistKey, setSelectedArtistKeyState] = useState<string | null>(explorerSession.selectedArtistKey);
 
   // Sorting state for left directory panel
-  const [sortCriteria, setSortCriteriaState] = useState<SortCriteria>(sessionSortCriteria);
-  const [sortAscending, setSortAscendingState] = useState<boolean>(sessionSortAscending);
+  const [sortCriteria, setSortCriteriaState] = useState<SortCriteria>(explorerSession.sortCriteria);
+  const [sortAscending, setSortAscendingState] = useState<boolean>(explorerSession.sortAscending);
 
-  const [densityMode, setDensityModeState] = useState<ExplorerDensityMode>(sessionDensityMode);
+  const [densityMode, setDensityModeState] = useState<ExplorerDensityMode>(explorerSession.densityMode);
 
   const setDensityMode = (val: ExplorerDensityMode) => {
-    sessionDensityMode = val;
+    explorerSession.densityMode = val;
     setDensityModeState(val);
     if (typeof window !== "undefined") {
       localStorage.setItem("kumbia_explorer_density", val);
@@ -396,8 +79,8 @@ export const ExplorerView: React.FC = () => {
       const manual = localStorage.getItem("kumbia_explorer_density");
       if (!manual) {
         const autoMode = window.innerHeight < 860 ? "laptop" : "monitor";
-        if (autoMode !== sessionDensityMode) {
-          sessionDensityMode = autoMode;
+        if (autoMode !== explorerSession.densityMode) {
+          explorerSession.densityMode = autoMode;
           setDensityModeState(autoMode);
         }
       }
@@ -407,44 +90,44 @@ export const ExplorerView: React.FC = () => {
   }, []);
 
   // 3 Tabs: 'disco' (Discografía) | 'similares' (Voces Similares) | 'metricas' (Estadísticas)
-  const [activeArtistTab, setActiveArtistTabState] = useState<"disco" | "similares" | "metricas" | "versiones">(sessionActiveTab);
+  const [activeArtistTab, setActiveArtistTabState] = useState<"disco" | "similares" | "metricas" | "versiones">(explorerSession.activeTab);
 
   // Selected Release for Vinyl Hero Stage & Tracklist
-  const [selectedReleaseId, setSelectedReleaseIdState] = useState<string | null>(sessionSelectedReleaseId);
+  const [selectedReleaseId, setSelectedReleaseIdState] = useState<string | null>(explorerSession.selectedReleaseId);
 
   // Sincronizadores con la memoria de sesión
   const setGroupBy = (val: GroupByField) => {
-    sessionGroupBy = val;
+    explorerSession.groupBy = val;
     setGroupByState(val);
   };
 
   const setSelectedSecondaryGenre = (val: string) => {
-    sessionSecondaryGenre = val;
+    explorerSession.secondaryGenre = val;
     setSelectedSecondaryGenreState(val);
   };
 
   const setSelectedArtistKey = (val: string | null) => {
-    sessionSelectedArtistKey = val;
+    explorerSession.selectedArtistKey = val;
     setSelectedArtistKeyState(val);
   };
 
   const setSelectedReleaseId = (val: string | null) => {
-    sessionSelectedReleaseId = val;
+    explorerSession.selectedReleaseId = val;
     setSelectedReleaseIdState(val);
   };
 
   const setActiveArtistTab = (val: "disco" | "similares" | "metricas" | "versiones") => {
-    sessionActiveTab = val;
+    explorerSession.activeTab = val;
     setActiveArtistTabState(val);
   };
 
   const setSortCriteria = (val: SortCriteria) => {
-    sessionSortCriteria = val;
+    explorerSession.sortCriteria = val;
     setSortCriteriaState(val);
   };
 
   const setSortAscending = (val: boolean) => {
-    sessionSortAscending = val;
+    explorerSession.sortAscending = val;
     setSortAscendingState(val);
   };
 

@@ -1,0 +1,116 @@
+import type { AudioMetadata } from "../../types";
+
+export const tableCollator = new Intl.Collator(undefined, {
+  numeric: true,
+  sensitivity: "base",
+});
+
+export interface FolderHierarchy {
+  motherPath: string;
+  motherName: string;
+  subPath: string;
+  subName: string;
+}
+
+export interface SubfolderGroup {
+  subPath: string;
+  subName: string;
+  tracks: AudioMetadata[];
+}
+
+export interface MotherGroup {
+  motherPath: string;
+  motherName: string;
+  directTracks: AudioMetadata[];
+  subfolders: Map<string, SubfolderGroup>;
+  allTracks: AudioMetadata[];
+}
+
+export type VirtualTableItem =
+  | {
+      type: "mother_header";
+      id: string;
+      motherPath: string;
+      displayName: string;
+      subfolderCount: number;
+      audioCount: number;
+      imageCount: number;
+      lyricsCount: number;
+      isCollapsed: boolean;
+      allTrackPaths: string[];
+    }
+  | {
+      type: "sub_header";
+      id: string;
+      motherPath: string;
+      subPath: string;
+      displayName: string;
+      audioCount: number;
+      imageCount: number;
+      lyricsCount: number;
+      isCollapsed: boolean;
+      trackPaths: string[];
+    }
+  | {
+      type: "track";
+      id: string;
+      track: AudioMetadata;
+      index: number;
+      isIndented: boolean;
+    };
+
+export function extractFolderHierarchy(trackPath: string, rootPath: string): FolderHierarchy {
+  const normTrack = (trackPath || "").replace(/\\/g, "/");
+  const normRoot = (rootPath || "").replace(/\\/g, "/").replace(/\/+$/, "");
+
+  const lastSlash = normTrack.lastIndexOf("/");
+  const dirPath = lastSlash > -1 ? normTrack.substring(0, lastSlash) : normTrack;
+
+  if (normRoot && dirPath.toLowerCase().startsWith(normRoot.toLowerCase())) {
+    const rel = dirPath.substring(normRoot.length).replace(/^\/+/, "");
+    const parts = rel.split("/").filter(Boolean);
+
+    if (parts.length === 0) {
+      const rootName = normRoot.split("/").filter(Boolean).pop() || "Biblioteca";
+      return {
+        motherPath: normRoot,
+        motherName: rootName,
+        subPath: "",
+        subName: "",
+      };
+    } else if (parts.length === 1) {
+      return {
+        motherPath: `${normRoot}/${parts[0]}`,
+        motherName: parts[0],
+        subPath: "",
+        subName: "",
+      };
+    } else {
+      const subRel = parts.slice(1).join("\\");
+      return {
+        motherPath: `${normRoot}/${parts[0]}`,
+        motherName: parts[0],
+        subPath: dirPath,
+        subName: subRel,
+      };
+    }
+  }
+
+  // Fallback when outside root or root not set
+  const parts = dirPath.split("/").filter(Boolean);
+  if (parts.length >= 2) {
+    return {
+      motherPath: parts.slice(0, parts.length - 1).join("/"),
+      motherName: parts[parts.length - 2],
+      subPath: dirPath,
+      subName: parts[parts.length - 1],
+    };
+  }
+
+  return {
+    motherPath: dirPath,
+    motherName: parts[parts.length - 1] || "Música",
+    subPath: "",
+    subName: "",
+  };
+}

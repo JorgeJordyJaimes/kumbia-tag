@@ -149,6 +149,43 @@ export interface AnalysisProgressPayload {
   result: AudioAnalysisResult;
 }
 
+export interface SingleRenameResult {
+  new_path: string;
+  new_filename: string;
+}
+
+export interface SaveProgressPayload {
+  current: number;
+  total: number;
+  path: string;
+}
+
+export interface ScanPerfMetrics {
+  total_files: number;
+  duration_ms: number;
+  files_per_second: number;
+  chunks_emitted: number;
+  avg_tag_read_ms: number;
+}
+
+export interface SavePerfMetrics {
+  total_files: number;
+  duration_ms: number;
+  avg_save_per_file_ms: number;
+}
+
+export interface DspPerfMetrics {
+  total_analyzed: number;
+  duration_ms: number;
+  avg_bpm_per_file_ms: number;
+}
+
+export interface BackendPerfReport {
+  last_scan?: ScanPerfMetrics;
+  last_save?: SavePerfMetrics;
+  last_dsp?: DspPerfMetrics;
+}
+
 export interface VirtualDjDatabaseInfo {
   path: string;
   exists: boolean;

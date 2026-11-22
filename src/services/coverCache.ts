@@ -1,6 +1,8 @@
 // Memory cache for embedded audio cover artwork
 // Loads lazily and asynchronously without bloating initial library scan or RAM
 // D3/R2-7: Límite estricto de LRU a 50 carátulas en memoria JS para proteger equipos de 8GB y LPDDR5
+import { ipc } from "../lib/ipc";
+
 const MAX_CACHE_SIZE = 50;
 const memoryCoverCache = new Map<string, string | null>();
 const pendingRequests = new Map<string, Promise<string | null>>();
@@ -31,8 +33,7 @@ export async function getTrackCoverBase64(path: string): Promise<string | null> 
 
   const req = (async () => {
     try {
-      const { invoke } = await import("@tauri-apps/api/core");
-      const b64 = await invoke<string | null>("read_track_cover", { path });
+      const b64 = await ipc.tags.readTrackCover(path);
       memoryCoverCache.delete(path);
       memoryCoverCache.set(path, b64 || null);
       enforceLimit();

@@ -10,6 +10,7 @@ import {
   LyricLine,
 } from "../services/lyricsService";
 import { useStatsStore } from "./useStatsStore";
+import { ipc } from "../lib/ipc";
 import {
   initEqualizerEngine,
   updateEqualizerGains,
@@ -86,8 +87,7 @@ async function loadViaBlob(filePath: string, audio: HTMLAudioElement): Promise<v
   }
 
   // Respaldo secundario mediante comando Tauri
-  const { invoke } = await import("@tauri-apps/api/core");
-  const bytes = await invoke<number[]>("read_audio_file", { path: filePath });
+  const bytes = await ipc.library.readAudioFile(filePath);
   const blob = new Blob([new Uint8Array(bytes)], { type: mime });
   currentBlobUrl = URL.createObjectURL(blob);
   audio.src = currentBlobUrl;
@@ -488,8 +488,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
       // 2. Si tiene etiqueta de letra pero no se leyó en la carga masiva, leer bajo demanda
       if (track.has_lyrics) {
         try {
-          const { invoke } = await import("@tauri-apps/api/core");
-          const metas = await invoke<AudioMetadata[]>("read_tracks_metadata", { paths: [track.path] });
+          const metas = await ipc.tags.readTracksMetadata([track.path]);
           if (metas && metas[0] && metas[0].lyrics) {
             const parsed = parseLrc(metas[0].lyrics, track.duration_secs);
             track.lyrics = metas[0].lyrics;
@@ -606,15 +605,12 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
 
       // 2. Persistir permanentemente en archivo físico a través de Tauri IPC
       try {
-        const { invoke } = await import("@tauri-apps/api/core");
-        await invoke("save_tracks_metadata", {
-          updates: [
-            {
-              path: currentTrack.path,
-              lyrics: lrcContent,
-            },
-          ],
-        });
+        await ipc.tags.saveTracksMetadata([
+          {
+            path: currentTrack.path,
+            lyrics: lrcContent,
+          },
+        ]);
 
         // 3. Actualizar la biblioteca local en Zustand
         const { useLibraryStore } = await import("./useLibraryStore");

@@ -29,17 +29,12 @@ import { SpectrumVisualizer } from "../../components/SpectrumVisualizer";
 import { FormatBadge } from "../../components/FormatBadge";
 import { ConfirmModal } from "../../components/ConfirmModal";
 import { AudioMetadata } from "../../types";
+import { ipc } from "../../lib/ipc";
+import { formatDuration } from "../../lib/format";
 import { useSettingsStore, KaraokeGradientPalette } from "../../stores/useSettingsStore";
 import { KARAOKE_PALETTES } from "./KaraokeAuroraBackground";
 
 export type PlayerDensityMode = "laptop" | "monitor";
-
-function formatDuration(seconds?: number): string {
-  if (!seconds || isNaN(seconds) || seconds <= 0) return "--:--";
-  const mins = Math.floor(seconds / 60);
-  const secs = Math.floor(seconds % 60);
-  return `${mins}:${secs.toString().padStart(2, "0")}`;
-}
 
 export const PlayerView: React.FC = () => {
   const {
@@ -117,10 +112,7 @@ export const PlayerView: React.FC = () => {
       } else if (currentTrack.has_cover) {
         (async () => {
           try {
-            const { invoke } = await import("@tauri-apps/api/core");
-            const b64 = await invoke<string | null>("read_track_cover", {
-              path: currentTrack.path,
-            });
+            const b64 = await ipc.tags.readTrackCover(currentTrack.path);
             if (!cancelled && b64) {
               setCoverBase64(b64);
             }

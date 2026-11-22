@@ -1,4 +1,3 @@
-import { invoke } from "@tauri-apps/api/core";
 import {
   VirtualDjDatabaseInfo,
   VirtualDjParseResult,
@@ -6,11 +5,12 @@ import {
   MetadataUpdate,
   BatchOperationReport,
 } from "../types";
+import { ipc } from "../lib/ipc";
 import { useLibraryStore } from "../stores/useLibraryStore";
 
 export async function detectVirtualDjDatabases(): Promise<VirtualDjDatabaseInfo[]> {
   try {
-    return await invoke<VirtualDjDatabaseInfo[]>("detect_virtualdj_databases");
+    return await ipc.virtualdj.detectDatabases();
   } catch (err) {
     console.error("Error al detectar bases de datos de Virtual DJ:", err);
     return [];
@@ -21,10 +21,7 @@ export async function parseVirtualDjDatabase(
   xmlPath: string,
   targetPaths: string[]
 ): Promise<VirtualDjParseResult> {
-  return await invoke<VirtualDjParseResult>("parse_virtualdj_database", {
-    xmlPath,
-    targetPaths,
-  });
+  return await ipc.virtualdj.parseDatabase(xmlPath, targetPaths);
 }
 
 export interface ApplyVirtualDjOptions {
@@ -59,9 +56,7 @@ export async function applyVirtualDjMatches({
   // 3. Si se solicitó guardado físico, escribir etiquetas en disco (TBPM, TKEY, BPM, INITIALKEY)
   if (saveToFiles) {
     try {
-      saveReport = await invoke<BatchOperationReport>("save_tracks_metadata", {
-        updates,
-      });
+      saveReport = await ipc.tags.saveTracksMetadata(updates);
     } catch (err) {
       console.error("Error al guardar etiquetas físicas desde Virtual DJ:", err);
       throw err;

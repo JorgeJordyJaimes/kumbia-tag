@@ -1,4 +1,5 @@
 import { useLibraryStore } from "../stores/useLibraryStore";
+import { ipc } from "../lib/ipc";
 import { AudioMetadata } from "../types";
 
 export function useFileSystem() {
@@ -16,8 +17,7 @@ export function useFileSystem() {
     clearSelection();
 
     try {
-      const { invoke } = await import("@tauri-apps/api/core");
-      await invoke("load_library_stream", { path: folderPath });
+      await ipc.library.loadLibraryStream(folderPath);
     } catch {
       // Mock browser fallback with animated counter
       const demoTracks: AudioMetadata[] = [
@@ -86,8 +86,7 @@ export function useFileSystem() {
     clearSelection();
 
     try {
-      const { invoke } = await import("@tauri-apps/api/core");
-      await invoke("reindex_library", { path: folderPath });
+      await ipc.library.reindexLibrary(folderPath);
     } catch {
       await loadFolder(folderPath);
     }
@@ -95,8 +94,7 @@ export function useFileSystem() {
 
   const cancelScan = async () => {
     try {
-      const { invoke } = await import("@tauri-apps/api/core");
-      await invoke("cancel_library_scan");
+      await ipc.library.cancelLibraryScan();
     } catch {
       // Browser or error fallback
     } finally {

@@ -7,6 +7,7 @@ import { DiffPreview } from "./DiffPreview";
 import { useLibraryStore } from "../../stores/useLibraryStore";
 import { useFileSystem } from "../../hooks/useFileSystem";
 import { RenamePreview } from "../../types";
+import { ipc } from "../../lib/ipc";
 
 interface BatchRenamerModalProps {
   isOpen: boolean;
@@ -36,8 +37,7 @@ export const BatchRenamerModal: React.FC<BatchRenamerModalProps> = ({ isOpen, on
     setIsLoading(true);
     try {
       const paths = selectedTracks.map((t) => t.path);
-      const { invoke } = await import("@tauri-apps/api/core");
-      const res = await invoke<RenamePreview[]>("preview_rename", { paths, pattern: currentPattern });
+      const res = await ipc.renamer.previewRename(paths, currentPattern);
       setPreviews(res);
     } catch {
       // Mock preview
@@ -62,8 +62,7 @@ export const BatchRenamerModal: React.FC<BatchRenamerModalProps> = ({ isOpen, on
   const handleApply = async () => {
     setIsApplying(true);
     try {
-      const { invoke } = await import("@tauri-apps/api/core");
-      await invoke("execute_rename", { previews });
+      await ipc.renamer.executeRename(previews);
       onClose();
       if (currentPath) {
         await loadFolder(currentPath);

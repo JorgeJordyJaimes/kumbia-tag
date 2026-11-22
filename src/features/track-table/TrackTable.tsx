@@ -1,6 +1,5 @@
 import React, { useState, useRef, useMemo, useEffect } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { invoke } from "@tauri-apps/api/core";
 import {
   ChevronDown,
   ChevronRight,
@@ -27,123 +26,16 @@ import { ColumnHeaderMenu } from "./ColumnHeaderMenu";
 import { FolderQuickScrubber } from "./FolderQuickScrubber";
 import { useTableHotkeys } from "./useTableHotkeys";
 import { useScrollingClass } from "../../lib/useScrollingClass";
+import { ipc } from "../../lib/ipc";
 import { AudioMetadata } from "../../types";
 
-const tableCollator = new Intl.Collator(undefined, {
-  numeric: true,
-  sensitivity: "base",
-});
+import {
+  tableCollator,
+  extractFolderHierarchy,
+  type MotherGroup,
+  type VirtualTableItem,
+} from "./grouping";
 
-function extractFolderHierarchy(
-  trackPath: string,
-  rootPath: string
-): {
-  motherPath: string;
-  motherName: string;
-  subPath: string;
-  subName: string;
-} {
-  const normTrack = (trackPath || "").replace(/\\/g, "/");
-  const normRoot = (rootPath || "").replace(/\\/g, "/").replace(/\/+$/, "");
-
-  const lastSlash = normTrack.lastIndexOf("/");
-  const dirPath = lastSlash > -1 ? normTrack.substring(0, lastSlash) : normTrack;
-
-  if (normRoot && dirPath.toLowerCase().startsWith(normRoot.toLowerCase())) {
-    const rel = dirPath.substring(normRoot.length).replace(/^\/+/, "");
-    const parts = rel.split("/").filter(Boolean);
-
-    if (parts.length === 0) {
-      const rootName = normRoot.split("/").filter(Boolean).pop() || "Biblioteca";
-      return {
-        motherPath: normRoot,
-        motherName: rootName,
-        subPath: "",
-        subName: "",
-      };
-    } else if (parts.length === 1) {
-      return {
-        motherPath: `${normRoot}/${parts[0]}`,
-        motherName: parts[0],
-        subPath: "",
-        subName: "",
-      };
-    } else {
-      const subRel = parts.slice(1).join("\\");
-      return {
-        motherPath: `${normRoot}/${parts[0]}`,
-        motherName: parts[0],
-        subPath: dirPath,
-        subName: subRel,
-      };
-    }
-  }
-
-  // Fallback when outside root or root not set
-  const parts = dirPath.split("/").filter(Boolean);
-  if (parts.length >= 2) {
-    return {
-      motherPath: parts.slice(0, parts.length - 1).join("/"),
-      motherName: parts[parts.length - 2],
-      subPath: dirPath,
-      subName: parts[parts.length - 1],
-    };
-  }
-
-  return {
-    motherPath: dirPath,
-    motherName: parts[parts.length - 1] || "Música",
-    subPath: "",
-    subName: "",
-  };
-}
-
-interface SubfolderGroup {
-  subPath: string;
-  subName: string;
-  tracks: AudioMetadata[];
-}
-
-interface MotherGroup {
-  motherPath: string;
-  motherName: string;
-  directTracks: AudioMetadata[];
-  subfolders: Map<string, SubfolderGroup>;
-  allTracks: AudioMetadata[];
-}
-
-type VirtualTableItem =
-  | {
-      type: "mother_header";
-      id: string;
-      motherPath: string;
-      displayName: string;
-      subfolderCount: number;
-      audioCount: number;
-      imageCount: number;
-      lyricsCount: number;
-      isCollapsed: boolean;
-      allTrackPaths: string[];
-    }
-  | {
-      type: "sub_header";
-      id: string;
-      motherPath: string;
-      subPath: string;
-      displayName: string;
-      audioCount: number;
-      imageCount: number;
-      lyricsCount: number;
-      isCollapsed: boolean;
-      trackPaths: string[];
-    }
-  | {
-      type: "track";
-      id: string;
-      track: AudioMetadata;
-      index: number;
-      isIndented: boolean;
-    };
 
 export const TrackTable: React.FC = () => {
   const parentRef = useRef<HTMLDivElement>(null);
@@ -300,13 +192,7 @@ export const TrackTable: React.FC = () => {
     }
 
     try {
-      const res = await invoke<{ new_path: string; new_filename: string }>(
-        "rename_single_file",
-        {
-          oldPath,
-          newName: trimmed,
-        }
-      );
+      const res = await ipc.renamer.renameSingleFile(oldPath, trimmed);
       renameTrack(oldPath, res.new_path, res.new_filename);
       setRenamingPath(null);
       setRenameError(null);

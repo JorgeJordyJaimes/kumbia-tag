@@ -29,18 +29,14 @@ import {
 import {
   VirtualDjDatabaseInfo,
   VirtualDjParseResult,
+  SaveProgressPayload,
 } from "../../types";
+import { IPC_EVENTS } from "../../lib/ipc";
 import { getCamelotColor } from "../track-table/camelotColors";
 
 interface VirtualDjModalProps {
   isOpen: boolean;
   onClose: () => void;
-}
-
-interface SaveProgressPayload {
-  current: number;
-  total: number;
-  path: string;
 }
 
 function formatTime(totalSeconds: number): string {
@@ -204,7 +200,7 @@ export const VirtualDjModal: React.FC<VirtualDjModalProps> = ({ isOpen, onClose 
 
     try {
       // Escuchar eventos de progreso emitidos por BatchTagger
-      unlisten = await listen<SaveProgressPayload>("save-metadata-progress", (event) => {
+      unlisten = await listen<SaveProgressPayload>(IPC_EVENTS.saveMetadataProgress, (event) => {
         setProgressCurrent(event.payload.current);
         setProgressTotal(event.payload.total);
         setCurrentWritingFile(event.payload.path);

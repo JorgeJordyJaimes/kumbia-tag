@@ -26,7 +26,8 @@ import {
   findEncodingIssues,
   EncodingIssue,
 } from "./discrepancyService";
-import { MetadataUpdate, BatchOperationReport, AudioMetadata } from "../../types";
+import { MetadataUpdate } from "../../types";
+import { ipc } from "../../lib/ipc";
 
 interface DiscrepancyAnalyzerModalProps {
   isOpen: boolean;
@@ -92,10 +93,7 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
         [issue.field]: finalValue,
       };
 
-      const { invoke } = await import("@tauri-apps/api/core");
-      const report = await invoke<BatchOperationReport>("save_tracks_metadata", {
-        updates: [update],
-      });
+      const report = await ipc.tags.saveTracksMetadata([update]);
 
       if (report && report.failed > 0) {
         alert("Atención: No se pudo actualizar el archivo en disco. Puede estar abierto o en reproducción.");
@@ -144,8 +142,7 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
         [iss.field]: editingEncodingValues[iss.id] ?? iss.suggestedFix,
       }));
 
-      const { invoke } = await import("@tauri-apps/api/core");
-      const report = await invoke<BatchOperationReport>("save_tracks_metadata", { updates });
+      const report = await ipc.tags.saveTracksMetadata(updates);
 
       if (report && report.failed > 0) {
         alert(`Atención: ${report.failed} de ${updates.length} pista(s) no pudieron ser actualizadas.`);
@@ -172,14 +169,13 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
 
     setIsScanningLyrics(true);
     try {
-      const { invoke } = await import("@tauri-apps/api/core");
       const chunkSize = 50;
       const updates: MetadataUpdate[] = [];
 
       for (let i = 0; i < tracksToFetch.length; i += chunkSize) {
         const chunk = tracksToFetch.slice(i, i + chunkSize);
         const paths = chunk.map((t) => t.path);
-        const metas = await invoke<AudioMetadata[]>("read_tracks_metadata", { paths });
+        const metas = await ipc.tags.readTracksMetadata(paths);
         if (metas) {
           for (const meta of metas) {
             if (meta.lyrics) {
@@ -444,8 +440,7 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
         [cluster.field]: chosenValue,
       }));
 
-      const { invoke } = await import("@tauri-apps/api/core");
-      const report = await invoke<BatchOperationReport>("save_tracks_metadata", { updates });
+      const report = await ipc.tags.saveTracksMetadata(updates);
 
       if (report && report.failed > 0) {
         const errorLines = report.errors?.map((e) => {
@@ -508,8 +503,7 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
         [lastAction.field]: item.previousValue,
       }));
 
-      const { invoke } = await import("@tauri-apps/api/core");
-      const report = await invoke<BatchOperationReport>("save_tracks_metadata", { updates });
+      const report = await ipc.tags.saveTracksMetadata(updates);
 
       if (report && report.failed > 0) {
         alert(`Atención: No se pudieron revertir ${report.failed} pista(s).`);
@@ -1276,8 +1270,7 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
               path: expandedLyricTrack.path,
               lyrics: newLyrics,
             };
-            const { invoke } = await import("@tauri-apps/api/core");
-            await invoke("save_tracks_metadata", { updates: [update] });
+            await ipc.tags.saveTracksMetadata([update]);
             updateTracksFromUpdates([update]);
             usePlayerStore.getState().syncTrackMetadata(update);
             setExpandedLyricTrack(null);

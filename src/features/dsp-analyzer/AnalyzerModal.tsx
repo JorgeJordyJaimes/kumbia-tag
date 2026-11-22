@@ -5,6 +5,7 @@ import { Button } from "../../components/Button";
 import { Input } from "../../components/Input";
 import { useLibraryStore } from "../../stores/useLibraryStore";
 import { useTaskQueueStore } from "../../stores/useTaskQueueStore";
+import { ipc } from "../../lib/ipc";
 
 interface AnalyzerModalProps {
   isOpen: boolean;
@@ -36,8 +37,7 @@ export const AnalyzerModal: React.FC<AnalyzerModalProps> = ({ isOpen, onClose, o
     onClose();
 
     try {
-      const { invoke } = await import("@tauri-apps/api/core");
-      await invoke("analyze_batch", { paths, precisionMode });
+      await ipc.dsp.analyzeBatch(paths, precisionMode);
     } catch {
       // Browser mock fallback
       console.log("Mocking DSP analysis in browser");

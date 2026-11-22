@@ -23,6 +23,7 @@ import { useNavigationStore } from "../../stores/useNavigationStore";
 import { SpectrumVisualizer } from "../../components/SpectrumVisualizer";
 import { KaraokeAuroraBackground, KARAOKE_PALETTES } from "./KaraokeAuroraBackground";
 import { useSettingsStore, KaraokeGradientPalette } from "../../stores/useSettingsStore";
+import { formatMmSsCc, type KaraokeStageMode as StageMode } from "./karaokeUtils";
 
 interface KaraokeStageProps {
   lines: LyricLine[];
@@ -32,16 +33,6 @@ interface KaraokeStageProps {
   onFetchOnline?: () => void;
   isLoadingLyrics?: boolean;
   isLaptop?: boolean;
-}
-
-type StageMode = "normal" | "edit" | "tap_record";
-
-function formatMmSsCc(totalSec: number): string {
-  if (totalSec < 0 || isNaN(totalSec)) return "--:--.--";
-  const mins = Math.floor(totalSec / 60);
-  const secs = Math.floor(totalSec % 60);
-  const hundredths = Math.floor((totalSec % 1) * 100);
-  return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}.${String(hundredths).padStart(2, "0")}`;
 }
 
 export const KaraokeStage: React.FC<KaraokeStageProps> = ({

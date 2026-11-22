@@ -5,6 +5,7 @@ import { useTaskQueueStore } from "../stores/useTaskQueueStore";
 import { Button } from "./Button";
 import { ProgressBar } from "./ProgressBar";
 import { StatusIndicator } from "../features/dsp-analyzer/StatusIndicator";
+import { ipc } from "../lib/ipc";
 
 interface FooterBarProps {
   onOpenDspModal: () => void;
@@ -22,8 +23,7 @@ export const FooterBar: React.FC<FooterBarProps> = ({
 
   const handleCancelAnalysis = async () => {
     try {
-      const { invoke } = await import("@tauri-apps/api/core");
-      await invoke("cancel_analysis");
+      await ipc.dsp.cancelAnalysis();
     } catch {
       // Ignorar error si no está en Tauri
     }
