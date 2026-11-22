@@ -52,13 +52,15 @@ export const InstrumentalTimeline: React.FC<InstrumentalTimelineProps> = ({
     [endTime, startTime]
   );
 
+  // Se reancla con cada actualización de tiempo, seek o cambio de pausa:
+  // así el tiempo detenido no se descuenta de la barra al reanudar.
   useEffect(() => {
     anchorRef.current = {
       time: currentTime,
       perf: typeof performance !== "undefined" ? performance.now() : 0,
     };
     renderBar(currentTime);
-  }, [currentTime, renderBar]);
+  }, [currentTime, isPlaying, renderBar]);
 
   useEffect(() => {
     if (!isPlaying || reduceMotion) return;
