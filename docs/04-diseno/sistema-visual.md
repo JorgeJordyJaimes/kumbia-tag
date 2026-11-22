@@ -60,19 +60,21 @@ Los demás formatos aceptados (M4A, AAC, AIFF, ASF) usan el estilo neutro alumin
 
 ### 3.1. Letras del Reproductor — Estrofa Fija
 
-| Elemento | Modo oscuro | Modo claro |
-| :--- | :--- | :--- |
-| Fondo del escenario normal | `#050505` | `#F7F8F7` |
-| Texto activo | `#E8ECEF` | `#0B0F12` |
-| Texto inactivo | `#7C8A93` | `#4B5563` |
-| Marca de verso activo | `#10B981` | `#047857` |
-| Acento instrumental / tiempo | `#F59E0B` | `#B45309` |
+| Elemento | Valor |
+| :--- | :--- |
+| Fondo del escenario | Gradiente Aurora (4 paletas bimodales, claro/oscuro) |
+| Verso activo | Esmeralda `emerald-600` / `emerald-400` con `drop-shadow` |
+| Verso contiguo | `slate-800` / `slate-200`, 70 % de opacidad |
+| Segundo verso | `slate-600` / `slate-400`, 45 % de opacidad |
+| Tercer verso | `slate-400` / `slate-500`, 20 % de opacidad |
+| Cuarto verso en adelante | Oculto salvo scroll manual |
+| Cabecera de estrofa | `slate-500` / `slate-400`; activa `slate-700` / `slate-200` |
 
-- **Tipografía:** 32 px / 1.35 en monitor y 24 px / 1.35 en laptop; peso 500 para todos los versos; alineación izquierda; ancho máximo ~34 caracteres.
-- **Marca:** rombo esmeralda en el canalón, no una barra lateral.
-- **Movimiento:** cambio de color de 140 ms y desplazamiento vertical de renglón a renglón de 420 ms (el movimiento original del reproductor). Sin escala, `filter`, `drop-shadow` ni cambio de peso.
-- **Pasaje instrumental:** nota musical (`Music2`) que flota 3 px cada 3.2 s mientras el pasaje está activo; barra ámbar de 4 px que se vacía con `transform: scaleX(1 → 0)`, cuenta de 3 s con tres puntos que se apagan y texto `Entra en N`. Con `prefers-reduced-motion`, la nota y la barra quedan estáticas y la cuenta se sustituye por el tiempo restante en texto.
-- **Reduced motion:** el desplazamiento se vuelve instantáneo y el cambio de color se limita a un fundido máximo de 80 ms.
+- **Tipografía:** centrada; activo `text-3xl → text-6xl` en monitor y `text-xl → text-3xl` en laptop con `font-black` y `scale-[1.03]`; contiguos `font-bold`, segundo `font-semibold`, tercero `font-normal`.
+- **Cabecera:** mono 10 px, `Estrofa N / total` a la izquierda y `MM:SS` a la derecha, en una fila de ancho máximo `3xl`.
+- **Movimiento:** desplazamiento vertical de renglón a renglón de 420 ms con `translate3d` y transición de 300 ms para color, escala y opacidad.
+- **Pasaje instrumental:** cápsula esmeralda con nota musical que flota 3 px cada 3.2 s; barra esmeralda de 4 px con `scaleX(1 → 0)` y cuenta de 3 s con tres puntos y `Entra en N`.
+- **Reduced motion:** el desplazamiento se vuelve instantáneo y la nota y la barra quedan estáticas; la cuenta se sustituye por `Restan N s`.
 
 ---
 

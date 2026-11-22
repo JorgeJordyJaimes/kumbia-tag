@@ -17,11 +17,11 @@
 ### 🎤 Visualizador de Letras — Estrofa Fija
 
 - **Fase 1:** `groupStanzas` agrupa versos por cortes explícitos, pausas, pasajes instrumentales y un tope de 6 líneas. Incluye mapa inverso línea → estrofa y 10 pruebas.
-- **Fase 2:** nuevo render del modo normal con `StanzaLyricsView`, `StanzaView`, `LyricRow` memoizado, `ActiveMarker` e `InstrumentalPassage`.
-- **Fase 3:** `InstrumentalTimeline` con barra ámbar `scaleX(1 → 0)`, cuenta de entrada de 3 s sincronizada con tres puntos que se apagan, nota musical flotante en el pasaje activo, reanclaje en seek/pausa/reanudación y fallback de texto con `prefers-reduced-motion`.
-- **Fase 4:** se retira el fondo Aurora, sus 4 paletas, los controles de animación/visibilidad y el micro-espectro del escenario. El escenario lírico usa fondo plano en reproducción, calibración y grabación; se elimina `KaraokeAuroraBackground.tsx`, el estado `karaokeGradient*` de `useSettingsStore` y los keyframes `aurora-*` de `index.css`.
-- El modo normal usa fondo plano, estrofas con cabecera `Estrofa N / total`, tipografía 32/24 px, peso 500, alineación izquierda y ancho máximo ~34 caracteres.
-- El verso activo se marca con un rombo esmeralda y color, sin escala, sombra, desenfoque ni cambio de peso.
+- **Fase 2:** nuevo render del modo normal con `StanzaLyricsView`, `StanzaView`, `LyricRow` memoizado e `InstrumentalPassage`, sobre el fondo Aurora y el texto centrado de `main`.
+- **Fase 3:** `InstrumentalTimeline` con barra esmeralda `scaleX(1 → 0)`, cuenta de entrada de 3 s sincronizada con tres puntos que se apagan, nota musical flotante en el pasaje activo, reanclaje en seek/pausa/reanudación y fallback de texto con `prefers-reduced-motion`.
+- **Fase 4:** se descarta el escenario plano y se restaura el fondo Aurora, sus 4 paletas, los controles de animación/visibilidad y el micro-espectro. Se elimina `ActiveMarker.tsx` (el rombo) y el énfasis pasa al propio verso activo. Ver `DEC-022`.
+- Cada estrofa lleva cabecera monoespaciada con `Estrofa N / total` a la izquierda y el tiempo `MM:SS` a la derecha.
+- El verso activo se distingue por color esmeralda, `font-black`, tamaño mayor, `scale-[1.03]` y resplandor; los contiguos se atenúan por distancia (70 %, 45 %, 20 % y oculto).
 - **Se conserva el desplazamiento vertical de renglón a renglón de 420 ms**, el movimiento original preferido por el propietario; las estrofas se apilan dentro de ese flujo.
 - Los modos de edición y grabación conservan su lista de versos y controles.
 - El manejador global de `Espacio` ignora botones y enlaces para que activar un verso con teclado no alterne Play/Pausa.

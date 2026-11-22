@@ -1,10 +1,12 @@
 import React from "react";
-import { ActiveMarker } from "./ActiveMarker";
 
 export interface LyricRowProps {
   text: string;
   time: number;
   isActive: boolean;
+  /** Distancia en líneas respecto al verso enfocado. */
+  distance: number;
+  userScrolling: boolean;
   synced: boolean;
   isLaptop: boolean;
   onSeek: (time: number) => void;
@@ -13,15 +15,17 @@ export interface LyricRowProps {
 }
 
 /**
- * Una fila de letra. Botón nativo, memoizado y sin cambios de peso,
- * escala, sombra o desenfoque. El movimiento vertical lo aporta el
- * contenedor compartido de `KaraokeStage`.
+ * Una fila de letra. Reproduce el realce de `main`: el verso activo crece,
+ * se pinta en esmeralda y brilla; los demás se atenúan por distancia.
+ * El desplazamiento vertical lo aporta el contenedor de `KaraokeStage`.
  */
 export const LyricRow = React.memo(
   ({
     text,
     time,
     isActive,
+    distance,
+    userScrolling,
     synced,
     isLaptop,
     onSeek,
@@ -29,6 +33,54 @@ export const LyricRow = React.memo(
     registerRef,
   }: LyricRowProps) => {
     const canSeek = synced && time >= 0;
+
+    const sizeClass = !synced
+      ? isLaptop
+        ? "text-base sm:text-lg font-semibold"
+        : "text-xl sm:text-2xl md:text-3xl font-semibold"
+      : isActive
+      ? isLaptop
+        ? "text-xl sm:text-2xl md:text-3xl font-black"
+        : "text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black tracking-tight"
+      : distance === 1
+      ? isLaptop
+        ? "text-base sm:text-lg md:text-xl font-bold"
+        : "text-xl sm:text-2xl md:text-3xl lg:text-4xl font-bold"
+      : distance === 2
+      ? isLaptop
+        ? "text-sm sm:text-base font-semibold"
+        : "text-lg sm:text-xl md:text-2xl font-semibold"
+      : isLaptop
+      ? "text-xs sm:text-sm font-medium"
+      : "text-base sm:text-lg font-medium";
+
+    let emphasis = "";
+    let filter: string | undefined;
+
+    if (!synced) {
+      emphasis =
+        "text-slate-800 dark:text-slate-200 font-medium opacity-85 hover:opacity-100";
+    } else if (isActive) {
+      emphasis = isLaptop
+        ? "scale-[1.02] text-emerald-600 dark:text-emerald-400 font-black opacity-100 select-text z-10 drop-shadow-sm dark:drop-shadow-[0_4px_30px_rgba(52,211,153,0.5)]"
+        : "scale-[1.03] text-emerald-600 dark:text-emerald-400 font-black opacity-100 drop-shadow-md dark:drop-shadow-[0_6px_36px_rgba(52,211,153,0.6)] select-text z-10";
+    } else if (distance === 1) {
+      emphasis =
+        "scale-100 text-slate-800 dark:text-slate-200 font-bold opacity-70 hover:opacity-95 hover:text-slate-900 dark:hover:text-white";
+      filter = isLaptop ? undefined : "blur(0.2px)";
+    } else if (distance === 2) {
+      emphasis =
+        "scale-98 text-slate-600 dark:text-slate-400 font-semibold opacity-45 hover:opacity-75";
+      filter = isLaptop ? undefined : "blur(0.6px)";
+    } else if (distance === 3) {
+      emphasis = userScrolling
+        ? "scale-95 text-slate-400 dark:text-slate-500 font-normal opacity-30"
+        : "scale-95 text-slate-400 dark:text-slate-500 font-normal opacity-20";
+    } else {
+      emphasis = userScrolling
+        ? "scale-90 text-slate-400 dark:text-slate-600 font-normal opacity-30 hover:opacity-70"
+        : "opacity-0 pointer-events-none select-none scale-90";
+    }
 
     return (
       <button
@@ -40,16 +92,10 @@ export const LyricRow = React.memo(
         disabled={!canSeek}
         aria-current={isActive ? "true" : undefined}
         title={canSeek ? "Saltar a este verso" : undefined}
-        className={`group flex w-full items-start gap-3 text-left font-medium transition-colors duration-[140ms] ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 dark:focus-visible:outline-emerald-400 disabled:cursor-default ${
-          isLaptop ? "text-[24px] leading-[1.35]" : "text-[32px] leading-[1.35]"
-        } ${
-          isActive
-            ? "text-[#0B0F12] dark:text-[#E8ECEF]"
-            : "text-[#4B5563] dark:text-[#7C8A93] hover:text-[#0B0F12] dark:hover:text-[#E8ECEF]"
-        }`}
+        style={filter ? { filter } : undefined}
+        className={`relative block w-full origin-center select-none text-center font-sans leading-tight tracking-tight transition-all duration-300 ease-out focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 dark:focus-visible:outline-emerald-400 disabled:cursor-default ${sizeClass} ${emphasis}`}
       >
-        <ActiveMarker active={isActive} />
-        <span className="min-w-0 break-words">{text}</span>
+        <span className="mx-auto block break-words">{text}</span>
       </button>
     );
   }

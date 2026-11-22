@@ -67,9 +67,7 @@ export const InstrumentalTimeline: React.FC<InstrumentalTimelineProps> = ({
     let raf = 0;
     const tick = () => {
       const anchor = anchorRef.current;
-      const time =
-        anchor.time +
-        (performance.now() - anchor.perf) / 1000;
+      const time = anchor.time + (performance.now() - anchor.perf) / 1000;
       renderBar(time);
       raf = requestAnimationFrame(tick);
     };
@@ -77,31 +75,27 @@ export const InstrumentalTimeline: React.FC<InstrumentalTimelineProps> = ({
     return () => cancelAnimationFrame(raf);
   }, [isPlaying, reduceMotion, renderBar]);
 
-  const {
-    showCountdown,
-    filledDots,
-    countdownLabel,
-    remainingLabel,
-  } = getInstrumentalTimelineState(currentTime, startTime, endTime);
+  const { showCountdown, filledDots, countdownLabel, remainingLabel } =
+    getInstrumentalTimelineState(currentTime, startTime, endTime);
 
   return (
-    <div className="min-w-0 flex-1">
+    <div className="flex w-full max-w-xs flex-col items-center gap-1.5">
       <div
         aria-hidden="true"
-        className="relative h-1 overflow-hidden bg-amber-700/20 dark:bg-amber-400/15 motion-reduce:hidden"
+        className="relative h-1 w-full overflow-hidden rounded-full bg-emerald-700/20 motion-reduce:hidden dark:bg-emerald-400/15"
       >
         <div
           ref={barRef}
-          className="absolute inset-0 origin-left bg-amber-600 will-change-transform dark:bg-amber-400"
+          className="absolute inset-0 origin-left bg-emerald-600 will-change-transform dark:bg-emerald-400"
         />
       </div>
 
-      <span className="hidden font-mono text-[10px] tabular-nums text-amber-800 motion-reduce:inline dark:text-amber-300">
+      <span className="hidden font-mono text-[10px] tabular-nums text-emerald-700 motion-reduce:inline dark:text-emerald-300">
         Restan {remainingLabel}
       </span>
 
       {showCountdown && (
-        <div className="mt-1 flex items-center gap-2">
+        <div className="flex items-center gap-2">
           <span
             aria-hidden="true"
             className="flex items-center gap-1 motion-reduce:hidden"
@@ -111,14 +105,14 @@ export const InstrumentalTimeline: React.FC<InstrumentalTimelineProps> = ({
                 key={index}
                 className={`h-1.5 w-1.5 rounded-full ${
                   index < filledDots
-                    ? "bg-amber-600 dark:bg-amber-400"
-                    : "border border-amber-600/40 dark:border-amber-400/30"
+                    ? "bg-emerald-600 dark:bg-emerald-400"
+                    : "border border-emerald-600/40 dark:border-emerald-400/30"
                 }`}
               />
             ))}
           </span>
           <span
-            className={`font-mono uppercase tracking-[0.14em] text-amber-800 dark:text-amber-300 ${
+            className={`font-mono uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-300 ${
               isLaptop ? "text-[9px]" : "text-[10px]"
             }`}
           >

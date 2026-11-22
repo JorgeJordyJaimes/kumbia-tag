@@ -174,10 +174,18 @@
 ---
 
 ### `DEC-021` - Escenario Lírico Plano sin Aurora ni Paletas
-- **Fecha:** 2026-11-22 · **Estado:** `CONFIRMADA · IMPLEMENTADO`
+- **Fecha:** 2026-11-22 · **Estado:** `OBSOLETA · SUSTITUIDA POR DEC-022`
 - **Contexto:** El visualizador por estrofas prioriza lectura estable y movimiento de renglón a renglón. El fondo Aurora, sus cuatro paletas y el micro-espectro competían con la letra y añadían controles que ya no aportaban a la lectura.
 - **Decisión:** El escenario lírico usa un fondo plano único (`#F7F8F7` claro / `#050505` oscuro) en reproducción, calibración y grabación. Se elimina `KaraokeAuroraBackground.tsx`, el estado `karaokeGradient*` de `useSettingsStore`, el bloque «Fondo Aurora del Escenario» del panel de herramientas y los keyframes `aurora-*`.
-- **Consecuencias:** Menos superficie de GPU y menos estado persistido. Los valores antiguos de `localStorage` (`kumbia_karaoke_gradient_*`) quedan huérfanos e inertes; no se migran. El color deja de usarse como decoración y pasa a reservarse para estado (verso activo, instrumental).
+- **Consecuencias:** Se revirtió tras la revisión del propietario: el escenario plano no le representaba. Ver `DEC-022`.
+
+---
+
+### `DEC-022` - Estrofa Fija sobre el Lenguaje Visual de main; sin Rombo
+- **Fecha:** 2026-11-22 · **Estado:** `CONFIRMADA · IMPLEMENTADO`
+- **Contexto:** La primera versión de la Estrofa Fija (fondo plano, peso 500, alineación izquierda, rombo) fue rechazada por el propietario: prefiere el escenario inmersivo de `main`. Sin embargo, conserva la separación por estrofas, la cabecera con tiempo y el realce del verso que se canta.
+- **Decisión:** El modo normal mantiene el fondo Aurora, las 4 paletas, el micro-espectro, el texto centrado y el realce por distancia de `main`. Sobre esa base se añaden las estrofas con cabecera `Estrofa N / total` + `MM:SS`. El rombo se elimina: el verso activo se distingue por color esmeralda, `font-black`, tamaño mayor y resplandor. El pasaje instrumental conserva la barra, la cuenta de 3 s y la nota flotante, ahora en una cápsula esmeralda central.
+- **Consecuencias:** Se restauran `KaraokeAuroraBackground.tsx`, el estado `karaokeGradient*` y los keyframes `aurora-*`. `ActiveMarker.tsx` se elimina. La agrupación y las pruebas de `stanzaUtils` se conservan intactas. El movimiento vertical de 420 ms no cambia.
 
 ---
 

@@ -7,19 +7,22 @@ interface StanzaLyricsViewProps {
   activeIndex: number;
   synced: boolean;
   isLaptop: boolean;
+  userScrolling: boolean;
   onSeek: (time: number) => void;
   lineRefs: React.MutableRefObject<(HTMLElement | null)[]>;
 }
 
 /**
- * Lista de estrofas del modo normal. La columna es estable y legible;
- * el desplazamiento vertical sigue viviendo en `KaraokeStage`.
+ * Lista de estrofas del modo normal. Mantiene el lenguaje visual de `main`
+ * (texto centrado y realce por distancia) y añade la cabecera de estrofa.
+ * El desplazamiento vertical sigue viviendo en `KaraokeStage`.
  */
 export const StanzaLyricsView: React.FC<StanzaLyricsViewProps> = ({
   grouping,
   activeIndex,
   synced,
   isLaptop,
+  userScrolling,
   onSeek,
   lineRefs,
 }) => {
@@ -40,13 +43,7 @@ export const StanzaLyricsView: React.FC<StanzaLyricsViewProps> = ({
   const totalStanzas = grouping.stanzas.length;
 
   return (
-    <div
-      role="group"
-      aria-label="Letra por estrofas"
-      className={`mx-auto w-full max-w-[34ch] pb-8 ${
-        isLaptop ? "text-[24px]" : "text-[32px]"
-      }`}
-    >
+    <div role="group" aria-label="Letra por estrofas" className="w-full pb-8">
       {grouping.stanzas.map((stanza) => (
         <StanzaView
           key={stanza.index}
@@ -55,6 +52,7 @@ export const StanzaLyricsView: React.FC<StanzaLyricsViewProps> = ({
           activeIndex={activeIndex}
           synced={synced}
           isLaptop={isLaptop}
+          userScrolling={userScrolling}
           onSeek={handleSeek}
           registerRef={registerRef}
         />

@@ -10,6 +10,7 @@ interface StanzaViewProps {
   activeIndex: number;
   synced: boolean;
   isLaptop: boolean;
+  userScrolling: boolean;
   onSeek: (time: number) => void;
   registerRef: (index: number, element: HTMLElement | null) => void;
 }
@@ -25,11 +26,13 @@ export const StanzaView: React.FC<StanzaViewProps> = ({
   activeIndex,
   synced,
   isLaptop,
+  userScrolling,
   onSeek,
   registerRef,
 }) => {
   const isActiveStanza =
     activeIndex >= stanza.startLineIndex && activeIndex <= stanza.endLineIndex;
+  const focusIndex = activeIndex >= 0 ? activeIndex : 0;
   const timeLabel =
     synced && stanza.startTime >= 0
       ? formatArchiveTimestamp(stanza.startTime)
@@ -47,9 +50,9 @@ export const StanzaView: React.FC<StanzaViewProps> = ({
   return (
     <section
       aria-label={`Estrofa ${stanza.index + 1} de ${totalStanzas}`}
-      className={stanza.index === 0 ? "" : isLaptop ? "mt-5" : "mt-7"}
+      className={stanza.index === 0 ? "" : isLaptop ? "mt-6" : "mt-8"}
     >
-      <div className="mb-1.5 flex items-baseline justify-between gap-3 font-mono text-[10px] uppercase tracking-[0.14em]">
+      <div className="mx-auto mb-2 flex w-full max-w-3xl items-baseline justify-between gap-3 font-mono text-[10px] uppercase tracking-[0.14em]">
         <span
           className={
             isActiveStanza
@@ -86,14 +89,14 @@ export const StanzaView: React.FC<StanzaViewProps> = ({
             .map((line, index) => (
               <p
                 key={`${stanza.startLineIndex}-extra-${index}`}
-                className="ml-6 text-[14px] leading-snug text-slate-600 dark:text-slate-400"
+                className="mx-auto max-w-3xl text-center text-sm leading-snug text-slate-600 dark:text-slate-400"
               >
                 {line.text}
               </p>
             ))}
         </>
       ) : (
-        <div className={`flex flex-col ${isLaptop ? "gap-1.5" : "gap-2"}`}>
+        <div className={`flex flex-col ${isLaptop ? "gap-1" : "gap-1.5"}`}>
           {stanza.lines.map((line, localIndex) => {
             const lineIndex = stanza.startLineIndex + localIndex;
             return (
@@ -102,6 +105,8 @@ export const StanzaView: React.FC<StanzaViewProps> = ({
                 text={line.text}
                 time={line.time}
                 isActive={synced && lineIndex === activeIndex}
+                distance={Math.abs(lineIndex - focusIndex)}
+                userScrolling={userScrolling}
                 synced={synced}
                 isLaptop={isLaptop}
                 onSeek={onSeek}

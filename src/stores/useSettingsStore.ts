@@ -2,14 +2,26 @@ import { create } from "zustand";
 import { applyFxToDOM } from "./useFxStore";
 
 export type ScreenDensityMode = "laptop" | "monitor";
+export type KaraokeGradientPalette = "emerald" | "violet" | "sunset" | "ocean";
 
 interface SettingsState {
   densityMode: ScreenDensityMode;
   setDensityMode: (mode: ScreenDensityMode) => void;
   applyDensityToDOM: (mode: ScreenDensityMode) => void;
+
+  // Karaoke Aurora Gradient Background
+  karaokeGradientEnabled: boolean;
+  karaokeGradientAnimated: boolean;
+  karaokeGradientPalette: KaraokeGradientPalette;
+  setKaraokeGradientEnabled: (enabled: boolean) => void;
+  setKaraokeGradientAnimated: (animated: boolean) => void;
+  setKaraokeGradientPalette: (palette: KaraokeGradientPalette) => void;
 }
 
 export const DENSITY_STORAGE_KEY = "kumbia_app_density";
+export const GRADIENT_ENABLED_KEY = "kumbia_karaoke_gradient_enabled";
+export const GRADIENT_ANIMATED_KEY = "kumbia_karaoke_gradient_animated";
+export const GRADIENT_PALETTE_KEY = "kumbia_karaoke_gradient_palette";
 
 export function getStoredDensity(): ScreenDensityMode {
   if (typeof window === "undefined") return "monitor";
@@ -24,6 +36,39 @@ export function getStoredDensity(): ScreenDensityMode {
   } catch {
     return "monitor";
   }
+}
+
+export function getStoredGradientEnabled(): boolean {
+  if (typeof window === "undefined") return true;
+  try {
+    const val = localStorage.getItem(GRADIENT_ENABLED_KEY);
+    return val === null ? true : val === "true";
+  } catch {
+    return true;
+  }
+}
+
+export function getStoredGradientAnimated(): boolean {
+  if (typeof window === "undefined") return true;
+  try {
+    const val = localStorage.getItem(GRADIENT_ANIMATED_KEY);
+    return val === null ? true : val === "true";
+  } catch {
+    return true;
+  }
+}
+
+export function getStoredGradientPalette(): KaraokeGradientPalette {
+  if (typeof window === "undefined") return "emerald";
+  try {
+    const val = localStorage.getItem(GRADIENT_PALETTE_KEY);
+    if (val === "emerald" || val === "violet" || val === "sunset" || val === "ocean") {
+      return val as KaraokeGradientPalette;
+    }
+  } catch {
+    // ignore
+  }
+  return "emerald";
 }
 
 export function applyDensityToDOM(mode: ScreenDensityMode) {
@@ -67,4 +112,30 @@ export const useSettingsStore = create<SettingsState>((set) => ({
     set({ densityMode: mode });
   },
   applyDensityToDOM,
+
+  // Aurora Gradient Background
+  karaokeGradientEnabled: getStoredGradientEnabled(),
+  karaokeGradientAnimated: getStoredGradientAnimated(),
+  karaokeGradientPalette: getStoredGradientPalette(),
+
+  setKaraokeGradientEnabled: (enabled: boolean) => {
+    try {
+      localStorage.setItem(GRADIENT_ENABLED_KEY, String(enabled));
+    } catch {}
+    set({ karaokeGradientEnabled: enabled });
+  },
+
+  setKaraokeGradientAnimated: (animated: boolean) => {
+    try {
+      localStorage.setItem(GRADIENT_ANIMATED_KEY, String(animated));
+    } catch {}
+    set({ karaokeGradientAnimated: animated });
+  },
+
+  setKaraokeGradientPalette: (palette: KaraokeGradientPalette) => {
+    try {
+      localStorage.setItem(GRADIENT_PALETTE_KEY, palette);
+    } catch {}
+    set({ karaokeGradientPalette: palette });
+  },
 }));

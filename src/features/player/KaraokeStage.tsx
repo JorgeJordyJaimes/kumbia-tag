@@ -9,6 +9,7 @@ import {
   Clock,
   X,
   Play,
+  Pause,
   Trash2,
   Navigation,
   Edit3,
@@ -19,6 +20,9 @@ import {
 import { LyricLine, findActiveLineIndex } from "../../services/lyricsService";
 import { usePlayerStore } from "../../stores/usePlayerStore";
 import { useNavigationStore } from "../../stores/useNavigationStore";
+import { SpectrumVisualizer } from "../../components/SpectrumVisualizer";
+import { KaraokeAuroraBackground, KARAOKE_PALETTES } from "./KaraokeAuroraBackground";
+import { useSettingsStore, KaraokeGradientPalette } from "../../stores/useSettingsStore";
 import { formatMmSsCc, type KaraokeStageMode as StageMode } from "./karaokeUtils";
 import { groupStanzas } from "./stanzaUtils";
 import { StanzaLyricsView } from "./StanzaLyricsView";
@@ -72,6 +76,19 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
   // En modo normal de reproducción, el verso activo viene dado por activeIndex sin disparar re-renders innecesarios
   const currentTime = usePlayerStore((s) => (stageMode !== "normal" ? s.currentTime : 0));
   const { setActiveTab } = useNavigationStore();
+
+  const karaokeGradientAnimated = useSettingsStore((s) => s.karaokeGradientAnimated);
+  const setKaraokeGradientAnimated = useSettingsStore((s) => s.setKaraokeGradientAnimated);
+  const karaokeGradientPalette = useSettingsStore((s) => s.karaokeGradientPalette);
+  const setKaraokeGradientPalette = useSettingsStore((s) => s.setKaraokeGradientPalette);
+
+  const palettesList: KaraokeGradientPalette[] = ["emerald", "violet", "sunset", "ocean"];
+  const handleCyclePalette = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const currIdx = palettesList.indexOf(karaokeGradientPalette);
+    const nextPal = palettesList[(currIdx + 1) % palettesList.length];
+    setKaraokeGradientPalette(nextPal);
+  };
 
   // Sincronizar stageMode cuando cambia desde el menú de herramientas lateral
   useEffect(() => {
@@ -496,6 +513,42 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
       {/* Botones flotantes discretos de ajuste de escenario (sólo visibles en hover) */}
       {stageMode === "normal" && (
         <div className="absolute top-2 right-2 z-30 opacity-0 group-hover/stage:opacity-100 transition-opacity flex items-center gap-1.5">
+          {/* Botón rápido de paleta y alternar animación */}
+          <div className="flex items-center rounded-lg bg-white/90 hover:bg-white dark:bg-black/60 dark:hover:bg-black/80 border border-slate-300/70 dark:border-white/15 shadow-sm backdrop-blur-md overflow-hidden text-[11px] font-semibold">
+            {/* Ciclar Paleta */}
+            <button
+              type="button"
+              onClick={handleCyclePalette}
+              className="px-2 py-1 text-slate-700 dark:text-slate-200 hover:text-emerald-600 dark:hover:text-emerald-400 flex items-center gap-1 transition"
+              title={`Paleta actual: ${KARAOKE_PALETTES[karaokeGradientPalette]?.label || "Esmeralda"}. Clic para cambiar.`}
+            >
+              <span>{KARAOKE_PALETTES[karaokeGradientPalette]?.emoji || "✨"}</span>
+              <span className="hidden sm:inline font-mono text-[10px] uppercase">
+                {KARAOKE_PALETTES[karaokeGradientPalette]?.label?.split(" ")[0] || "Aurora"}
+              </span>
+            </button>
+
+            {/* Separador */}
+            <span className="h-3 w-[1px] bg-slate-300 dark:bg-white/15" />
+
+            {/* Alternar Animación Pausa/Play */}
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setKaraokeGradientAnimated(!karaokeGradientAnimated);
+              }}
+              className="p-1 px-1.5 text-slate-600 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 transition"
+              title={karaokeGradientAnimated ? "Pausar animación de gradiente" : "Reanudar animación fluida"}
+            >
+              {karaokeGradientAnimated ? (
+                <Pause className="w-3 h-3 text-emerald-500 fill-emerald-500" />
+              ) : (
+                <Play className="w-3 h-3 text-slate-400 fill-slate-400" />
+              )}
+            </button>
+          </div>
+
           {/* Botón Calibrar */}
           {lines.length > 0 && (
             <button
@@ -740,21 +793,25 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
               : undefined,
         }}
       >
-        {/* Fondo plano del escenario lírico: sin orbes, paletas ni espectro */}
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 z-0 pointer-events-none bg-[#F7F8F7] dark:bg-[#050505]"
-        />
+        {/* Fondo en Gradiente Aurora Animado Estilo Apple Music (EXCLUSIVO detrás de la letra) */}
+        <KaraokeAuroraBackground isLaptop={isLaptop} />
+
+        {/* Micro-Espectro Orgánico de Fondo: late suavemente con el audio sin invadir la lectura */}
+        <div className="absolute inset-x-0 bottom-2 flex justify-center pointer-events-none opacity-20 dark:opacity-25 z-0 select-none">
+          <SpectrumVisualizer
+            className={isLaptop ? "w-44 h-6" : "w-60 h-7"}
+            barColor="#10b981"
+            barWidth={2}
+            gap={2}
+            barCount={isLaptop ? 26 : 34}
+          />
+        </div>
 
         {/* En modo Laptop: gradientes de desvanecimiento superior e inferior livianos de coste 0% GPU */}
         {isLaptop && (
           <>
-            <div
-              className="pointer-events-none absolute top-0 left-0 right-0 h-6 bg-gradient-to-b from-[#F7F8F7] to-transparent z-10 dark:from-[#050505]"
-            />
-            <div
-              className="pointer-events-none absolute bottom-0 left-0 right-0 h-6 bg-gradient-to-t from-[#F7F8F7] to-transparent z-10 dark:from-[#050505]"
-            />
+            <div className="pointer-events-none absolute top-0 left-0 right-0 h-6 bg-gradient-to-b from-white/90 to-transparent z-10 dark:from-[#0b0f17]/90" />
+            <div className="pointer-events-none absolute bottom-0 left-0 right-0 h-6 bg-gradient-to-t from-white/90 to-transparent z-10 dark:from-[#0b0f17]/90" />
           </>
         )}
         {currentLines && currentLines.length > 0 ? (
@@ -781,6 +838,7 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
                 activeIndex={activeIndex}
                 synced={synced}
                 isLaptop={isLaptop}
+                userScrolling={userScrolling}
                 onSeek={onSeek}
                 lineRefs={lineRefs}
               />

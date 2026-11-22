@@ -1,6 +1,5 @@
 import React from "react";
 import { Music2 } from "lucide-react";
-import { formatArchiveTimestamp } from "./karaokeUtils";
 import { InstrumentalTimeline } from "./InstrumentalTimeline";
 
 interface InstrumentalPassageProps {
@@ -13,8 +12,8 @@ interface InstrumentalPassageProps {
 }
 
 /**
- * Pasaje instrumental. Cuando es el bloque activo muestra la barra que se
- * vacía y la cuenta de entrada; en reposo deja una regla ámbar estática.
+ * Pasaje instrumental: cápsula central con nota musical y, cuando el bloque
+ * está activo, la barra que se vacía y la cuenta de entrada.
  */
 export const InstrumentalPassage: React.FC<InstrumentalPassageProps> = ({
   startTime,
@@ -33,37 +32,24 @@ export const InstrumentalPassage: React.FC<InstrumentalPassageProps> = ({
   return (
     <div
       ref={lineRef}
-      className={`flex items-center gap-3 ${isLaptop ? "py-2" : "py-3"}`}
+      className={`flex flex-col items-center ${
+        isLaptop ? "gap-1.5 py-2" : "gap-2 py-3"
+      }`}
     >
-      <span className="flex shrink-0 items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-amber-800 dark:text-amber-300">
+      <span className="inline-flex items-center justify-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/15 px-4 py-1.5 font-mono text-xs font-bold tracking-wider text-emerald-700 shadow-sm dark:bg-emerald-500/20 dark:text-emerald-300 sm:text-sm">
         <Music2
           aria-hidden="true"
-          className={`h-3.5 w-3.5 shrink-0 ${
-            isActive
-              ? "hf-note-animated text-amber-600 dark:text-amber-400"
-              : "text-amber-700/50 dark:text-amber-400/40"
-          }`}
+          className={`h-4 w-4 ${isActive ? "hf-note-animated" : ""}`}
         />
-        Pasaje Instrumental
+        <span>Pasaje Instrumental</span>
       </span>
 
-      {hasTimeline ? (
+      {hasTimeline && (
         <InstrumentalTimeline
           startTime={startTime}
           endTime={endTime as number}
           isLaptop={isLaptop}
         />
-      ) : (
-        <span
-          aria-hidden="true"
-          className="h-1 min-w-0 flex-1 bg-amber-700/20 dark:bg-amber-400/15"
-        />
-      )}
-
-      {typeof duration === "number" && duration > 0 && (
-        <span className="shrink-0 font-mono text-[10px] tabular-nums text-slate-500 dark:text-slate-400">
-          {formatArchiveTimestamp(duration)}
-        </span>
       )}
     </div>
   );
