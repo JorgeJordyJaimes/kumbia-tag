@@ -6,7 +6,7 @@
 > **No contiene (ver):** Arquitectura técnica del sistema → [03-arquitectura/arquitectura.md](./arquitectura.md); Requisitos del producto → [02-requisitos/requisitos.md](../02-requisitos/requisitos.md).  
 > **Depende de:** [03-arquitectura/arquitectura.md](./arquitectura.md).  
 > **Entregar a otra IA para:** Comprender el porqué detrás del código antes de proponer refactorizaciones o cambios estructurales que violen decisiones previas.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.4.0  
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-22 · **Describe la versión:** v0.4.0  
 
 ---
 
@@ -162,6 +162,14 @@
 - **Contexto:** El propietario distribuirá la aplicación de forma personal y a un círculo reducido de amigos, sin fines de lucro y sin presupuesto para firma de código.
 - **Decisión:** Usar **NSIS** con asistente en español y detección de hardware (`FULL`/`REDUCED`/`MIN`), sin firma digital. No se generará instalador hasta que el propietario considere la aplicación “terminada”.
 - **Consecuencias:** `PEND-001` queda decidido pero diferido. Windows SmartScreen mostrará advertencias al instalar; se documentará en `despliegue.md`. `bundle.active` permanece en `false`.
+
+---
+
+### `DEC-020` — Letras y Timestamps Creados en la App; Sin Dependencia de LRC Externos
+- **Fecha:** 2026-11-22 · **Estado:** `CONFIRMADA · IMPLEMENTADO`
+- **Contexto:** La fonoteca está formada por música poco conocida o inédita. No existe un corpus externo fiable de `.lrc`; el propietario construye la letra y los timestamps manualmente mientras escucha, usando los modos Calibrar y Grabación al Vuelo.
+- **Decisión:** La fuente de verdad de letras y timestamps es la que se crea dentro de KumbiaTag y se guarda en los metadatos del audio (`USLT`/`SYLT`, `LYRICS`, `©lyr`). LRCLIB es una ayuda opcional, no un requisito. Las estrofas se pueden marcar con una línea en blanco; si no existen, se agrupan por pausas.
+- **Consecuencias:** La agrupación de estrofas se calibra con las letras del propietario, no con LRC externos. Se registran `RIE-004` y `PEND-005`. El diseño del visualizador debe tolerar marcas manuales, letras parcialmente sincronizadas e instrumentales.
 
 ---
 

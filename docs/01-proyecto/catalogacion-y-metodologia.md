@@ -6,7 +6,7 @@
 > **No contiene (ver):** Glosario de términos → [01-proyecto/glosario.md](./glosario.md); Invariantes de dominio → [01-proyecto/dominio.md](./dominio.md); Mapeo técnico de tags → [03-arquitectura/modelo-de-datos.md](../03-arquitectura/modelo-de-datos.md).  
 > **Depende de:** [01-proyecto/glosario.md](./glosario.md), [01-proyecto/dominio.md](./dominio.md).  
 > **Entregar a otra IA para:** Catalogar colecciones de audio, normalizar carpetas en disco o implementar pipelines de ingesta automatizada.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.4.0  
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-22 · **Describe la versión:** v0.4.0  
 
 ---
 
@@ -67,8 +67,22 @@ Todo agente de IA que asista en la edición, corrección o ingesta de metadatos 
 
 ---
 
-## 5. Actualizar cuando
+## 5. 🎤 Letras, Timestamps y Estrofas
+
+La fonoteca de KumbiaTag es, en su mayoría, música poco conocida o inédita. **No existe un corpus externo fiable de archivos `.lrc`** para estas grabaciones; por eso la letra y sus marcas de tiempo son un trabajo de catalogación del propio propietario.
+
+1. **Fuente principal:** el propietario construye la letra y los timestamps manualmente dentro de KumbiaTag mientras escucha la canción.
+2. **Herramientas:** modo **Calibrar** (ajuste por verso, `±ms`, fijado al compás) y **Grabación al Vuelo** (barra espaciadora). Ver [`UC-006`](../02-requisitos/flujos-de-usuario.md).
+3. **Persistencia:** la letra se guarda dentro del archivo de audio: `USLT`/`SYLT` en MP3, `LYRICS` en FLAC y `©lyr` en MP4. **No se crean archivos `.lrc` hermanos** al guardar.
+4. **LRCLIB:** es una ayuda opcional, no la fuente de verdad. Para grabaciones poco conocidas puede no encontrar resultados; su ausencia no bloquea el flujo.
+5. **Estrofas:** una **línea en blanco** dentro de la letra marca el inicio de una estrofa. El propietario puede insertarla en el editor (normal o expandido) para que la agrupación visual sea exacta. Si no hay líneas en blanco, la app agrupa por pausas entre versos.
+6. **Consecuencia para el diseño:** la agrupación de estrofas no se calibra con LRC externos. Se valida con las letras sincronizadas por el propietario y debe tolerar marcas manuales, huecos largos, pasajes instrumentales y letras parcialmente sincronizadas.
+
+---
+
+## 6. Actualizar cuando
 
 - Se incorpore una nueva plantilla de renombrado por lote al módulo `BatchRenamerModal`.
 - Se modifiquen las reglas de inferencia de títulos o lados físicos.
 - Se agreguen nuevos campos o estándares al sistema de ingesta de Kumbia Sound.
+- Se modifique el flujo de creación de letras/timestamps o el almacenamiento de letras.

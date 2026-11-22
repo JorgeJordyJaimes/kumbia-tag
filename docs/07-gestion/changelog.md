@@ -6,7 +6,7 @@
 > **No contiene (ver):** Hitos futuros y roadmap → [07-gestion/roadmap.md](./roadmap.md); Decisiones técnicas consolidadas → [03-arquitectura/decisiones.md](../03-arquitectura/decisiones.md).  
 > **Depende de:** [07-gestion/git.md](./git.md).  
 > **Entregar a otra IA para:** Conocer el historial de cambios recientes, redactar notas de lanzamiento o auditar la evolución del código.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.4.0
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-22 · **Describe la versión:** v0.4.0
 
 ---
 
@@ -39,6 +39,7 @@
 
 - Actualizados `formatos-soportados.md`, `arquitectura.md`, `decisiones.md`, `problemas-conocidos.md`, `pruebas.md`, `despliegue.md`, `roadmap.md`, `requisitos.md`, `presentacion.md`, `pantallas.md`, `seguridad-y-datos.md`, `git.md` e `instalacion-y-entorno.md`.
 - `TD-003`, `TD-005` y `TD-006` resueltos; `TD-004` aceptado como limitación documentada; `PEND-001` decidido y diferido; `PEND-002` a `PEND-004` resueltos.
+- **Flujo real de letras y timestamps:** documentado que no existen LRC externos para esta fonoteca; el propietario crea la letra y los timestamps en la app y los guarda en los metadatos del audio. Se añadió `RIE-004` y `PEND-005` para la calibración de estrofas con esas letras.
 
 ---
 

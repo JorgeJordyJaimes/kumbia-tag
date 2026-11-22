@@ -6,7 +6,7 @@
 > **No contiene (ver):** Hitos y roadmap → [07-gestion/roadmap.md](./roadmap.md); Decisiones arquitectónicas tomadas → [03-arquitectura/decisiones.md](../03-arquitectura/decisiones.md).  
 > **Depende de:** [02-requisitos/requisitos.md](../02-requisitos/requisitos.md), [03-arquitectura/decisiones.md](../03-arquitectura/decisiones.md).  
 > **Entregar a otra IA para:** Evaluar el impacto antes de realizar cambios en áreas con deuda técnica o resolver problemas conocidos sin repetir errores pasados.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.4.0  
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-22 · **Describe la versión:** v0.4.0  
 
 ---
 
@@ -30,6 +30,7 @@
 | **`RIE-001`** | **Cuello de Botella Físico en Discos USB Mecánicos de 5400 RPM**<br>Al leer o guardar carátulas de alta resolución en un disco mecánico externo conectado por USB, el cabezal físico sufre contención si múltiples hilos solicitan acceso simultáneo (*head thrashing*). | **Alta probabilidad / Medio impacto** | Lectura bajo demanda de carátulas solo para las filas visibles y optimización de escritura en lotes secuenciales. |
 | **`RIE-002`** | **Actualizaciones del WebView2 Runtime de Windows**<br>Cambios automáticos en el motor WebView2 del sistema operativo podrían modificar políticas de códecs o permisos del protocolo de assets. | **Baja probabilidad / Alto impacto** | Implementada estrategia de carga en dos fases con fallback binario mediante `@tauri-apps/plugin-fs`. |
 | **`RIE-003`** | **Deriva entre Documentación y Código**<br>La documentación puede declarar comandos, versiones o capacidades que el código ya no ofrece (ocurrió con el contrato IPC, React 19 vs 18 y la matriz de formatos). | **Media probabilidad / Medio impacto** | Verificación textual de comandos, versiones y adaptadores antes de cada entrega; `interfaces.md` y `formatos-soportados.md` como fuentes únicas. |
+| **`RIE-004`** | **Calibración de Estrofas sin Corpus Externo**<br>No existen `.lrc` de referencia para esta música poco conocida; las letras y timestamps los crea el propietario en la app y se guardan en los metadatos. La heurística de pausas puede cortar de más o de menos en letras manuales. | **Media probabilidad / Bajo impacto visual** | Respetar `isStanzaStart` y permitir separar estrofas con una línea en blanco en el editor; validar `groupStanzas` con las primeras letras sincronizadas del propietario. |
 
 ---
 
@@ -41,8 +42,9 @@
 | **`PEND-002`** | **Alcance de OGG y Opus**<br>Decisión tomada: retirarlos del escaneo y de la allowlist. | **RESUELTO** ([`DEC-014`](../03-arquitectura/decisiones.md)) |
 | **`PEND-003`** | **Alcance de WMA/ASF**<br>Decisión tomada: declarar soporte básico oficial y aceptar `.asf` en la allowlist. | **RESUELTO** ([`DEC-015`](../03-arquitectura/decisiones.md)) |
 | **`PEND-004`** | **Módulos de red MusicBrainz/AcoustID**<br>Decisión tomada: retirarlos junto con `reqwest`; se reevaluarán cuando exista una función real de enriquecimiento. | **RESUELTO** ([`DEC-016`](../03-arquitectura/decisiones.md)) |
+| **`PEND-005`** | **Primera tanda de letras sincronizadas para calibrar `groupStanzas`**<br>No hay LRC externos; el propietario construye las letras en la app. Se necesitan 3–4 letras ya sincronizadas para ajustar los umbrales de pausa y el tratamiento de estrofas. | **ABIERTO · no bloqueante** |
 
-> No quedan pendientes abiertos que bloqueen el desarrollo actual. El único diferido es el instalador, por decisión expresa del propietario.
+> El único pendiente abierto no bloqueante es `PEND-005` (letras sincronizadas para calibrar la agrupación de estrofas). El instalador sigue diferido por decisión expresa del propietario.
 
 ---
 

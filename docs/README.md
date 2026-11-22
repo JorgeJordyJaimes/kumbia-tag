@@ -6,7 +6,7 @@
 > **No contiene (ver):** Los detalles específicos que viven en cada documento referenciado.  
 > **Depende de:** Todos los documentos de `docs/`.  
 > **Entregar a otra IA para:** Orientarse inmediatamente en el proyecto y localizar en segundos el documento adecuado para cualquier tarea.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.4.0
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-22 · **Describe la versión:** v0.4.0
 
 ---
 
@@ -25,7 +25,7 @@
 | **Comandos (`invoke`) y eventos en streaming (`emit`) de Tauri v2** | [`03-arquitectura/interfaces.md`](./03-arquitectura/interfaces.md) |
 | **Formatos de audio soportados, códecs y adaptadores nativos** | [`03-arquitectura/formatos-soportados.md`](./03-arquitectura/formatos-soportados.md) |
 | **Perfiles de hardware (`FULL`, `REDUCED`, `MIN`) y auto-detección** | [`03-arquitectura/perfiles-de-hardware.md`](./03-arquitectura/perfiles-de-hardware.md) |
-| **Registro de decisiones técnicas y de producto (`DEC-001` a `DEC-019`)** | [`03-arquitectura/decisiones.md`](./03-arquitectura/decisiones.md) |
+| **Registro de decisiones técnicas y de producto (`DEC-001` a `DEC-020`)** | [`03-arquitectura/decisiones.md`](./03-arquitectura/decisiones.md) |
 | **Paleta de colores, tokens de diseño y lenguaje Obsidian Glass** | [`04-diseno/sistema-visual.md`](./04-diseno/sistema-visual.md) |
 | **Composición de pantallas, consola MusicBee y modales interactivos** | [`04-diseno/pantallas.md`](./04-diseno/pantallas.md) |
 | **Instalación de C++, Rust, Node.js y comandos de ejecución local** | [`05-entorno-y-operacion/instalacion-y-entorno.md`](./05-entorno-y-operacion/instalacion-y-entorno.md) |
