@@ -189,9 +189,9 @@ Al igual que en el entorno de escritorio, la fonoteca patrimonial reside en el d
    * Crear un conmutador de perfil en la interfaz (o detección automática vía `navigator.getBattery()`) que aplique el equivalente a `blur-off` y `fx-off`.
    * Esto reemplaza los desenfoques translúcidos por fondos oscuros sólidos con ligera opacidad (`rgba(10, 15, 20, 0.95)` en lugar de `backdrop-filter: blur`), manteniendo la estética elegante **Obsidian Glass** pero elevando los FPS de **38-49 FPS a 60 FPS sólidos** en cualquier laptop.
 2. **Optimización de Halos en el Reproductor:**
-   * En la vista inmersiva ([`PlayerView.tsx`](../../src/features/player/PlayerView.tsx)), sustituir los halos gigantes calculados por CSS (`blur-[120px]`) por un gradiente radial estático pre-renderizado (`radial-gradient`), reduciendo la carga de GPU del $68\%$ a menos del $20\%$.
+   * En la vista inmersiva ([`PlayerView.tsx`](../../../src/features/player/PlayerView.tsx)), sustituir los halos gigantes calculados por CSS (`blur-[120px]`) por un gradiente radial estático pre-renderizado (`radial-gradient`), reduciendo la carga de GPU del $68\%$ a menos del $20\%$.
 3. **Optimización de E/S en Disco USB:**
-   * En el backend de Rust ([`library_scanner.rs`](../../src-tauri/src/app/library_scanner.rs)), cuando se detecte una unidad de tipo USB/removible en laptop, limitar el paralelismo de Rayon a un máximo de **2 hilos de lectura simultáneos** para evitar que la aguja del disco mecánico colapse por saltos caóticos de pista.
+   * En el backend de Rust ([`library_scanner.rs`](../../../src-tauri/src/app/library_scanner.rs)), cuando se detecte una unidad de tipo USB/removible en laptop, limitar el paralelismo de Rayon a un máximo de **2 hilos de lectura simultáneos** para evitar que la aguja del disco mecánico colapse por saltos caóticos de pista.
 
 </details>
 

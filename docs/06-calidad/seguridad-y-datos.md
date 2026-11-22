@@ -6,7 +6,7 @@
 > **No contiene (ver):** Mapeo técnico de tags → [03-arquitectura/modelo-de-datos.md](../03-arquitectura/modelo-de-datos.md); Resiliencia ante códecs dañados → [03-arquitectura/formatos-soportados.md](../03-arquitectura/formatos-soportados.md).  
 > **Depende de:** [02-requisitos/requisitos.md](../02-requisitos/requisitos.md).  
 > **Entregar a otra IA para:** Auditar la seguridad de operaciones de guardado, implementar mecanismos de respaldo o revisar el manejo de errores de disco.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-10-31 · **Describe la versión:** v0.1.0 / commit 600bbca  
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.3.1  
 
 ---
 
@@ -40,8 +40,9 @@ Muchos usuarios operan con discos duros externos conectados por USB:
 
 ## 3. 🔒 Privacidad Absoluta y Tratamiento de Datos
 
-1. **Operación 100% Local (Air-Gapped Ready):**
-   - KumbiaTag no realiza peticiones de red ni envía información a servidores externos. Todo el escaneo, indexación, análisis de audio DSP y reproducción ocurren íntegramente en la máquina del usuario.
+1. **Operación 100% Local por Defecto:**
+   - KumbiaTag no envía telemetría ni datos de la fonoteca a servidores externos. Todo el escaneo, indexación, análisis DSP y reproducción ocurren en la máquina del usuario.
+   - La única excepción es la **búsqueda opcional de letras en LRCLIB** (`https://lrclib.net`), que el usuario activa manualmente y que solo transmite título/artista/duración de la pista consultada. Si no se usa, la aplicación funciona completamente offline.
 2. **Cero Telemetría Externa:**
    - Las métricas de rendimiento y diagnósticos se almacenan exclusivamente en la memoria local de la aplicación o en archivos explícitos dentro de la carpeta `docs/` del repositorio.
 

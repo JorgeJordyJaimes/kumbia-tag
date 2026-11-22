@@ -6,17 +6,17 @@
 > **No contiene (ver):** Mapeo de campos y etiquetas → [03-arquitectura/modelo-de-datos.md](./modelo-de-datos.md); Contrato de comandos IPC → [03-arquitectura/interfaces.md](./interfaces.md); Decisiones técnicas → [03-arquitectura/decisiones.md](./decisiones.md).  
 > **Depende de:** [02-requisitos/requisitos.md](../02-requisitos/requisitos.md).  
 > **Entregar a otra IA para:** Modificar el backend de Rust, agregar nuevos comandos IPC, optimizar el rendimiento del motor o implementar nuevos procesadores de audio.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-10-31 · **Describe la versión:** v0.1.0 / commit 600bbca  
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.3.1  
 
 ---
 
 ## 1. 🌐 Visión Global del Sistema
 
-KumbiaTag se implementa bajo los principios de **Clean Architecture** y **Domain-Driven Design (DDD)**, delimitando estrictamente las responsabilidades entre el proceso nativo del sistema operativo (Rust) y el proceso de renderizado web (Tauri Webview / React 19):
+KumbiaTag se implementa bajo los principios de **Clean Architecture** y **Domain-Driven Design (DDD)**, delimitando estrictamente las responsabilidades entre el proceso nativo del sistema operativo (Rust) y el proceso de renderizado web (Tauri Webview / React 18):
 
 ```mermaid
 flowchart TD
-    subgraph Frontend["1. Capa de Presentación (React 19 + TypeScript)"]
+    subgraph Frontend["1. Capa de Presentación (React 18 + TypeScript)"]
         UI["Interfaz Gráfica Virtualizada\n(TrackTable @tanstack/react-virtual)"]
         Stores["Zustand Stores\n(Library, Player, Equalizer, TaskQueue)"]
         AudioPipeline["Motor Web Audio\n(Preamp Gain -> 20 BiquadFilters -> Analyser FFT)"]
@@ -61,26 +61,83 @@ Para garantizar que la interfaz gráfica permanezca inmune a bloqueos con biblio
 
 ## 3. 📂 Estructura Modular del Código Fuente
 
+### 3.1. Núcleo nativo (`src-tauri/src/`)
+
 ```text
 src-tauri/src/
-├── app/                  # Casos de uso de aplicación
-│   ├── library_scanner.rs   # Orquestador de escaneo en segundo plano
-│   ├── batch_tagger.rs      # Escritor concurrente de etiquetas
-│   ├── dsp_runner.rs        # Planificador de tareas de análisis de audio
-│   └── file_renamer.rs      # Renombrador transaccional en dos fases
-├── commands/             # Controladores de entrada IPC expuestos al frontend
-│   ├── library.rs           # scan_folder, read_audio_file, remap_path
-│   ├── tags.rs              # save_track_tags, save_track_cover
-│   ├── dsp.rs               # analyze_bpm_task, cancel_analysis
-│   ├── renamer.rs           # preview_renames, apply_renames
-│   └── virtualdj.rs         # parse_virtualdj_database, sync_vdj_bpm
-├── domain/               # Entidades y objetos de valor puros
-│   ├── track.rs             # Struct AudioMetadata y TrackFeatures
-│   └── values/              # Bpm, CamelotKey, AudioFormat
-└── infrastructure/       # Adaptadores de integración con librerías nativas
-    ├── tags/                # Adaptadores: id3, metaflac, mp4, wma
-    └── dsp/                 # Symphonia PCM decoder y analizador espectral
+├── app/                    # Casos de uso de aplicación
+│   ├── library_scanner.rs  # Escaneo recursivo y agrupación de carpetas
+│   ├── library_index.rs    # Índice persistente, validación delta y remapeo de volumen
+│   ├── job_runner.rs       # Planificador de tareas DSP sobre Rayon
+│   └── batch_tagger.rs     # Escritor concurrente de etiquetas y progreso
+├── commands/               # Controladores de entrada IPC expuestos al frontend
+│   ├── library.rs          # scan_directory, load_library_stream, reindex_library
+│   ├── tags.rs             # read_tracks_metadata, save_tracks_metadata, read_track_cover
+│   ├── dsp.rs              # analyze_batch, analyze_audio_features, cancel_analysis
+│   ├── renamer.rs          # preview_rename, execute_rename, rename_single_file
+│   ├── perf.rs             # perf_export_backend y registro de métricas
+│   └── virtualdj.rs        # detect_virtualdj_databases, parse_virtualdj_database
+├── domain/                 # Entidades y objetos de valor puros
+│   ├── metadata.rs         # AudioMetadata, MetadataUpdate, FolderStats
+│   ├── track.rs            # TrackSummary, RenamePreview, BatchOperationReport
+│   ├── bpm.rs              # Rango y normalización de tempo
+│   ├── musical_key.rs      # Clave musical y conversión Camelot
+│   └── traits/             # TagRepository, AudioAnalyzer
+└── infrastructure/         # Adaptadores de integración con librerías nativas
+    ├── tags/               # id3, flac, mp4, wma y registro de adaptadores
+    ├── dsp/                # decoder (symphonia), tempo (FFT/autocorrelación), key
+    ├── fs/                 # security.rs (validación/límites) y file_renamer.rs
+    └── network/            # musicbrainz / acoustid (módulos de integración)
 ```
+
+### 3.2. Capa de presentación (`src/`)
+
+```text
+src/
+├── lib/
+│   ├── ipc.ts               # Puente IPC tipado: comandos, eventos y payloads
+│   ├── perf.ts              # Telemetría de frames, long tasks y flags A/B
+│   ├── format.ts            # Formateo de duración compartido
+│   ├── fileEncoding.ts      # Detección de codificación para letras .lrc/.txt
+│   └── useScrollingClass.ts # Estado de scroll para la tabla virtual
+├── components/              # Componentes transversales
+│   ├── HeaderToolbar.tsx    # Navegación, filtros y acciones globales
+│   ├── SettingsMenu.tsx     # Popover de perfiles Laptop/Monitor
+│   ├── MusicBeeBottomPlayer.tsx
+│   ├── Modal.tsx, Input.tsx, Button.tsx, FormatBadge.tsx
+│   └── SpectrumVisualizer.tsx, PerfDebugPanel.tsx
+├── features/                # Módulos por dominio funcional
+│   ├── explorer/            # ExplorerView, grouping, sessionState, CoverArtImage, ArtistAvatar
+│   ├── track-table/         # TrackTable, grouping, TableColumns, FolderQuickScrubber
+│   ├── inspector/           # MetadataEditor, fieldUtils, CoverArtDropzone, ExpandedTextModal
+│   ├── player/              # PlayerView, KaraokeStage, karaokeUtils, KaraokeAuroraBackground
+│   ├── equalizer/           # EqualizerModal
+│   ├── discrepancy-analyzer/# Modal + discrepancyService
+│   ├── batch-renamer/       # Modal, PatternInput, DiffPreview
+│   ├── dsp-analyzer/        # AnalyzerModal, StatusIndicator
+│   ├── virtualdj/           # VirtualDjModal
+│   └── export/              # ExportMetadataModal
+├── services/                # Lógica de infraestructura del frontend
+│   ├── coverCache.ts        # Caché LRU de carátulas
+│   ├── equalizerService.ts  # Grafo Web Audio de 20 bandas
+│   ├── lyricsService.ts     # Parseo LRC y LRCLIB
+│   ├── kumbiaSoundExport.ts # CSV RFC 4180 de 32 columnas
+│   ├── imageOptimizer.ts    # Compresión preventiva de carátulas
+│   └── virtualDjService.ts  # Orquestación de importación VirtualDJ
+├── stores/                  # 9 stores Zustand por dominio
+├── hooks/                   # useTauriEvent, useFileSystem
+└── types/                   # bindings.ts (espejo de Rust) y ui.ts
+```
+
+### 3.3. Reglas de dependencia
+
+1. **Un único puente IPC:** solo [`src/lib/ipc.ts`](../../src/lib/ipc.ts) importa `@tauri-apps/api/core` para `invoke`. Los componentes y stores consumen `ipc.*`; los eventos se nombran con `IPC_EVENTS`.
+2. **Lógica pura separada de React:** `explorer/grouping.ts`, `track-table/grouping.ts`, `inspector/fieldUtils.ts` y `player/karaokeUtils.ts` no importan React ni stores. Pueden probarse o reutilizarse de forma aislada.
+3. **Estado de sesión explícito:** la navegación del Explorador vive en `explorer/sessionState.ts`, no en variables sueltas del módulo.
+4. **Dirección de dependencias:** `features` y `components` → `stores`, `services`, `lib`, `types`. Nunca al revés.
+5. **Espejo de tipos:** todo tipo que cruce el IPC se declara primero en Rust y se replica en `src/types/bindings.ts`; `interfaces.md` es el contrato canónico.
+6. **Componentes grandes:** cuando un archivo supera ~800 líneas se extraen subcomponentes o helpers puros, conservando el marcado y las clases para no alterar el comportamiento visual.
+
 
 ---
 

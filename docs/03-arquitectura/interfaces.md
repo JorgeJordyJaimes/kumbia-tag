@@ -1,53 +1,88 @@
 # Contrato de Interfaces y Puente IPC Tauri v2
 
 > **Propósito:** Especificar el contrato de comunicación asíncrono entre el frontend de React y el backend de Rust en KumbiaTag.  
-> **Responde a:** ¿Qué comandos IPC puede invocar la interfaz? ¿Cuáles son los argumentos y tipos de retorno? ¿Qué eventos se emiten en streaming y con qué frecuencia?  
+> **Responde a:** ¿Qué comandos IPC puede invocar la interfaz? ¿Cuáles son los argumentos y tipos de retorno? ¿Qué eventos se emiten en streaming y con qué carga útil?  
 > **Fuente principal de:** Catálogo oficial de comandos IPC (`invoke`) y eventos en tiempo real (`emit`).  
 > **No contiene (ver):** Arquitectura técnica de capas → [03-arquitectura/arquitectura.md](./arquitectura.md); Modelo de datos de entidades → [03-arquitectura/modelo-de-datos.md](./modelo-de-datos.md).  
 > **Depende de:** [03-arquitectura/modelo-de-datos.md](./modelo-de-datos.md).  
 > **Entregar a otra IA para:** Agregar nuevos comandos IPC, crear wrappers en TypeScript o integrar clientes de automatización.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-10-31 · **Describe la versión:** v0.1.0 / commit 600bbca  
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.3.1
 
 ---
 
-## 1. 🔌 Comandos Invocables desde Frontend (`invoke`)
+## 1. 🔌 Comandos Invocables desde el Frontend (`invoke`)
 
-Todos los comandos en Rust retornan estrictamente `Result<T, String>` para garantizar que ningún fallo de archivo o E/S aborte el proceso (*Cero panics*):
+Todos los comandos se registran en `src-tauri/src/lib.rs` y devuelven `Result<T, String>` (o un valor serializable directo), garantizando que un fallo de archivo o E/S no aborte el proceso.
 
-| Comando | Parámetros de Entrada | Tipo de Retorno | Descripción |
+El frontend no llama a `invoke` de forma dispersa: **toda** la comunicación pasa por el envoltorio tipado [`src/lib/ipc.ts`](../../src/lib/ipc.ts), que centraliza los nombres de comando y la forma exacta de los argumentos.
+
+> **Convención de argumentos:** el objeto JS viaja en `camelCase` (`precisionMode`, `xmlPath`, `targetPaths`, `oldPath`, `newName`) y Tauri los convierte a `snake_case` en Rust (`precision_mode`, `xml_path`, etc.). El nombre del comando en Rust conserva `snake_case`.
+
+| Comando | Parámetros | Retorno | Descripción |
 | :--- | :--- | :--- | :--- |
-| **`scan_folder`** | `path: String` | `Result<(), String>` | Inicia el escaneo recursivo en segundo plano; el resultado se entrega vía eventos en streaming. |
-| **`cancel_scan`** | Ninguno | `Result<(), String>` | Cancela de forma inmediata el escaneo de biblioteca activo. |
-| **`read_audio_file`** | `path: String` | `Result<Vec<u8>, String>` | Respaldo binario de lectura cuando el protocolo directo de Tauri no tiene acceso a la unidad. |
-| **`read_track_cover`** | `path: String` | `Result<Option<String>, String>` | Extrae la carátula incrustada y la devuelve como string base64 (`image/jpeg` o `png`). |
-| **`save_track_tags`** | `path: String`, `tags: Object` | `Result<(), String>` | Escribe físicamente en disco los metadatos editados (ID3v2, Vorbis, MP4 o WMA). |
-| **`save_track_cover`** | `path: String`, `coverBase64: String` | `Result<(), String>` | Guarda exclusivamente la carátula optimizada en el archivo sin modificar otros tags. |
-| **`analyze_bpm_task`** | `paths: Vec<String>` | `Result<(), String>` | Despacha en Rayon la tarea de análisis de tempo para las pistas especificadas. |
-| **`cancel_analysis`** | Ninguno | `Result<(), String>` | Detiene de forma segura el análisis DSP en curso. |
-| **`preview_renames`** | `paths: Vec<String>`, `pattern: String` | `Result<Vec<RenamePreview>, String>` | Genera la simulación de renombrado sin alterar archivos en disco. |
-| **`apply_renames`** | `renames: Vec<RenameOp>` | `Result<Vec<RenameResult>, String>` | Aplica el renombrado transaccional en dos fases en disco físico. |
-| **`parse_virtualdj_database`** | `xmlPath: String`, `currentPaths: Vec<String>` | `Result<VdjScanResult, String>` | Parsea `database.xml` de VirtualDJ y cruza rutas normalizando letras de volumen. |
-| **`apply_virtualdj_sync`** | `matches: Vec<VdjMatch>` | `Result<usize, String>` | Sincroniza en memoria y disco el BPM y tono Camelot de las canciones coincidentes. |
+| **`scan_directory`** | `path: String` | `Vec<TrackSummary>` | Escaneo recursivo síncrono (en `spawn_blocking`) que devuelve el resumen de pistas encontradas. |
+| **`load_library_stream`** | `path: String` | `()` | Carga la biblioteca con índice persistente en SSD y emite lotes progresivos por eventos. Es el comando que usa la UI al abrir una carpeta. |
+| **`reindex_library`** | `path: String` | `()` | Invalida el índice persistente y fuerza un escaneo completo volviendo a transmitir por lotes. |
+| **`cancel_library_scan`** | Ninguno | `()` | Marca la bandera atómica de cancelación del escaneo activo. |
+| **`read_tracks_metadata`** | `paths: String[]` | `AudioMetadata[]` | Lee metadatos de pistas concretas, en paralelo con Rayon. Omite pistas inexistentes o no soportadas sin abortar el lote. |
+| **`save_tracks_metadata`** | `updates: MetadataUpdate[]` | `BatchOperationReport` | Escribe físicamente los metadatos y emite `save-metadata-progress` por archivo. |
+| **`read_track_cover`** | `path: String` | `Option<String>` | Extrae la carátula incrustada y la devuelve como base64 (`image/jpeg`, `image/png`, etc.). |
+| **`read_audio_file`** | `path: String` | `Vec<u8>` | Respaldo binario de lectura cuando el protocolo directo de Tauri no tiene acceso a la unidad. Límite: 350 MB. |
+| **`analyze_batch`** | `paths: String[]`, `precisionMode?: String` | `()` | Despacha el análisis DSP en Rayon y emite `dsp-progress`, `audio-analyzed` y `dsp-complete`. |
+| **`analyze_audio_features`** | `paths: String[]`, `precisionMode?: String` | `()` | Alias retrocompatible de `analyze_batch`. |
+| **`cancel_analysis`** | Ninguno | `()` | Detiene de forma segura el análisis DSP en curso. |
+| **`preview_rename`** | `paths: String[]`, `pattern: String` | `RenamePreview[]` | Genera la simulación de renombrado sin alterar archivos en disco. |
+| **`execute_rename`** | `previews: RenamePreview[]` | `BatchOperationReport` | Aplica el renombrado transaccional en dos fases. |
+| **`rename_single_file`** | `oldPath: String`, `newName: String` | `SingleRenameResult` | Renombra un único archivo validando que permanezca en su mismo directorio. |
+| **`detect_virtualdj_databases`** | Ninguno | `VirtualDjDatabaseInfo[]` | Busca `database.xml` en las unidades montadas y rutas habituales de VirtualDJ. |
+| **`parse_virtualdj_database`** | `xmlPath: String`, `targetPaths: String[]` | `VirtualDjParseResult` | Parsea la base de VirtualDJ y cruza rutas normalizando letras de volumen. Límite: 250 MB. |
+| **`perf_export_backend`** | Ninguno | `BackendPerfReport` | Exporta las últimas métricas internas de escaneo, guardado y DSP para telemetría. |
+
+### 1.1. Tipos de retorno relevantes
+
+- `TrackSummary`: `path`, `filename`, `extension`, `file_size_bytes`.
+- `AudioMetadata`: entidad completa descrita en [`modelo-de-datos.md`](./modelo-de-datos.md).
+- `MetadataUpdate`: subconjunto de campos editables; los campos ausentes (`None`) no se tocan.
+- `BatchOperationReport`: `total`, `succeeded`, `failed`, `errors[]` con `{ path, error }`.
+- `RenamePreview`: `original_path`, `current_filename`, `new_filename`, `new_path`, `has_conflict`, `error?`.
+- `SingleRenameResult`: `new_path`, `new_filename`.
+- `VirtualDjParseResult`: contadores, `matches[]` y `unmatched_tracks[]`.
+- `BackendPerfReport`: `last_scan?`, `last_save?`, `last_dsp?`.
 
 ---
 
 ## 2. 📡 Eventos en Streaming Emitidos por el Backend (`emit`)
 
-| Evento | Payload | Frecuencia / Cuándo se Dispara |
+Los nombres canónicos viven en `IPC_EVENTS` dentro de [`src/lib/ipc.ts`](../../src/lib/ipc.ts).
+
+| Evento | Payload | Cuándo se dispara |
 | :--- | :--- | :--- |
-| **`library-load-started`** | `total: number` | Al detectar el inicio del escaneo con la estimación preliminar de archivos. |
-| **`library-load-batch`** | `{ tracks: AudioMetadata[], current: number, total: number }` | Cada vez que se acumula un lote de pistas leídas (lotes de 250 a 500 pistas). |
-| **`library-folder-stats`** | `Record<string, FolderStats>` | Actualización periódica de conteo de pistas, fotos y letras por carpeta. |
-| **`library-load-finished`** | Ninguno | Al concluir el escaneo recursivo completo de la ruta. |
-| **`library-drive-status`** | `{ connected: boolean, message: string }` | Si el monitor de unidades detecta desconexión de un disco USB/externo. |
-| **`library-path-remapped`** | `newPath: string` | Si una colección cambia de letra de volumen (`F:` a `D:`) y es reasignada. |
-| **`dsp-progress`** | `AnalysisProgressPayload` (`current`, `total`, `percentage`, `path`, `bpm`) | Al finalizar el análisis rítmico de cada canción individual. |
-| **`dsp-complete`** | Ninguno | Al completarse la cola de análisis de audio por Rayon. |
+| **`library-load-started`** | `total: number` | Al iniciar la entrega de la biblioteca (desde índice o escaneo completo). |
+| **`library-load-batch`** | `{ tracks: AudioMetadata[], current: number, total: number }` | Cada lote de 500 pistas transmitido a la UI. |
+| **`library-folder-stats`** | `Record<string, FolderStats>` | Al cargar el índice y durante el escaneo, con conteos por carpeta. |
+| **`library-load-finished`** | `null` | Al concluir la entrega completa o una cancelación. |
+| **`library-drive-status`** | `{ connected: boolean, message: string }` | Cuando se detecta que la unidad externa no está disponible (modo solo lectura). |
+| **`library-path-remapped`** | `newPath: string` | Si la colección cambia de letra de volumen (`F:` a `D:`) y se reasigna por número de serie. |
+| **`dsp-progress`** | `{ current, total, path, result: { path, bpm?, key_camelot?, key_musical?, error? } }` | Al finalizar el análisis de cada pista. **No incluye `percentage`**: la UI lo calcula con `current / total`. |
+| **`audio-analyzed`** | Igual que `dsp-progress` | Evento heredado que emite el mismo payload para compatibilidad. |
+| **`dsp-complete`** | `null` | Al vaciarse la cola de análisis DSP. |
+| **`save-metadata-progress`** | `{ current: number, total: number, path: string }` | Por cada archivo escrito durante un guardado masivo. |
 
 ---
 
-## 3. Actualizar cuando
+## 3. 🧱 Reglas de Evolución del Contrato
+
+1. **Un solo punto de entrada:** cualquier comando nuevo se declara en Rust, se registra en `lib.rs` y se expone en `src/lib/ipc.ts`. No se permiten `invoke` sueltos en componentes.
+2. **Nombres de eventos:** se añaden a `IPC_EVENTS`; los componentes consumen la constante, nunca el literal.
+3. **Compatibilidad:** si un comando debe cambiar de firma, se crea un alias temporal (como `analyze_audio_features`) y se documenta aquí antes de retirar el anterior.
+4. **Errores:** los comandos devuelven `Err(String)` con un mensaje accionable en español; el frontend lo muestra o lo registra sin romper el flujo.
+5. **Límites de memoria:** toda entrada binaria o XML declara su cota en `infrastructure/fs/security.rs` y se refleja en esta tabla.
+
+---
+
+## 4. Actualizar cuando
 
 - Se exponga una nueva función nativa de Rust al frontend.
-- Cambie la firma de parámetros o el tipo de retorno de un comando IPC.
+- Cambie la firma de parámetros, el tipo de retorno o el nombre de un comando IPC.
 - Se agregue o modifique un evento de streaming en el canal Tauri.
+- Cambie un límite de tamaño o una política de validación del puente IPC.

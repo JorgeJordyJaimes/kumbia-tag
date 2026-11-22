@@ -10,7 +10,7 @@
 * **Backend / Núcleo Nativo:** [Rust](https://www.rust-lang.org/) + [Tauri v2](https://v2.tauri.app/) (Concurrencia multihilo con Tokio y Rayon).
 * **Decodificación & DSP:** `symphonia` (PCM f32), `rustfft` (Spectral Flux y autocorrelación de BPM).
 * **Etiquetado Universal:** `id3`, `metaflac`, `mp4ameta`, compatibilidad ASF/WMA.
-* **Frontend:** [React 19](https://react.dev/) + [TypeScript](https://www.typescriptlang.org/) + [Tailwind CSS](https://tailwindcss.com/) + [Zustand](https://zustand-demo.pmnd.rs/).
+* **Frontend:** [React 18.3](https://react.dev/) + [TypeScript](https://www.typescriptlang.org/) + [Tailwind CSS](https://tailwindcss.com/) + [Zustand](https://zustand-demo.pmnd.rs/).
 * **Virtualización UI:** `@tanstack/react-virtual` (soporte de más de 50.000 pistas a 60 FPS sin congelamientos).
 * **Motor Web Audio:** Ecualizador gráfico de 20 bandas AIMP con filtros biquad IIR a 64 bits.
 
@@ -60,4 +60,5 @@ Toda la especificación técnica, arquitectura, diseño y manuales de KumbiaTag 
 * 🎨 **[Sistema de Diseño Visual Obsidian Glass](./docs/04-diseno/sistema-visual.md)**
 * 📊 **[Protocolo de Rendimiento y Benchmarking](./docs/06-calidad/rendimiento.md)**
 * 🔄 **[Reglas de Git y Flujo de Trabajo Continuo](./docs/07-gestion/git.md)**
+* 🧠 **[Catálogo de Skills de OpenCode](./docs/07-gestion/catalogo-skills.md)**
 * 🤖 **[Directivas para Agentes de IA](./AGENTS.md)**

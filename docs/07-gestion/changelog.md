@@ -6,7 +6,35 @@
 > **No contiene (ver):** Hitos futuros y roadmap → [07-gestion/roadmap.md](./roadmap.md); Decisiones técnicas consolidadas → [03-arquitectura/decisiones.md](../03-arquitectura/decisiones.md).  
 > **Depende de:** [07-gestion/git.md](./git.md).  
 > **Entregar a otra IA para:** Conocer el historial de cambios recientes, redactar notas de lanzamiento o auditar la evolución del código.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-05 · **Describe la versión:** v0.3.0
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.3.1
+
+---
+
+## [0.3.1] — 2026-11-21
+
+> Versión de mantenimiento arquitectónico y documental. **Sin cambios funcionales ni de rendimiento.**
+
+### 🏗️ Arquitectura (`refactor`)
+
+- **Puente IPC tipado único (`src/lib/ipc.ts`):** centraliza los 17 comandos de Tauri, sus argumentos y tipos de retorno, y expone `IPC_EVENTS` para los 10 eventos del backend. Se eliminaron las llamadas `invoke` dispersas en componentes, stores y servicios.
+- **Extracción de módulos puros:** `explorer/grouping.ts`, `explorer/sessionState.ts`, `track-table/grouping.ts`, `inspector/fieldUtils.ts`, `player/karaokeUtils.ts` y `lib/format.ts`. La lógica de agrupación, sesión y formateo ya no vive dentro de componentes React.
+- **Subcomponentes extraídos:** `SettingsMenu.tsx` (popover de perfiles), `CoverArtImage.tsx` y `ArtistAvatar.tsx` (carátulas del Explorador).
+- **Reducción de componentes gigantes:** `ExplorerView.tsx` pasó de 2.074 a ~1.750 líneas; `TrackTable.tsx` de 1.511 a ~1.400; `HeaderToolbar.tsx` de 1.111 a ~985.
+- **Dependencias sin uso eliminadas:** `@tanstack/react-table`, `clsx` y `tailwind-merge`. La tabla ya usaba `@tanstack/react-virtual`; los otros dos no se importaban en ningún archivo.
+
+### 📚 Documentación (`docs`)
+
+- **Sincronización con el código real:** versiones de manifiestos unificadas en `0.3.1`; React 18.3 (no 19); contrato IPC reescrito con los comandos y eventos vigentes; matriz de formatos corregida (OGG/Opus sin escritura, WMA parcial); árbol modular real de Rust y React.
+- **Modelo de datos actualizado:** `AudioMetadata` completa (discos, propiedades técnicas, comentario, campos fonográficos) y mapeo real de `TXXX`/Vorbis/freeform MP4.
+- **Requisitos ampliados:** `RF-020` (karaoke), `RF-021` (perfiles de pantalla), `RF-022` (filtros por carátula/letra) y `RNF-007` (blindaje IPC).
+- **Registro de problemas:** nuevos `TD-003` (OGG/Opus), `TD-004` (WMA parcial), `TD-005` (red sin uso), `TD-006` (sin pruebas automatizadas), `RIE-003` (deriva docs↔código) y `PEND-002` a `PEND-004`.
+- **Decisiones:** `DEC-014` (alcance OGG/Opus), `DEC-015` (alcance WMA), `DEC-016` (red) y `DEC-017` (puente IPC tipado, implementado).
+- **Índice y gobernanza:** `docs/README.md` con el árbol real y el mapa de consulta actualizado; `GEMINI.md` reducido a puntero de `AGENTS.md` para eliminar duplicación.
+
+### 🧠 Skills de OpenCode (`chore`)
+
+- Instaladas cinco skills locales en `.opencode/skills/`: `kumbia-docs`, `kumbia-git`, `kumbia-catalogacion`, `kumbia-arquitectura` y `kumbia-performance-test`.
+- Creado el catálogo canónico [`07-gestion/catalogo-skills.md`](./catalogo-skills.md) y enlazado desde `AGENTS.md` y `docs/README.md`.
 
 ---
 

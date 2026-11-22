@@ -6,7 +6,7 @@
 > **No contiene (ver):** Especificación de requisitos → [02-requisitos/requisitos.md](./requisitos.md); Diseño visual de pantallas → [04-diseno/pantallas.md](../04-diseno/pantallas.md).  
 > **Depende de:** [02-requisitos/requisitos.md](./requisitos.md).  
 > **Entregar a otra IA para:** Diseñar interfaces, flujos interactivos, pruebas E2E o implementar nuevos modos de navegación por teclado.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-10-31 · **Describe la versión:** v0.1.0 / commit 600bbca  
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.3.1  
 
 ---
 
@@ -25,6 +25,8 @@
 | **`Ctrl + Clic`** | Tabla de Pistas | Selección discontinua de canciones individuales. | `RF-002` |
 | **`Doble Clic`** | Fila en Tabla de Pistas | Iniciar reproducción inmediata del tema seleccionado. | `RF-013` |
 | **`Doble Clic / Clic Derecho`** | Faders del Ecualizador AIMP | Restablecer banda instantáneamente a $0.0\text{ dB}$. | `RF-012` |
+| **`Ctrl+Shift+P`** | Global | Abrir/cerrar el panel de telemetría y experimentos A/B (`PerfDebugPanel`). | `RNF-001` |
+| **`Ctrl+Z`** | Karaoke · Modo Grabación al Vuelo | Deshacer la última marca de tiempo capturada. | `RF-020` |
 
 ---
 
@@ -62,6 +64,13 @@
 2. Se despliega la ventana flotante con estética AIMP de 20 bandas y curva spline interactiva.
 3. El usuario activa el ecualizador y desliza los faders de frecuencia o selecciona un perfil predefinido (*Cumbia Costeña*, *Realce de Graves*, *Chicha Psicodélica*).
 4. El cambio acústico se aplica de inmediato mediante Web Audio API sin chasquidos ni latencia audible.
+
+### `UC-006`: Calibración de Karaoke y Sincronización de Letras
+1. El usuario abre la pestaña **Reproductor** y entra al escenario de karaoke.
+2. Si la pista no tiene letra, pulsa **Buscar en LRCLIB** (opcional, requiere red) o carga un archivo `.lrc`/`.txt`.
+3. Pulsa **Calibrar** para entrar en modo edición: puede fijar cada verso al compás actual, ajustar `-200 ms`, `-50 ms`, `+50 ms`, `+200 ms` o escribir el tiempo exacto `MM:SS.cc`.
+4. En **Grabación al Vuelo**, reproduce la canción y marca cada verso con la barra espaciadora; `Ctrl+Z` deshace la última marca.
+5. Pulsa **Guardar Cambios** para persistir en `USLT`/`SYLT` (MP3), `LYRICS` (FLAC) o `©lyr` (MP4). No se crean archivos `.lrc` externos.
 
 ---
 

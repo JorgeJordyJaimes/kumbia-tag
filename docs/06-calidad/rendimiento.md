@@ -6,7 +6,9 @@
 > **No contiene (ver):** Resultados medidos → [registro-mediciones/bitacora-laptops.md](./registro-mediciones/bitacora-laptops.md) y [registro-mediciones/bitacora-pc-escritorio.md](./registro-mediciones/bitacora-pc-escritorio.md); Definición de perfiles `FULL/REDUCED/MIN` → [03-arquitectura/perfiles-de-hardware.md](../03-arquitectura/perfiles-de-hardware.md); Pruebas funcionales → [pruebas.md](./pruebas.md).
 > **Depende de:** [02-requisitos/requisitos.md](../02-requisitos/requisitos.md), [05-entorno-y-operacion/instalacion-y-entorno.md](../05-entorno-y-operacion/instalacion-y-entorno.md).
 > **Entregar a otra IA para:** Ejecutar una corrida de medición, replicarla en otro equipo, auditar regresiones o proponer optimizaciones.
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-06 · **Describe la versión:** v0.3.0
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.3.1
+
+> **Nota de vigencia:** el protocolo no cambió en v0.3.1; solo se actualizó la versión de referencia. Las mediciones siguen siendo evidencia inmutable en `registro-mediciones/`.
 
 ---
 
@@ -276,7 +278,7 @@ Confirma los nombres reales leyendo `PerfDebugPanel.tsx` y `useFxStore.ts`; esta
 > **Propósito:** Registrar, corrida por corrida, el rendimiento de KumbiaTag tras cada funcionalidad evaluada.
 > **Responde a:** ¿Cómo rindió la app en cada equipo, cuándo y tras qué cambio? ¿Hay regresiones?
 > **Fuente principal de:** Registro de equipos, historial de corridas y pendientes de optimización.
-> **No contiene (ver):** Protocolo y umbrales → [../rendimiento.md](../rendimiento.md)
+> **No contiene (ver):** Resultados medidos → [`registro-mediciones/`](./registro-mediciones/)
 > **Estado:** VIGENTE · **Última revisión:** AAAA-MM-DD · **Describe la versión:** vX.Y.Z
 
 ## Registro de equipos

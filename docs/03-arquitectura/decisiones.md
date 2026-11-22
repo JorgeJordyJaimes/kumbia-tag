@@ -6,7 +6,7 @@
 > **No contiene (ver):** Arquitectura técnica del sistema → [03-arquitectura/arquitectura.md](./arquitectura.md); Requisitos del producto → [02-requisitos/requisitos.md](../02-requisitos/requisitos.md).  
 > **Depende de:** [03-arquitectura/arquitectura.md](./arquitectura.md).  
 > **Entregar a otra IA para:** Comprender el porqué detrás del código antes de proponer refactorizaciones o cambios estructurales que violen decisiones previas.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-10-31 · **Describe la versión:** v0.1.0 / commit 600bbca  
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.3.1  
 
 ---
 
@@ -113,6 +113,38 @@
 - **Contexto:** Las bibliotecas fonográficas ubicadas en discos mecánicos USB (`5400 RPM`) tardaban más de 60 segundos en escanearse por la latencia física de búsqueda del cabezal, y el cambio de letra de unidad (`F:` en PC vs. `D:` en Laptop) invalidaba las rutas relativas.
 - **Decisión:** Implementar `LibraryIndex` serializado en el SSD del sistema (`%LOCALAPPDATA%\KumbiaTag\indices\`) con doble archivo `.json` y `.bak`. Asociar el índice al número de serie de hardware del volumen (`GetVolumeInformationW`) para remapear letras automáticamente y ejecutar un rescan incremental diferencial (*Background Delta*) basado en `mtime` y `file_size` sin releer cabeceras ID3.
 - **Consecuencias:** Arranque de biblioteca en menos de $0.8\text{ segundos}$ ($800\times$ más rápido), inmunidad a cambios de puerto USB y cero congelamientos en la interfaz.
+
+---
+
+### `DEC-014` — Alcance de OGG y Opus
+- **Fecha:** 2026-11-21 · **Estado:** `PROPUESTA`
+- **Contexto:** La allowlist acepta `.ogg` y `.opus`, pero no existe adaptador de escritura; la UI podría intentar guardar y fallar.
+- **Decisión propuesta:** Mantener ambos formatos en el escaneo y declarar explícitamente que la escritura de etiquetas no está disponible hasta implementar un `TagRepository` (por ejemplo con `lofty`). Alternativa: retirarlos de la allowlist.
+- **Consecuencias:** Debe resolverse `PEND-002`; la matriz de formatos ya refleja el estado real.
+
+---
+
+### `DEC-015` — Alcance de WMA/ASF
+- **Fecha:** 2026-11-21 · **Estado:** `PROPUESTA`
+- **Contexto:** El adaptador ASF/WMA escribe solo campos básicos mediante ID3 embebido e ignora campos fonográficos y discos.
+- **Decisión propuesta:** Declarar WMA como soporte básico y completar el adaptador nativo de ASF en una fase posterior. Añadir `.asf` a la allowlist solo cuando la escritura sea consistente.
+- **Consecuencias:** Debe resolverse `PEND-003`.
+
+---
+
+### `DEC-016` — Módulos de Red MusicBrainz/AcoustID
+- **Fecha:** 2026-11-21 · **Estado:** `PENDIENTE`
+- **Contexto:** `reqwest` y los módulos de red no se usan desde ningún comando registrado y generan una advertencia de compilación.
+- **Decisión propuesta:** Activarlos como enriquecimiento opcional o retirarlos junto con la dependencia.
+- **Consecuencias:** Debe resolverse `PEND-004`.
+
+---
+
+### `DEC-017` — Puente IPC Tipado Único
+- **Fecha:** 2026-11-21 · **Estado:** `CONFIRMADA · IMPLEMENTADO`
+- **Contexto:** Las llamadas `invoke` estaban dispersas en componentes, stores y servicios, con nombres de comando y payloads repetidos y sin una fuente única.
+- **Decisión:** Centralizar todos los comandos en `src/lib/ipc.ts`, exponer `IPC_EVENTS` para los eventos y prohibir `invoke` fuera de ese módulo. Los tipos que cruzan el puente viven en `src/types/bindings.ts`.
+- **Consecuencias:** Un cambio de firma se hace en un solo lugar; los componentes quedan desacoplados de Tauri. Regla registrada en `arquitectura.md` §3.3.
 
 ---
 

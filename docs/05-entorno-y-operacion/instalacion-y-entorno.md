@@ -6,7 +6,7 @@
 > **No contiene (ver):** Empaquetado y distribución de instaladores → [05-entorno-y-operacion/despliegue.md](./despliegue.md); Flujo de ramas y Git → [07-gestion/git.md](../07-gestion/git.md).  
 > **Depende de:** Ninguno.  
 > **Entregar a otra IA para:** Configurar el entorno de desarrollo desde cero, depurar fallos de compilación nativa o ejecutar pipelines locales.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-10-31 · **Describe la versión:** v0.1.0 / commit 600bbca  
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.3.1  
 
 ---
 

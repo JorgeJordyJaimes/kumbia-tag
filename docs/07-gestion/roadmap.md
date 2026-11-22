@@ -6,13 +6,13 @@
 > **No contiene (ver):** Historial cronológico de cambios pasados → [07-gestion/changelog.md](./changelog.md); Problemas conocidos y deuda técnica → [07-gestion/problemas-conocidos.md](./problemas-conocidos.md).  
 > **Depende de:** [02-requisitos/requisitos.md](../02-requisitos/requisitos.md).  
 > **Entregar a otra IA para:** Planificar la siguiente iteración de desarrollo, estimar esfuerzos o alinear prioridades con el propietario.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-10-31 · **Describe la versión:** v0.1.0 / commit 600bbca  
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.3.1  
 
 ---
 
 ## 1. 🏁 Hito 1: Núcleo MATA y Catalogación Fonográfica (100% COMPLETADO)
 
-- [x] **Arquitectura Base:** Tauri v2 + Rust + React 19 + TypeScript con desacoplamiento Tokio/Rayon.
+- [x] **Arquitectura Base:** Tauri v2 + Rust + React 18 + TypeScript con desacoplamiento Tokio/Rayon.
 - [x] **Tabla Virtualizada:** Despliegue a 60 FPS con `@tanstack/react-virtual` para colecciones de hasta 50.000 pistas.
 - [x] **Inspector de Metadatos Unificado:** Formulario ergonómico en dos columnas y persistencia física en disco.
 - [x] **Catalogación Fonográfica Avanzada:** Sección *Avanzadas* con activación contextual según formato físico (`45`, `LP`, `EP`, `CASSETE`, `CD`).
@@ -23,6 +23,17 @@
 - [x] **Gestor de Carátulas:** Extracción, visor HD con zoom y compresión automática preventiva.
 - [x] **Analizador de Discrepancias:** Corrección ortográfica y tipográfica por columnas con botón Deshacer (*Undo*).
 - [x] **Renombrador Masivo:** Renombrado transaccional en dos fases con plantillas de tokens.
+
+---
+
+## 2. 🧱 Hito 1.5: Consolidación Arquitectónica y Documental (100% COMPLETADO)
+
+- [x] **Puente IPC tipado único:** comandos y eventos centralizados en `src/lib/ipc.ts` con `IPC_EVENTS`.
+- [x] **Módulos puros extraídos:** agrupación del Explorador, jerarquía de carpetas de la tabla, utilidades del inspector, karaoke y formato de duración.
+- [x] **Subcomponentes desacoplados:** menú de configuración, carátulas y avatares del Explorador.
+- [x] **Dependencias limpias:** retiradas `@tanstack/react-table`, `clsx` y `tailwind-merge`.
+- [x] **Documentación sincronizada:** contrato IPC, modelo de datos, matriz de formatos, requisitos, decisiones, problemas conocidos y árbol modular.
+- [x] **Skills de OpenCode:** catálogo local con cinco skills del proyecto.
 
 ---
 

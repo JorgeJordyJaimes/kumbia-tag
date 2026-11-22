@@ -2,11 +2,11 @@
 
 > **Propósito:** Definir los requisitos funcionales (`RF-NNN`) y no funcionales (`RNF-NNN`) verificables de KumbiaTag.  
 > **Responde a:** ¿Qué hace exactamente la aplicación? ¿Cuáles son los criterios de aceptación medibles de cada función? ¿Qué garantías de rendimiento y memoria debe cumplir?  
-> **Fuente principal de:** Catálogo oficial de requisitos funcionales (`RF-001` a `RF-018`) y no funcionales (`RNF-001` a `RNF-006`).  
+> **Fuente principal de:** Catálogo oficial de requisitos funcionales (`RF-001` a `RF-022`) y no funcionales (`RNF-001` a `RNF-007`).  
 > **No contiene (ver):** Casos de uso y atajos de teclado → [02-requisitos/flujos-de-usuario.md](./flujos-de-usuario.md); Arquitectura interna de software → [03-arquitectura/arquitectura.md](../03-arquitectura/arquitectura.md).  
 > **Depende de:** [01-proyecto/glosario.md](../01-proyecto/glosario.md), [01-proyecto/dominio.md](../01-proyecto/dominio.md).  
 > **Entregar a otra IA para:** Verificar cumplimiento de funcionalidad, diseñar pruebas de aceptación automatizadas o evaluar el impacto de un cambio.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-10-31 · **Describe la versión:** v0.1.0 / commit 600bbca  
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.3.1  
 
 ---
 
@@ -33,6 +33,9 @@
 | **`RF-017`** | **Remapeo Automático de Volúmenes** | Detección de cambios de letra de unidad en discos externos (`F:` en PC vs. `D:` en Laptop), actualizando las rutas de la biblioteca sin reiniciar el escaneo. | CONFIRMADA · IMPLEMENTADO |
 | **`RF-018`** | **Persistencia de Letras Estáticas** | Soporte para almacenar y leer letras de canciones en metadatos (`USLT` en ID3, `LYRICS` en FLAC, `©lyr` en MP4) con indicador de presencia `has_lyrics`. | CONFIRMADA · IMPLEMENTADO |
 | **`RF-019`** | **Indexación Persistente y Verificación Delta** | Serialización en SSD (`%LOCALAPPDATA%\KumbiaTag\indices\`) para arranque de biblioteca en $\le 0.8\text{ s}$ y verificación en segundo plano mediante `mtime` y `file_size` sin releer cabeceras ID3. | CONFIRMADA · IMPLEMENTADO |
+| **`RF-020`** | **Karaoke Sincronizado y Calibración** | Reproducción de letras LRC con verso activo, desplazamiento GPU, salto por clic, calibración por verso (`±ms`, fijado al compás), grabación tap-to-sync con barra espaciadora y búsqueda opcional en LRCLIB. Persistencia en `USLT`/`SYLT` (MP3), `LYRICS` (FLAC) y `©lyr` (MP4). | CONFIRMADA · IMPLEMENTADO |
+| **`RF-021`** | **Perfiles de Pantalla Laptop / Monitor** | Conmutador de densidad con recarga obligatoria que ajusta tipografías, espaciados y efectos visuales para pantallas de 13"–15" o monitores de 24"+. | CONFIRMADA · IMPLEMENTADO |
+| **`RF-022`** | **Filtros por Carátula y Letra** | Menú multicriterio que combina formatos de audio con presencia/ausencia de carátula y de letra, mostrando conteos en tiempo real y sincronización con la tabla virtual. | CONFIRMADA · IMPLEMENTADO |
 
 ---
 
@@ -43,9 +46,10 @@
 | **`RNF-001`** | **Rendimiento de Renderizado** | Tasa de refresco **≥ 55 FPS sostenidos** durante scroll vertical rápido en la tabla con 50.000 pistas cargadas en hardware de referencia (Ryzen 7 y Core i5). |
 | **`RNF-002`** | **Cero Bloqueo de Interfaz (Zero-Freeze)** | Ninguna operación de lectura de archivos, guardado por lote o análisis matemático DSP puede bloquear el hilo principal de React por más de **16 ms**. |
 | **`RNF-003`** | **Consumo de Memoria Controlado** | Consumo de memoria RAM del proceso frontend **< 500 MB** al cargar bibliotecas de 30.000 canciones gracias a virtualización estricta. |
-| **`RNF-004`** | **Soporte Offline Absoluto** | Todas las funcionalidades (escaneo, etiquetado, reproducción, DSP, exportación) deben operar **100% offline** sin conexión a internet ni telemetría externa. |
+| **`RNF-004`** | **Soporte Offline Absoluto** | Todas las funcionalidades nucleares (escaneo, etiquetado, reproducción, DSP, exportación) operan **100% offline**. La única función opcional que usa red es la búsqueda de letras en LRCLIB, que el usuario activa manualmente y cuya ausencia no degrada el resto. |
 | **`RNF-005`** | **Resiliencia ante Desconexión** | Si una unidad de disco externa se desconecta durante la sesión, la app pasa a **modo solo lectura** con banner amigable sin abortar ni corromper el estado. |
 | **`RNF-006`** | **Escritura Física Atómica** | Las operaciones de escritura en disco deben asegurar la integridad de la cabecera del archivo de audio mediante librerías nativas probadas (`id3`, `metaflac`, `mp4ameta`), preservando el flujo de audio intacto. |
+| **`RNF-007`** | **Blindaje del Puente IPC** | Todo comando que recibe rutas valida que el archivo exista, sea regular y tenga extensión de audio permitida. Se prohíbe el cruce de directorios en renombrados y se imponen cotas de 350 MB (audio), 25 MB (carátula base64) y 250 MB (XML de VirtualDJ). |
 
 ---
 

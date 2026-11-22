@@ -6,7 +6,7 @@
 > **No contiene (ver):** Directivas globales del asistente → [AGENTS.md](../../AGENTS.md); Entorno de compilación → [05-entorno-y-operacion/instalacion-y-entorno.md](../05-entorno-y-operacion/instalacion-y-entorno.md).  
 > **Depende de:** Ninguno.  
 > **Entregar a otra IA para:** Configurar el flujo de trabajo con Git, auditar el historial de commits o automatizar pipelines de integración continua.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-10-31 · **Describe la versión:** v0.1.0 / commit 600bbca  
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.3.1  
 
 ---
 

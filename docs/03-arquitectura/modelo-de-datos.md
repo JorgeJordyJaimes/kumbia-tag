@@ -1,54 +1,89 @@
 # Modelo de Datos y Mapeo Técnico de Etiquetas
 
-> **Propósito:** Especificar el esquema de entidades de KumbiaTag, los tipos de datos y la matriz de correspondencia técnica con los estándares físicos de metadatos (ID3v2.4, Vorbis Comments, MP4 Atoms y WMA).  
+> **Propósito:** Especificar el esquema de entidades de KumbiaTag, los tipos de datos y la matriz de correspondencia técnica con los estándares físicos de metadatos (ID3v2, Vorbis Comments, MP4 Atoms y WMA/ASF).  
 > **Responde a:** ¿Cómo se estructuran los metadatos en memoria? ¿A qué marco físico o etiqueta exacta corresponde cada campo en MP3, FLAC o M4A? ¿Cómo se almacenan los campos de catalogación fonográfica avanzada?  
 > **Fuente principal de:** Definición formal de la entidad `AudioMetadata`, esquema de campos fonográficos y matriz de mapeo de tags por formato.  
 > **No contiene (ver):** Vocabulario y conceptos del dominio → [01-proyecto/glosario.md](../01-proyecto/glosario.md); Reglas e invariantes de validación → [01-proyecto/dominio.md](../01-proyecto/dominio.md); Matriz de formatos y códecs → [03-arquitectura/formatos-soportados.md](./formatos-soportados.md).  
 > **Depende de:** [01-proyecto/glosario.md](../01-proyecto/glosario.md), [01-proyecto/dominio.md](../01-proyecto/dominio.md).  
 > **Entregar a otra IA para:** Implementar nuevos adaptadores de audio, extender el modelo de metadatos o sincronizar la ingesta de bases de datos.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-10-31 · **Describe la versión:** v0.1.0 / commit 600bbca  
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.3.1
 
 ---
 
 ## 1. 📋 Entidad Principal: `AudioMetadata`
 
-Representación unificada compartida entre Rust (`src-tauri/src/domain/track.rs`) y TypeScript (`src/types/bindings.ts`):
+Representación unificada compartida entre Rust (`src-tauri/src/domain/metadata.rs`) y TypeScript (`src/types/bindings.ts`). Los campos opcionales reflejan la ausencia real de la etiqueta, no cadenas vacías.
 
 ```typescript
 export interface AudioMetadata {
-  path: string;                // Ruta física absoluta en el sistema de archivos
-  filename: string;            // Nombre base del archivo con extensión
-  title?: string;              // Título de la obra o pista musical
-  artist?: string;             // Agrupación u orquesta titular (Grupo)
-  album_artist?: string;       // Cantante solista o vocalista líder (Voz)
-  album?: string;              // Título del álbum LP, EP o nombre del Single 45
-  year?: number;               // Año original de prensaje (4 dígitos)
-  genre?: string;              // Subgénero musical específico
-  track_number?: number;       // Número de orden en el disco
-  total_tracks?: number;       // Total de pistas del soporte físico
-  publisher?: string;          // Sello discográfico editor
-  catalog_number?: string;     // Código de catálogo físico de la matriz
-  composer?: string;           // Compositor real y legal
-  conductor?: string;          // Director musical o arreglista
-  bpm?: number;                // Tempo en pulsos por minuto (entero o decimal)
-  initial_key?: string;        // Clave armónica en notación Rueda de Camelot
-  lyrics?: string;             // Letra lírica completa de la canción
-  format: string;              // Extensión / Formato en minúsculas (flac, mp3, etc.)
-  duration_secs: number;       // Duración real decodificada en segundos
-  bitrate_kbps?: number;       // Tasa de bits de compresión
-  has_cover: boolean;          // Indicador booleano de carátula incrustada
-  has_lyrics: boolean;         // Indicador booleano de letra disponible
-  cover_base64?: string;       // Imagen codificada en base64 para previsualización
+  path: string;
+  filename: string;
+  format: string;
+  title?: string;
+  artist?: string;              // Grupo / orquesta titular
+  album?: string;
+  album_artist?: string;        // Voz líder o artista del álbum
+  year?: number;
+  genre?: string;
+  track_number?: number;
+  total_tracks?: number;
+  disc_number?: number;
+  total_discs?: number;
+  comment?: string;
+  catalog_number?: string;
+  composer?: string;
+  conductor?: string;
+  publisher?: string;
+
+  // Campos DJ
+  bpm?: number;
+  initial_key?: string;         // Camelot ("8A") o notación musical ("Am")
+
+  // Metadatos técnicos
+  file_size_bytes?: number;
+  duration_secs?: number;
+  bitrate_kbps?: number;
+  sample_rate?: number;
+  channels?: number;
+
+  // Carátula
+  has_cover: boolean;
+  cover_mime?: string;
+  cover_base64?: string;
+
+  // Letras
+  lyrics?: string;
+  has_lyrics?: boolean;
+
+  // Catalogación fonográfica (Kumbia Sound)
+  release_format?: "45" | "LP" | "EP" | "CASSETE" | "CD" | string;
+  physical_side?: "A" | "B" | string;
+  vocal_lead?: string;
+  real_composer?: string;
+  support_credit?: string;
+  is_compilation?: boolean;
+  is_various_artists?: boolean;
+  is_split_release?: boolean;
+  is_reissue?: boolean;
+  original_release_catalog?: string;
+  is_medley?: boolean;
+  is_45_only?: boolean;
+  is_included_in_lp?: boolean;
+  is_extracted_from_lp?: boolean;
+  related_lp_catalog?: string;
+  is_unreleased_recording?: boolean;
+  origin_45_catalog?: string;
+  agent_notes?: string;
 }
 ```
+
+`MetadataUpdate` comparte los campos editables y usa `Option<T>` en Rust: **un campo ausente no se modifica**; una cadena vacía o `false` sí limpia la etiqueta.
 
 ---
 
 ## 2. 🗃️ Matriz Técnica de Mapeo de Etiquetas Físicas
 
-La siguiente tabla establece la equivalencia exacta entre los campos lógicos de KumbiaTag y los marcos físicos de almacenamiento según el contenedor de audio:
-
-| Campo KumbiaTag | Tipo | ID3v2.4 (MP3 / AIFF / WAV) | Vorbis Comments (FLAC / OGG) | MP4 Atoms (M4A / AAC) | Windows Media (WMA / ASF) |
+| Campo KumbiaTag | Tipo | ID3v2.3/2.4 (MP3/WAV/AIFF) | Vorbis Comments (FLAC) | MP4 Atoms (M4A/AAC) | WMA/ASF |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Título** | `String` | `TIT2` | `TITLE` | `©nam` | `Title` |
 | **Grupo (Orquesta)** | `String` | `TPE1` | `ARTIST` | `©ART` | `Author` |
@@ -57,40 +92,67 @@ La siguiente tabla establece la equivalencia exacta entre los campos lógicos de
 | **Año** | `u32` | `TDRC` | `DATE` / `YEAR` | `©day` | `WM/Year` |
 | **Género** | `String` | `TCON` | `GENRE` | `©gen` | `WM/Genre` |
 | **Pista #** | `u32` | `TRCK` | `TRACKNUMBER` | `trkn` | `WM/TrackNumber` |
-| **Pistas Totales** | `u32` | `TRCK` (denominador) | `TRACKTOTAL` | `trkn` (denominador) | `WM/TrackNumber` |
-| **Sello Discográfico** | `String` | `TPUB` | `PUBLISHER` / `LABEL`| `----:com.apple.iTunes:LABEL` | `WM/Publisher` |
-| **Número de Catálogo** | `String` | `TXXX:CATALOGNUMBER` | `CATALOGNUMBER` | `----:com.apple.iTunes:CATALOGNUMBER` | `WM/CatalogNo` |
-| **Compositor Real** | `String` | `TCOM` | `COMPOSER` | `©wrt` | `WM/Composer` |
-| **Director Musical** | `String` | `TPE3` | `CONDUCTOR` | `©dir` | `WM/Conductor` |
-| **BPM (Tempo)** | `u32` | `TBPM` | `BPM` | `tmpo` | `WM/BeatsPerMinute` |
-| **Tono Camelot** | `String` | `TKEY` / `TXXX:INITIALKEY` | `INITIALKEY` | `----:com.apple.iTunes:INITIALKEY` | `WM/InitialKey` |
-| **Letra de Canción** | `String` | `USLT` (máster LRC/texto) + `SYLT` binario sincr. | `LYRICS` | `©lyr` | `WM/Lyrics` |
-| **Comentarios** | `String` | `COMM` | `COMMENT` | `©cmt` | `Description` |
+| **Pistas totales** | `u32` | `TRCK` (denominador) | `TRACKTOTAL` | `trkn` (denominador) | `WM/TrackNumber` |
+| **Disco #** | `u32` | `TPOS` | `DISCNUMBER` | `disk` | `WM/PartOfSet` |
+| **Discos totales** | `u32` | `TPOS` (denominador) | `DISCTOTAL` | `disk` (denominador) | `WM/PartOfSet` |
+| **Sello** | `String` | `TPUB` | `PUBLISHER` / `LABEL` | `----:com.apple.iTunes:LABEL` | `WM/Publisher` |
+| **Número de catálogo** | `String` | `TXXX:CATALOGNUMBER` | `CATALOGNUMBER` | `----:com.apple.iTunes:CATALOGNUMBER` | `WM/CatalogNo` |
+| **Compositor** | `String` | `TCOM` | `COMPOSER` | `©wrt` | `WM/Composer` |
+| **Director musical** | `String` | `TPE3` | `CONDUCTOR` | `----:com.apple.iTunes:CONDUCTOR` | `WM/Conductor` |
+| **BPM** | `f32` | `TBPM` | `BPM` | `tmpo` | `WM/BeatsPerMinute` |
+| **Tono** | `String` | `TKEY` / `TXXX:INITIALKEY` | `INITIALKEY` | `----:com.apple.iTunes:initialkey` | `WM/InitialKey` |
+| **Letra** | `String` | `USLT` (texto/LRC) + `SYLT` (sincronía binaria) | `LYRICS` | `©lyr` | `WM/Lyrics` |
+| **Comentario** | `String` | `COMM` | `COMMENT` | `©cmt` | `Description` |
+
+> **Nota WMA:** el adaptador ASF/WMA es **parcial**. Lee los campos básicos y la carátula, pero al escribir usa un bloque ID3 embebido y solo cubre título, artista, álbum, artista del álbum, año, género, BPM, tono, comentario, letra, catálogo y carátula. No escribe los campos fonográficos avanzados ni los discos.
 
 ---
 
-## 3. 🏺 Metadatos Avanzados de Catalogación (Campos TXXX y Vorbis)
+## 3. 🏺 Metadatos Avanzados de Catalogación (Kumbia Sound)
 
-Para el sistema de catalogación fonográfica e ingesta de Kumbia Sound, los campos avanzados se persisten mediante marcos personalizados `TXXX` en ID3v2 y etiquetas de texto libre en Vorbis Comments:
+Los campos fonográficos se persisten en marcos personalizados: `TXXX` en ID3v2, etiquetas de texto libre en Vorbis y átomos `----:com.apple.iTunes:*` en MP4. Los valores booleanos se escriben como `"SI"` y se **eliminan** del archivo cuando son `false` o vacíos.
 
-| Campo Lógico | Marco ID3v2.4 | Vorbis / FLAC | Valores Permitidos / Formato |
-| :--- | :--- | :--- | :--- |
-| `FORMATO` | `TXXX:FORMATO` | `FORMATO` | `'45'`, `'LP'`, `'EP'`, `'CASSETE'`, `'CD'` |
-| `LADO_FISICO` | `TXXX:LADO_FISICO` | `LADO_FISICO` | `'A'`, `'B'` (vacío en CD) |
-| `CREDITO_SOPORTE` | `TXXX:CREDITO_SOPORTE` | `CREDITO_SOPORTE` | Texto (seudónimo impreso en disco) |
-| `ES_MOSAICO` | `TXXX:ES_MOSAICO` | `ES_MOSAICO` | `'SI'` o `''` |
-| `SOLO_EN_45` | `TXXX:SOLO_EN_45` | `SOLO_EN_45` | `'SI'` o `''` |
-| `LP_RELACIONADO` | `TXXX:LP_RELACIONADO` | `LP_RELACIONADO` | Código de catálogo (ej. `LPS-005`) |
-| `ES_RECOPILATORIO` | `TXXX:ES_RECOPILATORIO`| `ES_RECOPILATORIO`| `'SI'` o `''` |
-| `ES_VARIOS_ARTISTAS`| `TXXX:ES_VARIOS_ARTISTAS`| `ES_VARIOS_ARTISTAS`| `'SI'` o `''` |
-| `ES_DISCO_SPLIT` | `TXXX:ES_DISCO_SPLIT` | `ES_DISCO_SPLIT` | `'SI'` o `''` |
-| `ES_REEDICION` | `TXXX:ES_REEDICION` | `ES_REEDICION` | `'SI'` o `''` |
-| `NOTA_PARA_EL_AGENTE`| `TXXX:NOTA_AGENTE` | `NOTA_AGENTE` | Texto libre con instrucciones para IA |
+| Campo lógico | ID3 `TXXX` | Vorbis / FLAC | MP4 freeform | Valores |
+| :--- | :--- | :--- | :--- | :--- |
+| `release_format` | `FORMATO` | `FORMATO` | `FORMATO` | `45`, `LP`, `EP`, `CASSETE`, `CD` |
+| `physical_side` | `LADO_FISICO` | `LADO_FISICO` | `LADO_FISICO` | `A`, `B` (vacío en CD) |
+| `vocal_lead` | `VOZ` | `VOZ` | `VOZ` | Texto o `Instrumental` |
+| `real_composer` | `COMPOSITOR_REAL` | `COMPOSITOR_REAL` | `COMPOSITOR_REAL` | Texto |
+| `support_credit` | `CREDITO_SOPORTE` | `CREDITO_SOPORTE` | `CREDITO_SOPORTE` | Texto |
+| `is_compilation` | `ES_RECOPILATORIO` | `ES_RECOPILATORIO` | `ES_RECOPILATORIO` | `SI` / ausente |
+| `is_various_artists` | `ES_VARIOS_ARTISTAS` | `ES_VARIOS_ARTISTAS` | `ES_VARIOS_ARTISTAS` | `SI` / ausente |
+| `is_split_release` | `ES_DISCO_SPLIT` | `ES_DISCO_SPLIT` | `ES_DISCO_SPLIT` | `SI` / ausente |
+| `is_reissue` | `ES_REEDICION` | `ES_REEDICION` | `ES_REEDICION` | `SI` / ausente |
+| `original_release_catalog` | `ALBUM_ORIGINAL_CATALOGO` | `ALBUM_ORIGINAL_CATALOGO` | `ALBUM_ORIGINAL_CATALOGO` | Código de catálogo |
+| `is_medley` | `ES_MOSAICO` | `ES_MOSAICO` | `ES_MOSAICO` | `SI` / ausente |
+| `is_45_only` | `SOLO_EN_45` | `SOLO_EN_45` | `SOLO_EN_45` | `SI` / ausente |
+| `is_included_in_lp` | `INCLUIDO_EN_LP` | `INCLUIDO_EN_LP` | `INCLUIDO_EN_LP` | `SI` / ausente |
+| `is_extracted_from_lp` | `EXTRAIDO_DE_LP` | `EXTRAIDO_DE_LP` | `EXTRAIDO_DE_LP` | `SI` / ausente |
+| `related_lp_catalog` | `LP_RELACIONADO` | `LP_RELACIONADO` | `LP_RELACIONADO` | Código de catálogo |
+| `is_unreleased_recording` | `ES_GRABACION_INEDITA` | `ES_GRABACION_INEDITA` | `ES_GRABACION_INEDITA` | `SI` / ausente |
+| `origin_45_catalog` | `SINGLE_ORIGEN_CATALOGO` | `SINGLE_ORIGEN_CATALOGO` | `SINGLE_ORIGEN_CATALOGO` | Código de catálogo |
+| `agent_notes` | `NOTA_PARA_EL_AGENTE` | `NOTA_PARA_EL_AGENTE` | `NOTA_PARA_EL_AGENTE` | Texto libre |
+
+### 3.1. Compatibilidad de lectura heredada
+
+Los adaptadores aceptan alias históricos al leer: `RELEASE_FORMAT`, `PHYSICAL_SIDE`, `LADO`, `COMPILATION`, `LABELNO`, `CATALOG NUMBER`, `UNSYNCEDLYRICS`. Al escribir se usa siempre la nomenclatura canónica de la tabla anterior.
 
 ---
 
-## 4. Actualizar cuando
+## 4. 🧩 Reglas de Integridad del Modelo
 
-- Se agregue soporte de escritura física para nuevos campos de metadatos.
-- Se incorpore un contenedor de audio adicional (ej. WavPack, Opus).
+1. **Grupo ≠ Cantante:** `artist` y `album_artist` son campos independientes (`INV-002`).
+2. **Lado físico:** solo `A`/`B`; en CD debe quedar vacío (`INV-001`).
+3. **Booleanos:** se guardan como `SI` o se eliminan; nunca `NO`/`FALSE` (`INV-006`).
+4. **Camelot:** `initial_key` se valida con `^(1[0-2]|[1-9])[AB]$` antes de exportar (`INV-004`).
+5. **Campos ausentes:** `None` significa “no tocar”; cadena vacía significa “limpiar la etiqueta”.
+6. **Letras:** se guardan en el contenedor del audio; no se crean archivos `.lrc` hermanos al guardar.
+
+---
+
+## 5. Actualizar cuando
+
+- Se agregue o renombre un campo de `AudioMetadata` o `MetadataUpdate`.
+- Se incorpore un contenedor de audio nuevo.
+- Cambie la clave física de un `TXXX`, Vorbis Comment o átomo MP4.
 - Se modifique la especificación de exportación de Kumbia Sound.
