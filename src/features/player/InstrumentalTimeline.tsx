@@ -86,7 +86,10 @@ export const InstrumentalTimeline: React.FC<InstrumentalTimelineProps> = ({
 
   return (
     <div className="min-w-0 flex-1">
-      <div className="relative h-1 overflow-hidden bg-amber-700/20 dark:bg-amber-400/15 motion-reduce:hidden">
+      <div
+        aria-hidden="true"
+        className="relative h-1 overflow-hidden bg-amber-700/20 dark:bg-amber-400/15 motion-reduce:hidden"
+      >
         <div
           ref={barRef}
           className="absolute inset-0 origin-left bg-amber-600 will-change-transform dark:bg-amber-400"
