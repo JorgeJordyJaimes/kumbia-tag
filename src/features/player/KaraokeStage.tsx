@@ -24,6 +24,8 @@ import { SpectrumVisualizer } from "../../components/SpectrumVisualizer";
 import { KaraokeAuroraBackground, KARAOKE_PALETTES } from "./KaraokeAuroraBackground";
 import { useSettingsStore, KaraokeGradientPalette } from "../../stores/useSettingsStore";
 import { formatMmSsCc, type KaraokeStageMode as StageMode } from "./karaokeUtils";
+import { groupStanzas } from "./stanzaUtils";
+import { StanzaLyricsView } from "./StanzaLyricsView";
 
 interface KaraokeStageProps {
   lines: LyricLine[];
@@ -45,7 +47,7 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
   isLaptop = false,
 }) => {
   const viewportRef = useRef<HTMLDivElement>(null);
-  const lineRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const lineRefs = useRef<(HTMLElement | null)[]>([]);
   const [translateY, setTranslateY] = useState<number>(0);
   const [userScrolling, setUserScrolling] = useState<boolean>(false);
   const scrollTimeoutRef = useRef<number | null>(null);
@@ -128,6 +130,21 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
     return findActiveLineIndex(list, currentTime, 0.15);
   }, [stageMode, syncDraftLines, lines, currentTime]);
 
+  const currentLines =
+    stageMode === "normal"
+      ? lines && lines.length > 0
+        ? lines
+        : syncDraftLines
+      : syncDraftLines.length > 0
+      ? syncDraftLines
+      : lines;
+  const markedCount = currentLines.filter((l) => l.time >= 0).length;
+  const isStanzaNormal = stageMode === "normal";
+  const stanzaGrouping = useMemo(
+    () => groupStanzas(currentLines, synced),
+    [currentLines, synced]
+  );
+
   // 1. Recalcular desplazamiento automático
   useEffect(() => {
     if (userScrolling) return;
@@ -161,7 +178,7 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
     } else {
       setTranslateY(0);
     }
-  }, [activeIndex, activeSoundingIndex, currentSyncIndex, selectedEditIndex, synced, userScrolling, stageMode, isLaptop]);
+  }, [activeIndex, activeSoundingIndex, currentSyncIndex, selectedEditIndex, synced, userScrolling, stageMode, isLaptop, stanzaGrouping]);
 
   // 2. Control de rueda del ratón manual con reanudación automática tras 3.2s
   const handleWheel = (e: React.WheelEvent) => {
@@ -491,22 +508,13 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
     };
   }, [stageMode, editingLineIndex]);
 
-  const currentLines =
-    stageMode === "normal"
-      ? lines && lines.length > 0
-        ? lines
-        : syncDraftLines
-      : syncDraftLines.length > 0
-      ? syncDraftLines
-      : lines;
-  const markedCount = currentLines.filter((l) => l.time >= 0).length;
-
   return (
     <div className="w-full h-full flex flex-col overflow-hidden relative select-none group/stage">
       {/* Botones flotantes discretos de ajuste de escenario (sólo visibles en hover) */}
       {stageMode === "normal" && (
         <div className="absolute top-2 right-2 z-30 opacity-0 group-hover/stage:opacity-100 transition-opacity flex items-center gap-1.5">
-          {/* Botón rápido de paleta y alternar animación */}
+          {/* Botón rápido de paleta y alternar animación (solo en modos de trabajo) */}
+          {!isStanzaNormal && (
           <div className="flex items-center rounded-lg bg-white/90 hover:bg-white dark:bg-black/60 dark:hover:bg-black/80 border border-slate-300/70 dark:border-white/15 shadow-sm backdrop-blur-md overflow-hidden text-[11px] font-semibold">
             {/* Ciclar Paleta */}
             <button
@@ -541,13 +549,14 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
               )}
             </button>
           </div>
+          )}
 
           {/* Botón Calibrar */}
           {lines.length > 0 && (
             <button
               type="button"
               onClick={enterEditMode}
-              className="px-2 py-1 rounded-lg bg-white/90 hover:bg-white text-slate-700 dark:bg-black/60 dark:hover:bg-black/80 dark:text-slate-300 dark:hover:text-white border border-slate-300/70 dark:border-white/15 shadow-sm backdrop-blur-md active:scale-95 flex items-center gap-1 text-[11px] font-semibold"
+              className="px-2 py-1 rounded-lg bg-white/95 hover:bg-white text-slate-700 dark:bg-black/80 dark:hover:bg-black dark:text-slate-300 dark:hover:text-white border border-slate-300/70 dark:border-white/15 shadow-sm active:scale-95 flex items-center gap-1 text-[11px] font-semibold"
               title="Editar y calibrar timestamps de esta canción"
             >
               <Edit3 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
@@ -570,7 +579,7 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
               </div>
             ) : (
               <div className={`flex items-center gap-1.5 ${isLaptop ? "px-2 py-0.5 text-[11px]" : "px-2.5 py-1 text-xs"} rounded-md bg-amber-500/15 border border-amber-500/30 text-amber-600 dark:text-amber-400 font-mono font-semibold`}>
-                <Zap className="w-3.5 h-3.5 animate-bounce" />
+                <Zap className="w-3.5 h-3.5 animate-pulse" />
                 <span>Grabación al Vuelo (Espacio)</span>
               </div>
             )}
@@ -757,7 +766,7 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
         <button
           type="button"
           onClick={centerCurrentVerse}
-          className="absolute bottom-6 right-6 z-30 px-3.5 py-2 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs flex items-center gap-1.5 shadow-2xl transition active:scale-95 animate-bounce"
+          className="absolute bottom-6 right-6 z-30 px-3.5 py-2 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs flex items-center gap-1.5 shadow-2xl transition active:scale-95"
         >
           <Navigation className="w-3.5 h-3.5 fill-current" />
           <span>Seguir verso actual</span>
@@ -787,29 +796,50 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
         }}
       >
         {/* Fondo en Gradiente Aurora Animado Estilo Apple Music (EXCLUSIVO detrás de la letra) */}
-        <KaraokeAuroraBackground isLaptop={isLaptop} />
-
-        {/* Micro-Espectro Orgánico de Fondo: late suavemente con el audio sin invadir la lectura */}
-        <div className="absolute inset-x-0 bottom-2 flex justify-center pointer-events-none opacity-20 dark:opacity-25 z-0 select-none">
-          <SpectrumVisualizer
-            className={isLaptop ? "w-44 h-6" : "w-60 h-7"}
-            barColor="#10b981"
-            barWidth={2}
-            gap={2}
-            barCount={isLaptop ? 26 : 34}
+        {isStanzaNormal ? (
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 z-0 pointer-events-none bg-[#F7F8F7] dark:bg-[#050505]"
           />
-        </div>
+        ) : (
+          <>
+            <KaraokeAuroraBackground isLaptop={isLaptop} />
+
+            {/* Micro-Espectro Orgánico de Fondo: late suavemente con el audio sin invadir la lectura */}
+            <div className="absolute inset-x-0 bottom-2 flex justify-center pointer-events-none opacity-20 dark:opacity-25 z-0 select-none">
+              <SpectrumVisualizer
+                className={isLaptop ? "w-44 h-6" : "w-60 h-7"}
+                barColor="#10b981"
+                barWidth={2}
+                gap={2}
+                barCount={isLaptop ? 26 : 34}
+              />
+            </div>
+          </>
+        )}
 
         {/* En modo Laptop: gradientes de desvanecimiento superior e inferior livianos de coste 0% GPU */}
         {isLaptop && (
           <>
-            <div className="pointer-events-none absolute top-0 left-0 right-0 h-6 bg-gradient-to-b from-white/90 dark:from-[#0b0f17]/90 to-transparent z-10" />
-            <div className="pointer-events-none absolute bottom-0 left-0 right-0 h-6 bg-gradient-to-t from-white/90 dark:from-[#0b0f17]/90 to-transparent z-10" />
+            <div
+              className={`pointer-events-none absolute top-0 left-0 right-0 h-6 bg-gradient-to-b to-transparent z-10 ${
+                isStanzaNormal
+                  ? "from-[#F7F8F7] dark:from-[#050505]"
+                  : "from-white/90 dark:from-[#0b0f17]/90"
+              }`}
+            />
+            <div
+              className={`pointer-events-none absolute bottom-0 left-0 right-0 h-6 bg-gradient-to-t to-transparent z-10 ${
+                isStanzaNormal
+                  ? "from-[#F7F8F7] dark:from-[#050505]"
+                  : "from-white/90 dark:from-[#0b0f17]/90"
+              }`}
+            />
           </>
         )}
         {currentLines && currentLines.length > 0 ? (
           <div
-            className={`w-full ${isLaptop ? "px-3 sm:px-4 md:px-5" : "px-4 sm:px-6 md:px-8"} will-change-transform ${
+            className={`w-full ${isLaptop ? "px-3 sm:px-4 md:px-5" : "px-4 sm:px-6 md:px-8"} will-change-transform motion-reduce:transition-none ${
               stageMode === "normal" && synced
                 ? isLaptop
                   ? "py-3 sm:py-4"
@@ -825,57 +855,24 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
                 : "transform 420ms cubic-bezier(0.16, 1, 0.3, 1)",
             }}
           >
-            {currentLines.map((line, idx) => {
+            {isStanzaNormal ? (
+              <StanzaLyricsView
+                grouping={stanzaGrouping}
+                activeIndex={activeIndex}
+                synced={synced}
+                isLaptop={isLaptop}
+                onSeek={onSeek}
+                lineRefs={lineRefs}
+              />
+            ) : (
+              currentLines.map((line, idx) => {
               const isSyncRecorded = line.time >= 0;
               const isSyncCurrentTap = stageMode === "tap_record" && idx === currentSyncIndex;
               const isCurrentlySounding = activeSoundingIndex === idx;
               const isEditingThisLine = editingLineIndex === idx;
               const isSelectedInEdit = stageMode === "edit" && selectedEditIndex === idx;
 
-              const isNormalActive = stageMode === "normal" && synced && idx === activeIndex;
-              const currentFocusIdx = stageMode === "normal" ? (activeIndex >= 0 ? activeIndex : 0) : activeSoundingIndex;
-              const distance = Math.abs(idx - currentFocusIdx);
               const isStanzaStart = idx > 0 && line.isStanzaStart;
-
-              // Graduación focal en modo normal de reproducción para efecto teleprompter enfocado
-              let normalLineClasses = "";
-              let normalFilter = "blur(0px)";
-
-              if (stageMode === "normal" && synced) {
-                if (isNormalActive) {
-                  // Verso activo cantándose: centrado, gigante, alumbrado y con resplandor esmeralda
-                  normalLineClasses = isLaptop
-                    ? "scale-[1.02] text-emerald-600 dark:text-emerald-400 font-black opacity-100 select-text z-10 drop-shadow-sm dark:drop-shadow-[0_4px_30px_rgba(52,211,153,0.5)]"
-                    : "scale-[1.03] text-emerald-600 dark:text-emerald-400 font-black opacity-100 drop-shadow-md dark:drop-shadow-[0_6px_36px_rgba(52,211,153,0.6)] select-text z-10";
-                  normalFilter = "blur(0px)";
-                } else if (distance === 1) {
-                  // Contiguos inmediatos (verso anterior y verso siguiente)
-                  normalLineClasses =
-                    "scale-100 text-slate-800 dark:text-slate-200 font-bold opacity-70 hover:opacity-95 hover:text-slate-900 dark:hover:text-white";
-                  normalFilter = isLaptop ? "blur(0px)" : "blur(0.2px)";
-                } else if (distance === 2) {
-                  // Segundo escalón de periferia
-                  normalLineClasses =
-                    "scale-98 text-slate-600 dark:text-slate-400 font-semibold opacity-45 hover:opacity-75";
-                  normalFilter = isLaptop ? "blur(0px)" : "blur(0.6px)";
-                } else if (distance === 3) {
-                  // Tercer escalón de periferia
-                  normalLineClasses = userScrolling
-                    ? "scale-95 text-slate-400 dark:text-slate-500 font-normal opacity-30"
-                    : "scale-95 text-slate-400 dark:text-slate-500 font-normal opacity-20";
-                  normalFilter = "blur(0px)";
-                } else {
-                  // Distancia >= 4: oculto fuera del foco para no saturar con 20 líneas
-                  normalLineClasses = userScrolling
-                    ? "scale-90 text-slate-400 dark:text-slate-600 font-normal opacity-30 hover:opacity-70"
-                    : "opacity-0 pointer-events-none select-none scale-90";
-                  normalFilter = "blur(0px)";
-                }
-              } else if (stageMode === "normal" && !synced) {
-                // Letra en texto plano sin timestamps: legible para lectura continua centrada
-                normalLineClasses =
-                  "text-slate-800 dark:text-slate-200 font-medium opacity-85 hover:opacity-100";
-              }
 
               return (
                 <div
@@ -915,12 +912,9 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
                           : isSyncRecorded
                           ? `text-slate-300 font-medium opacity-90 hover:opacity-100 bg-white/[0.02] ${isLaptop ? "p-1.5 sm:p-2 rounded-md" : "p-2.5 sm:p-3 rounded-lg"} border border-white/5`
                           : `text-slate-500 font-normal opacity-50 hover:opacity-80 ${isLaptop ? "p-1.5 sm:p-2" : "p-2.5 sm:p-3"}`
-                        : normalLineClasses
+                        : ""
                     }
                   `}
-                  style={{
-                    filter: stageMode === "normal" && normalFilter !== "blur(0px)" ? normalFilter : undefined,
-                  }}
                 >
                   {/* Encabezado de estado en vivo al sonar */}
                   {stageMode === "edit" && isCurrentlySounding && (
@@ -932,23 +926,7 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
 
                   <p
                     className={`leading-tight tracking-tight font-sans select-none transition-all duration-300 text-center mx-auto ${
-                      stageMode === "normal" && synced
-                        ? isNormalActive
-                          ? isLaptop
-                            ? "text-xl sm:text-2xl md:text-3xl font-black"
-                            : "text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black tracking-tight"
-                          : distance === 1
-                          ? isLaptop
-                            ? "text-base sm:text-lg md:text-xl font-bold"
-                            : "text-xl sm:text-2xl md:text-3xl lg:text-4xl font-bold"
-                          : distance === 2
-                          ? isLaptop
-                            ? "text-sm sm:text-base font-semibold"
-                            : "text-lg sm:text-xl md:text-2xl font-semibold"
-                          : isLaptop
-                          ? "text-xs sm:text-sm font-medium"
-                          : "text-base sm:text-lg font-medium"
-                        : isLaptop
+                      isLaptop
                         ? "text-base sm:text-lg font-semibold text-center"
                         : "text-xl sm:text-2xl md:text-3xl font-semibold text-center"
                     }`}
@@ -1186,7 +1164,7 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
                   )}
                 </div>
               );
-            })}
+            }))}
           </div>
         ) : (
           /* Estado Vacío: Sin Letra */

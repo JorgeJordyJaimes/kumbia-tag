@@ -10,6 +10,31 @@
 
 ---
 
+## [0.5.0] — 2026-11-22 · EN DESARROLLO
+
+> Rama `feat/visualizador-estrofa-fija`. Aún no publicado en `main`.
+
+### 🎤 Visualizador de Letras — Estrofa Fija
+
+- **Fase 1:** `groupStanzas` agrupa versos por cortes explícitos, pausas, pasajes instrumentales y un tope de 6 líneas. Incluye mapa inverso línea → estrofa y 10 pruebas.
+- **Fase 2:** nuevo render del modo normal con `StanzaLyricsView`, `StanzaView`, `LyricRow` memoizado, `ActiveMarker` e `InstrumentalPassage`.
+- El modo normal usa fondo plano, estrofas con cabecera `Estrofa N / total`, tipografía 32/24 px, peso 500, alineación izquierda y ancho máximo ~34 caracteres.
+- El verso activo se marca con un rombo esmeralda y color, sin escala, sombra, desenfoque ni cambio de peso.
+- **Se conserva el desplazamiento vertical de renglón a renglón de 420 ms**, el movimiento original preferido por el propietario; las estrofas se apilan dentro de ese flujo.
+- Los modos de edición y grabación conservan su lista de versos y controles.
+- El manejador global de `Espacio` ignora botones y enlaces para que activar un verso con teclado no alterne Play/Pausa.
+
+### 🧪 Pruebas
+
+- 7 archivos de prueba de frontend, 40 casos. Se añadieron `stanzaUtils` y `formatArchiveTimestamp`.
+
+### 📚 Documentación
+
+- `pantallas.md` y `sistema-visual.md` describen el modo normal por estrofas y sus tokens.
+- `catalogacion-y-metodologia.md` y `flujos-de-usuario.md` documentan que las letras y timestamps se crean en la app y se guardan en los metadatos.
+
+---
+
 ## [0.4.0] — 2026-11-21
 
 > Versión de definición de alcance: formatos, red, pruebas e instalador. Incluye cambios de comportamiento en el escaneo de bibliotecas.

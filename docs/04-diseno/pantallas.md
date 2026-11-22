@@ -6,7 +6,7 @@
 > **No contiene (ver):** Tokens de diseño y colores → [04-diseno/sistema-visual.md](./sistema-visual.md); Atajos de teclado y flujos → [02-requisitos/flujos-de-usuario.md](../02-requisitos/flujos-de-usuario.md).  
 > **Depende de:** [04-diseno/sistema-visual.md](./sistema-visual.md).  
 > **Entregar a otra IA para:** Maquetar nuevas vistas, refactorizar componentes de interfaz o diseñar pruebas de regresión visual.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.4.0  
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-22 · **Describe la versión:** v0.4.0  
 
 ---
 
@@ -116,15 +116,15 @@ El Explorador ofrece cuatro sub-vistas analíticas de la fonoteca:
        - Botón `[⚙️ Herramientas]` (ecualizador, calibración milimétrica de timestamps, grabación al vuelo y LRCLIB).
        - Botón `[ListMusic Cola]` (para añadir pistas desde la biblioteca o vaciar la lista).
     2. **Ficha Editorial Compacta con Mini-Cola de 3 Temas:** Dispuesta al tope con alineación superior natural sin vacíos muertos. Despliega el nombre del grupo orquestal (`text-2xl` a `text-4xl`), badges lineales de metadatos, título del tema (`text-xl` a `text-3xl`) y el recuadro interactivo de cola calibrado exactamente para 3 pistas visibles (~90 px en laptop / ~114 px en monitor) con scroll magnético `snap-y snap-mandatory` para navegación limpia e inmediata sin ocupar espacio excesivo.
-    3. **Lienzo Editorial Seamless de Letras (Fondo Aurora Fluido Estilo Apple Music, Letra Grande y Centrada):** Expansión `flex-1` que transforma el visor lírico en un escenario de concierto inmersivo:
-       - **Fondo en Gradiente Aurora Animado (Exclusivo detrás del Karaoke):** Ubicado única y exclusivamente dentro del escenario de la letra (sin tocar ni contaminar la Ficha Editorial superior). Utiliza orbes líquidos acelerados por hardware (`transform: translate3d` GPU, 60 FPS estables sin coste de CPU) que flotan y ondulan suavemente:
-         - *4 Paletas Bimodales (Modo Oscuro y Claro):* `Esmeralda Kumbia` (verde/menta/turquesa), `Aurora Violeta` (fucsia/púrpura/índigo, estilo Apple Music GTA VI), `Atardecer Solar` (naranja/ámbar/coral) y `Océano Neón` (cian/azul/teal), con fondos oscuros profundos en modo noche y fondos perla/marfil en modo día con contraste WCAG AAA.
-         - *Control de Animación y Pausa:* Conmutador interactivo para pausar/reanudar el movimiento fluido en vivo, congelando los orbes en un degradado estático perfecto si el usuario lo desea.
-         - *Pastilla Flotante de Acciones Rápidas en Hover:* Al posarse sobre el escenario emergen los botones `[✨ Paleta | ⏸/▶]` para ciclar entre las 4 paletas o pausar la animación al vuelo con un clic, junto con `[✏️ Calibrar]`.
-       - **Tipografía Gigante y Centrada:** Todos los versos se proyectan centrados horizontalmente (`text-center mx-auto`). La línea activa resplandece en tamaño protagonista (`text-3xl` a `text-6xl` en monitor / `text-xl` a `text-3xl` en laptop) con resplandor luminoso, mientras los versos adyacentes escalan simétricamente.
-       - **Micro-Espectro Orgánico en Segundo Plano:** En la base del lienzo late suavemente el ecualizador espectral orgánico en verde esmeralda con opacidad tenue (20–25%) integrado sobre la aurora lumínica.
-       - **Insignia Central de Pasaje Instrumental:** Cápsula simétrica centrada `[🎵 Pasaje Instrumental]` con pulso suave durante intros y solos musicales sin voz.
-       - **Modo Edición Milimétrica y Tap Record:** En Modo Laptop, las barras de modo y las tarjetas de versos con botones de micro-ajuste (`-50ms`, `+50ms`, `▶ Escuchar`) se adaptan a dimensiones compactas sin desbordar ni cortarse en el borde inferior.
+    3. **Lienzo de Letras por Estrofas (Modo normal — Estrofa Fija):** El modo de reproducción abandona el verso gigante y el fondo Aurora. La letra se agrupa en estrofas y se lee como un bloque estable:
+       - **Agrupación:** `groupStanzas` divide la letra por cortes explícitos (`isStanzaStart`), pausas largas, pasajes instrumentales (`♪`) y un tope de 6 líneas por estrofa.
+       - **Cabecera de estrofa:** fila monoespaciada con `Estrofa N / total` y el tiempo de inicio en `MM:SS`. La estrofa activa se distingue con una tinta ligeramente más clara.
+       - **Tipografía:** 32 px / 1.35 en monitor y 24 px / 1.35 en laptop, peso 500 para todos los versos, alineación izquierda y ancho máximo de ~34 caracteres. El tamaño y el peso **no cambian** entre verso activo e inactivo.
+       - **Marca activa:** un rombo esmeralda en el canalón izquierdo más el cambio de color del texto. No hay barra lateral, escala, sombra, desenfoque ni `font-weight` animado.
+       - **Movimiento:** se conserva el desplazamiento vertical de renglón a renglón con `translate3d` y 420 ms, exactamente el movimiento original que el propietario prefiere. Las estrofas se apilan dentro de ese mismo flujo; no hay un cambio brusco de frase.
+       - **Pasaje instrumental:** etiqueta `Pasaje Instrumental`, regla ámbar y duración. La cuenta de entrada se añadirá en la Fase 3.
+       - **Fondo:** plano `#F7F8F7` en claro y `#050505` en oscuro. El fondo Aurora queda fuera del modo normal.
+       - **Modos de edición y grabación:** conservan la lista de versos con controles por fila, atajos y fondo de trabajo; la Fase 2 solo reemplaza el modo normal.
 - **Drawer Lateral de Herramientas y Ajustes del Reproductor:** Panel deslizante derecho que agrupa de manera organizada:
   - Diseño de Pantalla: selector de densidad de pantalla (`Laptop` vs. `Monitor`) y conmutador para mostrar/ocultar el recuadro de 3 pistas en cola.
   - Herramientas de Letras: estado de sincronía, botón `[✏️ Modo Edición Milimétrica]`, botón `[⚡ Grabar al Vuelo con Espacio]` y botón `[🔍 Buscar Letra Online (LRCLIB)]`.

@@ -44,12 +44,14 @@ export function App() {
         if (e.defaultPrevented || usePlayerStore.getState().isRecordingTapSync) {
           return;
         }
-        const target = e.target as HTMLElement;
+        const target = e.target as HTMLElement | null;
         if (
           target &&
           (target.tagName === "INPUT" ||
             target.tagName === "TEXTAREA" ||
-            target.isContentEditable)
+            target.tagName === "SELECT" ||
+            target.isContentEditable ||
+            target.closest('button, a, [role="button"], [contenteditable="true"]'))
         ) {
           return;
         }

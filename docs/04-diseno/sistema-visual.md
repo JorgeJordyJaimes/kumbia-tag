@@ -6,7 +6,7 @@
 > **No contiene (ver):** Flujos de usuario y atajos → [02-requisitos/flujos-de-usuario.md](../02-requisitos/flujos-de-usuario.md); Especificación de pantallas y modales → [04-diseno/pantallas.md](./pantallas.md).  
 > **Depende de:** Ninguno.  
 > **Entregar a otra IA para:** Crear nuevos componentes visuales, implementar ventanas modales coherentes o migrar estilos sin romper la identidad de hardware maquinado.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.4.0  
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-22 · **Describe la versión:** v0.4.0  
 
 ---
 
@@ -57,6 +57,21 @@ Los demás formatos aceptados (M4A, AAC, AIFF, ASF) usan el estilo neutro alumin
 | **Sans-serif (Inter / System)** | Textos de navegación, títulos de pista, botones y etiquetas de formulario. | `KumbiaTag`, `Cariñito` |
 | **Monospace (JetBrains Mono)** | Tiempos de audio, BPM, Clave Camelot, códigos de catálogo y faders de frecuencia. | `03:45`, `105 BPM`, `8A`, `31 Hz` |
 | **Serif Italic (Editorial)** | Nombre de la agrupación u orquesta titular en la vista inmersiva del reproductor. | *Los Destellos*, *Los Mirlos* |
+
+### 3.1. Letras del Reproductor — Estrofa Fija
+
+| Elemento | Modo oscuro | Modo claro |
+| :--- | :--- | :--- |
+| Fondo del escenario normal | `#050505` | `#F7F8F7` |
+| Texto activo | `#E8ECEF` | `#0B0F12` |
+| Texto inactivo | `#7C8A93` | `#4B5563` |
+| Marca de verso activo | `#10B981` | `#047857` |
+| Acento instrumental / tiempo | `#F59E0B` | `#B45309` |
+
+- **Tipografía:** 32 px / 1.35 en monitor y 24 px / 1.35 en laptop; peso 500 para todos los versos; alineación izquierda; ancho máximo ~34 caracteres.
+- **Marca:** rombo esmeralda en el canalón, no una barra lateral.
+- **Movimiento:** cambio de color de 140 ms y desplazamiento vertical de renglón a renglón de 420 ms (el movimiento original del reproductor). Sin escala, `filter`, `drop-shadow` ni cambio de peso.
+- **Reduced motion:** el desplazamiento se vuelve instantáneo y el cambio de color se limita a un fundido máximo de 80 ms.
 
 ---
 

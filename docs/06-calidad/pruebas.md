@@ -6,7 +6,7 @@
 > **No contiene (ver):** Protocolo de medición de FPS y benchmarking → [06-calidad/rendimiento.md](./rendimiento.md); Seguridad e integridad de archivos → [06-calidad/seguridad-y-datos.md](./seguridad-y-datos.md).  
 > **Depende de:** [02-requisitos/requisitos.md](../02-requisitos/requisitos.md).  
 > **Entregar a otra IA para:** Escribir nuevos tests unitarios, diseñar casos de prueba automatizados o validar un hito de entrega.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.4.0  
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-22 · **Describe la versión:** v0.4.0  
 
 ---
 
@@ -36,8 +36,8 @@ cargo check --manifest-path src-tauri/Cargo.toml
   npm test          # ejecución única
   npm run test:watch
   ```
-  Cubre `explorer/grouping`, `track-table/grouping`, `inspector/fieldUtils`, `player/karaokeUtils`, `lib/format` y `services/kumbiaSoundExport`.
-  **Estado actual:** 6 archivos, 28 casos.
+  Cubre `explorer/grouping`, `track-table/grouping`, `inspector/fieldUtils`, `player/karaokeUtils`, `player/stanzaUtils`, `lib/format` y `services/kumbiaSoundExport`.
+  **Estado actual:** 7 archivos, 40 casos.
 - **Backend (Rust):**
   ```powershell
   cargo test --manifest-path src-tauri/Cargo.toml
