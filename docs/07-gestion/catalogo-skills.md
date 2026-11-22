@@ -54,6 +54,31 @@ Para una skill global del usuario, la ubicación sería `~/.config/opencode/skil
 | **`kumbia-arquitectura`** | KumbiaTag Arquitectura | Refactorizar estructura, mover módulos o tocar el puente IPC. | `docs/03-arquitectura/arquitectura.md`, `docs/03-arquitectura/interfaces.md` |
 | **`kumbia-performance-test`** | KumbiaTag Test de Rendimiento | Solo cuando el propietario ordena explícitamente medir rendimiento. | `docs/06-calidad/rendimiento.md` |
 
+### 3.1. 🌍 Suite Global del Usuario
+
+Además de las skills locales, el propietario instaló una **suite global** en `~/.config/opencode/skills/`. No forma parte del repositorio ni se versiona aquí; OpenCode la descubre automáticamente para todos los proyectos. Las skills locales de KumbiaTag tienen prioridad si comparten ID.
+
+| Origen | Skills | Uso previsto |
+| :--- | ---: | :--- |
+| **Vercel Labs** (`vercel-labs/agent-skills`) | 9 | React, composición, view transitions, despliegue y guidelines web. |
+| **Superpowers** (`obra/superpowers`) | 15 | Brainstorming, debugging sistemático, planes, TDD, revisión y verificación. |
+| **Taste Skill** (`Leonxlnx/taste-skill`) | 1 | `design-taste-frontend` v2.5: diseño frontend anti-genérico. |
+| **Taste Skill Classics** (`Leonxlnx/taste-skill-classics`) | 7 | Estilos clásicos: brutalista, minimalista, high-end, GPT, Stitch y v1/v2. |
+| **Imagegen Skills** (`Leonxlnx/imagegen-skills`) | 4 | Brandkit, image-to-code e imágenes para frontend web/móvil. |
+| **Unlazy** (`Leonxlnx/unlazy`) | 1 | Disciplina de completitud; reemplazo de `full-output-enforcement`. |
+| **HyperFrames** (`heygen-com/hyperframes`) | 28 | Video programático, motion graphics, audio, captions, slideshow y Figma. |
+| **Impeccable** (`pbakaus/impeccable`) | 1 | Auditoría y dirección de diseño frontend. |
+
+**Total instalado:** 66 skills globales.
+
+Notas de uso:
+
+- Las skills de **Taste Skill Classics** tienen `disable-model-invocation: true`: no se anuncian automáticamente. Se cargan de forma explícita con `@industrial-brutalist-ui`, `@minimalist-ui`, `@high-end-visual-design`, etc.
+- **`full-output-enforcement`** fue retirada por su autor; se instaló **`unlazy`** como reemplazo.
+- **`redesign-existing-projects`** fue retirada; su flujo de rediseño vive dentro de **`design-taste-frontend`**.
+- **`vercel-react-best-practices`** está orientada a Next.js y React 19. KumbiaTag usa Vite y React 18, así que debe aplicarse de forma selectiva.
+- La suite global **no se documenta como parte del código**; si el propietario la cambia, este catálogo solo refleja el estado en la fecha indicada.
+
 ---
 
 ## 4. 🚀 Cómo cargar una skill

@@ -57,6 +57,7 @@ Siempre que se realicen uno o varios cambios grandes, nuevas funcionalidades, re
 1. **Ubicación:** las skills locales viven en [`.opencode/skills/`](./.opencode/skills/) con un `SKILL.md` por directorio.
 2. **Catálogo canónico:** consulta [`docs/07-gestion/catalogo-skills.md`](./docs/07-gestion/catalogo-skills.md) para saber qué skill usar en cada tarea.
 3. **Skills disponibles:** `kumbia-docs`, `kumbia-git`, `kumbia-catalogacion`, `kumbia-arquitectura`, `kumbia-performance-test`.
-4. **Carga explícita:** menciona `@kumbia-docs`, `@kumbia-git`, etc., o usa la herramienta `skill` con el ID exacto.
-5. **Mantenimiento:** si cambia una norma del proyecto, actualiza la skill que la implementa y el catálogo en el mismo commit.
+4. **Suite global del usuario:** además de las skills locales, existe una suite global en `~/.config/opencode/skills/` (Vercel, Superpowers, Taste Skill, HyperFrames, Impeccable). Consulta el catálogo §3.1; las skills locales tienen prioridad.
+5. **Carga explícita:** menciona `@kumbia-docs`, `@kumbia-git`, etc., o usa la herramienta `skill` con el ID exacto.
+6. **Mantenimiento:** si cambia una norma del proyecto, actualiza la skill que la implementa y el catálogo en el mismo commit.
 
