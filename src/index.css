@@ -630,3 +630,27 @@ html[data-fx="min"] * {
 .aurora-paused .aurora-orb {
   animation-play-state: paused !important;
 }
+
+/* =========================================================================
+   A10: NOTA MUSICAL DEL PASAJE INSTRUMENTAL
+   ========================================================================= */
+
+@keyframes hf-note-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -3px, 0);
+  }
+}
+
+.hf-note-animated {
+  animation: hf-note-float 3.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hf-note-animated {
+    animation: none !important;
+  }
+}

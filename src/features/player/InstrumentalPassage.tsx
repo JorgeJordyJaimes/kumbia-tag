@@ -1,4 +1,5 @@
 import React from "react";
+import { Music2 } from "lucide-react";
 import { formatArchiveTimestamp } from "./karaokeUtils";
 import { InstrumentalTimeline } from "./InstrumentalTimeline";
 
@@ -34,7 +35,15 @@ export const InstrumentalPassage: React.FC<InstrumentalPassageProps> = ({
       ref={lineRef}
       className={`flex items-center gap-3 ${isLaptop ? "py-2" : "py-3"}`}
     >
-      <span className="shrink-0 font-mono text-[10px] uppercase tracking-[0.14em] text-amber-800 dark:text-amber-300">
+      <span className="flex shrink-0 items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-amber-800 dark:text-amber-300">
+        <Music2
+          aria-hidden="true"
+          className={`h-3.5 w-3.5 shrink-0 ${
+            isActive
+              ? "hf-note-animated text-amber-600 dark:text-amber-400"
+              : "text-amber-700/50 dark:text-amber-400/40"
+          }`}
+        />
         Pasaje Instrumental
       </span>
 
