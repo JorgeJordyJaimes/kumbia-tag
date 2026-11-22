@@ -36,23 +36,23 @@ export const LyricRow = React.memo(
 
     const sizeClass = !synced
       ? isLaptop
-        ? "text-base sm:text-lg font-semibold"
-        : "text-xl sm:text-2xl md:text-3xl font-semibold"
+        ? "text-lg sm:text-xl md:text-2xl font-semibold"
+        : "text-2xl sm:text-3xl md:text-4xl font-semibold"
       : isActive
       ? isLaptop
-        ? "text-xl sm:text-2xl md:text-3xl font-black"
-        : "text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black tracking-tight"
+        ? "text-2xl sm:text-3xl md:text-4xl font-black"
+        : "text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-black tracking-tight"
       : distance === 1
       ? isLaptop
-        ? "text-base sm:text-lg md:text-xl font-bold"
-        : "text-xl sm:text-2xl md:text-3xl lg:text-4xl font-bold"
+        ? "text-lg sm:text-xl md:text-2xl font-bold"
+        : "text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold"
       : distance === 2
       ? isLaptop
-        ? "text-sm sm:text-base font-semibold"
-        : "text-lg sm:text-xl md:text-2xl font-semibold"
+        ? "text-base sm:text-lg md:text-xl font-semibold"
+        : "text-xl sm:text-2xl md:text-3xl font-semibold"
       : isLaptop
-      ? "text-xs sm:text-sm font-medium"
-      : "text-base sm:text-lg font-medium";
+      ? "text-sm sm:text-base font-medium"
+      : "text-lg sm:text-xl font-medium";
 
     let emphasis = "";
     let filter: string | undefined;
