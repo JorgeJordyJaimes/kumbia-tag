@@ -97,9 +97,13 @@ export function getSingleNumberPrefix(albumName?: string | null): string | null 
   if (!trimmed) return null;
 
   // Si contiene palabras clave explícitas de LP / compilación con números, no es un single numérico
+  const normalized = trimmed
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
   if (
-    /\b(a[ñn]os|aniversario|[eé]xitos|volumen|vol\b|vol\.|ca[ñn]onazos|antolog[ií]a|colecci[oó]n|disco\s+de\s+oro|grandes)\b/i.test(
-      trimmed
+    /\b(anos|aniversario|exitos|volumen|vol\b|vol\.|canonazos|antologia|coleccion|disco\s+de\s+oro|grandes)\b/i.test(
+      normalized
     )
   ) {
     return null;

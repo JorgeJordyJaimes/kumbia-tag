@@ -107,3 +107,27 @@ impl MusicalKey {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn convierte_camelot_a_notacion_musical() {
+        assert_eq!(MusicalKey::from_camelot("8A").unwrap().musical, "A Minor");
+        assert_eq!(MusicalKey::from_camelot("8B").unwrap().musical, "C Major");
+    }
+
+    #[test]
+    fn convierte_notacion_musical_a_camelot() {
+        assert_eq!(MusicalKey::from_any("am").unwrap().camelot, "8A");
+        assert_eq!(MusicalKey::from_any("C Major").unwrap().camelot, "8B");
+    }
+
+    #[test]
+    fn acepta_camelot_directo_y_rechaza_valores_invalidos() {
+        assert_eq!(MusicalKey::from_any("12B").unwrap().camelot, "12B");
+        assert!(MusicalKey::from_any("H").is_none());
+        assert!(MusicalKey::from_any("").is_none());
+    }
+}

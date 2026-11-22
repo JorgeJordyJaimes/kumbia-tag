@@ -1,7 +1,8 @@
 import React from "react";
 import { X } from "lucide-react";
+import { VARIOS_SIN_CAMBIAR } from "../lib/constants";
 
-export const VARIOS_SIN_CAMBIAR = "<Varios/sin cambiar>";
+export { VARIOS_SIN_CAMBIAR };
 
 interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   label?: string;

@@ -27,3 +27,26 @@ impl From<Bpm> for f32 {
         b.0
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn redondea_a_un_decimal() {
+        assert_eq!(Bpm::new(120.04).unwrap().value(), 120.0);
+        assert_eq!(Bpm::new(120.06).unwrap().value(), 120.1);
+    }
+
+    #[test]
+    fn rechaza_valores_fuera_de_rango() {
+        assert!(Bpm::new(0.0).is_err());
+        assert!(Bpm::new(-10.0).is_err());
+        assert!(Bpm::new(400.1).is_err());
+    }
+
+    #[test]
+    fn formatea_con_un_decimal() {
+        assert_eq!(Bpm::new(95.25).unwrap().to_display_string(), "95.3");
+    }
+}

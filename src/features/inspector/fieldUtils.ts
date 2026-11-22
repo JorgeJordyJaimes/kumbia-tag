@@ -1,5 +1,5 @@
 import type { AudioMetadata } from "../../types";
-import { VARIOS_SIN_CAMBIAR } from "../../components/Input";
+import { VARIOS_SIN_CAMBIAR } from "../../lib/constants";
 
 /**
  * Devuelve el valor común de un campo entre varias pistas o el marcador
