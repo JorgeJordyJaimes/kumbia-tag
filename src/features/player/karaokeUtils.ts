@@ -62,10 +62,10 @@ export function getInstrumentalTimelineState(
     duration >= 4 &&
     remaining > 0 &&
     remaining <= countdownSeconds;
-  const filledDots = Math.min(
-    3,
-    Math.max(0, 3 - Math.floor(remaining))
-  );
+  // Los puntos y la etiqueta comparten el mismo reloj (segundos restantes
+  // redondeados hacia arriba) para que drenen juntos, sin desfases.
+  const countdownLabel = Math.max(1, Math.ceil(remaining));
+  const filledDots = Math.min(3, countdownLabel);
 
   return {
     progress,
@@ -73,7 +73,7 @@ export function getInstrumentalTimelineState(
     remaining,
     showCountdown,
     filledDots,
-    countdownLabel: Math.max(1, Math.ceil(remaining)),
+    countdownLabel,
     remainingLabel: `${Math.max(0, Math.ceil(remaining))} s`,
   };
 }

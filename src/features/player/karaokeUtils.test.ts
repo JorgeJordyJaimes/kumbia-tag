@@ -59,14 +59,14 @@ describe("getInstrumentalTimelineState", () => {
     const state = getInstrumentalTimelineState(18, 10, 20);
     expect(state.remaining).toBe(2);
     expect(state.showCountdown).toBe(true);
-    expect(state.filledDots).toBe(1);
+    expect(state.filledDots).toBe(2);
     expect(state.countdownLabel).toBe(2);
   });
 
-  it("llena los tres puntos en el último segundo", () => {
+  it("drena puntos y etiqueta con el mismo reloj en el último segundo", () => {
     const state = getInstrumentalTimelineState(19.2, 10, 20);
     expect(state.showCountdown).toBe(true);
-    expect(state.filledDots).toBe(3);
+    expect(state.filledDots).toBe(1);
     expect(state.countdownLabel).toBe(1);
     expect(state.remainingLabel).toBe("1 s");
   });

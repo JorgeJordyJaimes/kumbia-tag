@@ -71,7 +71,7 @@ Los demás formatos aceptados (M4A, AAC, AIFF, ASF) usan el estilo neutro alumin
 - **Tipografía:** 32 px / 1.35 en monitor y 24 px / 1.35 en laptop; peso 500 para todos los versos; alineación izquierda; ancho máximo ~34 caracteres.
 - **Marca:** rombo esmeralda en el canalón, no una barra lateral.
 - **Movimiento:** cambio de color de 140 ms y desplazamiento vertical de renglón a renglón de 420 ms (el movimiento original del reproductor). Sin escala, `filter`, `drop-shadow` ni cambio de peso.
-- **Pasaje instrumental:** barra ámbar de 4 px que se vacía con `transform: scaleX(1 → 0)`, cuenta de 3 s con tres puntos y texto `Entra en N`. Con `prefers-reduced-motion`, la barra se sustituye por el tiempo restante en texto.
+- **Pasaje instrumental:** barra ámbar de 4 px que se vacía con `transform: scaleX(1 → 0)`, cuenta de 3 s con tres puntos que se apagan y texto `Entra en N`. Con `prefers-reduced-motion`, la barra se sustituye por el tiempo restante en texto.
 - **Reduced motion:** el desplazamiento se vuelve instantáneo y el cambio de color se limita a un fundido máximo de 80 ms.
 
 ---
