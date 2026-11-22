@@ -71,7 +71,8 @@ Los demás formatos aceptados (M4A, AAC, AIFF, ASF) usan el estilo neutro alumin
 | Cabecera de estrofa | `emerald-700` / `emerald-300` al 70 %; activa al 100 % |
 
 - **Tipografía:** centrada; activo `text-4xl → text-7xl` en monitor y `text-2xl → text-4xl` en laptop con `font-black` y `scale-[1.03]`; contiguos `font-bold`, segundo `font-semibold`, tercero `font-normal`.
-- **Cabecera:** mono 12 px `font-bold` en esmeralda (70 % inactiva, 100 % activa), `Estrofa N / total` a la izquierda y `MM:SS` a la derecha, en una fila de ancho máximo `4xl`. Las estrofas cuyos versos quedan todos fuera del foco no muestran cabecera.
+- **Cabecera:** mono 14 px `font-bold` en esmeralda (`emerald-800` al 80 % inactiva, `emerald-600` activa en claro; `emerald-200`/`emerald-300` en oscuro), `Estrofa N / total` a la izquierda y `MM:SS` a la derecha, en una fila de ancho máximo `4xl`. Las estrofas cuyos versos quedan todos fuera del foco no muestran cabecera.
+- **Transición:** solo se animan `color`, `opacity` y `transform`; el `font-size` y el `filter` cambian de golpe para que el ancla del scroll no se desplace mientras la letra crece.
 - **Movimiento:** desplazamiento vertical de renglón a renglón de 420 ms con `translate3d` y transición de 300 ms para color, escala y opacidad.
 - **Pasaje instrumental:** cápsula esmeralda con nota musical que flota 3 px cada 3.2 s; barra esmeralda de 4 px con `scaleX(1 → 0)` y cuenta de 3 s con tres puntos y `Entra en N`.
 - **Reduced motion:** el desplazamiento se vuelve instantáneo y la nota y la barra quedan estáticas; la cuenta se sustituye por `Restan N s`.

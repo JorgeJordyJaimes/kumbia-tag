@@ -43,8 +43,8 @@ export const StanzaView: React.FC<StanzaViewProps> = ({
     return null;
   }
   const headerTone = isActiveStanza
-    ? "text-emerald-700 dark:text-emerald-300"
-    : "text-emerald-700/70 dark:text-emerald-300/70";
+    ? "text-emerald-600 dark:text-emerald-300"
+    : "text-emerald-800/80 dark:text-emerald-200/80";
   const timeLabel =
     synced && stanza.startTime >= 0
       ? formatArchiveTimestamp(stanza.startTime)
@@ -64,7 +64,7 @@ export const StanzaView: React.FC<StanzaViewProps> = ({
       aria-label={`Estrofa ${stanza.index + 1} de ${totalStanzas}`}
       className={stanza.index === 0 ? "" : isLaptop ? "mt-6" : "mt-8"}
     >
-      <div className="mx-auto mb-2.5 flex w-full max-w-4xl items-baseline justify-between gap-3 font-mono text-xs font-bold uppercase tracking-[0.16em]">
+      <div className="mx-auto mb-2.5 flex w-full max-w-4xl items-baseline justify-between gap-3 font-mono text-sm font-bold uppercase tracking-[0.16em]">
         <span className={headerTone}>
           Estrofa {stanza.index + 1} / {totalStanzas}
         </span>
