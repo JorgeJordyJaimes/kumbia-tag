@@ -1,6 +1,5 @@
 import React from "react";
 import type { Stanza } from "./stanzaUtils";
-import { formatArchiveTimestamp } from "./karaokeUtils";
 import { LyricRow } from "./LyricRow";
 import { InstrumentalPassage } from "./InstrumentalPassage";
 
@@ -45,10 +44,6 @@ export const StanzaView: React.FC<StanzaViewProps> = ({
   const headerTone = isActiveStanza
     ? "text-red-600 dark:text-red-400"
     : "text-red-700/75 dark:text-red-300/75";
-  const timeLabel =
-    synced && stanza.startTime >= 0
-      ? formatArchiveTimestamp(stanza.startTime)
-      : "";
   const instrumentalIndex = stanza.lines.findIndex(
     (line) => line.text.trim() === "♪"
   );
@@ -64,13 +59,10 @@ export const StanzaView: React.FC<StanzaViewProps> = ({
       aria-label={`Estrofa ${stanza.index + 1} de ${totalStanzas}`}
       className={stanza.index === 0 ? "" : isLaptop ? "mt-6" : "mt-8"}
     >
-      <div className="mx-auto mb-2.5 flex w-full max-w-4xl items-baseline justify-between gap-3 font-mono text-sm font-bold uppercase tracking-[0.16em]">
+      <div className="mx-auto mb-2.5 flex w-full max-w-4xl items-baseline justify-start gap-3 font-mono text-sm font-bold uppercase tracking-[0.16em]">
         <span className={headerTone}>
           Estrofa {stanza.index + 1} / {totalStanzas}
         </span>
-        {timeLabel && (
-          <span className={`tabular-nums ${headerTone}`}>{timeLabel}</span>
-        )}
       </div>
 
       {stanza.isInstrumental ? (
