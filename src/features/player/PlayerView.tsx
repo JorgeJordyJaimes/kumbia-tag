@@ -33,6 +33,10 @@ import { ipc } from "../../lib/ipc";
 import { formatDuration } from "../../lib/format";
 import { useSettingsStore, KaraokeGradientPalette } from "../../stores/useSettingsStore";
 import { KARAOKE_PALETTES } from "./KaraokeAuroraBackground";
+import { useShallow } from "zustand/react/shallow";
+import type { LyricLine } from "../../services/lyricsService";
+
+const EMPTY_LINES: LyricLine[] = [];
 
 export type PlayerDensityMode = "laptop" | "monitor";
 
@@ -54,7 +58,26 @@ export const PlayerView: React.FC = () => {
     fetchLyricsOnline,
     isLoadingLyrics,
     setKaraokeStageMode,
-  } = usePlayerStore();
+  } = usePlayerStore(
+    useShallow((s) => ({
+      currentTrack: s.currentTrack,
+      isPlaying: s.isPlaying,
+      duration: s.duration,
+      queue: s.queue,
+      queueIndex: s.queueIndex,
+      playTrack: s.playTrack,
+      togglePlay: s.togglePlay,
+      clearQueue: s.clearQueue,
+      addToQueue: s.addToQueue,
+      removeFromQueue: s.removeFromQueue,
+      seek: s.seek,
+      lyrics: s.lyrics,
+      activeLyricIndex: s.activeLyricIndex,
+      fetchLyricsOnline: s.fetchLyricsOnline,
+      isLoadingLyrics: s.isLoadingLyrics,
+      setKaraokeStageMode: s.setKaraokeStageMode,
+    }))
+  );
 
   const { tracks } = useLibraryStore();
   const { setActiveTab } = useNavigationStore();
@@ -557,7 +580,7 @@ export const PlayerView: React.FC = () => {
           {/* ========================================================================= */}
           <div className="w-full flex-1 min-h-[200px] overflow-hidden relative flex flex-col pt-1 sm:pt-2 border-t border-slate-200/60 dark:border-white/[0.06] animate-fade-in">
             <KaraokeStage
-              lines={lyrics?.lines || []}
+              lines={lyrics?.lines ?? EMPTY_LINES}
               activeIndex={activeLyricIndex}
               synced={!!lyrics?.synced}
               onSeek={seek}

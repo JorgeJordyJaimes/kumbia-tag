@@ -37,21 +37,7 @@ interface KaraokeStageProps {
   isLaptop?: boolean;
 }
 
-/** Lee la traslación vertical actual del contenedor (incluida la animación en curso). */
-function readTranslateY(element: HTMLElement | null): number {
-  if (!element) return 0;
-  const transform = getComputedStyle(element).transform;
-  if (!transform || transform === "none") return 0;
-  try {
-    return new DOMMatrixReadOnly(transform).m42;
-  } catch {
-    return 0;
-  }
-}
-
-const easeOutCubic = (progress: number) => 1 - Math.pow(1 - progress, 3);
-
-export const KaraokeStage: React.FC<KaraokeStageProps> = ({
+const KaraokeStageComponent: React.FC<KaraokeStageProps> = ({
   lines,
   activeIndex,
   synced,
@@ -61,7 +47,6 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
   isLaptop = false,
 }) => {
   const viewportRef = useRef<HTMLDivElement>(null);
-  const contentRef = useRef<HTMLDivElement>(null);
   const lineRefs = useRef<(HTMLElement | null)[]>([]);
   const [translateY, setTranslateY] = useState<number>(0);
   const [userScrolling, setUserScrolling] = useState<boolean>(false);
@@ -196,62 +181,14 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
         : Math.max(0, lineTop - viewportHeight * (isLaptop ? 0.35 : 0.38) + lineHeight / 2);
     };
 
-    if (stageMode !== "normal") {
-      const targetOffset = computeOffset();
-      setTranslateY((prev) => (Math.abs(prev - (-targetOffset)) > 0.5 ? -targetOffset : prev));
-      return;
-    }
-
-    if (
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) {
-      setTranslateY(-computeOffset());
-      return;
-    }
-
-    // En modo normal el tamaño de los versos se anima durante 300 ms. Si el
-    // ancla se midiera una sola vez, el verso activo se saldría del centro
-    // mientras la letra crece o encoge. Por eso el destino se recalcula en
-    // cada fotograma y se interpola con la misma curva de 420 ms.
-    const content = contentRef.current;
-    const startValue = readTranslateY(content);
-    const startedAt = performance.now();
-    const GLIDE_MS = 420;
-    let raf = 0;
-
-    const step = () => {
-      const elapsed = performance.now() - startedAt;
-      const progress = Math.min(1, elapsed / GLIDE_MS);
-      const targetValue = -computeOffset();
-      const value = startValue + (targetValue - startValue) * easeOutCubic(progress);
-
-      if (content) {
-        content.style.transition = "none";
-        content.style.transform = `translate3d(0, ${value}px, 0)`;
-      }
-
-      if (progress < 1) {
-        raf = requestAnimationFrame(step);
-      } else {
-        if (content) content.style.transition = "";
-        setTranslateY(targetValue);
-      }
-    };
-
-    raf = requestAnimationFrame(step);
-
-    return () => {
-      cancelAnimationFrame(raf);
-      if (content) content.style.transition = "";
-    };
+    const targetOffset = computeOffset();
+    setTranslateY((prev) => (Math.abs(prev - (-targetOffset)) > 0.5 ? -targetOffset : prev));
   }, [activeIndex, activeSoundingIndex, currentSyncIndex, selectedEditIndex, synced, userScrolling, stageMode, isLaptop, stanzaGrouping]);
 
   // 2. Control de rueda del ratón manual con reanudación automática tras 3.2s
   const handleWheel = (e: React.WheelEvent) => {
     setUserScrolling(true);
-    const current = readTranslateY(contentRef.current);
-    setTranslateY(Math.min(0, current - e.deltaY));
+    setTranslateY((prev) => Math.min(0, prev - e.deltaY));
 
     if (scrollTimeoutRef.current) window.clearTimeout(scrollTimeoutRef.current);
     scrollTimeoutRef.current = window.setTimeout(() => {
@@ -884,7 +821,6 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
         )}
         {currentLines && currentLines.length > 0 ? (
           <div
-            ref={contentRef}
             className={`w-full ${isLaptop ? "px-3 sm:px-4 md:px-5" : "px-4 sm:px-6 md:px-8"} will-change-transform motion-reduce:transition-none ${
               stageMode === "normal" && synced
                 ? isLaptop
@@ -1255,3 +1191,6 @@ export const KaraokeStage: React.FC<KaraokeStageProps> = ({
     </div>
   );
 };
+
+export const KaraokeStage = React.memo(KaraokeStageComponent);
+KaraokeStage.displayName = "KaraokeStage";

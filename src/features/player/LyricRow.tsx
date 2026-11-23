@@ -48,8 +48,8 @@ export const LyricRow = React.memo(
         : "text-4xl sm:text-5xl md:text-6xl lg:text-7xl"
       : isPast
       ? isLaptop
-        ? "text-sm sm:text-base"
-        : "text-base sm:text-lg"
+        ? "text-lg sm:text-xl md:text-2xl"
+        : "text-xl sm:text-2xl md:text-3xl lg:text-4xl"
       : distance === 1
       ? isLaptop
         ? "text-lg sm:text-xl md:text-2xl"
@@ -63,7 +63,6 @@ export const LyricRow = React.memo(
       : "text-base sm:text-lg";
 
     let emphasis = "";
-    let filter: string | undefined;
 
     if (!synced) {
       emphasis =
@@ -80,11 +79,9 @@ export const LyricRow = React.memo(
     } else if (distance === 1) {
       emphasis =
         "text-slate-800 dark:text-slate-200 font-bold opacity-80 hover:opacity-100 hover:text-slate-900 dark:hover:text-white";
-      filter = isLaptop ? undefined : "blur(0.2px)";
     } else if (distance === 2) {
       emphasis =
         "text-slate-600 dark:text-slate-400 font-semibold opacity-45 hover:opacity-75";
-      filter = isLaptop ? undefined : "blur(0.6px)";
     } else if (distance === 3) {
       emphasis = userScrolling
         ? "text-slate-400 dark:text-slate-500 font-normal opacity-30 hover:opacity-70"
@@ -105,8 +102,7 @@ export const LyricRow = React.memo(
         disabled={!canSeek}
         aria-current={isActive ? "true" : undefined}
         title={canSeek ? "Saltar a este verso" : undefined}
-        style={filter ? { filter } : undefined}
-        className={`relative block w-full origin-center select-none text-center font-sans leading-tight tracking-tight transition-[color,opacity,transform,font-size] duration-300 ease-out motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 dark:focus-visible:outline-emerald-400 disabled:cursor-default ${sizeClass} ${emphasis}`}
+        className={`relative block w-full origin-center select-none text-center font-sans leading-tight tracking-tight transition-[color,opacity,transform] duration-300 ease-out motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 dark:focus-visible:outline-emerald-400 disabled:cursor-default ${sizeClass} ${emphasis}`}
       >
         <span className="mx-auto block break-words">{text}</span>
       </button>
