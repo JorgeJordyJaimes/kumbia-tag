@@ -583,6 +583,8 @@ export const PlayerView: React.FC = () => {
               lines={lyrics?.lines ?? EMPTY_LINES}
               activeIndex={activeLyricIndex}
               synced={!!lyrics?.synced}
+              duration={duration}
+              bpm={currentTrack?.bpm ?? null}
               onSeek={seek}
               onFetchOnline={fetchLyricsOnline}
               isLoadingLyrics={isLoadingLyrics}

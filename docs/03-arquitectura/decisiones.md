@@ -189,6 +189,14 @@
 
 ---
 
+### `DEC-023` - Nota Instrumental Derivada, sin Marcas en el LRC
+- **Fecha:** 2026-11-23 · **Estado:** `CONFIRMADA · IMPLEMENTADO`
+- **Contexto:** Hay letras que terminan mucho antes del final del tema y pasajes instrumentales largos entre versos. La última frase quedaba congelada y el video parecía detenido.
+- **Decisión:** La nota se deriva en memoria: un hueco existe cuando la distancia entre dos inicios de verso supera `max(8 s, 2.5 × mediana)`, y hay cola cuando `duración − inicio del último verso` supera ese umbral. La nota ocupa el slot activo; la última frase pasa al slot anterior, atenuada. No se escriben marcas en el LRC ni en los tags, y `parseLrc` no cambia.
+- **Consecuencias:** `instrumentalGap.ts` concentra la lógica pura y sus pruebas; `KaraokeNote.tsx` anima un solo elemento por rAF. Sin BPM válido, el latido usa 4 s y amplitud 0.04.
+
+---
+
 ## 2. Actualizar cuando
 
 - Se tome una nueva decisión técnica, de arquitectura o de diseño de interfaz.

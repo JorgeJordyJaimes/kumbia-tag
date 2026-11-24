@@ -76,6 +76,7 @@ Los demás formatos aceptados (M4A, AAC, AIFF, ASF) usan el estilo neutro alumin
 - **Transición:** se animan `color`, `opacity` y `transform` (300 ms). El `font-size` y el `filter` cambian de golpe para que el layout quede estable antes de medir el ancla; el desplazamiento vertical se anima aparte con 420 ms.
 - **Movimiento:** desplazamiento vertical de renglón a renglón de 420 ms con `translate3d` y transición de 300 ms para color, escala y opacidad.
 - **Pasaje instrumental:** cápsula esmeralda con nota musical que flota 3 px cada 3.2 s; barra esmeralda de 4 px con `scaleX(1 → 0)` y cuenta de 3 s con tres puntos y `Entra en N`.
+- **Nota de hueco instrumental:** `Music2` de 56 px en monitor y 40 px en laptop, `emerald-600`/`emerald-400`. Entrada 0.85 → 1 y opacidad 0 → 1 en 300 ms; latido 1 ↔ 1.06 con período `60000 / BPM` (4 s y 0.04 por defecto). Solo `transform` y `opacity`.
 - **Reduced motion:** el desplazamiento se vuelve instantáneo y la nota y la barra quedan estáticas; la cuenta se sustituye por `Restan N s`.
 
 ---

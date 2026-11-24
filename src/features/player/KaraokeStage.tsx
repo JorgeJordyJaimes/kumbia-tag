@@ -26,11 +26,19 @@ import { useSettingsStore, KaraokeGradientPalette } from "../../stores/useSettin
 import { formatMmSsCc, type KaraokeStageMode as StageMode } from "./karaokeUtils";
 import { groupStanzas } from "./stanzaUtils";
 import { StanzaLyricsView } from "./StanzaLyricsView";
+import {
+  analyzeInstrumentalGaps,
+  getDisplayStateForActiveIndex,
+} from "./instrumentalGap";
 
 interface KaraokeStageProps {
   lines: LyricLine[];
   activeIndex: number;
   synced: boolean;
+  /** Duración total del tema, en segundos. */
+  duration?: number;
+  /** BPM del tema, para el latido de la nota instrumental. */
+  bpm?: number | null;
   onSeek: (time: number) => void;
   onFetchOnline?: () => void;
   isLoadingLyrics?: boolean;
@@ -41,6 +49,8 @@ const KaraokeStageComponent: React.FC<KaraokeStageProps> = ({
   lines,
   activeIndex,
   synced,
+  duration = 0,
+  bpm = null,
   onSeek,
   onFetchOnline,
   isLoadingLyrics = false,
@@ -48,6 +58,7 @@ const KaraokeStageComponent: React.FC<KaraokeStageProps> = ({
 }) => {
   const viewportRef = useRef<HTMLDivElement>(null);
   const lineRefs = useRef<(HTMLElement | null)[]>([]);
+  const noteRef = useRef<HTMLElement | null>(null);
   const [translateY, setTranslateY] = useState<number>(0);
   const [userScrolling, setUserScrolling] = useState<boolean>(false);
   const scrollTimeoutRef = useRef<number | null>(null);
@@ -145,6 +156,39 @@ const KaraokeStageComponent: React.FC<KaraokeStageProps> = ({
     [currentLines, synced]
   );
 
+  // Huecos instrumentales derivados (sin tocar LRC ni tags). La nota ocupa el
+  // slot activo cuando el estado es Gap o Tail; nunca convive con una línea activa.
+  const gapAnalysis = useMemo(
+    () => analyzeInstrumentalGaps(currentLines, duration, synced),
+    [currentLines, duration, synced]
+  );
+  const displayState = useMemo(
+    () => getDisplayStateForActiveIndex(activeIndex, gapAnalysis, synced),
+    [activeIndex, gapAnalysis, synced]
+  );
+  const noteInfo = useMemo(() => {
+    if (displayState.kind === "gap") {
+      const gap = gapAnalysis.gaps.find(
+        (item) => item.since === displayState.since
+      );
+      return gap ? { lineIndex: gap.lineIndex, since: gap.since } : null;
+    }
+    if (displayState.kind === "tail") {
+      return gapAnalysis.tail
+        ? { lineIndex: gapAnalysis.tail.lineIndex, since: gapAnalysis.tail.since }
+        : null;
+    }
+    return null;
+  }, [displayState, gapAnalysis]);
+
+  // Índice de foco: fraccionario cuando la nota se intercala entre dos versos.
+  const focusIndex = noteInfo
+    ? displayState.kind === "gap"
+      ? noteInfo.lineIndex + 0.5
+      : currentLines.length
+    : activeIndex;
+  const stanzaFocusIndex = noteInfo ? noteInfo.lineIndex : activeIndex;
+
   // 1. Recalcular desplazamiento automático
   useEffect(() => {
     if (userScrolling) return;
@@ -161,7 +205,10 @@ const KaraokeStageComponent: React.FC<KaraokeStageProps> = ({
     }
 
     const viewport = viewportRef.current;
-    const targetEl = lineRefs.current[targetIndex] || lineRefs.current[0];
+    const isNote = stageMode === "normal" && noteInfo !== null;
+    const targetEl = isNote
+      ? noteRef.current || lineRefs.current[targetIndex] || lineRefs.current[0]
+      : lineRefs.current[targetIndex] || lineRefs.current[0];
 
     if (!viewport || !targetEl) {
       setTranslateY(0);
@@ -183,7 +230,7 @@ const KaraokeStageComponent: React.FC<KaraokeStageProps> = ({
 
     const targetOffset = computeOffset();
     setTranslateY((prev) => (Math.abs(prev - (-targetOffset)) > 0.5 ? -targetOffset : prev));
-  }, [activeIndex, activeSoundingIndex, currentSyncIndex, selectedEditIndex, synced, userScrolling, stageMode, isLaptop, stanzaGrouping]);
+  }, [activeIndex, activeSoundingIndex, currentSyncIndex, selectedEditIndex, synced, userScrolling, stageMode, isLaptop, stanzaGrouping, noteInfo]);
 
   // 2. Control de rueda del ratón manual con reanudación automática tras 3.2s
   const handleWheel = (e: React.WheelEvent) => {
@@ -207,7 +254,10 @@ const KaraokeStageComponent: React.FC<KaraokeStageProps> = ({
         : activeIndex;
 
     const viewport = viewportRef.current;
-    const targetEl = lineRefs.current[targetIndex];
+    const targetEl =
+      stageMode === "normal" && noteInfo
+        ? noteRef.current
+        : lineRefs.current[targetIndex];
     if (viewport && targetEl) {
       const viewportHeight = viewport.clientHeight;
       const lineTop = targetEl.offsetTop;
@@ -840,7 +890,12 @@ const KaraokeStageComponent: React.FC<KaraokeStageProps> = ({
             {isStanzaNormal ? (
               <StanzaLyricsView
                 grouping={stanzaGrouping}
-                activeIndex={activeIndex}
+                focusIndex={focusIndex}
+                stanzaFocusIndex={stanzaFocusIndex}
+                noteLineIndex={noteInfo ? noteInfo.lineIndex : -1}
+                noteSince={noteInfo ? noteInfo.since : 0}
+                noteBpm={bpm}
+                noteRef={noteRef}
                 synced={synced}
                 isLaptop={isLaptop}
                 userScrolling={userScrolling}

@@ -4,7 +4,14 @@ import { StanzaView } from "./StanzaView";
 
 interface StanzaLyricsViewProps {
   grouping: StanzaGrouping;
-  activeIndex: number;
+  /** Índice de foco; puede ser fraccionario cuando ocupa el slot la nota. */
+  focusIndex: number;
+  /** Índice entero que decide qué estrofa se marca como activa. */
+  stanzaFocusIndex: number;
+  noteLineIndex: number;
+  noteSince: number;
+  noteBpm?: number | null;
+  noteRef: React.MutableRefObject<HTMLElement | null>;
   synced: boolean;
   isLaptop: boolean;
   userScrolling: boolean;
@@ -19,7 +26,12 @@ interface StanzaLyricsViewProps {
  */
 export const StanzaLyricsView: React.FC<StanzaLyricsViewProps> = ({
   grouping,
-  activeIndex,
+  focusIndex,
+  stanzaFocusIndex,
+  noteLineIndex,
+  noteSince,
+  noteBpm,
+  noteRef,
   synced,
   isLaptop,
   userScrolling,
@@ -49,7 +61,12 @@ export const StanzaLyricsView: React.FC<StanzaLyricsViewProps> = ({
           key={stanza.index}
           stanza={stanza}
           totalStanzas={totalStanzas}
-          activeIndex={activeIndex}
+          focusIndex={focusIndex}
+          stanzaFocusIndex={stanzaFocusIndex}
+          noteLineIndex={noteLineIndex}
+          noteSince={noteSince}
+          noteBpm={noteBpm}
+          noteRef={noteRef}
           synced={synced}
           isLaptop={isLaptop}
           userScrolling={userScrolling}
