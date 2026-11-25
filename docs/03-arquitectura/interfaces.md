@@ -27,6 +27,9 @@ El frontend no llama a `invoke` de forma dispersa: **toda** la comunicación pas
 | **`read_tracks_metadata`** | `paths: String[]` | `AudioMetadata[]` | Lee metadatos de pistas concretas, en paralelo con Rayon. Omite pistas inexistentes o no soportadas sin abortar el lote. |
 | **`save_tracks_metadata`** | `updates: MetadataUpdate[]` | `BatchOperationReport` | Escribe físicamente los metadatos y emite `save-metadata-progress` por archivo. |
 | **`read_track_cover`** | `path: String` | `Option<String>` | Extrae la carátula incrustada y la devuelve como base64 (`image/jpeg`, `image/png`, etc.). |
+| **`read_artist_portrait`** | `name: String` | `Option<String>` | Devuelve el retrato local del artista como base64 WebP, o `null` si no existe. |
+| **`save_artist_portrait`** | `name: String`, `dataBase64: String` | `()` | Guarda el retrato WebP de hasta 512 px en `AppData/artists`. No toca el audio. |
+| **`delete_artist_portrait`** | `name: String` | `()` | Elimina el retrato local; la cabecera vuelve a la portada del primer disco. |
 | **`read_audio_file`** | `path: String` | `Vec<u8>` | Respaldo binario de lectura cuando el protocolo directo de Tauri no tiene acceso a la unidad. Límite: 350 MB. |
 | **`analyze_batch`** | `paths: String[]`, `precisionMode?: String` | `()` | Despacha el análisis DSP en Rayon y emite `dsp-progress`, `audio-analyzed` y `dsp-complete`. |
 | **`analyze_audio_features`** | `paths: String[]`, `precisionMode?: String` | `()` | Alias retrocompatible de `analyze_batch`. |

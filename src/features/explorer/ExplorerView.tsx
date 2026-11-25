@@ -43,6 +43,7 @@ import {
 } from "./grouping";
 import { explorerSession, type ExplorerDensityMode } from "./sessionState";
 import { CoverArtImage } from "./CoverArtImage";
+import { ArtistPortrait } from "./ArtistPortrait";
 import { ArtistAvatar } from "./ArtistAvatar";
 
 
@@ -855,27 +856,14 @@ export const ExplorerView: React.FC = () => {
                     )}
                   </button>
 
-                  {/* Foto / Avatar del Artista o Grupo (Carga sin lag mediante caché lazy) */}
-                  <div className={`${isLaptop ? "w-11 h-11" : "w-14 h-14"} rounded-lg overflow-hidden ring-2 ring-emerald-500/40 shadow-xl relative bg-black/60 flex-shrink-0 flex items-center justify-center`}>
-                    {artistPhotoTrack ? (
-                      <CoverArtImage
-                        key={artistPhotoTrack.path}
-                        track={artistPhotoTrack}
-                        isSingle={false}
-                        title={activeArtist.key}
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <span className="text-emerald-400 font-black text-lg">
-                        {activeArtist.key
-                          .split(" ")
-                          .map((w) => w[0])
-                          .filter(Boolean)
-                          .slice(0, 2)
-                          .join("")
-                          .toUpperCase() || "♪"}
-                      </span>
-                    )}
+                  {/* Retrato del artista/grupo: foto local con respaldo a la portada del primer disco */}
+                  <div className={`${isLaptop ? "w-11 h-11" : "w-14 h-14"} group rounded-lg overflow-hidden ring-2 ring-emerald-500/40 shadow-xl relative bg-black/60 flex-shrink-0 flex items-center justify-center`}>
+                    <ArtistPortrait
+                      key={activeArtist.key}
+                      artistKey={activeArtist.key}
+                      fallbackTrack={artistPhotoTrack}
+                      isLaptop={isLaptop}
+                    />
                   </div>
 
                   {/* Nombre en Grande y Estadísticas Destacadas Debajo */}

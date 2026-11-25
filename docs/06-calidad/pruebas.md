@@ -43,7 +43,7 @@ cargo check --manifest-path src-tauri/Cargo.toml
   cargo test --manifest-path src-tauri/Cargo.toml
   ```
   Cubre `Bpm`, `MusicalKey` y la allowlist/validación de `security.rs`.
-  **Estado actual:** 9 casos.
+  **Estado actual:** 12 casos.
 - **No hay pruebas de componentes React ni E2E**; eso requeriría una decisión adicional.
 
 ### 1.3. Nivel 3: Verificación Manual

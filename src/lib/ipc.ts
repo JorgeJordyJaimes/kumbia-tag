@@ -43,6 +43,15 @@ export const ipc = {
       invoke<string | null>("read_track_cover", { path }),
   },
 
+  artists: {
+    readPortrait: (name: string) =>
+      invoke<string | null>("read_artist_portrait", { name }),
+    savePortrait: (name: string, dataBase64: string) =>
+      invoke<void>("save_artist_portrait", { name, dataBase64 }),
+    deletePortrait: (name: string) =>
+      invoke<void>("delete_artist_portrait", { name }),
+  },
+
   dsp: {
     analyzeBatch: (paths: string[], precisionMode?: string) =>
       invoke<void>("analyze_batch", { paths, precisionMode }),

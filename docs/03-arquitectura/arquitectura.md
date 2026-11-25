@@ -73,6 +73,7 @@ src-tauri/src/
 ├── commands/               # Controladores de entrada IPC expuestos al frontend
 │   ├── library.rs          # scan_directory, load_library_stream, reindex_library
 │   ├── tags.rs             # read_tracks_metadata, save_tracks_metadata, read_track_cover
+│   ├── artists.rs          # read/save/delete_artist_portrait (WebP en AppData)
 │   ├── dsp.rs              # analyze_batch, analyze_audio_features, cancel_analysis
 │   ├── renamer.rs          # preview_rename, execute_rename, rename_single_file
 │   ├── perf.rs             # perf_export_backend y registro de métricas
@@ -107,7 +108,7 @@ src/
 │   ├── Modal.tsx, Input.tsx, Button.tsx, FormatBadge.tsx
 │   └── SpectrumVisualizer.tsx, PerfDebugPanel.tsx
 ├── features/                # Módulos por dominio funcional
-│   ├── explorer/            # ExplorerView, grouping, sessionState, CoverArtImage, ArtistAvatar
+│   ├── explorer/            # ExplorerView, grouping, sessionState, CoverArtImage, ArtistPortrait, ArtistAvatar
 │   ├── track-table/         # TrackTable, grouping, TableColumns, FolderQuickScrubber
 │   ├── inspector/           # MetadataEditor, fieldUtils, CoverArtDropzone, ExpandedTextModal
 │   ├── player/              # PlayerView, KaraokeStage, karaokeUtils, stanzaUtils, instrumentalGap, KaraokeNote, KaraokeAuroraBackground
@@ -119,10 +120,11 @@ src/
 │   └── export/              # ExportMetadataModal
 ├── services/                # Lógica de infraestructura del frontend
 │   ├── coverCache.ts        # Caché LRU de carátulas
+│   ├── artistPortrait.ts    # Caché en memoria de retratos de artista
 │   ├── equalizerService.ts  # Grafo Web Audio de 20 bandas
 │   ├── lyricsService.ts     # Parseo LRC y LRCLIB
 │   ├── kumbiaSoundExport.ts # CSV RFC 4180 de 31 columnas
-│   ├── imageOptimizer.ts    # Compresión preventiva de carátulas
+│   ├── imageOptimizer.ts    # Carátulas JPEG 2048 y retratos WebP 512
 │   └── virtualDjService.ts  # Orquestación de importación VirtualDJ
 ├── stores/                  # 9 stores Zustand por dominio
 ├── hooks/                   # useTauriEvent, useFileSystem

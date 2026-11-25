@@ -197,6 +197,14 @@
 
 ---
 
+### `DEC-024` - Retrato de Artista Local en AppData, fuera del Audio
+- **Fecha:** 2026-11-25 · **Estado:** `CONFIRMADA · IMPLEMENTADO`
+- **Contexto:** La cabecera del Explorador mostraba la portada del primer disco como identidad del artista. No representa al intérprete y obliga a leer una carátula completa solo para el avatar.
+- **Decisión:** El retrato se guarda como WebP de hasta 512 px en `%APPDATA%/com.kumbiatag.app/artists/{slug}-{hash}.webp`. Se asigna desde la cabecera con un selector de archivo y se elimina con `×`. Si no existe, se usa la portada del primer disco como respaldo. No se escribe en los tags ni se modifica el audio.
+- **Consecuencias:** Nuevos comandos `read_artist_portrait`, `save_artist_portrait` y `delete_artist_portrait`; servicio `artistPortrait.ts` con caché en memoria y componente `ArtistPortrait`. No afecta al rendimiento del listado: es una imagen por artista, no por pista.
+
+---
+
 ## 2. Actualizar cuando
 
 - Se tome una nueva decisión técnica, de arquitectura o de diseño de interfaz.
