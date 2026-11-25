@@ -3,6 +3,7 @@ import { Camera, Maximize2, X } from "lucide-react";
 import type { AudioMetadata } from "../../types";
 import { CoverArtImage } from "./CoverArtImage";
 import { ImagePreviewModal } from "./ImagePreviewModal";
+import { getCachedCoverSync, getTrackCoverBase64 } from "../../services/coverCache";
 import { optimizeArtistPortrait } from "../../services/imageOptimizer";
 import {
   getCachedArtistPortrait,
@@ -45,6 +46,7 @@ export const ArtistPortrait: React.FC<ArtistPortraitProps> = ({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [fallbackCover, setFallbackCover] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -60,6 +62,55 @@ export const ArtistPortrait: React.FC<ArtistPortraitProps> = ({
       active = false;
     };
   }, [artistKey]);
+
+  useEffect(() => {
+    if (portrait || !fallbackTrack?.path) {
+      setFallbackCover(null);
+      return;
+    }
+
+    const direct = fallbackTrack.cover_base64;
+    if (direct) {
+      setFallbackCover(
+        direct.startsWith("data:") ? direct : `data:image/jpeg;base64,${direct}`
+      );
+      return;
+    }
+
+    if (!fallbackTrack.has_cover) {
+      setFallbackCover(null);
+      return;
+    }
+
+    let active = true;
+    const cached = getCachedCoverSync(fallbackTrack.path);
+    if (cached) {
+      setFallbackCover(
+        cached.startsWith("data:") ? cached : `data:image/jpeg;base64,${cached}`
+      );
+      return;
+    }
+
+    getTrackCoverBase64(fallbackTrack.path).then((base64) => {
+      if (!active || !base64) return;
+      setFallbackCover(
+        base64.startsWith("data:")
+          ? base64
+          : `data:image/jpeg;base64,${base64}`
+      );
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [
+    portrait,
+    fallbackTrack?.path,
+    fallbackTrack?.has_cover,
+    fallbackTrack?.cover_base64,
+  ]);
+
+  const previewSrc = portrait ?? fallbackCover;
 
   const handlePick = () => {
     inputRef.current?.click();
@@ -131,12 +182,12 @@ export const ArtistPortrait: React.FC<ArtistPortraitProps> = ({
         onChange={handleFile}
       />
 
-      {portrait && (
+      {previewSrc && (
         <button
           type="button"
           onClick={() => setPreviewOpen(true)}
-          title="Ver foto en grande"
-          aria-label="Ver foto en grande"
+          title={portrait ? "Ver foto en grande" : "Ver portada en grande"}
+          aria-label={portrait ? "Ver foto en grande" : "Ver portada en grande"}
           className="absolute top-0.5 left-0.5 z-10 flex h-5 w-5 items-center justify-center rounded-full border border-emerald-400/40 bg-black/80 text-emerald-300 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400"
         >
           <Maximize2 className={`${isLaptop ? "h-2.5 w-2.5" : "h-3 w-3"}`} />
@@ -187,8 +238,8 @@ export const ArtistPortrait: React.FC<ArtistPortraitProps> = ({
 
       <ImagePreviewModal
         isOpen={previewOpen}
-        src={portrait}
-        title={artistKey}
+        src={previewSrc}
+        title={portrait ? `Foto de ${artistKey}` : `Portada de ${artistKey}`}
         onClose={() => setPreviewOpen(false)}
       />
     </>

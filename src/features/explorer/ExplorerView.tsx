@@ -1079,15 +1079,15 @@ export const ExplorerView: React.FC = () => {
                         </div>
 
                         {/* 2. Cantante / Artista Principal */}
-                        <div className={`flex items-center justify-center gap-1.5 ${isLaptop ? "text-[11px]" : "text-xs mt-0.5"} text-emerald-300 font-medium`}>
-                          <User className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
+                        <div className={`flex items-center justify-center gap-1.5 ${isLaptop ? "text-xs" : "text-sm mt-0.5"} text-emerald-300 font-medium`}>
+                          <User className="w-4 h-4 text-emerald-400 flex-shrink-0" />
                           <span className="truncate">{activeArtist.key}</span>
                         </div>
 
                         {/* 3. Grupo (si difiere del cantante) */}
                         {currentRelease.groupName && currentRelease.groupName.toLowerCase() !== activeArtist.key.toLowerCase() && (
-                          <div className="flex items-center justify-center gap-1.5 text-xs text-slate-300 font-semibold">
-                            <Users className="w-3.5 h-3.5 text-teal-400 flex-shrink-0" />
+                          <div className={`flex items-center justify-center gap-1.5 ${isLaptop ? "text-xs" : "text-sm"} text-slate-300 font-semibold`}>
+                            <Users className="w-4 h-4 text-teal-400 flex-shrink-0" />
                             <span className="truncate">{currentRelease.groupName}</span>
                           </div>
                         )}
