@@ -108,7 +108,7 @@ src/
 │   ├── Modal.tsx, Input.tsx, Button.tsx, FormatBadge.tsx
 │   └── SpectrumVisualizer.tsx, PerfDebugPanel.tsx
 ├── features/                # Módulos por dominio funcional
-│   ├── explorer/            # ExplorerView, grouping, sessionState, CoverArtImage, ArtistPortrait, ArtistAvatar
+│   ├── explorer/            # ExplorerView, grouping, sessionState, CoverArtImage, ArtistPortrait, ImagePreviewModal, ArtistAvatar
 │   ├── track-table/         # TrackTable, grouping, TableColumns, FolderQuickScrubber
 │   ├── inspector/           # MetadataEditor, fieldUtils, CoverArtDropzone, ExpandedTextModal
 │   ├── player/              # PlayerView, KaraokeStage, karaokeUtils, stanzaUtils, instrumentalGap, KaraokeNote, KaraokeAuroraBackground

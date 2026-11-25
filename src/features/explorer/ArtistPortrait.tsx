@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Camera, X } from "lucide-react";
+import { Camera, Maximize2, X } from "lucide-react";
 import type { AudioMetadata } from "../../types";
 import { CoverArtImage } from "./CoverArtImage";
+import { ImagePreviewModal } from "./ImagePreviewModal";
 import { optimizeArtistPortrait } from "../../services/imageOptimizer";
 import {
   getCachedArtistPortrait,
@@ -43,6 +44,7 @@ export const ArtistPortrait: React.FC<ArtistPortraitProps> = ({
   );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [previewOpen, setPreviewOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -89,6 +91,7 @@ export const ArtistPortrait: React.FC<ArtistPortraitProps> = ({
     try {
       await removeArtistPortrait(artistKey);
       setPortrait(null);
+      setPreviewOpen(false);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "No se pudo quitar la foto"
@@ -127,6 +130,18 @@ export const ArtistPortrait: React.FC<ArtistPortraitProps> = ({
         className="hidden"
         onChange={handleFile}
       />
+
+      {portrait && (
+        <button
+          type="button"
+          onClick={() => setPreviewOpen(true)}
+          title="Ver foto en grande"
+          aria-label="Ver foto en grande"
+          className="absolute top-0.5 left-0.5 z-10 flex h-5 w-5 items-center justify-center rounded-full border border-emerald-400/40 bg-black/80 text-emerald-300 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400"
+        >
+          <Maximize2 className={`${isLaptop ? "h-2.5 w-2.5" : "h-3 w-3"}`} />
+        </button>
+      )}
 
       <button
         type="button"
@@ -169,6 +184,13 @@ export const ArtistPortrait: React.FC<ArtistPortraitProps> = ({
           {error}
         </span>
       )}
+
+      <ImagePreviewModal
+        isOpen={previewOpen}
+        src={portrait}
+        title={artistKey}
+        onClose={() => setPreviewOpen(false)}
+      />
     </>
   );
 };

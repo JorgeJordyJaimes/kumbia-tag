@@ -840,7 +840,7 @@ export const ExplorerView: React.FC = () => {
             <header className="border-b border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#070b10] dark:bg-gradient-to-b dark:from-[#0a0f16] dark:via-[#070b10] dark:to-[#050505] flex flex-col flex-shrink-0 z-10 shadow-sm">
               
               {/* Renglón 1: Foto del Artista + Nombre Grande + Play All + Estadísticas Destacadas */}
-              <div className={`px-4 ${isLaptop ? "pt-2 pb-1.5" : "pt-3.5 pb-2.5"} flex items-center justify-between gap-4`}>
+              <div className={`px-4 ${isLaptop ? "pt-2.5 pb-2" : "pt-4 pb-3"} flex items-center justify-between gap-4`}>
                 <div className="flex items-center gap-3.5 min-w-0">
                   {/* Botón para alternar Columna Izquierda (Directorio) */}
                   <button
@@ -857,7 +857,7 @@ export const ExplorerView: React.FC = () => {
                   </button>
 
                   {/* Retrato del artista/grupo: foto local con respaldo a la portada del primer disco */}
-                  <div className={`${isLaptop ? "w-11 h-11" : "w-14 h-14"} group rounded-lg overflow-hidden ring-2 ring-emerald-500/40 shadow-xl relative bg-black/60 flex-shrink-0 flex items-center justify-center`}>
+                  <div className={`${isLaptop ? "w-12 h-12" : "w-16 h-16"} group rounded-lg overflow-hidden ring-2 ring-emerald-500/40 shadow-xl relative bg-black/60 flex-shrink-0 flex items-center justify-center`}>
                     <ArtistPortrait
                       key={activeArtist.key}
                       artistKey={activeArtist.key}
@@ -869,21 +869,21 @@ export const ExplorerView: React.FC = () => {
                   {/* Nombre en Grande y Estadísticas Destacadas Debajo */}
                   <div className="min-w-0">
                     <div className="flex items-center gap-2.5">
-                      <h2 className={`${isLaptop ? "text-lg sm:text-xl" : "text-xl sm:text-2xl"} font-black text-white tracking-tight truncate max-w-md lg:max-w-xl`}>
+                      <h2 className={`${isLaptop ? "text-xl sm:text-2xl" : "text-2xl sm:text-3xl"} font-black text-white tracking-tight truncate max-w-lg lg:max-w-2xl`}>
                         {activeArtist.key}
                       </h2>
                       <button
                         type="button"
                         onClick={handlePlayAllArtist}
-                        className="w-7 h-7 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 flex items-center justify-center shadow-[0_0_12px_rgba(52,211,153,0.4)] transition active:scale-95 flex-shrink-0"
+                        className="w-8 h-8 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 flex items-center justify-center shadow-[0_0_12px_rgba(52,211,153,0.4)] transition active:scale-95 flex-shrink-0"
                         title="Reproducir todo este artista"
                       >
-                        <Play className="w-3.5 h-3.5 fill-slate-950 text-slate-950 ml-0.5" />
+                        <Play className="w-4 h-4 fill-slate-950 text-slate-950 ml-0.5" />
                       </button>
                     </div>
 
                     {/* Estadísticas Visibles y Legibles debajo del nombre */}
-                    <div className={`flex items-center gap-2 ${isLaptop ? "text-[11px] mt-0.5" : "text-xs mt-1"} text-slate-300 font-mono truncate`}>
+                    <div className={`flex items-center gap-2 ${isLaptop ? "text-xs mt-1" : "text-sm mt-1.5"} text-slate-300 font-mono truncate`}>
                       <span className="text-emerald-400 font-bold">
                         ▶ {getArtistPlayCount(activeArtist.key) || activeArtist.totalPlays} reproducciones
                       </span>
