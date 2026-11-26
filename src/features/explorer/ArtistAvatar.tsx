@@ -1,24 +1,70 @@
 import React, { useEffect, useRef, useState } from "react";
 import type { AudioMetadata } from "../../types";
 import { getCachedCoverThumbSync, getTrackCoverThumbnail } from "../../services/coverCache";
+import {
+  getCachedArtistPortrait,
+  loadArtistPortrait,
+  subscribeArtistPortrait,
+} from "../../services/artistPortrait";
 
 interface ArtistAvatarProps {
+  artistKey?: string;
   tracks: AudioMetadata[];
   isSelected: boolean;
   initials: string;
 }
 
 /**
- * Avatar de artista con miniatura real de carátula y fallback a iniciales.
+ * Avatar de artista con foto de artista/grupo prioritaria, respaldo a miniatura
+ * real de carátula de disco y fallback final a iniciales.
  */
 const ArtistAvatarComponent: React.FC<ArtistAvatarProps> = ({
+  artistKey,
   tracks,
   isSelected,
   initials,
 }) => {
+  const [portraitUrl, setPortraitUrl] = useState<string | null>(() =>
+    artistKey ? getCachedArtistPortrait(artistKey) : null
+  );
   const [coverUrl, setCoverUrl] = useState<string | null>(null);
 
+  // 1. Cargar y suscribir la foto personalizada del artista (AppData/artists)
   useEffect(() => {
+    if (!artistKey) {
+      setPortraitUrl(null);
+      return;
+    }
+
+    let cancelled = false;
+    const cached = getCachedArtistPortrait(artistKey);
+    if (cached) {
+      setPortraitUrl(cached);
+    } else {
+      loadArtistPortrait(artistKey).then((url) => {
+        if (!cancelled && url) {
+          setPortraitUrl(url);
+        }
+      });
+    }
+
+    // Sincronización en vivo cuando el usuario sube o elimina una foto desde cualquier punto
+    const unsubscribe = subscribeArtistPortrait((name, url) => {
+      if (name === artistKey) {
+        setPortraitUrl(url);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+      unsubscribe();
+    };
+  }, [artistKey]);
+
+  // 2. Respaldo a la carátula del disco si no hay foto personalizada de artista
+  useEffect(() => {
+    if (portraitUrl) return;
+
     let cancelled = false;
     const coverTrack = tracks.find((t) => t.cover_base64 || t.has_cover);
     if (!coverTrack) {
@@ -45,22 +91,40 @@ const ArtistAvatarComponent: React.FC<ArtistAvatarProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [tracks]);
+  }, [tracks, portraitUrl]);
 
-  const src = coverUrl ? (coverUrl.startsWith("data:") ? coverUrl : `data:image/jpeg;base64,${coverUrl}`) : null;
+  // La foto de artista tiene prioridad absoluta sobre la carátula del disco
+  const activeUrl = portraitUrl || coverUrl;
+  const src = activeUrl
+    ? activeUrl.startsWith("data:")
+      ? activeUrl
+      : `data:image/jpeg;base64,${activeUrl}`
+    : null;
 
   return (
     <div
-      className={`w-9 h-9 rounded-md flex-shrink-0 overflow-hidden flex items-center justify-center font-bold text-xs shadow-sm border ${
+      className={`w-12 h-12 rounded-lg flex-shrink-0 overflow-hidden flex items-center justify-center font-bold text-sm shadow-sm border transition-all duration-200 ${
         isSelected
-          ? "border-emerald-400/60 shadow-[0_0_8px_rgba(52,211,153,0.3)]"
+          ? "border-emerald-400/80 ring-2 ring-emerald-500/30 shadow-[0_0_12px_rgba(52,211,153,0.35)]"
           : "border-slate-200 dark:border-white/[0.08] bg-slate-100 dark:bg-[#0d1217]"
       }`}
     >
       {src ? (
-        <img src={src} alt={initials} className="w-full h-full object-cover" loading="lazy" decoding="async" />
+        <img
+          src={src}
+          alt={initials}
+          className="w-full h-full object-cover"
+          loading="lazy"
+          decoding="async"
+        />
       ) : (
-        <span className={isSelected ? "text-emerald-500 dark:text-emerald-300" : "text-slate-500 dark:text-slate-400"}>
+        <span
+          className={
+            isSelected
+              ? "text-emerald-500 dark:text-emerald-300"
+              : "text-slate-500 dark:text-slate-400"
+          }
+        >
           {initials}
         </span>
       )}
@@ -73,8 +137,7 @@ ArtistAvatar.displayName = "ArtistAvatar";
 
 /**
  * Variante perezosa del avatar: solo monta el `ArtistAvatar` (y por tanto lee
- * y decodifica la carátula) cuando el elemento se acerca al viewport. Evita el
- * aluvión de lecturas completas al abrir el Explorador con muchos artistas.
+ * y decodifica la foto o carátula) cuando el elemento se acerca al viewport.
  */
 const LazyArtistAvatarComponent: React.FC<ArtistAvatarProps> = (props) => {
   const ref = useRef<HTMLDivElement | null>(null);
@@ -103,7 +166,7 @@ const LazyArtistAvatarComponent: React.FC<ArtistAvatarProps> = (props) => {
     return (
       <div
         ref={ref}
-        className={`w-9 h-9 rounded-md flex-shrink-0 overflow-hidden flex items-center justify-center font-bold text-xs shadow-sm border ${
+        className={`w-12 h-12 rounded-lg flex-shrink-0 overflow-hidden flex items-center justify-center font-bold text-sm shadow-sm border ${
           props.isSelected
             ? "border-emerald-400/60 bg-slate-100 dark:bg-[#0d1217]"
             : "border-slate-200 dark:border-white/[0.08] bg-slate-100 dark:bg-[#0d1217]"
@@ -123,7 +186,7 @@ const LazyArtistAvatarComponent: React.FC<ArtistAvatarProps> = (props) => {
   }
 
   return (
-    <div ref={ref} className="w-9 h-9 flex-shrink-0">
+    <div ref={ref} className="w-12 h-12 flex-shrink-0">
       <ArtistAvatar {...props} />
     </div>
   );

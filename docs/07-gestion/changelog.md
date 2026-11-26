@@ -16,6 +16,8 @@
 
 ### 🎤 Visualizador de Letras — Estrofa Fija
 
+- **Fotos de Artistas en Directorio Lateral y Ampliación Tipográfica (`ArtistAvatar.tsx`, `ExplorerView.tsx`):** Corrección del bug por el cual el listado lateral izquierdo siempre mostraba la carátula del primer disco en lugar de la foto personalizada cargada para el cantante o grupo. Se conectó `ArtistAvatar` con `artistPortrait.ts` (suscripción reactiva en vivo y caché) para proyectar prioritariamente el retrato del artista. Se incrementó el tamaño de los avatares a 48 px (`w-12 h-12`, `rounded-lg`) y la fuente de los nombres a `text-sm font-semibold` (con tooltip `title` y ancho calibrado del panel a 288-320 px en monitor / 240-272 px en laptop) para una óptima legibilidad.
+
 - **Fase 1:** `groupStanzas` agrupa versos por cortes explícitos, pausas, pasajes instrumentales y un tope de 6 líneas. Incluye mapa inverso línea → estrofa y 10 pruebas.
 - **Fase 2:** nuevo render del modo normal con `StanzaLyricsView`, `StanzaView`, `LyricRow` memoizado e `InstrumentalPassage`, sobre el fondo Aurora y el texto centrado de `main`.
 - **Fase 3:** `InstrumentalTimeline` con barra esmeralda `scaleX(1 → 0)`, cuenta de entrada de 3 s sincronizada con tres puntos que se apagan, nota musical flotante en el pasaje activo, reanclaje en seek/pausa/reanudación y fallback de texto con `prefers-reduced-motion`.

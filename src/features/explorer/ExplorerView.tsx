@@ -633,7 +633,7 @@ export const ExplorerView: React.FC = () => {
       {/* COLUMNA 1: DIRECTORIO DE ARTISTAS / CANTANTES (Left Panel Colapsable) */}
       {/* ========================================================================= */}
       {showLeftSidebar && (
-        <aside className={`${isLaptop ? "w-56 md:w-60" : "w-64 md:w-72"} flex-shrink-0 border-r border-slate-200 dark:border-white/[0.08] bg-slate-50 dark:bg-gradient-to-b dark:bg-[#06090d] dark:from-[#080c10] dark:to-[#050505] flex flex-col transition-all duration-300 animate-fade-in z-20`}>
+        <aside className={`${isLaptop ? "w-60 md:w-68" : "w-72 md:w-80"} flex-shrink-0 border-r border-slate-200 dark:border-white/[0.08] bg-slate-50 dark:bg-gradient-to-b dark:bg-[#06090d] dark:from-[#080c10] dark:to-[#050505] flex flex-col transition-all duration-300 animate-fade-in z-20`}>
           
           {/* Menú Desplegable "Navegar Por" y Filtro Secundario de Género Disponible */}
           <div className="p-2.5 border-b border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#090d12] space-y-2">
@@ -823,7 +823,7 @@ export const ExplorerView: React.FC = () => {
                       setSelectedArtistKey(g.key);
                       setSelectedReleaseId(null);
                     }}
-                    className={`p-2.5 text-xs flex items-center gap-3 cursor-pointer transition-colors ${
+                    className={`px-3 py-2.5 flex items-center gap-3.5 cursor-pointer transition-colors ${
                       isSelected
                         ? "bg-gradient-to-r from-emerald-100 to-transparent text-emerald-800 border-l-4 border-emerald-500 font-semibold dark:from-emerald-950/70 dark:text-emerald-200 dark:border-emerald-400"
                         : "hover:bg-slate-100 text-slate-700 dark:hover:bg-white/[0.03] dark:text-slate-300"
@@ -831,21 +831,31 @@ export const ExplorerView: React.FC = () => {
                   >
                     {/* Real Cover Thumbnail or Initials Avatar */}
                     <LazyArtistAvatar
+                      artistKey={g.key !== "(Sin especificar)" ? g.key : undefined}
                       tracks={g.tracks}
                       isSelected={isSelected}
                       initials={initials}
                     />
 
                     <div className="min-w-0 flex-1">
-                      <div className="truncate font-medium">{g.key}</div>
-                      <div className="text-[10px] text-slate-400 font-mono mt-0.5 flex items-center gap-1.5">
+                      <div
+                        className={`truncate text-sm font-semibold tracking-tight ${
+                          isSelected
+                            ? "text-emerald-900 dark:text-emerald-300 font-bold"
+                            : "text-slate-800 dark:text-slate-100"
+                        }`}
+                        title={g.key}
+                      >
+                        {g.key}
+                      </div>
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono mt-1 flex items-center gap-1.5">
                         <span>
                           {g.count} {g.count === 1 ? "tema" : "temas"}
                         </span>
                         {artistPlays > 0 && (
                           <>
                             <span>·</span>
-                            <span className="text-emerald-400 font-bold">▶ {artistPlays}</span>
+                            <span className="text-emerald-500 dark:text-emerald-400 font-bold">▶ {artistPlays}</span>
                           </>
                         )}
                       </div>
