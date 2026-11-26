@@ -29,6 +29,7 @@
 - **Color de la letra:** 6 opciones (Esmeralda, Tinta, Ámbar, Cielo, Rosa y Violeta) con botón rápido en el escenario y selector en el panel de herramientas; el resplandor del verso activo hereda el color elegido.
 - **Nota instrumental:** ahora espera 3,5 s tras el inicio de la última línea para no ocultar la frase final de la canción.
 - **Modo claro del fondo:** orbes más saturados y viñeta oscura tenue para evitar el aspecto lavado.
+- **Modo claro del Explorador:** se completaron las variantes claras del encabezado, las pestañas, la tabla de temas, el carrusel, Voces Similares, Estadísticas y la barra lateral derecha; el modo oscuro conserva el aspecto anterior.
 - Cada estrofa lleva cabecera monoespaciada con `Estrofa N / total` a la izquierda y el tiempo `MM:SS` a la derecha.
 - El verso activo se distingue por color esmeralda, `font-black`, tamaño mayor, `scale-[1.03]` y resplandor; los contiguos se atenúan por distancia (70 %, 45 %, 20 % y oculto).
 - **Se conserva el desplazamiento vertical de renglón a renglón de 420 ms**, el movimiento original preferido por el propietario; las estrofas se apilan dentro de ese flujo.
