@@ -93,7 +93,7 @@ const KaraokeStageComponent: React.FC<KaraokeStageProps> = ({
   const karaokeGradientPalette = useSettingsStore((s) => s.karaokeGradientPalette);
   const setKaraokeGradientPalette = useSettingsStore((s) => s.setKaraokeGradientPalette);
 
-  const palettesList: KaraokeGradientPalette[] = ["emerald", "violet", "sunset", "ocean"];
+  const palettesList = Object.keys(KARAOKE_PALETTES) as KaraokeGradientPalette[];
   const handleCyclePalette = (e: React.MouseEvent) => {
     e.stopPropagation();
     const currIdx = palettesList.indexOf(karaokeGradientPalette);

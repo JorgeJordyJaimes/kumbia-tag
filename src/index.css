@@ -654,3 +654,9 @@ html[data-fx="min"] * {
     animation: none !important;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .aurora-orb {
+    animation: none !important;
+  }
+}

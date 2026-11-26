@@ -213,6 +213,14 @@
 
 ---
 
+### `DEC-026` - Fondo Aurora Vivaz y Reactivo al Audio
+- **Fecha:** 2026-11-25 · **Estado:** `CONFIRMADA · IMPLEMENTADO`
+- **Contexto:** El gradiente Aurora era demasiado tenue y estático; el escenario se percibía plano y la música solo tenía reflejo visual en el micro-espectro.
+- **Decisión:** Sustituir los orbes suaves por una malla de **tres orbes saturados + un hueco central**, con un scrim radial que protege la legibilidad. Añadir dos paletas (**Cítrico Neón** y **Caramelo Neón**) y una reacción al espectro (graves y medios) escrita por rAF sobre variables CSS (`--aurora-pulse`, `--aurora-energy`), sin re-renderizar React. Respeta `prefers-reduced-motion` y el interruptor de pausa.
+- **Consecuencias:** `auroraEnergy.ts` (puro, con pruebas) y `KaraokeAuroraBackground.tsx`. El fondo escala 1.00–1.07 y su opacidad 0.86–1.00 según el audio; el texto se mantiene legible por el hueco y el scrim centrales.
+
+---
+
 ## 2. Actualizar cuando
 
 - Se tome una nueva decisión técnica, de arquitectura o de diseño de interfaz.

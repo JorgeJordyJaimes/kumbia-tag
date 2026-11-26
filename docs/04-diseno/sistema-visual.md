@@ -62,7 +62,7 @@ Los demás formatos aceptados (M4A, AAC, AIFF, ASF) usan el estilo neutro alumin
 
 | Elemento | Valor |
 | :--- | :--- |
-| Fondo del escenario | Gradiente Aurora (4 paletas bimodales, claro/oscuro) |
+| Fondo del escenario | Malla de gradiente Aurora (6 paletas, reactiva al audio) |
 | Verso activo | Esmeralda `emerald-600` / `emerald-400` con `drop-shadow` |
 | Ya cantado (por encima) | `slate-400` / `slate-500`, 25 % de opacidad, tamaño de previsualización |
 | Verso siguiente | `slate-800` / `slate-200`, 80 % de opacidad, un escalón menor |
@@ -79,6 +79,7 @@ Los demás formatos aceptados (M4A, AAC, AIFF, ASF) usan el estilo neutro alumin
 - **Nota de hueco instrumental:** `Music2` de 56 px en monitor y 40 px en laptop, `emerald-600`/`emerald-400`. Entrada 0.85 → 1 y opacidad 0 → 1 en 300 ms; latido 1 ↔ 1.06 con período `60000 / BPM` (4 s y 0.04 por defecto). Solo `transform` y `opacity`.
 - **Retrato de artista:** 64 px en monitor y 48 px en laptop, WebP de 512 px guardado en `AppData/artists`. Respaldo: portada del primer disco. Al pasar el ratón aparecen tres acciones: previsualizar en grande, cambiar la foto y eliminarla.
 - **Miniaturas de carátula:** JPEG de 256 px, cacheadas por hash en `AppData/covers`; la rejilla y la barra lateral las usan en lugar de la portada completa.
+- **Fondo del escenario:** 3 orbes saturados + hueco central; la capa escala 1.00–1.07 y su opacidad 0.86–1.00 con los graves del espectro. Se actualiza por rAF sobre variables CSS (`--aurora-pulse`, `--aurora-energy`), sin re-render de React. Scrim radial central para el contraste. Paletas: Esmeralda, Violeta, Atardecer, Océano, Cítrico y Caramelo.
 - **Reduced motion:** el desplazamiento se vuelve instantáneo y la nota y la barra quedan estáticas; la cuenta se sustituye por `Restan N s`.
 
 ---

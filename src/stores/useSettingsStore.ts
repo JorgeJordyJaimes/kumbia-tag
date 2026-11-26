@@ -2,7 +2,13 @@ import { create } from "zustand";
 import { applyFxToDOM } from "./useFxStore";
 
 export type ScreenDensityMode = "laptop" | "monitor";
-export type KaraokeGradientPalette = "emerald" | "violet" | "sunset" | "ocean";
+export type KaraokeGradientPalette =
+  | "emerald"
+  | "violet"
+  | "sunset"
+  | "ocean"
+  | "citrus"
+  | "candy";
 
 interface SettingsState {
   densityMode: ScreenDensityMode;
@@ -62,7 +68,14 @@ export function getStoredGradientPalette(): KaraokeGradientPalette {
   if (typeof window === "undefined") return "emerald";
   try {
     const val = localStorage.getItem(GRADIENT_PALETTE_KEY);
-    if (val === "emerald" || val === "violet" || val === "sunset" || val === "ocean") {
+    if (
+      val === "emerald" ||
+      val === "violet" ||
+      val === "sunset" ||
+      val === "ocean" ||
+      val === "citrus" ||
+      val === "candy"
+    ) {
       return val as KaraokeGradientPalette;
     }
   } catch {
