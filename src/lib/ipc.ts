@@ -41,6 +41,8 @@ export const ipc = {
       invoke<BatchOperationReport>("save_tracks_metadata", { updates }),
     readTrackCover: (path: string) =>
       invoke<string | null>("read_track_cover", { path }),
+    readTrackCoverThumbnail: (path: string) =>
+      invoke<string | null>("read_track_cover_thumbnail", { path }),
   },
 
   artists: {

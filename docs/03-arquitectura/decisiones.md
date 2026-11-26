@@ -205,6 +205,14 @@
 
 ---
 
+### `DEC-025` - Miniaturas de Carátula JPEG Cacheadas por Hash
+- **Fecha:** 2026-11-25 · **Estado:** `CONFIRMADA · IMPLEMENTADO`
+- **Contexto:** El Explorador decodificaba carátulas a resolución completa (hasta 1500 px) para avatares de 36–100 px, disparando cientos de lecturas del disco USB y consumiendo memoria.
+- **Decisión:** El backend genera una miniatura **JPEG de hasta 256 px** por cada carátula, cacheada en `%APPDATA%/com.kumbiatag.app/covers/{hash}.jpg` con la clave derivada del hash FNV-1a de los bytes originales. El formato es JPEG (no WebP) por compatibilidad universal y porque el codificador WebP de `image` solo admite lossless. La carátula completa sigue disponible para el reproductor y el inspector.
+- **Consecuencias:** Comando `read_track_cover_thumbnail`, módulo `infrastructure/cover_thumb.rs` y caché en memoria de hasta 256 miniaturas en `coverCache.ts`. Varias pistas que comparten carátula comparten una única miniatura.
+
+---
+
 ## 2. Actualizar cuando
 
 - Se tome una nueva decisión técnica, de arquitectura o de diseño de interfaz.

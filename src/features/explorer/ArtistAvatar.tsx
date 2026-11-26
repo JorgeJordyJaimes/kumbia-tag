@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import type { AudioMetadata } from "../../types";
-import { getCachedCoverSync, getTrackCoverBase64 } from "../../services/coverCache";
+import { getCachedCoverThumbSync, getTrackCoverThumbnail } from "../../services/coverCache";
 
 interface ArtistAvatarProps {
   tracks: AudioMetadata[];
@@ -29,7 +29,7 @@ const ArtistAvatarComponent: React.FC<ArtistAvatarProps> = ({
       setCoverUrl(coverTrack.cover_base64);
       return;
     }
-    const cached = coverTrack.path ? getCachedCoverSync(coverTrack.path) : null;
+    const cached = coverTrack.path ? getCachedCoverThumbSync(coverTrack.path) : null;
     if (cached) {
       setCoverUrl(cached);
       return;
@@ -37,7 +37,7 @@ const ArtistAvatarComponent: React.FC<ArtistAvatarProps> = ({
     if (coverTrack.has_cover && coverTrack.path) {
       (async () => {
         try {
-          const b64 = await getTrackCoverBase64(coverTrack.path);
+          const b64 = await getTrackCoverThumbnail(coverTrack.path);
           if (!cancelled && b64) setCoverUrl(b64);
         } catch {}
       })();

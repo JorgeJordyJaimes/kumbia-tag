@@ -1,5 +1,7 @@
 use std::path::Path;
 use rayon::prelude::*;
+use tauri::Manager;
+use base64::Engine as _;
 use crate::app::BatchTagger;
 use crate::domain::metadata::{AudioMetadata, MetadataUpdate};
 use crate::domain::track::BatchOperationReport;
@@ -64,6 +66,36 @@ pub async fn read_track_cover(path: String) -> Result<Option<String>, String> {
         crate::infrastructure::fs::validate_audio_file_path(p)?;
         let registry = TagRepositoryRegistry::new();
         registry.read_cover_base64(p)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+pub async fn read_track_cover_thumbnail(
+    app: tauri::AppHandle,
+    path: String,
+) -> Result<Option<String>, String> {
+    let covers_dir = app
+        .path()
+        .app_data_dir()
+        .map_err(|e| e.to_string())?
+        .join("covers");
+
+    tokio::task::spawn_blocking(move || {
+        let p = Path::new(&path);
+        crate::infrastructure::fs::validate_audio_file_path(p)?;
+        let registry = TagRepositoryRegistry::new();
+        let b64 = registry.read_cover_base64(p)?;
+        match b64 {
+            Some(b64) => {
+                let bytes = base64::engine::general_purpose::STANDARD
+                    .decode(&b64)
+                    .map_err(|e| e.to_string())?;
+                crate::infrastructure::cover_thumb::cover_thumbnail_base64(&covers_dir, &bytes)
+            }
+            None => Ok(None),
+        }
     })
     .await
     .map_err(|e| e.to_string())?

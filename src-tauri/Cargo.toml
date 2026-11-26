@@ -34,3 +34,6 @@ base64 = "0.22"
 # Audio Decoding & DSP
 symphonia = { version = "0.5", features = ["all"] }
 rustfft = "6.2"
+
+# Image Processing (thumbnails de carátulas)
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "gif", "bmp", "webp"] }
