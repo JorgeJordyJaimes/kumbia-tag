@@ -120,7 +120,8 @@ src/
 │   ├── virtualdj/           # VirtualDjModal
 │   └── export/              # ExportMetadataModal
 ├── services/                # Lógica de infraestructura del frontend
-│   ├── coverCache.ts        # Caché LRU de carátulas
+│   ├── coverCache.ts        # Caché LRU con presupuesto de bytes (carátulas y miniaturas)
+│   ├── byteLruCache.ts      # LRU genérico medido en bytes
 │   ├── artistPortrait.ts    # Caché en memoria de retratos de artista
 │   ├── equalizerService.ts  # Grafo Web Audio de 20 bandas
 │   ├── lyricsService.ts     # Parseo LRC y LRCLIB
