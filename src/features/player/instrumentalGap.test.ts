@@ -5,6 +5,7 @@ import {
   getDisplayState,
   getNoteAnimationParams,
   getNoteVisual,
+  isNoteVisible,
 } from "./instrumentalGap";
 
 const linesFrom = (times: number[]): LyricLine[] =>
@@ -134,6 +135,26 @@ describe("getDisplayState", () => {
     const secondSong = linesFrom([0, 3, 6, 9]);
     expect(getDisplayState(150, firstSong, 185, true).kind).toBe("tail");
     expect(getDisplayState(150, secondSong, 12, true).kind).toBe("active");
+  });
+});
+
+describe("isNoteVisible", () => {
+  it("espera el hold antes de mostrar la nota en un hueco", () => {
+    const gap = { kind: "gap", since: 9, until: 18 } as const;
+    expect(isNoteVisible(10, gap)).toBe(false);
+    expect(isNoteVisible(12.5, gap)).toBe(true);
+    expect(isNoteVisible(18, gap)).toBe(false);
+  });
+
+  it("en la cola espera el hold y se queda hasta el final", () => {
+    const tail = { kind: "tail", since: 144 } as const;
+    expect(isNoteVisible(146, tail)).toBe(false);
+    expect(isNoteVisible(147.5, tail)).toBe(true);
+    expect(isNoteVisible(185, tail)).toBe(true);
+  });
+
+  it("nunca muestra la nota en estado activo", () => {
+    expect(isNoteVisible(100, { kind: "active", index: 3 })).toBe(false);
   });
 });
 

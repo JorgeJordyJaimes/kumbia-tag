@@ -31,8 +31,9 @@ import { ConfirmModal } from "../../components/ConfirmModal";
 import { AudioMetadata } from "../../types";
 import { ipc } from "../../lib/ipc";
 import { formatDuration } from "../../lib/format";
-import { useSettingsStore, KaraokeGradientPalette } from "../../stores/useSettingsStore";
+import { useSettingsStore, KaraokeGradientPalette, KaraokeLyricColor } from "../../stores/useSettingsStore";
 import { KARAOKE_PALETTES } from "./KaraokeAuroraBackground";
+import { KARAOKE_LYRIC_COLORS } from "./lyricColors";
 import { useShallow } from "zustand/react/shallow";
 import type { LyricLine } from "../../services/lyricsService";
 
@@ -99,6 +100,8 @@ export const PlayerView: React.FC = () => {
     setKaraokeGradientAnimated,
     karaokeGradientPalette,
     setKaraokeGradientPalette,
+    karaokeLyricColor,
+    setKaraokeLyricColor,
   } = useSettingsStore();
   const isLaptop = densityMode === "laptop";
 
@@ -1043,6 +1046,36 @@ export const PlayerView: React.FC = () => {
                       );
                     })}
                   </div>
+                </div>
+              </div>
+
+              {/* Bloque: Color de la Letra del Karaoke */}
+              <div>
+                <h4 className="text-[11px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold mb-2">
+                  Color de la Letra
+                </h4>
+                <div className="grid grid-cols-3 gap-2">
+                  {(Object.keys(KARAOKE_LYRIC_COLORS) as KaraokeLyricColor[]).map(
+                    (colorKey) => {
+                      const color = KARAOKE_LYRIC_COLORS[colorKey];
+                      const isSelected = karaokeLyricColor === colorKey;
+                      return (
+                        <button
+                          key={colorKey}
+                          type="button"
+                          onClick={() => setKaraokeLyricColor(colorKey)}
+                          className={`p-2 rounded-xl border flex items-center gap-2 text-left transition ${
+                            isSelected
+                              ? "bg-emerald-50 dark:bg-emerald-950/30 border-emerald-500 text-slate-900 dark:text-white font-bold shadow-sm"
+                              : "bg-white dark:bg-black/40 border-slate-200 dark:border-white/10 hover:border-slate-300 dark:hover:border-white/20 text-slate-600 dark:text-slate-300"
+                          }`}
+                        >
+                          <span className="text-base">{color.emoji}</span>
+                          <span className="truncate text-[11px]">{color.label}</span>
+                        </button>
+                      );
+                    }
+                  )}
                 </div>
               </div>
 

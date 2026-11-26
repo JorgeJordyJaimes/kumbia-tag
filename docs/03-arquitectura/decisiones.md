@@ -192,7 +192,7 @@
 ### `DEC-023` - Nota Instrumental Derivada, sin Marcas en el LRC
 - **Fecha:** 2026-11-23 · **Estado:** `CONFIRMADA · IMPLEMENTADO`
 - **Contexto:** Hay letras que terminan mucho antes del final del tema y pasajes instrumentales largos entre versos. La última frase quedaba congelada y el video parecía detenido.
-- **Decisión:** La nota se deriva en memoria: un hueco existe cuando la distancia entre dos inicios de verso supera `max(8 s, 2.5 × mediana)`, y hay cola cuando `duración − inicio del último verso` supera ese umbral. La nota ocupa el slot activo; la última frase pasa al slot anterior, atenuada. No se escriben marcas en el LRC ni en los tags, y `parseLrc` no cambia.
+- **Decisión:** La nota se deriva en memoria: un hueco existe cuando la distancia entre dos inicios de verso supera `max(8 s, 2.5 × mediana)`, y hay cola cuando `duración − inicio del último verso` supera ese umbral. La nota ocupa el slot activo 3,5 s después del inicio de la última línea, para no ocultar la frase final; luego esta pasa al slot anterior, atenuada. No se escriben marcas en el LRC ni en los tags, y `parseLrc` no cambia.
 - **Consecuencias:** `instrumentalGap.ts` concentra la lógica pura y sus pruebas; `KaraokeNote.tsx` anima un solo elemento por rAF. Sin BPM válido, el latido usa 4 s y amplitud 0.04.
 
 ---
@@ -217,7 +217,15 @@
 - **Fecha:** 2026-11-25 · **Estado:** `CONFIRMADA · IMPLEMENTADO`
 - **Contexto:** El gradiente Aurora era demasiado tenue y estático; el escenario se percibía plano y la música solo tenía reflejo visual en el micro-espectro.
 - **Decisión:** Sustituir los orbes suaves por una malla de **tres orbes saturados + un hueco central**, con un scrim radial que protege la legibilidad. Añadir dos paletas (**Cítrico Neón** y **Caramelo Neón**) y una reacción al espectro (graves y medios) escrita por rAF sobre variables CSS (`--aurora-pulse`, `--aurora-energy`), sin re-renderizar React. Respeta `prefers-reduced-motion` y el interruptor de pausa.
-- **Consecuencias:** `auroraEnergy.ts` (puro, con pruebas) y `KaraokeAuroraBackground.tsx`. El fondo escala 1.00–1.07 y su opacidad 0.86–1.00 según el audio; el texto se mantiene legible por el hueco y el scrim centrales.
+- **Consecuencias:** `auroraEnergy.ts` (puro, con pruebas) y `KaraokeAuroraBackground.tsx`. El fondo escala 1.00–1.07 y su opacidad 0.86–1.00 según el audio; el texto se mantiene legible por el hueco y el scrim centrales. En modo claro los orbes usan tonos 300/400 y una viñeta oscura tenue para evitar el aspecto lavado.
+
+---
+
+### `DEC-027` - Color del Verso Activo Configurable
+- **Fecha:** 2026-11-25 · **Estado:** `CONFIRMADA · IMPLEMENTADO`
+- **Contexto:** El color del verso activo estaba fijado en esmeralda. El propietario pidió poder cambiarlo con un botón, igual que ya se cambia la paleta del fondo.
+- **Decisión:** Se añaden 6 colores de letra (Esmeralda, Tinta, Ámbar, Cielo, Rosa y Violeta) persistidos en `localStorage`. El color se aplica al verso activo y a su resplandor (`drop-shadow`), manteniendo intacta la jerarquía de grises de los versos inactivos. Se puede ciclar con un botón flotante en el escenario o elegir desde el panel de herramientas.
+- **Consecuencias:** `lyricColors.ts`, `karaokeLyricColor` en `useSettingsStore`, prop `lyricColor` en `LyricRow`, `StanzaView` y `StanzaLyricsView`, además del selector en `PlayerView`. El resplandor usa el color elegido en lugar del esmeralda fijo.
 
 ---
 

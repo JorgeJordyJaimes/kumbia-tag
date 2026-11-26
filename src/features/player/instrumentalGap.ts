@@ -6,6 +6,8 @@ export const MIN_GAP_SECONDS = 8;
 export const GAP_MEDIAN_MULTIPLIER = 2.5;
 /** Duración de la entrada de la nota, en segundos. */
 export const NOTE_ENTRY_SECONDS = 0.3;
+/** Tiempo que la última línea permanece activa antes de ceder el slot a la nota. */
+export const NOTE_HOLD_SECONDS = 3.5;
 
 export interface InstrumentalGap {
   /** Índice de la línea desde la que empieza el hueco. */
@@ -158,6 +160,25 @@ export function getDisplayState(
   const analysis = analyzeInstrumentalGaps(lines, duration, synced);
   const activeIndex = findActiveLineIndex(lines, t);
   return getDisplayStateForActiveIndex(activeIndex, analysis, synced);
+}
+
+/**
+ * Indica si la nota debe ocupar ya el slot activo. La última línea conserva
+ * el foco durante `hold` segundos antes de cederlo, para que no se pierda la
+ * frase final de la canción.
+ */
+export function isNoteVisible(
+  t: number,
+  state: KaraokeDisplayState,
+  hold = NOTE_HOLD_SECONDS
+): boolean {
+  if (state.kind === "gap") {
+    return t >= state.since + hold && t < state.until;
+  }
+  if (state.kind === "tail") {
+    return t >= state.since + hold;
+  }
+  return false;
 }
 
 /**

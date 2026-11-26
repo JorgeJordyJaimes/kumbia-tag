@@ -23,12 +23,14 @@ import { useNavigationStore } from "../../stores/useNavigationStore";
 import { SpectrumVisualizer } from "../../components/SpectrumVisualizer";
 import { KaraokeAuroraBackground, KARAOKE_PALETTES } from "./KaraokeAuroraBackground";
 import { useSettingsStore, KaraokeGradientPalette } from "../../stores/useSettingsStore";
+import { KARAOKE_LYRIC_COLORS } from "./lyricColors";
 import { formatMmSsCc, type KaraokeStageMode as StageMode } from "./karaokeUtils";
 import { groupStanzas } from "./stanzaUtils";
 import { StanzaLyricsView } from "./StanzaLyricsView";
 import {
   analyzeInstrumentalGaps,
   getDisplayStateForActiveIndex,
+  isNoteVisible,
 } from "./instrumentalGap";
 
 interface KaraokeStageProps {
@@ -92,6 +94,20 @@ const KaraokeStageComponent: React.FC<KaraokeStageProps> = ({
   const setKaraokeGradientAnimated = useSettingsStore((s) => s.setKaraokeGradientAnimated);
   const karaokeGradientPalette = useSettingsStore((s) => s.karaokeGradientPalette);
   const setKaraokeGradientPalette = useSettingsStore((s) => s.setKaraokeGradientPalette);
+  const karaokeLyricColor = useSettingsStore((s) => s.karaokeLyricColor);
+  const setKaraokeLyricColor = useSettingsStore((s) => s.setKaraokeLyricColor);
+
+  const lyricColor =
+    KARAOKE_LYRIC_COLORS[karaokeLyricColor] ?? KARAOKE_LYRIC_COLORS.emerald;
+  const lyricColorList = Object.keys(
+    KARAOKE_LYRIC_COLORS
+  ) as (keyof typeof KARAOKE_LYRIC_COLORS)[];
+  const handleCycleLyricColor = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const currIdx = lyricColorList.indexOf(karaokeLyricColor);
+    const nextColor = lyricColorList[(currIdx + 1) % lyricColorList.length];
+    setKaraokeLyricColor(nextColor);
+  };
 
   const palettesList = Object.keys(KARAOKE_PALETTES) as KaraokeGradientPalette[];
   const handleCyclePalette = (e: React.MouseEvent) => {
@@ -162,9 +178,17 @@ const KaraokeStageComponent: React.FC<KaraokeStageProps> = ({
     () => analyzeInstrumentalGaps(currentLines, duration, synced),
     [currentLines, duration, synced]
   );
-  const displayState = useMemo(
+  const [noteVisible, setNoteVisible] = useState(false);
+  const rawDisplayState = useMemo(
     () => getDisplayStateForActiveIndex(activeIndex, gapAnalysis, synced),
     [activeIndex, gapAnalysis, synced]
+  );
+  const displayState = useMemo(
+    () =>
+      noteVisible
+        ? rawDisplayState
+        : ({ kind: "active", index: activeIndex } as const),
+    [noteVisible, rawDisplayState, activeIndex]
   );
   const noteInfo = useMemo(() => {
     if (displayState.kind === "gap") {
@@ -188,6 +212,30 @@ const KaraokeStageComponent: React.FC<KaraokeStageProps> = ({
       : currentLines.length
     : activeIndex;
   const stanzaFocusIndex = noteInfo ? noteInfo.lineIndex : activeIndex;
+
+  // La nota espera un momento para que la última frase se cante antes de ceder
+  // el slot. Se consulta el tiempo de canción sin suscribirse a cada timeupdate.
+  useEffect(() => {
+    if (stageMode !== "normal") {
+      setNoteVisible(false);
+      return;
+    }
+    const check = () => {
+      const state = getDisplayStateForActiveIndex(
+        activeIndex,
+        gapAnalysis,
+        synced
+      );
+      const visible = isNoteVisible(
+        usePlayerStore.getState().currentTime,
+        state
+      );
+      setNoteVisible((prev) => (prev === visible ? prev : visible));
+    };
+    check();
+    const id = window.setInterval(check, 250);
+    return () => window.clearInterval(id);
+  }, [activeIndex, gapAnalysis, synced, stageMode]);
 
   // 1. Recalcular desplazamiento automático
   useEffect(() => {
@@ -586,6 +634,22 @@ const KaraokeStageComponent: React.FC<KaraokeStageProps> = ({
             {/* Separador */}
             <span className="h-3 w-[1px] bg-slate-300 dark:bg-white/15" />
 
+            {/* Ciclar color de la letra */}
+            <button
+              type="button"
+              onClick={handleCycleLyricColor}
+              className="px-2 py-1 text-slate-700 dark:text-slate-200 hover:text-emerald-600 dark:hover:text-emerald-400 flex items-center gap-1 transition"
+              title={`Color de letra: ${lyricColor.label}. Clic para cambiar.`}
+            >
+              <span>{lyricColor.emoji}</span>
+              <span className="hidden sm:inline font-mono text-[10px] uppercase">
+                {lyricColor.label}
+              </span>
+            </button>
+
+            {/* Separador */}
+            <span className="h-3 w-[1px] bg-slate-300 dark:bg-white/15" />
+
             {/* Alternar Animación Pausa/Play */}
             <button
               type="button"
@@ -899,6 +963,7 @@ const KaraokeStageComponent: React.FC<KaraokeStageProps> = ({
                 synced={synced}
                 isLaptop={isLaptop}
                 userScrolling={userScrolling}
+                lyricColor={lyricColor}
                 onSeek={onSeek}
                 lineRefs={lineRefs}
               />

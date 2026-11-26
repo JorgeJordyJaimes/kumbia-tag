@@ -1,6 +1,7 @@
 import React, { useCallback } from "react";
 import type { StanzaGrouping } from "./stanzaUtils";
 import { StanzaView } from "./StanzaView";
+import type { LyricColorConfig } from "./lyricColors";
 
 interface StanzaLyricsViewProps {
   grouping: StanzaGrouping;
@@ -15,6 +16,7 @@ interface StanzaLyricsViewProps {
   synced: boolean;
   isLaptop: boolean;
   userScrolling: boolean;
+  lyricColor: LyricColorConfig;
   onSeek: (time: number) => void;
   lineRefs: React.MutableRefObject<(HTMLElement | null)[]>;
 }
@@ -35,6 +37,7 @@ export const StanzaLyricsView: React.FC<StanzaLyricsViewProps> = ({
   synced,
   isLaptop,
   userScrolling,
+  lyricColor,
   onSeek,
   lineRefs,
 }) => {
@@ -70,6 +73,7 @@ export const StanzaLyricsView: React.FC<StanzaLyricsViewProps> = ({
           synced={synced}
           isLaptop={isLaptop}
           userScrolling={userScrolling}
+          lyricColor={lyricColor}
           onSeek={handleSeek}
           registerRef={registerRef}
         />

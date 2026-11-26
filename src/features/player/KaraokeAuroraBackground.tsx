@@ -47,12 +47,12 @@ export const KARAOKE_PALETTES: Record<KaraokeGradientPalette, PaletteConfig> = {
       glow: "from-emerald-400/30 via-teal-500/15 to-transparent",
     },
     light: {
-      bg: "bg-[#effcf4]",
-      orb1: "bg-emerald-300/60",
-      orb2: "bg-teal-200/55",
-      orb3: "bg-sky-300/45",
-      void: "bg-white/60",
-      glow: "from-emerald-300/25 via-teal-200/15 to-transparent",
+      bg: "bg-[#e6f6ee]",
+      orb1: "bg-emerald-400/55",
+      orb2: "bg-teal-300/50",
+      orb3: "bg-sky-400/45",
+      void: "bg-white/55",
+      glow: "from-emerald-400/25 via-teal-300/15 to-transparent",
     },
   },
   violet: {
@@ -68,11 +68,11 @@ export const KARAOKE_PALETTES: Record<KaraokeGradientPalette, PaletteConfig> = {
       glow: "from-fuchsia-500/30 via-purple-500/15 to-transparent",
     },
     light: {
-      bg: "bg-[#fbf4ff]",
-      orb1: "bg-pink-300/60",
-      orb2: "bg-purple-300/55",
-      orb3: "bg-orange-200/45",
-      void: "bg-white/60",
+      bg: "bg-[#f3e8fb]",
+      orb1: "bg-pink-400/55",
+      orb2: "bg-purple-300/50",
+      orb3: "bg-orange-300/45",
+      void: "bg-white/55",
       glow: "from-fuchsia-300/25 via-purple-200/15 to-transparent",
     },
   },
@@ -89,11 +89,11 @@ export const KARAOKE_PALETTES: Record<KaraokeGradientPalette, PaletteConfig> = {
       glow: "from-orange-400/30 via-amber-400/15 to-transparent",
     },
     light: {
-      bg: "bg-[#fff8ee]",
-      orb1: "bg-orange-300/60",
-      orb2: "bg-rose-200/55",
-      orb3: "bg-amber-200/45",
-      void: "bg-white/60",
+      bg: "bg-[#fdf0df]",
+      orb1: "bg-orange-400/55",
+      orb2: "bg-rose-300/50",
+      orb3: "bg-amber-300/45",
+      void: "bg-white/55",
       glow: "from-orange-300/25 via-amber-200/15 to-transparent",
     },
   },
@@ -110,11 +110,11 @@ export const KARAOKE_PALETTES: Record<KaraokeGradientPalette, PaletteConfig> = {
       glow: "from-cyan-400/30 via-blue-500/15 to-transparent",
     },
     light: {
-      bg: "bg-[#eefaff]",
-      orb1: "bg-sky-300/60",
-      orb2: "bg-cyan-200/55",
-      orb3: "bg-indigo-200/45",
-      void: "bg-white/60",
+      bg: "bg-[#e5f4fc]",
+      orb1: "bg-sky-400/55",
+      orb2: "bg-cyan-300/50",
+      orb3: "bg-indigo-300/45",
+      void: "bg-white/55",
       glow: "from-sky-300/25 via-cyan-200/15 to-transparent",
     },
   },
@@ -131,11 +131,11 @@ export const KARAOKE_PALETTES: Record<KaraokeGradientPalette, PaletteConfig> = {
       glow: "from-lime-400/30 via-violet-500/15 to-transparent",
     },
     light: {
-      bg: "bg-[#fbfdec]",
-      orb1: "bg-lime-300/60",
+      bg: "bg-[#f3fadf]",
+      orb1: "bg-lime-400/55",
       orb2: "bg-violet-300/50",
-      orb3: "bg-yellow-200/50",
-      void: "bg-white/60",
+      orb3: "bg-yellow-300/50",
+      void: "bg-white/55",
       glow: "from-lime-300/25 via-violet-200/15 to-transparent",
     },
   },
@@ -152,11 +152,11 @@ export const KARAOKE_PALETTES: Record<KaraokeGradientPalette, PaletteConfig> = {
       glow: "from-pink-500/30 via-cyan-400/15 to-transparent",
     },
     light: {
-      bg: "bg-[#fdf4fb]",
-      orb1: "bg-pink-300/60",
-      orb2: "bg-cyan-200/55",
-      orb3: "bg-violet-200/50",
-      void: "bg-white/60",
+      bg: "bg-[#fbeaf5]",
+      orb1: "bg-pink-400/55",
+      orb2: "bg-cyan-300/50",
+      orb3: "bg-violet-300/50",
+      void: "bg-white/55",
       glow: "from-pink-300/25 via-cyan-200/15 to-transparent",
     },
   },
@@ -303,7 +303,7 @@ export const KaraokeAuroraBackground: React.FC<KaraokeAuroraBackgroundProps> = (
         className={`absolute inset-0 pointer-events-none ${
           isDark
             ? "bg-[radial-gradient(ellipse_at_center,transparent_66%,rgba(0,0,0,0.38)_100%)]"
-            : "bg-[radial-gradient(ellipse_at_center,transparent_70%,rgba(255,255,255,0.32)_100%)]"
+            : "bg-[radial-gradient(ellipse_at_center,transparent_64%,rgba(15,23,42,0.22)_100%)]"
         }`}
       />
     </div>

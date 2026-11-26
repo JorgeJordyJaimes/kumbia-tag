@@ -26,6 +26,9 @@
 - **Rendimiento del Explorador:** suscripciones con `useShallow` y `React.memo` para cortar los re-renders por `currentTime`/`trackStats`; avatares de la barra lateral en carga perezosa (IntersectionObserver); y miniaturas de carátula JPEG de 256 px cacheadas por hash en `AppData/covers` (comando `read_track_cover_thumbnail`).
 - **Caché por bytes:** carátulas completas y miniaturas usan un LRU con presupuesto de **24 MB** y **8 MB** respectivamente, en lugar de un número fijo de entradas.
 - **Fondo Aurora vivaz y reactivo:** malla de 3 orbes saturados + hueco central, scrim de contraste, dos paletas nuevas (Cítrico Neón y Caramelo Neón) y pulso al espectro de audio escrito por rAF sobre variables CSS.
+- **Color de la letra:** 6 opciones (Esmeralda, Tinta, Ámbar, Cielo, Rosa y Violeta) con botón rápido en el escenario y selector en el panel de herramientas; el resplandor del verso activo hereda el color elegido.
+- **Nota instrumental:** ahora espera 3,5 s tras el inicio de la última línea para no ocultar la frase final de la canción.
+- **Modo claro del fondo:** orbes más saturados y viñeta oscura tenue para evitar el aspecto lavado.
 - Cada estrofa lleva cabecera monoespaciada con `Estrofa N / total` a la izquierda y el tiempo `MM:SS` a la derecha.
 - El verso activo se distingue por color esmeralda, `font-black`, tamaño mayor, `scale-[1.03]` y resplandor; los contiguos se atenúan por distancia (70 %, 45 %, 20 % y oculto).
 - **Se conserva el desplazamiento vertical de renglón a renglón de 420 ms**, el movimiento original preferido por el propietario; las estrofas se apilan dentro de ese flujo.

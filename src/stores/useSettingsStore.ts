@@ -10,6 +10,14 @@ export type KaraokeGradientPalette =
   | "citrus"
   | "candy";
 
+export type KaraokeLyricColor =
+  | "emerald"
+  | "ink"
+  | "amber"
+  | "sky"
+  | "rose"
+  | "violet";
+
 interface SettingsState {
   densityMode: ScreenDensityMode;
   setDensityMode: (mode: ScreenDensityMode) => void;
@@ -22,12 +30,17 @@ interface SettingsState {
   setKaraokeGradientEnabled: (enabled: boolean) => void;
   setKaraokeGradientAnimated: (animated: boolean) => void;
   setKaraokeGradientPalette: (palette: KaraokeGradientPalette) => void;
+
+  // Color del verso activo en el karaoke
+  karaokeLyricColor: KaraokeLyricColor;
+  setKaraokeLyricColor: (color: KaraokeLyricColor) => void;
 }
 
 export const DENSITY_STORAGE_KEY = "kumbia_app_density";
 export const GRADIENT_ENABLED_KEY = "kumbia_karaoke_gradient_enabled";
 export const GRADIENT_ANIMATED_KEY = "kumbia_karaoke_gradient_animated";
 export const GRADIENT_PALETTE_KEY = "kumbia_karaoke_gradient_palette";
+export const LYRIC_COLOR_KEY = "kumbia_karaoke_lyric_color";
 
 export function getStoredDensity(): ScreenDensityMode {
   if (typeof window === "undefined") return "monitor";
@@ -77,6 +90,26 @@ export function getStoredGradientPalette(): KaraokeGradientPalette {
       val === "candy"
     ) {
       return val as KaraokeGradientPalette;
+    }
+  } catch {
+    // ignore
+  }
+  return "emerald";
+}
+
+export function getStoredLyricColor(): KaraokeLyricColor {
+  if (typeof window === "undefined") return "emerald";
+  try {
+    const val = localStorage.getItem(LYRIC_COLOR_KEY);
+    if (
+      val === "emerald" ||
+      val === "ink" ||
+      val === "amber" ||
+      val === "sky" ||
+      val === "rose" ||
+      val === "violet"
+    ) {
+      return val as KaraokeLyricColor;
     }
   } catch {
     // ignore
@@ -150,5 +183,14 @@ export const useSettingsStore = create<SettingsState>((set) => ({
       localStorage.setItem(GRADIENT_PALETTE_KEY, palette);
     } catch {}
     set({ karaokeGradientPalette: palette });
+  },
+
+  karaokeLyricColor: getStoredLyricColor(),
+
+  setKaraokeLyricColor: (color: KaraokeLyricColor) => {
+    try {
+      localStorage.setItem(LYRIC_COLOR_KEY, color);
+    } catch {}
+    set({ karaokeLyricColor: color });
   },
 }));

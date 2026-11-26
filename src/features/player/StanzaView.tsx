@@ -3,6 +3,7 @@ import type { Stanza } from "./stanzaUtils";
 import { LyricRow } from "./LyricRow";
 import { InstrumentalPassage } from "./InstrumentalPassage";
 import { KaraokeNote } from "./KaraokeNote";
+import type { LyricColorConfig } from "./lyricColors";
 
 interface StanzaViewProps {
   stanza: Stanza;
@@ -19,6 +20,7 @@ interface StanzaViewProps {
   synced: boolean;
   isLaptop: boolean;
   userScrolling: boolean;
+  lyricColor: LyricColorConfig;
   onSeek: (time: number) => void;
   registerRef: (index: number, element: HTMLElement | null) => void;
 }
@@ -40,6 +42,7 @@ export const StanzaView: React.FC<StanzaViewProps> = ({
   synced,
   isLaptop,
   userScrolling,
+  lyricColor,
   onSeek,
   registerRef,
 }) => {
@@ -124,6 +127,7 @@ export const StanzaView: React.FC<StanzaViewProps> = ({
                   userScrolling={userScrolling}
                   synced={synced}
                   isLaptop={isLaptop}
+                  lyricColor={lyricColor}
                   onSeek={onSeek}
                   lineIndex={lineIndex}
                   registerRef={registerRef}

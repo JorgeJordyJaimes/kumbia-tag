@@ -37,7 +37,7 @@ cargo check --manifest-path src-tauri/Cargo.toml
   npm run test:watch
   ```
   Cubre `explorer/grouping`, `track-table/grouping`, `inspector/fieldUtils`, `player/karaokeUtils`, `player/stanzaUtils`, `player/instrumentalGap`, `player/auroraEnergy`, `lib/format`, `services/byteLruCache` y `services/kumbiaSoundExport`.
-  **Estado actual:** 10 archivos, 76 casos.
+  **Estado actual:** 10 archivos, 79 casos.
 - **Backend (Rust):**
   ```powershell
   cargo test --manifest-path src-tauri/Cargo.toml
