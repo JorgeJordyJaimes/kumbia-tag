@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import type { AudioMetadata } from "../../types";
 import { getCachedCoverSync, getTrackCoverBase64 } from "../../services/coverCache";
 
@@ -11,7 +11,7 @@ interface ArtistAvatarProps {
 /**
  * Avatar de artista con miniatura real de carátula y fallback a iniciales.
  */
-export const ArtistAvatar: React.FC<ArtistAvatarProps> = ({
+const ArtistAvatarComponent: React.FC<ArtistAvatarProps> = ({
   tracks,
   isSelected,
   initials,
@@ -58,7 +58,7 @@ export const ArtistAvatar: React.FC<ArtistAvatarProps> = ({
       }`}
     >
       {src ? (
-        <img src={src} alt={initials} className="w-full h-full object-cover" />
+        <img src={src} alt={initials} className="w-full h-full object-cover" loading="lazy" decoding="async" />
       ) : (
         <span className={isSelected ? "text-emerald-500 dark:text-emerald-300" : "text-slate-500 dark:text-slate-400"}>
           {initials}
@@ -67,3 +67,67 @@ export const ArtistAvatar: React.FC<ArtistAvatarProps> = ({
     </div>
   );
 };
+
+export const ArtistAvatar = React.memo(ArtistAvatarComponent);
+ArtistAvatar.displayName = "ArtistAvatar";
+
+/**
+ * Variante perezosa del avatar: solo monta el `ArtistAvatar` (y por tanto lee
+ * y decodifica la carátula) cuando el elemento se acerca al viewport. Evita el
+ * aluvión de lecturas completas al abrir el Explorador con muchos artistas.
+ */
+const LazyArtistAvatarComponent: React.FC<ArtistAvatarProps> = (props) => {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const element = ref.current;
+    if (!element || typeof IntersectionObserver === "undefined") {
+      setVisible(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setVisible(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "240px 0px" }
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  if (!visible) {
+    return (
+      <div
+        ref={ref}
+        className={`w-9 h-9 rounded-md flex-shrink-0 overflow-hidden flex items-center justify-center font-bold text-xs shadow-sm border ${
+          props.isSelected
+            ? "border-emerald-400/60 bg-slate-100 dark:bg-[#0d1217]"
+            : "border-slate-200 dark:border-white/[0.08] bg-slate-100 dark:bg-[#0d1217]"
+        }`}
+      >
+        <span
+          className={
+            props.isSelected
+              ? "text-emerald-500 dark:text-emerald-300"
+              : "text-slate-500 dark:text-slate-400"
+          }
+        >
+          {props.initials}
+        </span>
+      </div>
+    );
+  }
+
+  return (
+    <div ref={ref} className="w-9 h-9 flex-shrink-0">
+      <ArtistAvatar {...props} />
+    </div>
+  );
+};
+
+export const LazyArtistAvatar = React.memo(LazyArtistAvatarComponent);
+LazyArtistAvatar.displayName = "LazyArtistAvatar";

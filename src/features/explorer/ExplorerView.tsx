@@ -23,6 +23,7 @@ import { useLibraryStore } from "../../stores/useLibraryStore";
 import { usePlayerStore } from "../../stores/usePlayerStore";
 import { useNavigationStore } from "../../stores/useNavigationStore";
 import { useStatsStore } from "../../stores/useStatsStore";
+import { useShallow } from "zustand/react/shallow";
 import { calculateSimilarArtists } from "./similarityService";
 import { AudioMetadata } from "../../types";
 import { LyricMatchesView } from "./LyricMatchesView";
@@ -44,14 +45,29 @@ import {
 import { explorerSession, type ExplorerDensityMode } from "./sessionState";
 import { CoverArtImage } from "./CoverArtImage";
 import { ArtistPortrait } from "./ArtistPortrait";
-import { ArtistAvatar } from "./ArtistAvatar";
+import { LazyArtistAvatar } from "./ArtistAvatar";
 
 
 export const ExplorerView: React.FC = () => {
-  const { tracks } = useLibraryStore();
-  const { playTrack, addToQueue, currentTrack, isPlaying } = usePlayerStore();
+  const { tracks } = useLibraryStore(
+    useShallow((s) => ({ tracks: s.tracks }))
+  );
+  const { playTrack, addToQueue, currentTrack, isPlaying } = usePlayerStore(
+    useShallow((s) => ({
+      playTrack: s.playTrack,
+      addToQueue: s.addToQueue,
+      currentTrack: s.currentTrack,
+      isPlaying: s.isPlaying,
+    }))
+  );
   const { setActiveTab } = useNavigationStore();
-  const { trackStats, getTrackPlayCount, getArtistPlayCount } = useStatsStore();
+  const { trackStats, getTrackPlayCount, getArtistPlayCount } = useStatsStore(
+    useShallow((s) => ({
+      trackStats: s.trackStats,
+      getTrackPlayCount: s.getTrackPlayCount,
+      getArtistPlayCount: s.getArtistPlayCount,
+    }))
+  );
 
   // Navigation & Filter state con memoria de sesión activa
   const [groupBy, setGroupByState] = useState<GroupByField>(explorerSession.groupBy);
@@ -799,7 +815,7 @@ export const ExplorerView: React.FC = () => {
                     }`}
                   >
                     {/* Real Cover Thumbnail or Initials Avatar */}
-                    <ArtistAvatar
+                    <LazyArtistAvatar
                       tracks={g.tracks}
                       isSelected={isSelected}
                       initials={initials}

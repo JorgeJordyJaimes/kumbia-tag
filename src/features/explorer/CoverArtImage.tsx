@@ -12,7 +12,7 @@ interface CoverArtImageProps {
 /**
  * Miniatura de carátula asíncrona con caché perezosa y reinicio instantáneo.
  */
-export const CoverArtImage: React.FC<CoverArtImageProps> = ({
+const CoverArtImageComponent: React.FC<CoverArtImageProps> = ({
   track,
   isSingle,
   title,
@@ -72,6 +72,7 @@ export const CoverArtImage: React.FC<CoverArtImageProps> = ({
         alt={title}
         className={className || "w-full h-full object-cover rounded-lg shadow-md"}
         loading="lazy"
+        decoding="async"
       />
     );
   }
@@ -98,3 +99,6 @@ export const CoverArtImage: React.FC<CoverArtImageProps> = ({
     </div>
   );
 };
+
+export const CoverArtImage = React.memo(CoverArtImageComponent);
+CoverArtImage.displayName = "CoverArtImage";
