@@ -6,6 +6,21 @@ import { ipc } from "../lib/ipc";
  */
 const portraitCache = new Map<string, string | null>();
 const pendingRequests = new Map<string, Promise<string | null>>();
+type PortraitListener = (name: string, url: string | null) => void;
+const portraitListeners = new Set<PortraitListener>();
+
+export function subscribeArtistPortrait(
+  listener: PortraitListener
+): () => void {
+  portraitListeners.add(listener);
+  return () => {
+    portraitListeners.delete(listener);
+  };
+}
+
+function notifyArtistPortrait(name: string, url: string | null): void {
+  portraitListeners.forEach((listener) => listener(name, url));
+}
 
 export function getCachedArtistPortrait(name: string): string | null {
   return portraitCache.get(name) ?? null;
@@ -45,12 +60,14 @@ export async function saveArtistPortrait(
   await ipc.artists.savePortrait(name, base64);
   const url = `data:image/webp;base64,${base64}`;
   portraitCache.set(name, url);
+  notifyArtistPortrait(name, url);
   return url;
 }
 
 export async function removeArtistPortrait(name: string): Promise<void> {
   await ipc.artists.deletePortrait(name);
   portraitCache.set(name, null);
+  notifyArtistPortrait(name, null);
 }
 
 export function invalidateArtistPortrait(name: string): void {

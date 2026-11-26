@@ -10,6 +10,7 @@ import {
   loadArtistPortrait,
   removeArtistPortrait,
   saveArtistPortrait,
+  subscribeArtistPortrait,
 } from "../../services/artistPortrait";
 
 interface ArtistPortraitProps {
@@ -64,6 +65,14 @@ export const ArtistPortrait: React.FC<ArtistPortraitProps> = ({
     return () => {
       active = false;
     };
+  }, [artistKey]);
+
+  // Mantiene sincronizadas todas las instancias (cabecera y panel izquierdo)
+  // cuando se guarda o elimina una foto desde cualquiera de ellas.
+  useEffect(() => {
+    return subscribeArtistPortrait((name, url) => {
+      if (name === artistKey) setPortrait(url);
+    });
   }, [artistKey]);
 
   useEffect(() => {
