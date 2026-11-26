@@ -540,14 +540,29 @@ export const ExplorerView: React.FC = () => {
     return releases;
   }, [activeArtist, trackStats, groupBy]);
 
+  // Release sintético con todos los temas del artista (primera tarjeta del carrusel)
+  const allTracksRelease = useMemo<ReleaseContainer | null>(() => {
+    if (!activeArtist) return null;
+    return {
+      id: "ALL",
+      isSingle: false,
+      displayTitle: "Toda la discografía",
+      badgeText: `${activeArtist.count} temas`,
+      tracks: activeArtist.tracks,
+      totalPlays: activeArtist.totalPlays,
+      repTrack: artistPhotoTrack || activeArtist.tracks[0],
+    };
+  }, [activeArtist, artistPhotoTrack]);
+
   // Active Release for Vinyl Hero Stage
-  const currentRelease = useMemo(() => {
+  const currentRelease = useMemo<ReleaseContainer | null>(() => {
+    if (selectedReleaseId === "ALL" && allTracksRelease) return allTracksRelease;
     if (selectedReleaseId) {
       const found = artistReleases.find((r) => r.id === selectedReleaseId);
       if (found) return found;
     }
     return artistReleases[0] || null;
-  }, [artistReleases, selectedReleaseId]);
+  }, [artistReleases, selectedReleaseId, allTracksRelease]);
 
   // 4. Similar Artists calculation (100% Offline via similarityService)
   const similarArtists = useMemo(() => {
@@ -856,7 +871,7 @@ export const ExplorerView: React.FC = () => {
             <header className="border-b border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#070b10] dark:bg-gradient-to-b dark:from-[#0a0f16] dark:via-[#070b10] dark:to-[#050505] flex flex-col flex-shrink-0 z-10 shadow-sm">
               
               {/* Renglón 1: Foto del Artista + Nombre Grande + Play All + Estadísticas Destacadas */}
-              <div className={`px-4 ${isLaptop ? "pt-2.5 pb-2" : "pt-4 pb-3"} flex items-center justify-between gap-4`}>
+              <div className={`px-4 ${isLaptop ? "pt-3 pb-2.5" : "pt-5 pb-4"} flex items-center justify-between gap-4`}>
                 <div className="flex items-center gap-3.5 min-w-0">
                   {/* Botón para alternar Columna Izquierda (Directorio) */}
                   <button
@@ -873,7 +888,7 @@ export const ExplorerView: React.FC = () => {
                   </button>
 
                   {/* Retrato del artista/grupo: foto local con respaldo a la portada del primer disco */}
-                  <div className={`${isLaptop ? "w-12 h-12" : "w-16 h-16"} group rounded-lg overflow-hidden ring-2 ring-emerald-500/40 shadow-xl relative bg-slate-200 dark:bg-black/60 flex-shrink-0 flex items-center justify-center`}>
+                  <div className={`${isLaptop ? "w-14 h-14" : "w-20 h-20"} group rounded-lg overflow-hidden ring-2 ring-emerald-500/40 shadow-xl relative bg-slate-200 dark:bg-black/60 flex-shrink-0 flex items-center justify-center`}>
                     <ArtistPortrait
                       key={activeArtist.key}
                       artistKey={activeArtist.key}
@@ -885,13 +900,13 @@ export const ExplorerView: React.FC = () => {
                   {/* Nombre en Grande y Estadísticas Destacadas Debajo */}
                   <div className="min-w-0">
                     <div className="flex items-center gap-2.5">
-                      <h2 className={`${isLaptop ? "text-xl sm:text-2xl" : "text-2xl sm:text-3xl"} font-black text-slate-900 dark:text-white tracking-tight truncate max-w-lg lg:max-w-2xl`}>
+                      <h2 className={`${isLaptop ? "text-2xl sm:text-3xl" : "text-3xl sm:text-4xl"} font-black text-slate-900 dark:text-white tracking-tight truncate max-w-lg lg:max-w-2xl`}>
                         {activeArtist.key}
                       </h2>
                       <button
                         type="button"
                         onClick={handlePlayAllArtist}
-                        className="w-8 h-8 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 flex items-center justify-center shadow-[0_0_12px_rgba(52,211,153,0.4)] transition active:scale-95 flex-shrink-0"
+                        className="w-9 h-9 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 flex items-center justify-center shadow-[0_0_12px_rgba(52,211,153,0.4)] transition active:scale-95 flex-shrink-0"
                         title="Reproducir todo este artista"
                       >
                         <Play className="w-4 h-4 fill-slate-950 text-slate-950 ml-0.5" />
@@ -978,15 +993,15 @@ export const ExplorerView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setActiveArtistTab("disco")}
-                  className={`py-2 px-3 border-b-2 text-xs font-bold flex items-center gap-1.5 transition ${
+                  className={`py-2.5 px-3.5 border-b-2 text-sm font-bold flex items-center gap-1.5 transition ${
                     activeArtistTab === "disco"
                       ? "border-emerald-500 text-emerald-600 dark:border-emerald-400 dark:text-emerald-400"
                       : "border-transparent text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white font-medium"
                   }`}
                 >
-                  <Disc className="w-3.5 h-3.5" />
+                  <Disc className="w-4 h-4" />
                   <span>Discografía</span>
-                  <span className="px-1.5 py-0.2 rounded bg-slate-200 text-[10px] font-mono text-slate-600 dark:bg-white/[0.06] dark:text-slate-300">
+                  <span className="px-1.5 py-0.2 rounded bg-slate-200 text-[11px] font-mono text-slate-600 dark:bg-white/[0.06] dark:text-slate-300">
                     {artistReleases.length}
                   </span>
                 </button>
@@ -994,15 +1009,15 @@ export const ExplorerView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setActiveArtistTab("similares")}
-                  className={`py-2 px-3 border-b-2 text-xs font-bold flex items-center gap-1.5 transition ${
+                  className={`py-2.5 px-3.5 border-b-2 text-sm font-bold flex items-center gap-1.5 transition ${
                     activeArtistTab === "similares"
                       ? "border-emerald-500 text-emerald-600 dark:border-emerald-400 dark:text-emerald-400"
                       : "border-transparent text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white font-medium"
                   }`}
                 >
-                  <Sparkles className="w-3.5 h-3.5" />
+                  <Sparkles className="w-4 h-4" />
                   <span>Voces Similares / Artistas Afines</span>
-                  <span className="px-1.5 py-0.2 rounded bg-slate-200 text-[10px] font-mono text-slate-600 dark:bg-white/[0.06] dark:text-slate-300">
+                  <span className="px-1.5 py-0.2 rounded bg-slate-200 text-[11px] font-mono text-slate-600 dark:bg-white/[0.06] dark:text-slate-300">
                     {similarArtists.length}
                   </span>
                 </button>
@@ -1010,26 +1025,26 @@ export const ExplorerView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setActiveArtistTab("metricas")}
-                  className={`py-2 px-3 border-b-2 text-xs font-bold flex items-center gap-1.5 transition ${
+                  className={`py-2.5 px-3.5 border-b-2 text-sm font-bold flex items-center gap-1.5 transition ${
                     activeArtistTab === "metricas"
                       ? "border-emerald-500 text-emerald-600 dark:border-emerald-400 dark:text-emerald-400"
                       : "border-transparent text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white font-medium"
                   }`}
                 >
-                  <Activity className="w-3.5 h-3.5" />
+                  <Activity className="w-4 h-4" />
                   <span>Estadísticas</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setActiveArtistTab("versiones")}
-                  className={`py-2 px-3 border-b-2 text-xs font-bold flex items-center gap-1.5 transition ${
+                  className={`py-2.5 px-3.5 border-b-2 text-sm font-bold flex items-center gap-1.5 transition ${
                     activeArtistTab === "versiones"
                       ? "border-emerald-500 text-emerald-600 dark:border-emerald-400 dark:text-emerald-400"
                       : "border-transparent text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white font-medium"
                   }`}
                 >
-                  <ScrollText className="w-3.5 h-3.5" />
+                  <ScrollText className="w-4 h-4" />
                   <span>Versiones (Letras)</span>
                 </button>
               </nav>
@@ -1050,12 +1065,12 @@ export const ExplorerView: React.FC = () => {
                       
                       {/* Portada Cuadrada con Doble Bisel y Sombra Profunda */}
                       <div className={`${isLaptop ? "w-36 h-36 sm:w-40 sm:h-40" : "w-56 h-56 sm:w-60 sm:h-60"} rounded-lg overflow-hidden shadow-[0_20px_45px_rgba(0,0,0,0.95)] ring-1 ring-slate-200 dark:ring-white/[0.14] border border-slate-200 dark:border-white/[0.05] bg-slate-200 dark:bg-[#0c1016] relative flex-shrink-0 group`}>
-                        <CoverArtImage
-                          key={currentRelease.repTrack?.path || currentRelease.id}
-                          track={currentRelease.repTrack}
-                          isSingle={currentRelease.isSingle}
-                          title={currentRelease.displayTitle}
-                          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        <ArtistPortrait
+                          key={activeArtist.key}
+                          artistKey={activeArtist.key}
+                          fallbackTrack={currentRelease.repTrack}
+                          isLaptop={isLaptop}
+                          interactive={false}
                         />
 
                         {/* Badge de Formato en la esquina superior izquierda */}
@@ -1155,10 +1170,14 @@ export const ExplorerView: React.FC = () => {
                             type="button"
                             onClick={() => handlePlayRelease(currentRelease)}
                             className="ml-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 text-xs font-semibold flex items-center gap-1.5 transition active:scale-95 flex-shrink-0"
-                            title="Reproducir este lanzamiento"
+                            title={currentRelease.id === "ALL" ? "Reproducir todos los temas del artista" : "Reproducir este lanzamiento"}
                           >
                             <Play className="w-3 h-3 fill-emerald-300" />
-                            <span className="hidden sm:inline">Reproducir {currentRelease.isSingle ? "Single" : "Álbum"}</span>
+                            <span className="hidden sm:inline">
+                              {currentRelease.id === "ALL"
+                                ? "Reproducir todo"
+                                : `Reproducir ${currentRelease.isSingle ? "Single" : "Álbum"}`}
+                            </span>
                           </button>
                         </div>
                       </div>
@@ -1355,6 +1374,48 @@ export const ExplorerView: React.FC = () => {
                     ref={carouselRef}
                     className={`flex items-center ${isLaptop ? "gap-2 pb-1.5" : "gap-3 pb-2.5"} overflow-x-auto scroll-smooth select-none [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar-track]:bg-slate-100 dark:[&::-webkit-scrollbar-track]:bg-white/[0.06] [&::-webkit-scrollbar-track]:rounded-full [&::-webkit-scrollbar-track]:border [&::-webkit-scrollbar-track]:border-slate-200 dark:[&::-webkit-scrollbar-track]:border-white/[0.08] [&::-webkit-scrollbar-thumb]:bg-gradient-to-r [&::-webkit-scrollbar-thumb]:from-emerald-500 [&::-webkit-scrollbar-thumb]:via-teal-400 [&::-webkit-scrollbar-thumb]:to-emerald-400 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:shadow-[0_0_12px_rgba(52,211,153,0.7)] [&::-webkit-scrollbar-thumb:hover]:from-emerald-400 [&::-webkit-scrollbar-thumb:hover]:to-teal-300`}
                   >
+                    {allTracksRelease && (
+                      <div
+                        onClick={() => setSelectedReleaseId("ALL")}
+                        onDoubleClick={() => handlePlayRelease(allTracksRelease)}
+                        className={`flex-shrink-0 ${isLaptop ? "w-28 sm:w-32 p-1.5" : "w-44 sm:w-48 md:w-52 lg:w-56 p-2.5"} bg-white dark:bg-[#0b1016] border border-slate-200 dark:border-white/[0.08] rounded-lg transition-colors group cursor-pointer border active:translate-y-[1px] ${
+                          currentRelease?.id === "ALL"
+                            ? "border-emerald-400 ring-2 ring-emerald-500/40 bg-emerald-950/20 scale-[1.02]"
+                            : "border-slate-200 dark:border-white/[0.08] hover:border-emerald-500/40 hover:scale-[1.01]"
+                        }`}
+                      >
+                        <div className={`aspect-square rounded-md bg-slate-200 dark:bg-black border border-slate-200 dark:border-white/[0.08] relative overflow-hidden flex flex-col items-center justify-center text-center ${isLaptop ? "mb-1" : "mb-2"}`}>
+                          <ArtistPortrait
+                            artistKey={activeArtist.key}
+                            fallbackTrack={artistPhotoTrack}
+                            isLaptop={isLaptop}
+                            interactive={false}
+                          />
+                          <span
+                            className={`absolute ${isLaptop ? "top-1 left-1 px-1.5 py-0.2 text-[8px]" : "top-1.5 left-1.5 px-2 py-0.5 text-[9px]"} rounded font-mono font-bold border bg-emerald-950/90 text-emerald-300 border-emerald-500/40`}
+                          >
+                            TODO
+                          </span>
+                          <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                            <div className={`${isLaptop ? "w-8 h-8" : "w-11 h-11"} rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center shadow-lg active:scale-95 transition-transform`}>
+                              <Play className={`${isLaptop ? "w-3.5 h-3.5" : "w-5 h-5"} fill-slate-950 ml-0.5`} />
+                            </div>
+                          </div>
+                        </div>
+                        <h5 className={`${isLaptop ? "text-[11px]" : "text-xs sm:text-sm"} font-bold text-slate-900 dark:text-white truncate group-hover:text-emerald-700 dark:group-hover:text-emerald-300`}>
+                          Toda la discografía
+                        </h5>
+                        <p className={`${isLaptop ? "text-[10px]" : "text-[11px]"} text-emerald-600 dark:text-emerald-400 truncate font-mono mt-0.5`}>
+                          {activeArtist.count} temas · Reproducir todo
+                        </p>
+                        <div className={`flex items-center justify-between ${isLaptop ? "text-[10px] mt-1 pt-0.5" : "text-[11px] mt-1.5 pt-1"} text-slate-500 dark:text-slate-400 font-mono tabular-nums border-t border-slate-200 dark:border-white/[0.04]`}>
+                          <span>Todos</span>
+                          <span className="text-emerald-600 dark:text-emerald-400 font-bold">
+                            ▶ {activeArtist.totalPlays}
+                          </span>
+                        </div>
+                      </div>
+                    )}
                     {artistReleases.map((rel) => {
                       const isSelectedRel = currentRelease?.id === rel.id;
                       return (

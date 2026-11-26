@@ -16,6 +16,8 @@ interface ArtistPortraitProps {
   artistKey: string;
   fallbackTrack?: AudioMetadata | null;
   isLaptop: boolean;
+  /** false para usarlo como imagen de solo lectura (sin cámara ni eliminar). */
+  interactive?: boolean;
 }
 
 function initialsFrom(name: string): string {
@@ -39,6 +41,7 @@ export const ArtistPortrait: React.FC<ArtistPortraitProps> = ({
   artistKey,
   fallbackTrack,
   isLaptop,
+  interactive = true,
 }) => {
   const [portrait, setPortrait] = useState<string | null>(() =>
     getCachedArtistPortrait(artistKey)
@@ -174,15 +177,17 @@ export const ArtistPortrait: React.FC<ArtistPortraitProps> = ({
         </span>
       )}
 
-      <input
-        ref={inputRef}
-        type="file"
-        accept="image/*"
-        className="hidden"
-        onChange={handleFile}
-      />
+      {interactive && (
+        <input
+          ref={inputRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={handleFile}
+        />
+      )}
 
-      {previewSrc && (
+      {interactive && previewSrc && (
         <button
           type="button"
           onClick={() => setPreviewOpen(true)}
@@ -194,54 +199,58 @@ export const ArtistPortrait: React.FC<ArtistPortraitProps> = ({
         </button>
       )}
 
-      <button
-        type="button"
-        onClick={handlePick}
-        title={
-          portrait ? "Cambiar foto del artista" : "Agregar foto del artista"
-        }
-        aria-label={
-          portrait ? "Cambiar foto del artista" : "Agregar foto del artista"
-        }
-        className="absolute bottom-0.5 right-0.5 z-10 flex h-5 w-5 items-center justify-center rounded-full border border-emerald-400/40 bg-black/80 text-emerald-300 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400"
-      >
-        <Camera className={`${isLaptop ? "h-2.5 w-2.5" : "h-3 w-3"}`} />
-      </button>
+      {interactive && (
+        <>
+          <button
+            type="button"
+            onClick={handlePick}
+            title={
+              portrait ? "Cambiar foto del artista" : "Agregar foto del artista"
+            }
+            aria-label={
+              portrait ? "Cambiar foto del artista" : "Agregar foto del artista"
+            }
+            className="absolute bottom-0.5 right-0.5 z-10 flex h-5 w-5 items-center justify-center rounded-full border border-emerald-400/40 bg-black/80 text-emerald-300 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400"
+          >
+            <Camera className={`${isLaptop ? "h-2.5 w-2.5" : "h-3 w-3"}`} />
+          </button>
 
-      {portrait && (
-        <button
-          type="button"
-          onClick={handleRemove}
-          title="Quitar foto del artista"
-          aria-label="Quitar foto del artista"
-          className="absolute top-0.5 right-0.5 z-10 flex h-5 w-5 items-center justify-center rounded-full border border-red-400/40 bg-black/80 text-red-300 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-400"
-        >
-          <X className={`${isLaptop ? "h-2.5 w-2.5" : "h-3 w-3"}`} />
-        </button>
+          {portrait && (
+            <button
+              type="button"
+              onClick={handleRemove}
+              title="Quitar foto del artista"
+              aria-label="Quitar foto del artista"
+              className="absolute top-0.5 right-0.5 z-10 flex h-5 w-5 items-center justify-center rounded-full border border-red-400/40 bg-black/80 text-red-300 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-400"
+            >
+              <X className={`${isLaptop ? "h-2.5 w-2.5" : "h-3 w-3"}`} />
+            </button>
+          )}
+
+          {busy && (
+            <span
+              aria-hidden="true"
+              className="absolute inset-0 z-20 animate-pulse bg-black/50"
+            />
+          )}
+
+          {error && (
+            <span
+              title={error}
+              className="absolute inset-x-0 bottom-0 z-20 truncate bg-red-900/90 px-1 py-0.5 text-[8px] font-medium text-white"
+            >
+              {error}
+            </span>
+          )}
+
+          <ImagePreviewModal
+            isOpen={previewOpen}
+            src={previewSrc}
+            title={portrait ? `Foto de ${artistKey}` : `Portada de ${artistKey}`}
+            onClose={() => setPreviewOpen(false)}
+          />
+        </>
       )}
-
-      {busy && (
-        <span
-          aria-hidden="true"
-          className="absolute inset-0 z-20 animate-pulse bg-black/50"
-        />
-      )}
-
-      {error && (
-        <span
-          title={error}
-          className="absolute inset-x-0 bottom-0 z-20 truncate bg-red-900/90 px-1 py-0.5 text-[8px] font-medium text-white"
-        >
-          {error}
-        </span>
-      )}
-
-      <ImagePreviewModal
-        isOpen={previewOpen}
-        src={previewSrc}
-        title={portrait ? `Foto de ${artistKey}` : `Portada de ${artistKey}`}
-        onClose={() => setPreviewOpen(false)}
-      />
     </>
   );
 };
