@@ -31,6 +31,7 @@
 - **Modo claro del fondo:** orbes más saturados y viñeta oscura tenue para evitar el aspecto lavado.
 - **Modo claro del Explorador:** se completaron las variantes claras del encabezado, las pestañas, la tabla de temas, el carrusel, Voces Similares, Estadísticas y la barra lateral derecha; el modo oscuro conserva el aspecto anterior.
 - **Explorador · Discografía:** el panel izquierdo prioriza la foto del artista cuando está cargada, la cabecera y las subpestañas crecen, y el carrusel abre con una tarjeta **Toda la discografía** que reproduce todos los temas sin alterar el conteo de producciones.
+- **Explorador · Discografía (ajustes):** el panel izquierdo muestra la carátula del álbum y reserva la foto del artista para “Toda la discografía”; la tabla añade la columna **Género** y oscurece el texto del grupo para que sea legible.
 - Cada estrofa lleva cabecera monoespaciada con `Estrofa N / total` a la izquierda y el tiempo `MM:SS` a la derecha.
 - El verso activo se distingue por color esmeralda, `font-black`, tamaño mayor, `scale-[1.03]` y resplandor; los contiguos se atenúan por distancia (70 %, 45 %, 20 % y oculto).
 - **Se conserva el desplazamiento vertical de renglón a renglón de 420 ms**, el movimiento original preferido por el propietario; las estrofas se apilan dentro de ese flujo.

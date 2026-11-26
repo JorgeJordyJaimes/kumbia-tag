@@ -1065,13 +1065,23 @@ export const ExplorerView: React.FC = () => {
                       
                       {/* Portada Cuadrada con Doble Bisel y Sombra Profunda */}
                       <div className={`${isLaptop ? "w-36 h-36 sm:w-40 sm:h-40" : "w-56 h-56 sm:w-60 sm:h-60"} rounded-lg overflow-hidden shadow-[0_20px_45px_rgba(0,0,0,0.95)] ring-1 ring-slate-200 dark:ring-white/[0.14] border border-slate-200 dark:border-white/[0.05] bg-slate-200 dark:bg-[#0c1016] relative flex-shrink-0 group`}>
-                        <ArtistPortrait
-                          key={activeArtist.key}
-                          artistKey={activeArtist.key}
-                          fallbackTrack={currentRelease.repTrack}
-                          isLaptop={isLaptop}
-                          interactive={false}
-                        />
+                        {currentRelease.id === "ALL" ? (
+                          <ArtistPortrait
+                            key={activeArtist.key}
+                            artistKey={activeArtist.key}
+                            fallbackTrack={currentRelease.repTrack}
+                            isLaptop={isLaptop}
+                            interactive={false}
+                          />
+                        ) : (
+                          <CoverArtImage
+                            key={currentRelease.repTrack?.path || currentRelease.id}
+                            track={currentRelease.repTrack}
+                            isSingle={currentRelease.isSingle}
+                            title={currentRelease.displayTitle}
+                            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                          />
+                        )}
 
                         {/* Badge de Formato en la esquina superior izquierda */}
                         <div className={`absolute ${isLaptop ? "top-1.5 left-1.5" : "top-2 left-2"} z-20`}>
@@ -1187,8 +1197,9 @@ export const ExplorerView: React.FC = () => {
                         <table className="w-full text-left text-xs table-fixed">
                           <colgroup>
                             <col className="w-9" />
-                            <col className="w-[36%]" />
-                            <col className="w-[24%]" />
+                            <col className="w-[30%]" />
+                            <col className="w-[18%]" />
+                            <col className="w-[15%]" />
                             <col className="w-16" />
                             <col className="w-14" />
                             <col className="w-12" />
@@ -1202,6 +1213,7 @@ export const ExplorerView: React.FC = () => {
                               <th className={`${isLaptop ? "py-1.5 px-2" : "py-2 px-2.5"}`}>
                                 {groupBy === "artist" ? "Cantante" : "Grupo"}
                               </th>
+                              <th className={`${isLaptop ? "py-1.5 px-2" : "py-2 px-2.5"}`}>Género</th>
                               <th className="py-2 px-1 text-center">Formato</th>
                               <th className="py-2 px-1 text-center">BPM</th>
                               <th className="py-2 px-1 text-center">Key</th>
@@ -1209,7 +1221,7 @@ export const ExplorerView: React.FC = () => {
                               <th className="py-2 px-2.5 text-right">Plays</th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-white/[0.03]">
+                          <tbody className="divide-y divide-slate-200 dark:divide-white/[0.03]">
                             {currentRelease.tracks.map((track, idx) => {
                               const isThisTrackPlaying =
                                 currentTrack?.path === track.path && isPlaying;
@@ -1286,11 +1298,17 @@ export const ExplorerView: React.FC = () => {
                                     />
                                   </td>
 
-                                  <td className="py-1.5 px-2.5 text-slate-600 dark:text-slate-300 overflow-hidden">
+                                  <td className="py-1.5 px-2.5 text-slate-800 dark:text-slate-200 overflow-hidden">
                                     <HoverMarqueeText
                                       text={groupBy === "artist" ? track.album_artist || "-" : track.artist || "-"}
-                                      className="text-slate-600 dark:text-slate-300 text-xs"
+                                      className="text-slate-800 dark:text-slate-200 text-xs font-medium"
                                     />
+                                  </td>
+
+                                  <td className="py-1.5 px-2.5 text-slate-600 dark:text-slate-300 overflow-hidden">
+                                    <span className="block truncate" title={track.genre || undefined}>
+                                      {track.genre || "—"}
+                                    </span>
                                   </td>
 
                                   <td className="py-1.5 px-1 text-center">
