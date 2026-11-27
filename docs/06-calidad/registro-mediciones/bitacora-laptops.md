@@ -34,7 +34,7 @@
 | **RN-L-0001** | 2026-10 (día no reg.) | EQ-L01 | `bdc7c1a` | Línea base inicial (antes de optimizar) | Ench./Bat. | 49 / 38 | 46 / 35 | — | 507 MB | Baseline | [Ir](#rn-l-0001) |
 | **RN-L-0002** | 2026-10 (día no reg.) | EQ-L01 | `4ac34d4` | Fases A, B y C del plan de optimización + Ronda 2 (Set R) | Ench./Bat. | 59 / 56 | 60 / 58 | — | 353 / 439 MB | ✅ Aprobada | [Ir](#rn-l-0002) |
 | **RN-L-0003** | 2026-11-07 | EQ-L01 | `40ab634` | Optimización de Karaoke a 60 FPS y Profiler | Batería (59%) | — | — | **60** | 111.7 MB (JS) | ✅ Aprobada | [Ir](#rn-l-0003) |
-| **RN-L-0004** | 2026-11-27 | EQ-L01 | `41d3026` | Decisión fase 2 del motor de letras: réplica de `RN-D-0002` en laptop | Enchufada (79%) | **45** | — | **60** | 452 MB | ✅ E17 aprobado · 🔴 E3 | [Ir](#rn-l-0004) |
+| **RN-L-0004** | 2026-11-27 | EQ-L01 | `41d3026` | Decisión fase 2 del motor de letras: réplica de `RN-D-0002` en laptop | Enchufada (79 %) / Batería (75 %) | **45 / 28** | — | **60 / 59** | 452 MB | ✅ E17 aprobado · 🔴 E3 | [Ir](#rn-l-0004) |
 | **RN-L-0005** | 2026-11-27 | EQ-L01 | `41d3026` + parche CSS local | Retirar `will-change: transform` de las filas del virtualizador (**rechazada**) | Enchufada | **39** (sin `will-change`) vs **46** (con él) | — | — | 48,9 MB | ❌ Revertida | [Ir](#rn-l-0005) |
 | **RN-L-0006** | 2026-11-27 | EQ-L01 | `41d3026` + parche CSS local | `contain: paint` + `content-visibility: auto` en las filas (**rechazada**) | Enchufada | **46** (igual que la referencia) | — | — | 60,6 MB | ❌ Revertida | [Ir](#rn-l-0006) |
 
@@ -49,7 +49,7 @@
 | **P-L-03** | Limitación de Rayon en escáner USB (`library.rs`): implementada concurrencia adaptativa (inicia en 2 hilos, solo eleva si > 500 pistas/s). Pendiente validación formal en corrida de benchmark | EQ-L01 / B | Aplicado | RN-L-0002 (Set R) |
 | **P-L-04** | Aclaración de Ficha Técnica: confirmar si la laptop con Intel Core i5 descrita en `perfiles-de-hardware.md` corresponde a otro equipo físico no medido (H1) | Transversal | Abierto | — |
 | **P-L-05** | `E3`: el nivel `min` y `ALL-OFF` rinden **peor** que `full`/`reduced` (29-32 FPS vs 45 FPS). Traza: en `min`, `Layerize` casi se duplica (821 → 1.489 ms). Sospechoso: `html[data-fx="min"] *` de `index.css` | EQ-L01 / B | Abierto (causa acotada) | RN-L-0004 (addendum) |
-| **P-L-06** | `E3` no alcanza el umbral (44-46 FPS). Cuello de botella medido: **pintura y capas del virtualizador** (40 % `full` / 64 % `min`) con JavaScript en 17 % e hilo inactivo 32-41 %. Agotadas las palancas de una línea: quitar `will-change` empeora (RN-L-0005) y `contain: paint` + `content-visibility` no cambia nada (RN-L-0006). Solo queda virtualizar columnas (refactor) | EQ-L01 / B | Cerrado como no rentable | RN-L-0005 / RN-L-0006 |
+| **P-L-06** | `E3` no alcanza el umbral. Enchufada 44-46 FPS; **a batería 28 FPS**. Cuello de botella medido: **pintura y capas del virtualizador** (40 % `full` / 64 % `min`) con JavaScript en 17 % e hilo inactivo 32-41 %. Agotadas las palancas de una línea: quitar `will-change` empeora (RN-L-0005) y `contain: paint` + `content-visibility` no cambia nada (RN-L-0006). Solo queda virtualizar columnas (refactor) | EQ-L01 / B | Cerrado como no rentable | RN-L-0005 / RN-L-0006 |
 
 ---
 
@@ -456,6 +456,18 @@ Comparativa del tiempo de procesamiento en 5 segundos de scroll continuo en la l
 - **E17:** «Recuerdos» — Grupo Celeste, álbum **45's** (`003 - A1 - Recuerdos.mp3`, SYLT/USLT incrustados), 3:04, perfil `full`, sin edición. Aurora + color esmeralda activos.
 - **RAM:** instantánea tras cargar la biblioteca con una sola instancia: Rust **27 MB** + WebView2 **425 MB** (6 procesos, sin `gpu-process`) = **452 MB**; con el `gpu-process` (90 MB) = **542 MB**.
 
+#### Resultados (Alimentación: A batería, 75 % → 69 %)
+
+> Segunda pasada completada al desenchufar el equipo. Mismo commit, misma biblioteca, mismo perfil `full` y mismo método. Plan de energía sin cambios (Equilibrado); el brillo y la escala tampoco se tocaron.
+
+| ID | Escenario | Set | Resultado | Estado |
+| :-- | :--- | :-: | :--- | :--- |
+| **E3** | Scroll continuo 10 s + 10 s (panel cerrado) | M (6.922) | **28 FPS** · p50 33,3 ms · **p95 50,3 ms** · 53-57 % de fotogramas > 33 ms · 1-3 tareas largas · heap 57-104 MB | 🔴 |
+| **E17** | Karaoke 3 min con letra sincronizada, `full` | 1 pista | **59 FPS** · p50 16,7 ms · **p95 17,3 ms** · p99 18,1 ms · **0 % de fotogramas > 33 ms** · **0 tareas largas** · heap 65,4 MB | 🟢 |
+
+- **`E3` a batería cae un 40 % frente a enchufada** (46 → 28 FPS): es el mismo perfil de pintura saturada, ahora sin el margen de energía que da la fuente. Se verificó dos veces, con la app reiniciada y la tabla completa (42 filas renderizadas, `scrollHeight` 285.280), descartando contaminación del karaoke previo.
+- **`E17` a batería se mantiene**: 59 FPS y cero tareas largas. El karaoke es mucho menos sensible a la energía que el scroll de la tabla, lo que refuerza que el coste de `E3` es de pintura y no de cómputo.
+
 #### Márgenes por nivel de efectos (`E3`, 3 repeticiones por nivel)
 
 | Nivel | FPS mediana | Rango | p95 mediana | Tareas largas | Observación |
@@ -484,6 +496,7 @@ Comparativa del tiempo de procesamiento en 5 segundos de scroll continuo en la l
 3. **`min` invierte el orden esperado.** Con menos efectos debería ir más rápido y va casi la mitad. El sospechoso es la regla `html[data-fx="min"] * { … !important }` de `index.css`, que aplica `box-shadow/filter/animation/transition` a **todos** los elementos y puede forzar recálculo de estilo global en cada frame.
 4. **`E2a` está limitado por el disco USB**, no por la app: ≈30 pistas/s con caché fría sobre un HDD de 5400 RPM. Es informativo según el protocolo (§3) y no se califica.
 5. **`E2b` cumple el criterio aceptable** (1,17 s ≤ 2,0 s), aunque queda por encima del objetivo de 1,0 s.
+6. **La batería separa los dos mundos.** Con el mismo `full` y la misma biblioteca, `E17` pasa de 60 a 59 FPS (sin cambios) mientras `E3` cae de 46 a 28 FPS (−40 %). Un escenario ligero de pintura aguanta el recorte de energía; la tabla saturada de pintura no. Confirma que el problema de `E3` es de rasterizado y capas, no de CPU ni de JavaScript.
 
 #### Hallazgos y propuestas (no aplicadas)
 
@@ -495,10 +508,9 @@ Comparativa del tiempo de procesamiento en 5 segundos de scroll continuo en la l
 #### No medido
 
 - `E4–E16`, `E18` y `E19`: fuera del alcance de esta corrida dirigida.
-- **`E17` a batería:** `NO MEDIDO (no se pudo desconectar el cargador; el equipo permaneció enchufado al 79 %)`.
-- **`E3` a batería:** `NO MEDIDO` por el mismo motivo.
+- **`E1` y `E2b` a batería:** `NO MEDIDO (se repitieron solo los escenarios críticos: E3 y E17)`.
 - **GPU 3D en `E17`:** `NO MEDIDO (el muestreo por contador de GPU es global, no por proceso de WebView2; solo se registró en E3)`.
-- **Repeticiones de `E17`:** una sola toma de 3 min (el escenario ya saturaba el refresco).
+- **Repeticiones de `E17`:** una sola toma de 3 min por alimentación (el escenario saturaba el refresco).
 - **`E1` "UI usable":** se cronometró la ventana y se verificó visualmente, sin marca interna de primer pintado.
 
 #### Addendum 2026-11-27 — diagnóstico de `E3` (bloque A + B)
