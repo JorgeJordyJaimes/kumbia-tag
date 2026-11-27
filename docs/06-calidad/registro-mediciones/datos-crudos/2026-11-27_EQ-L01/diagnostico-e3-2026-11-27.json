@@ -49,7 +49,7 @@
   },
   "hallazgo_principal": "El cuello de botella esta en el pipeline de pintura y capas del virtualizador, no en JavaScript: Paint+Layerize consume ~40 % de la ventana en full y ~64 % en min, mientras JS ronda el 17 % y el hilo queda inactivo 32-41 %.",
   "sospechosos": [
-    "index.css: .track-table-body [style*=\"translateY\"] { will-change: transform } es codigo muerto (las filas usan position:absolute + top:px), pero puede forzar promocion de capas.",
-    "html[data-fx=\"min\"] * aplica box-shadow/filter/animation/transition con !important a todos los nodos y coincide con el aumento de Layerize."
+    "VERIFICADO: index.css aplica `will-change: transform` a CADA fila visible del virtualizador (selector `.track-table-body [style*=\"translateY\"]`; getComputedStyle devuelve willChange='transform' y transform=matrix(...)). Eso promueve una capa compuesta por fila y coincide con el coste de Layerize (821-1489 ms).",
+    "html[data-fx=\"min\"] * aplica box-shadow/filter/animation/transition con !important a todos los nodos y coincide con el aumento de Layerize frente a full."
   ]
 }

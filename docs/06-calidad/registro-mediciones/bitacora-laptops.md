@@ -525,7 +525,7 @@ Comparativa del tiempo de procesamiento en 5 segundos de scroll continuo en la l
 **Diagnóstico.** El hilo principal **no está saturado** (queda inactivo 32–41 %), pero los fotogramas se pierden igual: el coste está en el **pipeline de pintura y capas del virtualizador**. En `full`, pintado + capas se lleva el 40 % de la ventana frente al 17 % de JavaScript; el hilo del compositor confirma el mismo cuadro (`Graphics.Pipeline`, `MainFrame.Draw`, `UpdateTiles`, `PrepareTiles`). Es exactamente el perfil que `RN-L-0001` describió para la Radeon 610M, pero **ya no lo alivia ninguna bandera visual**: en `min` el `Layerize` **casi se duplica** (821 → 1.489 ms) y los cuadros bajan de 265 a 193. Eso cierra `P-L-05`: el nivel `min` no es más rápido porque **genera más trabajo de capas**, no menos.
 
 **Sospechosos señalados (no aplicados).**
-1. `index.css`: la regla `.track-table-body [style*="translateY"] { will-change: transform }` es **código muerto** —las filas del virtualizador usan `position: absolute` + `top: px`, no `translateY`— pero puede estar forzando promoción de capas.
+1. **`will-change: transform` en cada fila (verificado).** `index.css` lo aplica mediante `.track-table-body [style*="translateY"]`; `getComputedStyle` de una fila devuelve `willChange: "transform"` y `transform: matrix(1,0,0,1,0,70)`. Es decir, **cada fila visible se promueve a su propia capa compuesta** (~40 por fotograma, renovadas al hacer scroll). Encaja con el `Layerize` de 821–1.489 ms.
 2. `html[data-fx="min"] *` aplica `box-shadow/filter/animation/transition` con `!important` a **todos** los nodos; coincide en el tiempo con el aumento de `Layerize`.
 
 Ambas son hipótesis con evidencia de traza, no conclusiones: cualquier cambio exige aprobación y re-medición dirigida.
