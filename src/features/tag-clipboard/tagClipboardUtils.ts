@@ -99,11 +99,14 @@ export function buildPasteUpdateForPair(
   const src = source.metadata;
   const clear = options.clearEmptyFields;
   const update: MetadataUpdate = { path: targetPath };
+  const strOrClear = (val?: string | null) =>
+    val != null && val !== "" ? val : clear ? "" : undefined;
+  const numOrClear = (val?: number | null) =>
+    val != null && val > 0 ? val : clear ? 0 : undefined;
+  const boolOrClear = (val?: boolean | null) =>
+    val != null ? val : clear ? false : undefined;
 
   if (options.includeBasic) {
-    const strOrClear = (val?: string) => (val !== undefined && val !== "" ? val : clear ? "" : undefined);
-    const numOrClear = (val?: number) => (val !== undefined && val > 0 ? val : clear ? 0 : undefined);
-
     assignIfDefined(update, "title", strOrClear(src.title));
     assignIfDefined(update, "artist", strOrClear(src.artist));
     assignIfDefined(update, "album", strOrClear(src.album));
@@ -122,19 +125,19 @@ export function buildPasteUpdateForPair(
   }
 
   if (options.includeDj) {
-    if (src.bpm !== undefined && src.bpm > 0) {
+    if (src.bpm != null && src.bpm > 0) {
       update.bpm = src.bpm;
     } else if (clear) {
       update.bpm = 0;
     }
 
-    if (src.initial_key !== undefined && src.initial_key.trim() !== "") {
+    if (typeof src.initial_key === "string" && src.initial_key.trim() !== "") {
       update.initial_key = src.initial_key;
     } else if (clear) {
       update.initial_key = "";
     }
 
-    if (src.energy_level !== undefined && src.energy_level > 0) {
+    if (src.energy_level != null && src.energy_level > 0) {
       update.energy_level = src.energy_level;
     } else if (clear) {
       update.energy_level = 0;
@@ -150,7 +153,7 @@ export function buildPasteUpdateForPair(
   }
 
   if (options.includeLyrics) {
-    if (src.lyrics !== undefined && src.lyrics.trim() !== "") {
+    if (typeof src.lyrics === "string" && src.lyrics.trim() !== "") {
       update.lyrics = src.lyrics;
     } else if (clear) {
       update.lyrics = "";
@@ -158,9 +161,6 @@ export function buildPasteUpdateForPair(
   }
 
   if (options.includePhonographic) {
-    const strOrClear = (val?: string) => (val !== undefined && val !== "" ? val : clear ? "" : undefined);
-    const boolOrClear = (val?: boolean) => (val !== undefined ? val : clear ? false : undefined);
-
     assignIfDefined(update, "release_format", strOrClear(src.release_format));
     assignIfDefined(update, "physical_side", strOrClear(src.physical_side));
     assignIfDefined(update, "vocal_lead", strOrClear(src.vocal_lead));

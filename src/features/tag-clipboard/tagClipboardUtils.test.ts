@@ -139,4 +139,31 @@ describe("buildBatchPasteUpdates", () => {
     expect(update.bpm).toBeUndefined();
     expect(update.artist).toBeUndefined();
   });
+
+  it("maneja valores null serializados desde Rust sin lanzar TypeError", () => {
+    const rustNullMetadata = {
+      ...makeTrack({ title: "Ven a mis brazos" }),
+      artist: null,
+      album: null,
+      initial_key: null,
+      lyrics: null,
+      bpm: null,
+      energy_level: null,
+      is_compilation: null,
+    } as unknown as AudioMetadata;
+
+    const update = buildPasteUpdateForPair(
+      { metadata: rustNullMetadata, coverBase64: null },
+      "C:/Album/A6 - Ven a mis brazos.flac",
+      DEFAULT_TAG_PASTE_OPTIONS
+    );
+
+    expect(update.title).toBe("Ven a mis brazos");
+    expect(update.artist).toBe("");
+    expect(update.initial_key).toBe("");
+    expect(update.lyrics).toBe("");
+    expect(update.bpm).toBe(0);
+    expect(update.energy_level).toBe(0);
+    expect(update.is_compilation).toBe(false);
+  });
 });
