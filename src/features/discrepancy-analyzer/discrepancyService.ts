@@ -44,10 +44,15 @@ export interface DiscrepancyCluster {
 
 export interface UndoAction {
   id: string;
-  field: TargetField;
+  field: TargetField | "mik_cleanup";
   fieldLabel: string;
   timestamp: Date;
-  previousValues: Array<{ path: string; previousValue: string }>;
+  previousValues: Array<{
+    path: string;
+    previousValue: string;
+    previousEnergy?: number;
+    previousKey?: string;
+  }>;
   newValue: string;
   affectedCount: number;
 }

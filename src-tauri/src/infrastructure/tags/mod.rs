@@ -12,6 +12,38 @@ use flac_adapter::FlacAdapter;
 use mp4_adapter::Mp4Adapter;
 use wma_adapter::WmaAdapter;
 
+/// Verifica si el nombre de una etiqueta extendida corresponde al nivel de energía DJ (Mixed In Key).
+pub fn is_energy_tag_key(key: &str) -> bool {
+    matches!(
+        key.trim().to_ascii_uppercase().as_str(),
+        "ENERGYLEVEL"
+            | "ENERGY_LEVEL"
+            | "ENERGY"
+            | "MIXINKEY_ENERGY"
+            | "MIXEDINKEY_ENERGY"
+            | "WM/ENERGYLEVEL"
+    )
+}
+
+/// Escribe o elimina (si `energy == 0`) el marco `TXXX:EnergyLevel` en un tag ID3v2.
+pub fn write_id3_energy_level(tag: &mut id3::Tag, energy: u8) {
+    use id3::TagLike;
+    let existing_descs: Vec<String> = tag
+        .extended_texts()
+        .filter(|t| is_energy_tag_key(&t.description))
+        .map(|t| t.description.clone())
+        .collect();
+    for d in existing_descs {
+        tag.remove_extended_text(Some(&d), None);
+    }
+    if energy > 0 {
+        tag.add_frame(id3::frame::ExtendedText {
+            description: "EnergyLevel".to_string(),
+            value: energy.clamp(1, 10).to_string(),
+        });
+    }
+}
+
 /// Decodifica de forma segura y robusta datos de imagen en base64 enviados desde el frontend.
 /// Maneja prefijos Data URL (ej. "data:image/jpeg;base64,..."), saltos de línea, espacios,
 /// diferentes alfabetos base64 (estándar, sin padding, URL-safe) y detecta automáticamente

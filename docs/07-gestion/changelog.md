@@ -6,7 +6,17 @@
 > **No contiene (ver):** Hitos futuros y roadmap → [07-gestion/roadmap.md](./roadmap.md); Decisiones técnicas consolidadas → [03-arquitectura/decisiones.md](../03-arquitectura/decisiones.md).  
 > **Depende de:** [07-gestion/git.md](./git.md).  
 > **Entregar a otra IA para:** Conocer el historial de cambios recientes, redactar notas de lanzamiento o auditar la evolución del código.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-22 · **Describe la versión:** v0.4.0
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-26 · **Describe la versión:** v0.4.0
+
+---
+
+## [Unreleased] — 2026-11-26
+
+### ⚡ Energía DJ y Limpieza Mixed In Key (`feat`)
+
+- **Campo dedicado `energy_level` (1–10):** lectura, visualización y edición de la etiqueta estándar extendida (`TXXX:EnergyLevel` en ID3v2/WAV/AIFF/WMA, `ENERGYLEVEL` en Vorbis/FLAC, `----:com.apple.iTunes:EnergyLevel` en MP4/M4A). Índice persistente elevado a `INDEX_SCHEMA_VERSION = 3` para reindexar colecciones previas automáticamente.
+- **Columna `Energía` e Inspector:** nueva columna con insignia semántica por nivel (1–3 azul, 4–5 esmeralda, 6–7 ámbar, 8–10 rojo) junto a BPM y Key, más campo editable en la pestaña General del Inspector.
+- **Limpiador de Comentarios Mixed In Key:** nueva pestaña **Limpiar Mixed In Key** en el Analizador de Discrepancias (y botón rápido **Limpiar MIK** en el Inspector) para retirar prefijos/sufijos tipo `11A - Energy 5 - ` preservando intactas las notas previas, guardando antes la energía en `EnergyLevel` y con soporte completo de **Deshacer (Undo)**.
 
 ---
 

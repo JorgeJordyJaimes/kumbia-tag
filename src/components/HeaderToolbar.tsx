@@ -411,7 +411,7 @@ export const HeaderToolbar: React.FC = () => {
                 onClick={() => setIsDiscrepancyModalOpen(true)}
                 disabled={tracks.length === 0}
                 className="p-1.5 text-emerald-600 dark:text-emerald-400 hover:text-emerald-500 bg-white dark:bg-[#12181D] hover:bg-slate-100 dark:hover:bg-[#1A2229] rounded-md border border-slate-200 dark:border-emerald-500/30 shadow-sm transition disabled:opacity-30 active:translate-y-[1px] flex-shrink-0"
-                title="Analizar discrepancias ortográficas y de nombres"
+                title="Analizar discrepancias ortográficas, codificación y limpiar comentarios Mixed In Key"
                 aria-label="Analizar discrepancias"
               >
                 <Sparkles className="w-4 h-4" />

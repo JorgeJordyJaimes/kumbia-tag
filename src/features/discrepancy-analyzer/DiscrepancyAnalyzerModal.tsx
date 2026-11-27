@@ -13,6 +13,7 @@ import {
   Wrench,
   RefreshCw,
   Maximize2,
+  Zap,
 } from "lucide-react";
 import { useLibraryStore } from "../../stores/useLibraryStore";
 import { usePlayerStore } from "../../stores/usePlayerStore";
@@ -26,6 +27,7 @@ import {
   findEncodingIssues,
   EncodingIssue,
 } from "./discrepancyService";
+import { findMikCommentIssues, MikCommentIssue } from "./mikCommentCleaner";
 import { MetadataUpdate } from "../../types";
 import { ipc } from "../../lib/ipc";
 
@@ -49,10 +51,13 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
   const { tracks, updateTracksFromUpdates } = useLibraryStore();
 
   const [selectedField, setSelectedField] = useState<TargetField>("album_artist");
-  const [viewMode, setViewMode] = useState<"fields" | "encoding">("fields");
+  const [viewMode, setViewMode] = useState<"fields" | "encoding" | "mik_cleanup">("fields");
   const [encodingSearch, setEncodingSearch] = useState("");
   const [editingEncodingValues, setEditingEncodingValues] = useState<Record<string, string>>({});
   const [ignoredEncodingIds, setIgnoredEncodingIds] = useState<Set<string>>(new Set());
+  const [mikSearch, setMikSearch] = useState("");
+  const [ignoredMikIds, setIgnoredMikIds] = useState<Set<string>>(new Set());
+  const [preserveEnergyOnClean, setPreserveEnergyOnClean] = useState<boolean>(true);
   const [isScanningLyrics, setIsScanningLyrics] = useState(false);
   const [expandedLyricTrack, setExpandedLyricTrack] = useState<{ path: string; title: string; lyrics: string } | null>(null);
 
@@ -79,6 +84,89 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
   const unfetchedLyricsCount = useMemo(() => {
     return tracks.filter((t) => t.has_lyrics && !t.lyrics).length;
   }, [tracks]);
+
+  // Escaneo de marcas de Mixed In Key en comentarios
+  const rawMikIssues: MikCommentIssue[] = useMemo(() => {
+    if (!isOpen) return [];
+    return findMikCommentIssues(tracks);
+  }, [tracks, isOpen]);
+
+  const filteredMikIssues = useMemo(() => {
+    const q = mikSearch.toLowerCase().trim();
+    return rawMikIssues.filter((issue) => {
+      if (ignoredMikIds.has(issue.id)) return false;
+      if (!q) return true;
+      return (
+        issue.trackTitle.toLowerCase().includes(q) ||
+        issue.trackArtist.toLowerCase().includes(q) ||
+        issue.originalComment.toLowerCase().includes(q)
+      );
+    });
+  }, [rawMikIssues, ignoredMikIds, mikSearch]);
+
+  const buildMikCleanupUpdate = (issue: MikCommentIssue): MetadataUpdate => {
+    const update: MetadataUpdate = {
+      path: issue.trackPath,
+      comment: issue.cleanedComment,
+    };
+    if (preserveEnergyOnClean && issue.extractedEnergy >= 1 && issue.extractedEnergy <= 10) {
+      update.energy_level = issue.extractedEnergy;
+    }
+    if (issue.needsKeyTagSync && issue.extractedKey) {
+      update.initial_key = issue.extractedKey;
+    }
+    return update;
+  };
+
+  const applyMikCleanupBatch = async (issuesToClean: MikCommentIssue[], singleId?: string) => {
+    if (issuesToClean.length === 0) return;
+
+    setIsApplying(true);
+    if (singleId) setApplyingClusterId(singleId);
+
+    try {
+      const updates = issuesToClean.map(buildMikCleanupUpdate);
+      const report = await ipc.tags.saveTracksMetadata(updates);
+
+      if (report && report.failed > 0) {
+        alert(`Atención: ${report.failed} de ${updates.length} pista(s) no pudieron ser actualizadas en disco.`);
+      }
+
+      const failedPaths = new Set(report?.errors?.map((e) => e.path) || []);
+      const successfulUpdates = updates.filter((u) => !failedPaths.has(u.path));
+      const successfulIssues = issuesToClean.filter((iss) => !failedPaths.has(iss.trackPath));
+
+      if (successfulUpdates.length > 0) {
+        updateTracksFromUpdates(successfulUpdates);
+        const undoEntry: UndoAction = {
+          id: `undo_mik_${Date.now()}`,
+          field: "mik_cleanup",
+          fieldLabel: "Limpieza Mixed In Key",
+          timestamp: new Date(),
+          previousValues: successfulIssues.map((iss) => ({
+            path: iss.trackPath,
+            previousValue: iss.originalComment,
+            previousEnergy: iss.currentEnergy ?? 0,
+            previousKey: iss.currentKey,
+          })),
+          newValue: "Comentarios limpios",
+          affectedCount: successfulIssues.length,
+        };
+        setUndoStack((prev) => [undoEntry, ...prev]);
+
+        setSuccessMessage(
+          `Se limpiaron ${successfulUpdates.length} comentario(s) de Mixed In Key conservando tus notas y asegurando su energía.`
+        );
+        setTimeout(() => setSuccessMessage(null), 4500);
+      }
+    } catch (err) {
+      console.error("Error al limpiar comentarios Mixed In Key:", err);
+      alert(`Error al limpiar comentarios: ${err}`);
+    } finally {
+      setIsApplying(false);
+      setApplyingClusterId(null);
+    }
+  };
 
   // Manejador para aplicar corrección individual de codificación
   const handleApplyEncodingFix = async (issue: EncodingIssue) => {
@@ -498,10 +586,19 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
     setIsUndoing(true);
 
     try {
-      const updates: MetadataUpdate[] = lastAction.previousValues.map((item) => ({
-        path: item.path,
-        [lastAction.field]: item.previousValue,
-      }));
+      const updates: MetadataUpdate[] = lastAction.previousValues.map((item) =>
+        lastAction.field === "mik_cleanup"
+          ? {
+              path: item.path,
+              comment: item.previousValue,
+              energy_level: item.previousEnergy ?? 0,
+              ...(item.previousKey !== undefined ? { initial_key: item.previousKey } : {}),
+            }
+          : {
+              path: item.path,
+              [lastAction.field]: item.previousValue,
+            }
+      );
 
       const report = await ipc.tags.saveTracksMetadata(updates);
 
@@ -640,10 +737,43 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
                 </span>
               )}
             </button>
+
+            <button
+              type="button"
+              onClick={() => setViewMode("mik_cleanup")}
+              className={`px-3 py-1 rounded-md text-xs font-medium transition active:translate-y-[1px] flex items-center gap-1.5 flex-shrink-0 ${
+                viewMode === "mik_cleanup"
+                  ? "bg-amber-500 text-slate-950 font-bold shadow-[0_2px_8px_rgba(245,158,11,0.3)]"
+                  : "bg-white dark:bg-[#070a0e] text-amber-600 dark:text-amber-400 hover:text-amber-700 dark:hover:text-amber-300 border border-amber-500/30 hover:bg-amber-500/10"
+              }`}
+              title="Limpia el prefijo de Mixed In Key (ej. 11A - Energy 5 - ) de los comentarios y asegura la energía en EnergyLevel"
+            >
+              <Zap className="w-3.5 h-3.5" />
+              <span>Limpiar Mixed In Key</span>
+              {rawMikIssues.length > 0 && (
+                <span
+                  className={`px-1.5 py-0.2 rounded-full font-mono text-[10px] font-bold border ${
+                    viewMode === "mik_cleanup"
+                      ? "bg-slate-950/20 text-slate-950 border-slate-950/30"
+                      : "bg-amber-500/20 text-amber-600 dark:text-amber-300 border-amber-500/30"
+                  }`}
+                >
+                  {rawMikIssues.length}
+                </span>
+              )}
+            </button>
           </div>
 
           <div className="text-[11px] font-mono text-slate-400 flex items-center gap-2">
-            {viewMode === "encoding" ? (
+            {viewMode === "mik_cleanup" ? (
+              filteredMikIssues.length === 0 ? (
+                <span className="text-emerald-400 font-semibold">0 comentarios con marca MIK</span>
+              ) : (
+                <span className="text-amber-500 dark:text-amber-300 font-semibold">
+                  {filteredMikIssues.length} pista(s) con marca MIK
+                </span>
+              )
+            ) : viewMode === "encoding" ? (
               filteredEncodingIssues.length === 0 ? (
                 <span className="text-emerald-400 font-semibold">0 caracteres corruptos detectados</span>
               ) : (
@@ -676,7 +806,175 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
 
         {/* ================= CONTENIDO PRINCIPAL: LISTA DE CLUSTERS ================= */}
         <div className="flex-1 overflow-y-auto p-5 space-y-4 bg-slate-100/40 dark:bg-transparent">
-          {viewMode === "encoding" ? (
+          {viewMode === "mik_cleanup" ? (
+            <div className="space-y-4">
+              {/* Barra de Búsqueda y Acciones de Limpieza Mixed In Key */}
+              <div className="bg-white dark:bg-[#0B0F12] p-3.5 rounded-xl border border-amber-500/25 shadow-sm space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="relative flex-1 min-w-[220px]">
+                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      value={mikSearch}
+                      onChange={(e) => setMikSearch(e.target.value)}
+                      placeholder="Buscar por canción, artista o comentario..."
+                      className="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 dark:bg-black/40 border border-slate-300 dark:border-white/10 rounded-md text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-amber-500"
+                    />
+                  </div>
+
+                  {filteredMikIssues.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (
+                          confirm(
+                            `¿Deseas limpiar los comentarios de Mixed In Key en ${filteredMikIssues.length} pista(s)?\n\nSe conservarán íntegras tus notas originales${preserveEnergyOnClean ? " y se asegurará la energía en el tag EnergyLevel" : ""}.`
+                          )
+                        ) {
+                          applyMikCleanupBatch(filteredMikIssues);
+                        }
+                      }}
+                      disabled={isApplying}
+                      className="px-3.5 py-1.5 rounded-md bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold flex items-center gap-1.5 shadow-[0_2px_10px_rgba(245,158,11,0.3)] transition active:translate-y-[1px] disabled:opacity-50"
+                    >
+                      {isApplying && !applyingClusterId ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Zap className="w-3.5 h-3.5" />
+                      )}
+                      <span>Limpiar Todos ({filteredMikIssues.length} pistas)</span>
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200 dark:border-white/[0.06] text-[11px]">
+                  <label className="flex items-center gap-2 cursor-pointer text-slate-700 dark:text-slate-300 font-medium">
+                    <input
+                      type="checkbox"
+                      checked={preserveEnergyOnClean}
+                      onChange={(e) => setPreserveEnergyOnClean(e.target.checked)}
+                      className="rounded border-slate-300 text-emerald-500 focus:ring-0 cursor-pointer"
+                    />
+                    <span>
+                      Guardar Energía extraída en el metadato dedicado{" "}
+                      <code className="px-1 py-0.5 rounded bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 font-mono text-[10px]">
+                        EnergyLevel
+                      </code>{" "}
+                      antes de limpiar el comentario
+                    </span>
+                  </label>
+                  <span className="text-[10px] font-mono text-slate-500">
+                    Preserva tus notas previas tras el guion (-)
+                  </span>
+                </div>
+              </div>
+
+              {filteredMikIssues.length === 0 ? (
+                <div className="py-16 flex flex-col items-center justify-center text-center space-y-3">
+                  <div className="w-14 h-14 rounded-full bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shadow-[0_0_20px_rgba(52,211,153,0.25)]">
+                    <CheckCircle2 className="w-7 h-7" />
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-sm text-slate-900 dark:text-white">
+                      ¡Comentarios Limpios de Mixed In Key!
+                    </h3>
+                    <p className="text-slate-500 dark:text-slate-400 text-xs mt-1 max-w-md">
+                      No se detectaron pistas con prefijos o sufijos tipo{" "}
+                      <code className="font-mono text-amber-500">11A - Energy 5</code> en el campo Comentario.
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                filteredMikIssues.map((issue, idx) => {
+                  const isThisApplying = isApplying && applyingClusterId === issue.id;
+
+                  return (
+                    <div
+                      key={issue.id}
+                      className="bg-white dark:bg-[#0B0F12] rounded-xl border border-amber-500/20 dark:border-amber-500/30 shadow-sm p-4 space-y-3"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200 dark:border-white/[0.06]">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="w-5 h-5 rounded-full bg-amber-500/15 text-amber-500 border border-amber-500/40 flex items-center justify-center font-mono font-bold text-[10px] flex-shrink-0">
+                            {idx + 1}
+                          </span>
+                          <span className="font-bold text-slate-800 dark:text-slate-200 text-xs truncate">
+                            {issue.trackTitle}
+                          </span>
+                          <span className="text-slate-400 text-xs truncate">— {issue.trackArtist}</span>
+                          <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300 font-mono text-[10px] border border-slate-200 dark:border-white/10">
+                            {issue.trackFormat}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 font-mono text-[10px] font-bold">
+                            <Zap className="w-3 h-3 fill-current" />
+                            <span>Energy {issue.extractedEnergy}</span>
+                            {issue.needsEnergyTagSync && preserveEnergyOnClean && (
+                              <span className="text-[9.5px] opacity-80 font-normal">→ a EnergyLevel</span>
+                            )}
+                          </span>
+
+                          <button
+                            type="button"
+                            onClick={() => setIgnoredMikIds((prev) => new Set(prev).add(issue.id))}
+                            className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition"
+                            title="Ignorar esta pista"
+                          >
+                            <EyeOff className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 font-mono text-xs">
+                        <div className="bg-slate-50 dark:bg-black/50 p-2.5 rounded-lg border border-slate-200 dark:border-white/5 space-y-1">
+                          <div className="text-[10px] text-rose-500 dark:text-rose-400 uppercase tracking-wider font-semibold">
+                            Comentario Actual (con marca MIK):
+                          </div>
+                          <div className="text-slate-700 dark:text-slate-300 break-words">
+                            <span className="px-1 py-0.2 rounded bg-amber-500/20 text-amber-700 dark:text-amber-300 line-through decoration-rose-500/70 mr-1">
+                              {issue.matchedSegment}
+                            </span>
+                            {issue.cleanedComment && <span>{issue.cleanedComment}</span>}
+                          </div>
+                        </div>
+
+                        <div className="bg-emerald-500/[0.04] p-2.5 rounded-lg border border-emerald-500/25 space-y-1 flex items-center justify-between gap-3">
+                          <div className="min-w-0">
+                            <div className="text-[10px] text-emerald-600 dark:text-emerald-400 uppercase tracking-wider font-semibold">
+                              Resultado Limpio:
+                            </div>
+                            <div className="text-slate-900 dark:text-emerald-200 break-words mt-0.5">
+                              {issue.cleanedComment ? (
+                                issue.cleanedComment
+                              ) : (
+                                <span className="text-slate-400 italic">(Se vaciará el campo Comentario)</span>
+                              )}
+                            </div>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => applyMikCleanupBatch([issue], issue.id)}
+                            disabled={isThisApplying || isApplying}
+                            className="px-3 py-1.5 rounded-md bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs flex items-center gap-1 flex-shrink-0 shadow transition active:translate-y-[1px] disabled:opacity-50"
+                          >
+                            {isThisApplying ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            ) : (
+                              <Check className="w-3.5 h-3.5" />
+                            )}
+                            <span>Limpiar</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          ) : viewMode === "encoding" ? (
             <div className="space-y-4">
               {/* Barra de Búsqueda y Acciones de Codificación */}
               <div className="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-[#0B0F12] p-3 rounded-xl border border-slate-200 dark:border-white/[0.08] shadow-sm">

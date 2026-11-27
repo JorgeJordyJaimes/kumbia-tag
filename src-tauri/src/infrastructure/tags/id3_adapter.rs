@@ -64,10 +64,14 @@ impl TagRepository for Id3Adapter {
         let mut is_unreleased_recording = None;
         let mut origin_45_catalog = None;
         let mut agent_notes = None;
+        let mut energy_level = None;
 
         for t in tag.extended_texts() {
             let desc = t.description.to_uppercase();
             let val = t.value.trim();
+            if energy_level.is_none() && super::is_energy_tag_key(&desc) {
+                energy_level = crate::domain::metadata::parse_energy_level(val);
+            }
             match desc.as_str() {
                 "FORMATO" | "RELEASE_FORMAT" => release_format = Some(val.to_string()),
                 "LADO_FISICO" | "PHYSICAL_SIDE" | "LADO" => physical_side = Some(val.to_string()),
@@ -228,6 +232,7 @@ impl TagRepository for Id3Adapter {
             publisher,
             bpm,
             initial_key,
+            energy_level,
             duration_secs: tag.duration().map(|ms| ms as f64 / 1000.0).or_else(|| read_duration_fallback(path, &ext)),
             bitrate_kbps: None,
             sample_rate: None,
@@ -386,6 +391,9 @@ impl TagRepository for Id3Adapter {
             } else {
                 tag.set_text("TKEY", key);
             }
+        }
+        if let Some(energy) = update.energy_level {
+            super::write_id3_energy_level(&mut tag, energy);
         }
         if let Some(ref cover_b64) = update.cover_bytes_base64 {
             if cover_b64 == "REMOVE" {
@@ -752,4 +760,48 @@ fn read_duration_fallback(path: &Path, ext: &str) -> Option<f64> {
         return Some(time.seconds as f64 + time.frac);
     }
     None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+
+    #[test]
+    fn lee_escribe_y_limpia_energy_level_txxx() {
+        let temp_dir = std::env::temp_dir();
+        let file_path = temp_dir.join(format!("kumbia_energy_test_{}.mp3", std::process::id()));
+        // Escribir cabecera mínima de archivo para permitir adjuntar tag ID3
+        fs::write(&file_path, &[0u8; 64]).unwrap();
+
+        let adapter = Id3Adapter;
+
+        // 1. Escribir EnergyLevel = 6 junto con un comentario limpio
+        let write_update = MetadataUpdate {
+            path: file_path.to_string_lossy().to_string(),
+            comment: Some("Versión acordeón".to_string()),
+            initial_key: Some("6A".to_string()),
+            energy_level: Some(6),
+            ..Default::default()
+        };
+        adapter.write(&file_path, &write_update).unwrap();
+
+        let meta = adapter.read(&file_path).unwrap();
+        assert_eq!(meta.energy_level, Some(6));
+        assert_eq!(meta.initial_key.as_deref(), Some("6A"));
+        assert_eq!(meta.comment.as_deref(), Some("Versión acordeón"));
+
+        // 2. Limpiar EnergyLevel enviando 0
+        let clear_update = MetadataUpdate {
+            path: file_path.to_string_lossy().to_string(),
+            energy_level: Some(0),
+            ..Default::default()
+        };
+        adapter.write(&file_path, &clear_update).unwrap();
+
+        let meta_cleared = adapter.read(&file_path).unwrap();
+        assert_eq!(meta_cleared.energy_level, None);
+
+        let _ = fs::remove_file(&file_path);
+    }
 }

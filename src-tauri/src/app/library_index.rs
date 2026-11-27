@@ -6,7 +6,7 @@ use std::time::SystemTime;
 use serde::{Deserialize, Serialize};
 use crate::domain::metadata::{AudioMetadata, FolderStats};
 
-pub const INDEX_SCHEMA_VERSION: u32 = 2;
+pub const INDEX_SCHEMA_VERSION: u32 = 3;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct VolumeInfo {
@@ -227,6 +227,9 @@ impl LibraryIndex {
 
         // 1. Cargar directamente por volumen o ruta exacta
         if let Some(mut index) = Self::load_file(&index_path) {
+            if index.schema_version < INDEX_SCHEMA_VERSION && root_path.exists() {
+                return None;
+            }
             index.normalize_tracks_and_version(root_path);
             return Some(index);
         }

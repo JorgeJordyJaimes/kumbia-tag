@@ -38,6 +38,7 @@ export interface AudioMetadata {
   // Campos DJ
   bpm?: number;
   initial_key?: string;         // Camelot ("8A") o notación musical ("Am")
+  energy_level?: number;        // Nivel de energía 1..10 (Mixed In Key EnergyLevel)
 
   // Metadatos técnicos
   file_size_bytes?: number;
@@ -101,6 +102,7 @@ export interface AudioMetadata {
 | **Director musical** | `String` | `TPE3` | `CONDUCTOR` | `----:com.apple.iTunes:CONDUCTOR` | `WM/Conductor` |
 | **BPM** | `f32` | `TBPM` | `BPM` | `tmpo` | `WM/BeatsPerMinute` |
 | **Tono** | `String` | `TKEY` / `TXXX:INITIALKEY` | `INITIALKEY` | `----:com.apple.iTunes:initialkey` | `WM/InitialKey` |
+| **Energía** | `u8` | `TXXX:EnergyLevel` | `ENERGYLEVEL` | `----:com.apple.iTunes:EnergyLevel` | `WM/ENERGYLEVEL` / `TXXX:EnergyLevel` |
 | **Letra** | `String` | `USLT` (texto/LRC) + `SYLT` (sincronía binaria) | `LYRICS` | `©lyr` | `WM/Lyrics` |
 | **Comentario** | `String` | `COMM` | `COMMENT` | `©cmt` | `Description` |
 

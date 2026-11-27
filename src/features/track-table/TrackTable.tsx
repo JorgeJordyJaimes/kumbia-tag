@@ -79,9 +79,18 @@ export const TrackTable: React.FC = () => {
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          const set = new Set(parsed);
+          const result = [...parsed];
+          if (!result.includes("energy_level")) {
+            const keyIdx = result.indexOf("initial_key");
+            if (keyIdx !== -1) {
+              result.splice(keyIdx + 1, 0, "energy_level");
+            } else {
+              result.push("energy_level");
+            }
+          }
+          const set = new Set(result);
           const missing = DEFAULT_COLUMN_KEYS.filter((k) => !set.has(k));
-          return [...parsed, ...missing];
+          return [...result, ...missing];
         }
       }
     } catch {}
@@ -107,7 +116,13 @@ export const TrackTable: React.FC = () => {
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          return new Set(parsed);
+          const next = new Set<string>(parsed);
+          if (!localStorage.getItem("kumbia_tag_energy_col_v1")) {
+            next.add("energy_level");
+            localStorage.setItem("kumbia_tag_visible_columns", JSON.stringify(Array.from(next)));
+            localStorage.setItem("kumbia_tag_energy_col_v1", "1");
+          }
+          return next;
         }
       }
     } catch {}
@@ -326,6 +341,9 @@ export const TrackTable: React.FC = () => {
         text = t.bpm ? `${t.bpm.toFixed(1)}` : "";
       } else if (colKey === "initial_key") {
         text = t.initial_key || "";
+      } else if (colKey === "energy_level") {
+        text = t.energy_level ? `${t.energy_level}` : "";
+        extraWidth += 16;
       } else if (colKey === "format") {
         text = t.format || "";
       }

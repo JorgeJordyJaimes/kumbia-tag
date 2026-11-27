@@ -37,6 +37,7 @@ impl TagRepository for Mp4Adapter {
 
         // Extract freeform fields
         let mut initial_key = None;
+        let mut energy_level = None;
         let mut catalog_number = None;
         let mut conductor = None;
         let mut publisher = None;
@@ -65,6 +66,10 @@ impl TagRepository for Mp4Adapter {
             if ident_str.contains("INITIALKEY") {
                 if let Data::Utf8(s) | Data::Utf16(s) = d {
                     initial_key = Some(s.clone());
+                }
+            } else if ident_str.contains("ENERGYLEVEL") || ident_str.contains("ENERGY_LEVEL") || ident_str.contains("\"ENERGY\"") {
+                if let Data::Utf8(s) | Data::Utf16(s) = d {
+                    energy_level = crate::domain::metadata::parse_energy_level(s);
                 }
             } else if ident_str.contains("CATALOGNUMBER") || ident_str.contains("CATALOG") {
                 if let Data::Utf8(s) | Data::Utf16(s) = d {
@@ -160,6 +165,7 @@ impl TagRepository for Mp4Adapter {
             publisher,
             bpm,
             initial_key,
+            energy_level,
             duration_secs: Some(tag.duration().as_secs_f64()),
             bitrate_kbps: None,
             sample_rate: None,
@@ -252,6 +258,14 @@ impl TagRepository for Mp4Adapter {
                 FreeformIdent::new_static("com.apple.iTunes", "initialkey"),
                 Data::Utf8(key.clone()),
             );
+        }
+        if let Some(energy) = update.energy_level {
+            let ident = FreeformIdent::new_static("com.apple.iTunes", "EnergyLevel");
+            if energy == 0 {
+                tag.remove_data_of(&ident);
+            } else {
+                tag.set_data(ident, Data::Utf8(energy.clamp(1, 10).to_string()));
+            }
         }
         if let Some(ref cover_b64) = update.cover_bytes_base64 {
             if cover_b64 == "REMOVE" {

@@ -12,8 +12,10 @@ import {
   X,
   UploadCloud,
   Maximize2,
+  Zap,
 } from "lucide-react";
 import { ExpandedTextModal } from "./ExpandedTextModal";
+import { parseMikComment } from "../discrepancy-analyzer/mikCommentCleaner";
 import { useLibraryStore } from "../../stores/useLibraryStore";
 import { MetadataUpdate } from "../../types";
 import { CoverArtDropzone, DistinctCoverItem } from "./CoverArtDropzone";
@@ -81,6 +83,7 @@ export const MetadataEditor: React.FC = () => {
   const [catalogNumber, setCatalogNumber] = useState("");
   const [bpm, setBpm] = useState<string>("");
   const [initialKey, setInitialKey] = useState("");
+  const [energyLevel, setEnergyLevel] = useState<string>("");
   const [composer, setComposer] = useState("");
   const [conductor, setConductor] = useState("");
   const [publisher, setPublisher] = useState("");
@@ -152,6 +155,7 @@ export const MetadataEditor: React.FC = () => {
       setCatalogNumber(current.catalog_number || "");
       setBpm(current.bpm ? current.bpm.toFixed(1) : "");
       setInitialKey(current.initial_key || "");
+      setEnergyLevel(current.energy_level ? current.energy_level.toString() : "");
       setComposer(current.composer || "");
       setConductor(current.conductor || "");
       setPublisher(current.publisher || "");
@@ -227,6 +231,7 @@ export const MetadataEditor: React.FC = () => {
       setCatalogNumber(getCommonValue(selectedTracks, (t) => t.catalog_number));
       setBpm(getCommonValue(selectedTracks, (t) => (t.bpm ? t.bpm.toFixed(1) : "")));
       setInitialKey(getCommonValue(selectedTracks, (t) => t.initial_key));
+      setEnergyLevel(getCommonValue(selectedTracks, (t) => (t.energy_level ? t.energy_level.toString() : "")));
       setComposer(getCommonValue(selectedTracks, (t) => t.composer));
       setConductor(getCommonValue(selectedTracks, (t) => t.conductor));
       setPublisher(getCommonValue(selectedTracks, (t) => t.publisher));
@@ -369,6 +374,9 @@ export const MetadataEditor: React.FC = () => {
         update.publisher = publisher.trim();
         update.bpm = bpm.trim() ? parseFloat(bpm) : 0;
         update.initial_key = initialKey.trim();
+        const parsedEnergy = energyLevel.trim() ? parseInt(energyLevel, 10) : 0;
+        update.energy_level =
+          !isNaN(parsedEnergy) && parsedEnergy >= 1 && parsedEnergy <= 10 ? parsedEnergy : 0;
         update.lyrics = lyrics.trim();
         if (isCoverModified) {
           update.cover_bytes_base64 = coverBase64 || "REMOVE";
@@ -442,6 +450,11 @@ export const MetadataEditor: React.FC = () => {
         }
         if (touchedFields.has("initialKey") && initialKey !== VARIOS_SIN_CAMBIAR) {
           update.initial_key = initialKey.trim();
+        }
+        if (touchedFields.has("energyLevel") && energyLevel !== VARIOS_SIN_CAMBIAR) {
+          const parsedEnergy = energyLevel.trim() ? parseInt(energyLevel, 10) : 0;
+          update.energy_level =
+            !isNaN(parsedEnergy) && parsedEnergy >= 1 && parsedEnergy <= 10 ? parsedEnergy : 0;
         }
         if (touchedFields.has("lyrics") && lyrics !== VARIOS_SIN_CAMBIAR) {
           update.lyrics = lyrics.trim();
@@ -558,6 +571,7 @@ export const MetadataEditor: React.FC = () => {
   const isDirtyCatalog = isSingle && current ? catalogNumber !== (current.catalog_number || "") : touchedFields.has("catalogNumber") && catalogNumber !== VARIOS_SIN_CAMBIAR;
   const isDirtyBpm = isSingle && current ? bpm !== (current.bpm ? current.bpm.toFixed(1) : "") : touchedFields.has("bpm") && bpm !== VARIOS_SIN_CAMBIAR;
   const isDirtyKey = isSingle && current ? initialKey !== (current.initial_key || "") : touchedFields.has("initialKey") && initialKey !== VARIOS_SIN_CAMBIAR;
+  const isDirtyEnergy = isSingle && current ? energyLevel !== (current.energy_level ? current.energy_level.toString() : "") : touchedFields.has("energyLevel") && energyLevel !== VARIOS_SIN_CAMBIAR;
   const isDirtyComposer = isSingle && current ? composer !== (current.composer || "") : touchedFields.has("composer") && composer !== VARIOS_SIN_CAMBIAR;
   const isDirtyConductor = isSingle && current ? conductor !== (current.conductor || "") : touchedFields.has("conductor") && conductor !== VARIOS_SIN_CAMBIAR;
   const isDirtyPublisher = isSingle && current ? publisher !== (current.publisher || "") : touchedFields.has("publisher") && publisher !== VARIOS_SIN_CAMBIAR;
@@ -596,6 +610,7 @@ export const MetadataEditor: React.FC = () => {
   const isMultipleCatalog = isMultiple && catalogNumber === VARIOS_SIN_CAMBIAR;
   const isMultipleBpm = isMultiple && bpm === VARIOS_SIN_CAMBIAR;
   const isMultipleKey = isMultiple && initialKey === VARIOS_SIN_CAMBIAR;
+  const isMultipleEnergy = isMultiple && energyLevel === VARIOS_SIN_CAMBIAR;
   const isMultipleComposer = isMultiple && composer === VARIOS_SIN_CAMBIAR;
   const isMultipleConductor = isMultiple && conductor === VARIOS_SIN_CAMBIAR;
   const isMultiplePublisher = isMultiple && publisher === VARIOS_SIN_CAMBIAR;
@@ -623,6 +638,7 @@ export const MetadataEditor: React.FC = () => {
     isDirtyCatalog,
     isDirtyBpm,
     isDirtyKey,
+    isDirtyEnergy,
     isDirtyComposer,
     isDirtyConductor,
     isDirtyPublisher,
@@ -665,6 +681,7 @@ export const MetadataEditor: React.FC = () => {
       setCatalogNumber(current.catalog_number || "");
       setBpm(current.bpm ? current.bpm.toFixed(1) : "");
       setInitialKey(current.initial_key || "");
+      setEnergyLevel(current.energy_level ? current.energy_level.toString() : "");
       setComposer(current.composer || "");
       setConductor(current.conductor || "");
       setPublisher(current.publisher || "");
@@ -702,6 +719,7 @@ export const MetadataEditor: React.FC = () => {
       setCatalogNumber(getCommonValue(selectedTracks, (t) => t.catalog_number));
       setBpm(getCommonValue(selectedTracks, (t) => (t.bpm ? t.bpm.toFixed(1) : "")));
       setInitialKey(getCommonValue(selectedTracks, (t) => t.initial_key));
+      setEnergyLevel(getCommonValue(selectedTracks, (t) => (t.energy_level ? t.energy_level.toString() : "")));
       setComposer(getCommonValue(selectedTracks, (t) => t.composer));
       setConductor(getCommonValue(selectedTracks, (t) => t.conductor));
       setPublisher(getCommonValue(selectedTracks, (t) => t.publisher));
@@ -1039,8 +1057,8 @@ export const MetadataEditor: React.FC = () => {
                 />
               </div>
 
-              {/* 6. BPM y Clave Camelot */}
-              <div className="grid grid-cols-2 gap-2 bg-slate-50 dark:bg-[#050505] p-2 rounded-md border border-slate-200 dark:border-white/[0.08]">
+              {/* 6. BPM, Clave Camelot y Nivel de Energía */}
+              <div className="grid grid-cols-3 gap-1.5 bg-slate-50 dark:bg-[#050505] p-2 rounded-md border border-slate-200 dark:border-white/[0.08]">
                 <Input
                   label="BPM"
                   type="number"
@@ -1060,7 +1078,7 @@ export const MetadataEditor: React.FC = () => {
                   className="font-mono text-amber-500 dark:text-amber-400 font-bold"
                 />
                 <Input
-                  label="Camelot / Key"
+                  label="Key"
                   value={initialKey}
                   onChange={(e) => {
                     setInitialKey(e.target.value);
@@ -1074,6 +1092,25 @@ export const MetadataEditor: React.FC = () => {
                   isMultiple={isMultipleKey}
                   placeholder="8A / Am"
                   className="font-mono text-sky-500 dark:text-sky-400 font-bold"
+                />
+                <Input
+                  label="Energía"
+                  type="number"
+                  min={1}
+                  max={10}
+                  value={energyLevel}
+                  onChange={(e) => {
+                    setEnergyLevel(e.target.value);
+                    markTouched("energyLevel");
+                  }}
+                  onClear={() => {
+                    setEnergyLevel("");
+                    markTouched("energyLevel");
+                  }}
+                  isDirty={isDirtyEnergy}
+                  isMultiple={isMultipleEnergy}
+                  placeholder="1-10"
+                  className="font-mono text-emerald-600 dark:text-emerald-400 font-bold"
                 />
               </div>
 
@@ -1236,6 +1273,30 @@ export const MetadataEditor: React.FC = () => {
                     )}
                   </div>
                   <div className="flex items-center gap-1.5">
+                    {!isMultipleComment && comment && parseMikComment(comment).matched && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const parsed = parseMikComment(comment);
+                          if (!parsed.matched) return;
+                          setComment(parsed.cleanedComment);
+                          markTouched("comment");
+                          if (parsed.extractedEnergy && !energyLevel.trim()) {
+                            setEnergyLevel(String(parsed.extractedEnergy));
+                            markTouched("energyLevel");
+                          }
+                          if (parsed.extractedKey && !initialKey.trim()) {
+                            setInitialKey(parsed.extractedKey);
+                            markTouched("initialKey");
+                          }
+                        }}
+                        className="text-[10px] text-amber-600 dark:text-amber-300 hover:text-amber-500 flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 transition active:translate-y-[1px] font-semibold"
+                        title="Quita el prefijo de Mixed In Key conservando tu nota y guarda la Energía en EnergyLevel"
+                      >
+                        <Zap className="w-3 h-3" />
+                        <span>Limpiar MIK</span>
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => setExpandedModalField("comment")}

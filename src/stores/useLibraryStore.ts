@@ -58,6 +58,7 @@ export function isTrackMatchingFilters(
     (t.comment && t.comment.toLowerCase().includes(q)) ||
     (t.bpm && t.bpm.toString().includes(q)) ||
     (t.initial_key && t.initial_key.toLowerCase().includes(q)) ||
+    (t.energy_level && (`energy ${t.energy_level}`.includes(q) || `e${t.energy_level}` === q || t.energy_level.toString() === q)) ||
     (t.lyrics && t.lyrics.toLowerCase().includes(q)) ||
     (t.vocal_lead && t.vocal_lead.toLowerCase().includes(q)) ||
     (t.real_composer && t.real_composer.toLowerCase().includes(q)) ||
@@ -339,6 +340,10 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
           publisher: update.publisher ?? track.publisher,
           bpm: update.bpm ?? track.bpm,
           initial_key: update.initial_key ?? track.initial_key,
+          energy_level:
+            update.energy_level === 0
+              ? undefined
+              : update.energy_level ?? track.energy_level,
           lyrics: update.lyrics !== undefined ? update.lyrics : track.lyrics,
           has_lyrics:
             update.lyrics !== undefined

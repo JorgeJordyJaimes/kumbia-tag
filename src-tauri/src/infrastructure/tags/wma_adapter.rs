@@ -64,6 +64,13 @@ impl TagRepository for WmaAdapter {
                     track_number: tag.track(),
                     total_tracks: tag.total_tracks(),
                     comment: tag.comments().next().map(|c| c.text.to_string()),
+                    energy_level: tag.extended_texts().find_map(|t| {
+                        if super::is_energy_tag_key(&t.description) {
+                            crate::domain::metadata::parse_energy_level(&t.value)
+                        } else {
+                            None
+                        }
+                    }),
                     has_cover: tag.pictures().next().is_some(),
                     ..Default::default()
                 });
@@ -96,6 +103,7 @@ impl TagRepository for WmaAdapter {
         let mut catalog_number: Option<String> = None;
         let mut bpm: Option<f32> = None;
         let mut initial_key: Option<String> = None;
+        let mut energy_level: Option<u8> = None;
         let mut duration_secs: Option<f64> = None;
         let mut bitrate_kbps: Option<u32> = None;
         let mut has_cover = false;
@@ -273,6 +281,17 @@ impl TagRepository for WmaAdapter {
                                 }
                             }
                         }
+                        "WM/ENERGYLEVEL" | "ENERGYLEVEL" | "ENERGY_LEVEL" | "ENERGY" => {
+                            if val_type == 0 {
+                                let s = decode_utf16le(val_bytes);
+                                energy_level = crate::domain::metadata::parse_energy_level(&s);
+                            } else if val_type == 3 && val_bytes.len() >= 4 {
+                                let n = u32::from_le_bytes(val_bytes[..4].try_into().unwrap());
+                                if (1..=10).contains(&n) {
+                                    energy_level = Some(n as u8);
+                                }
+                            }
+                        }
                         "WM/LYRICS" | "WM/SUBTITLE" | "LYRICS" => {
                             if val_type == 0 {
                                 let s = decode_utf16le(val_bytes);
@@ -340,6 +359,7 @@ impl TagRepository for WmaAdapter {
             catalog_number,
             bpm,
             initial_key,
+            energy_level,
             duration_secs,
             bitrate_kbps,
             has_cover,
@@ -363,6 +383,9 @@ impl TagRepository for WmaAdapter {
             if let Some(ref g) = update.genre { tag.set_genre(g); }
             if let Some(bpm) = update.bpm { tag.set_text("TBPM", format!("{:.1}", bpm)); }
             if let Some(ref k) = update.initial_key { tag.set_text("TKEY", k); }
+            if let Some(energy) = update.energy_level {
+                super::write_id3_energy_level(&mut tag, energy);
+            }
             if let Some(ref c) = update.comment { tag.set_text("COMM", c); }
             if let Some(ref l) = update.lyrics { tag.set_text("USLT", l); }
             if let Some(ref cat) = update.catalog_number { tag.set_text("TCAT", cat); }

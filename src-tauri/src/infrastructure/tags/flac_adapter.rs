@@ -61,6 +61,15 @@ impl TagRepository for FlacAdapter {
         let initial_key = vorbis.and_then(|v| v.get("INITIALKEY").or_else(|| v.get("KEY")))
             .and_then(|v| v.first().cloned());
 
+        let energy_level = vorbis
+            .and_then(|v| {
+                v.get("ENERGYLEVEL")
+                    .or_else(|| v.get("ENERGY_LEVEL"))
+                    .or_else(|| v.get("ENERGY"))
+            })
+            .and_then(|v| v.first())
+            .and_then(|s| crate::domain::metadata::parse_energy_level(s));
+
         let release_format = vorbis
             .and_then(|v| v.get("FORMATO").or_else(|| v.get("RELEASE_FORMAT")))
             .and_then(|v| v.first().cloned());
@@ -184,6 +193,7 @@ impl TagRepository for FlacAdapter {
             publisher,
             bpm,
             initial_key,
+            energy_level,
             duration_secs: tag.get_streaminfo().and_then(|info| {
                 if info.sample_rate > 0 {
                     Some(info.total_samples as f64 / info.sample_rate as f64)
@@ -276,6 +286,14 @@ impl TagRepository for FlacAdapter {
             }
             if let Some(ref key) = update.initial_key {
                 if key.trim().is_empty() { vorbis.remove("INITIALKEY"); } else { vorbis.set("INITIALKEY", vec![key.clone()]); }
+            }
+            if let Some(energy) = update.energy_level {
+                vorbis.remove("ENERGYLEVEL");
+                vorbis.remove("ENERGY_LEVEL");
+                vorbis.remove("ENERGY");
+                if energy > 0 {
+                    vorbis.set("ENERGYLEVEL", vec![energy.clamp(1, 10).to_string()]);
+                }
             }
             if let Some(ref l) = update.lyrics {
                 let lrc_path = path.with_extension("lrc");

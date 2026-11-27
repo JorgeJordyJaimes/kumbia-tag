@@ -37,6 +37,7 @@ export interface AudioMetadata {
   // DJ fields
   bpm?: number;
   initial_key?: string; // e.g. "8A" or "Am"
+  energy_level?: number; // 1..10 (Mixed In Key EnergyLevel)
   
   // Technical fields
   file_size_bytes?: number;
@@ -94,6 +95,7 @@ export interface MetadataUpdate {
   publisher?: string;
   bpm?: number;
   initial_key?: string;
+  energy_level?: number;
   cover_bytes_base64?: string;
   lyrics?: string;
 

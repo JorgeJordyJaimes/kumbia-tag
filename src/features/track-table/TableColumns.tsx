@@ -1,8 +1,21 @@
 import React from "react";
-import { Activity, Image as ImageIcon, ScrollText } from "lucide-react";
+import { Activity, Image as ImageIcon, ScrollText, Zap } from "lucide-react";
 import { AudioMetadata } from "../../types";
 import { FormatBadge } from "../../components/FormatBadge";
 import { getCamelotColor } from "./camelotColors";
+
+function getEnergyBadgeStyle(level: number): string {
+  if (level <= 3) {
+    return "bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/40";
+  }
+  if (level <= 5) {
+    return "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40";
+  }
+  if (level <= 7) {
+    return "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/40";
+  }
+  return "bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/40";
+}
 
 export interface ColumnDef {
   key: keyof AudioMetadata | "selection" | "index" | "actions";
@@ -278,6 +291,28 @@ export const columns: ColumnDef[] = [
         </div>
       );
     },
+  },
+  {
+    key: "energy_level",
+    label: "Energía",
+    defaultWidth: 72,
+    minWidth: 55,
+    headerAlign: "center",
+    renderCell: (track) => (
+      <div className="text-center font-mono">
+        {track.energy_level ? (
+          <span
+            title={`Nivel de energía: ${track.energy_level}/10 (Etiqueta EnergyLevel)`}
+            className={`inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 font-mono text-[10.5px] font-bold tabular-nums border ${getEnergyBadgeStyle(track.energy_level)}`}
+          >
+            <Zap className="w-2.5 h-2.5 fill-current" />
+            <span>{track.energy_level}</span>
+          </span>
+        ) : (
+          <span className="text-slate-600">-</span>
+        )}
+      </div>
+    ),
   },
   {
     key: "format",

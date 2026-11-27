@@ -35,6 +35,8 @@ pub struct AudioMetadata {
     // DJ fields
     pub bpm: Option<f32>,
     pub initial_key: Option<String>, // e.g. "8A" or "Am"
+    #[serde(default)]
+    pub energy_level: Option<u8>, // 1..=10 (Mixed In Key EnergyLevel)
     
     // Technical metadata
     pub file_size_bytes: Option<u64>,
@@ -74,7 +76,7 @@ pub struct AudioMetadata {
     pub agent_notes: Option<String>,              // NOTA_PARA_EL_AGENTE
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct MetadataUpdate {
     pub path: String,
     pub title: Option<String>,
@@ -94,6 +96,8 @@ pub struct MetadataUpdate {
     pub publisher: Option<String>,
     pub bpm: Option<f32>,
     pub initial_key: Option<String>,
+    #[serde(default)]
+    pub energy_level: Option<u8>,
     pub cover_bytes_base64: Option<String>,
     pub lyrics: Option<String>,
 
@@ -137,6 +141,7 @@ impl MetadataUpdate {
             || self.publisher.is_some()
             || self.bpm.is_some()
             || self.initial_key.is_some()
+            || self.energy_level.is_some()
             || self.cover_bytes_base64.is_some()
             || self.lyrics.is_some()
             || self.release_format.is_some()
@@ -167,4 +172,47 @@ pub struct AudioAnalysisResult {
     pub key_camelot: Option<String>,
     pub key_musical: Option<String>,
     pub error: Option<String>,
+}
+
+/// Parsea el nivel de energía DJ (1 al 10) desde textos como "6", "06", "Energy 6".
+pub fn parse_energy_level(raw: &str) -> Option<u8> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+
+    if let Ok(n) = trimmed.parse::<u8>() {
+        return (1..=10).contains(&n).then_some(n);
+    }
+
+    let lower = trimmed.to_ascii_lowercase();
+    if let Some(rest) = lower.strip_prefix("energy") {
+        let num_str = rest.trim_start_matches(|c: char| c.is_whitespace() || c == ':' || c == '-').trim();
+        if let Ok(n) = num_str.parse::<u8>() {
+            return (1..=10).contains(&n).then_some(n);
+        }
+    }
+
+    None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::parse_energy_level;
+
+    #[test]
+    fn parsea_niveles_de_energia_validos() {
+        assert_eq!(parse_energy_level("5"), Some(5));
+        assert_eq!(parse_energy_level(" 08 "), Some(8));
+        assert_eq!(parse_energy_level("Energy 10"), Some(10));
+        assert_eq!(parse_energy_level("energy: 1"), Some(1));
+    }
+
+    #[test]
+    fn rechaza_niveles_de_energia_invalidos() {
+        assert_eq!(parse_energy_level("0"), None);
+        assert_eq!(parse_energy_level("11"), None);
+        assert_eq!(parse_energy_level(""), None);
+        assert_eq!(parse_energy_level("alto"), None);
+    }
 }
