@@ -1,5 +1,18 @@
 use regex::Regex;
 use serde::Serialize;
+use std::sync::OnceLock;
+
+fn timestamp_regex() -> &'static Regex {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    RE.get_or_init(|| {
+        Regex::new(r"\[(?:(\d{1,2}):)?(\d{1,2}):(\d{2})(?:[.:,](\d{1,3}))?\]").unwrap()
+    })
+}
+
+fn metadata_regex() -> &'static Regex {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    RE.get_or_init(|| Regex::new(r"(?i)^\[[a-zA-Z]{2,8}:").unwrap())
+}
 
 /// Una línea de letra tal como la consume el frontend.
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -37,10 +50,6 @@ pub fn parse_lrc(content: &str, track_duration: Option<f64>) -> ParsedLyrics {
         };
     }
 
-    let timestamp_re =
-        Regex::new(r"\[(?:(\d{1,2}):)?(\d{1,2}):(\d{2})(?:[.:,](\d{1,3}))?\]").unwrap();
-    let metadata_re = Regex::new(r"(?i)^\[[a-zA-Z]{2,8}:").unwrap();
-
     let mut lines: Vec<LyricLine> = Vec::new();
     let mut has_valid_timestamps = false;
     let mut pending_stanza_break = false;
@@ -55,11 +64,11 @@ pub fn parse_lrc(content: &str, track_duration: Option<f64>) -> ParsedLyrics {
         }
 
         // Ignora cabeceras como [ar:Artista], [ti:Título], [al:Álbum].
-        if metadata_re.is_match(trimmed) {
+        if metadata_regex().is_match(trimmed) {
             continue;
         }
 
-        let captures: Vec<_> = timestamp_re.captures_iter(trimmed).collect();
+        let captures: Vec<_> = timestamp_regex().captures_iter(trimmed).collect();
         if captures.is_empty() {
             lines.push(LyricLine {
                 time: -1.0,
@@ -71,7 +80,7 @@ pub fn parse_lrc(content: &str, track_duration: Option<f64>) -> ParsedLyrics {
         }
 
         has_valid_timestamps = true;
-        let text = timestamp_re.replace_all(trimmed, "").trim().to_string();
+        let text = timestamp_regex().replace_all(trimmed, "").trim().to_string();
         let text = if text.is_empty() {
             "♪".to_string()
         } else {
