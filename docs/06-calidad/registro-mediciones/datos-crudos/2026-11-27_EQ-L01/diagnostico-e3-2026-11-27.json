@@ -1,0 +1,55 @@
+{
+  "corrida": "RN-L-0004",
+  "addendum": "Bloque A (artefacto de instrumentacion) + Bloque B (traza del hilo principal)",
+  "fecha": "2026-11-27",
+  "commit": "41d3026",
+  "equipo": "EQ-L01 (rev A) - nivel B",
+  "metodo": {
+    "entrada": "Input.synthesizeScrollGesture (CDP): 4000 px por ventana de 6 s, ~600 px/s, ventana forzada TOPMOST",
+    "traza": "CDP Tracing, categorias devtools.timeline + disabled-by-default-devtools.timeline + blink.user_timing + v8 + benchmark",
+    "analisis": "tareas RunTask del hilo principal Blink clasificadas por el evento dominante contenido (Scripting / Estilo y Layout / Pintado y composicion / Otros)"
+  },
+  "bloqueA_panel_cerrado": {
+    "nota": "El panel se abre solo para fijar perfil, resetear y exportar; durante los 20 s de scroll permanece cerrado.",
+    "repeticiones_fps": [50, 44, 44],
+    "mediana_fps": 44,
+    "p95_ms": 33.7,
+    "tareas_largas": 0,
+    "conclusion": "NO es artefacto del panel: los 44-45 FPS se sostienen con el overlay cerrado."
+  },
+  "bloqueB_traza": {
+    "full": {
+      "ventana_s": 6.42,
+      "cuadros": 265,
+      "fps_traza": 41.3,
+      "run_task_ms": 3779,
+      "ocupado_pct": 58.9,
+      "idle_pct": 41.1,
+      "paint_lifecycle_ms": 1719,
+      "paint_ms": 1301,
+      "layerize_ms": 821,
+      "commit_ms": 116,
+      "scripting_ms": 1456,
+      "style_layout_ms": 371,
+      "nota": "FunctionCall 1456 ms; buena parte dentro de EventDispatch 1434 ms"
+    },
+    "min": {
+      "ventana_s": 6.41,
+      "cuadros": 193,
+      "fps_traza": 30.1,
+      "run_task_ms": 4379,
+      "ocupado_pct": 68.3,
+      "idle_pct": 31.7,
+      "paint_lifecycle_ms": 2453,
+      "paint_ms": 1493,
+      "layerize_ms": 1489,
+      "scripting_ms": 1333,
+      "nota": "Layerize casi se duplica frente a full (1489 vs 821 ms)"
+    }
+  },
+  "hallazgo_principal": "El cuello de botella esta en el pipeline de pintura y capas del virtualizador, no en JavaScript: Paint+Layerize consume ~40 % de la ventana en full y ~64 % en min, mientras JS ronda el 17 % y el hilo queda inactivo 32-41 %.",
+  "sospechosos": [
+    "index.css: .track-table-body [style*=\"translateY\"] { will-change: transform } es codigo muerto (las filas usan position:absolute + top:px), pero puede forzar promocion de capas.",
+    "html[data-fx=\"min\"] * aplica box-shadow/filter/animation/transition con !important a todos los nodos y coincide con el aumento de Layerize."
+  ]
+}

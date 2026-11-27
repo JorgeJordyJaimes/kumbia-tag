@@ -46,8 +46,8 @@
 | **P-L-02** | Cobertura karaoke `E17–E19` en Laptop: primera corrida con la nueva matriz de escenarios v0.3.0 | EQ-L01 / B | **Verificado** | RN-L-0003 |
 | **P-L-03** | Limitación de Rayon en escáner USB (`library.rs`): implementada concurrencia adaptativa (inicia en 2 hilos, solo eleva si > 500 pistas/s). Pendiente validación formal en corrida de benchmark | EQ-L01 / B | Aplicado | RN-L-0002 (Set R) |
 | **P-L-04** | Aclaración de Ficha Técnica: confirmar si la laptop con Intel Core i5 descrita en `perfiles-de-hardware.md` corresponde a otro equipo físico no medido (H1) | Transversal | Abierto | — |
-| **P-L-05** | `E3`: el nivel `min` y `ALL-OFF` rinden **peor** que `full`/`reduced` (29-32 FPS vs 45 FPS) en la misma tabla; contradice el orden esperado de los niveles. Sospechoso principal: la regla universal `html[data-fx="min"] *` de `index.css` | EQ-L01 / B | Abierto | — |
-| **P-L-06** | `E3` no alcanza el umbral en ningún nivel (45 FPS en `full`/`reduced`, 29 en `min`); falta el desglose del hilo principal (DevTools Performance) para separar Scripting de Painting/Compositing | EQ-L01 / B | Abierto | — |
+| **P-L-05** | `E3`: el nivel `min` y `ALL-OFF` rinden **peor** que `full`/`reduced` (29-32 FPS vs 45 FPS). Traza: en `min`, `Layerize` casi se duplica (821 → 1.489 ms). Sospechoso: `html[data-fx="min"] *` de `index.css` | EQ-L01 / B | Abierto (causa acotada) | RN-L-0004 (addendum) |
+| **P-L-06** | `E3` no alcanza el umbral en ningún nivel. Desglose obtenido: **pintura + capas 40 %** (`full`) y **64 %** (`min`) frente a **17 %** de JavaScript, con el hilo inactivo 32-41 %. El cuello de botella es el pipeline de pintura/capas del virtualizador, no React | EQ-L01 / B | Diagnosticado, pendiente de corrección | RN-L-0004 (addendum) |
 
 ---
 
@@ -496,6 +496,36 @@ Comparativa del tiempo de procesamiento en 5 segundos de scroll continuo en la l
 - **`E17` a batería:** `NO MEDIDO (no se pudo desconectar el cargador; el equipo permaneció enchufado al 79 %)`.
 - **`E3` a batería:** `NO MEDIDO` por el mismo motivo.
 - **GPU 3D en `E17`:** `NO MEDIDO (el muestreo por contador de GPU es global, no por proceso de WebView2; solo se registró en E3)`.
-- **Desglose del hilo principal (DevTools Performance):** `NO MEDIDO (sin captura de traza en esta corrida)`.
 - **Repeticiones de `E17`:** una sola toma de 3 min (el escenario ya saturaba el refresco).
 - **`E1` "UI usable":** se cronometró la ventana y se verificó visualmente, sin marca interna de primer pintado.
+
+#### Addendum 2026-11-27 — diagnóstico de `E3` (bloque A + B)
+
+> Se ejecutó el mismo día y sobre el mismo commit (`41d3026`), para cerrar `P-L-06` antes de proponer cambios. Evidencia en `datos-crudos/2026-11-27_EQ-L01/diagnostico-e3-2026-11-27.json`.
+
+**Bloque A — ¿los 45 FPS eran artefacto del panel?** No. Repitiendo el scroll de 20 s **con el panel de telemetría cerrado** (se abre solo para fijar perfil, reiniciar y exportar), las tres tomas dieron **50 / 44 / 44 FPS**, p95 33,7 ms y 0 tareas largas. La mediana (44) coincide con la corrida oficial: el overlay no explica la caída.
+
+**Bloque B — traza del hilo principal** (CDP `Tracing`, 6 s de scroll continuo con la ventana forzada a primer plano):
+
+| Métrica | `full` | `min` |
+| :--- | :-: | :-: |
+| Ventana medida | 6,42 s | 6,41 s |
+| Cuadros pintados (hilo principal) | 265 (**41,3 fps**) | 193 (**30,1 fps**) |
+| Tiempo ocupado (`RunTask`) | 3.779 ms (58,9 %) | 4.379 ms (68,3 %) |
+| Inactivo | 41,1 % | 31,7 % |
+| **Pintado + capas** | **2.527 ms (39,4 %)** | **4.104 ms (64,0 %)** |
+| · Ciclo de pintura (`RunPaintLifecyclePhase`) | 1.719 ms | 2.453 ms |
+| · `Paint` | 1.301 ms | 1.493 ms |
+| · **`Layerize`** | **821 ms** | **1.489 ms** |
+| Scripting (`FunctionCall`) | 1.456 ms (17 %) | 1.333 ms (2,1 %*) |
+| Estilo y layout (`UpdateLayoutTree` + `Layout`) | 371 ms | ~290 ms |
+
+\* el porcentaje de JS cae en `min` porque la ventana se llena de pintura, no porque se ejecute menos código.
+
+**Diagnóstico.** El hilo principal **no está saturado** (queda inactivo 32–41 %), pero los fotogramas se pierden igual: el coste está en el **pipeline de pintura y capas del virtualizador**. En `full`, pintado + capas se lleva el 40 % de la ventana frente al 17 % de JavaScript; el hilo del compositor confirma el mismo cuadro (`Graphics.Pipeline`, `MainFrame.Draw`, `UpdateTiles`, `PrepareTiles`). Es exactamente el perfil que `RN-L-0001` describió para la Radeon 610M, pero **ya no lo alivia ninguna bandera visual**: en `min` el `Layerize` **casi se duplica** (821 → 1.489 ms) y los cuadros bajan de 265 a 193. Eso cierra `P-L-05`: el nivel `min` no es más rápido porque **genera más trabajo de capas**, no menos.
+
+**Sospechosos señalados (no aplicados).**
+1. `index.css`: la regla `.track-table-body [style*="translateY"] { will-change: transform }` es **código muerto** —las filas del virtualizador usan `position: absolute` + `top: px`, no `translateY`— pero puede estar forzando promoción de capas.
+2. `html[data-fx="min"] *` aplica `box-shadow/filter/animation/transition` con `!important` a **todos** los nodos; coincide en el tiempo con el aumento de `Layerize`.
+
+Ambas son hipótesis con evidencia de traza, no conclusiones: cualquier cambio exige aprobación y re-medición dirigida.
