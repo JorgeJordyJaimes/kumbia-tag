@@ -1,0 +1,62 @@
+﻿{
+  "timestamp": "2026-11-27T18:41:13.015Z",
+  "equipo": "Laptop",
+  "biblioteca": {
+    "pistasCargadas": 6922,
+    "totalCarpetas": 0,
+    "caratulasDistintas": 431,
+    "tamanoTotalMB": 74852.1
+  },
+  "hardware": {
+    "hardwareConcurrency": 8,
+    "deviceMemory": 16,
+    "devicePixelRatio": 1.25,
+    "screenWidth": 1536,
+    "screenHeight": 864,
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0"
+  },
+  "flags": {
+    "fxOff": false,
+    "filterOff": false,
+    "blurOff": false,
+    "gradOff": false,
+    "animOff": false,
+    "pulseOff": false,
+    "spectrumOff": false,
+    "coverOff": false,
+    "hoverOff": false,
+    "allOff": false
+  },
+  "metrics": {
+    "frames": {
+      "fps": 29,
+      "p50": 33.3,
+      "p95": 50.1,
+      "p99": 50.4,
+      "framesOver16msPct": 97,
+      "framesOver33msPct": 49,
+      "sampleCount": 600
+    },
+    "longTasksTotal": 2,
+    "maxLongTaskMs": 69,
+    "longTasks": [
+      {
+        "startTime": 2579427.9000000954,
+        "duration": 69,
+        "name": "self"
+      },
+      {
+        "startTime": 2579512.3000000715,
+        "duration": 62,
+        "name": "self"
+      }
+    ],
+    "interactions": [],
+    "renderCounts": {},
+    "memory": {
+      "usedJSHeapSizeMB": 88.6,
+      "totalJSHeapSizeMB": 126.8,
+      "jsHeapSizeLimitMB": 4192
+    }
+  }
+}

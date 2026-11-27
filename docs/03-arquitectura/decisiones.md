@@ -285,12 +285,12 @@
 
 ---
 
-### `DEC-035` - Fase 2 del Motor de Letras No Justificada en EQ-D01
+### `DEC-035` - Fase 2 del Motor de Letras No Justificada (EQ-D01 y EQ-L01)
 - **Fecha:** 2026-11-27 · **Estado:** `CONFIRMADA · MEDIDA`
-- **Contexto:** La fase 2 del motor de letras (render canvas/WebGL) se dejó condicionada a una medición. Se ejecutó `E17` en EQ-D01 (nivel C) durante 3 minutos con la pista «Recuerdos» de Grupo Celeste, perfil `full` y build release con telemetría.
-- **Evidencia:** `RN-D-0002` registra **240 FPS**, **p95 4,2 ms**, **0 tareas largas** y heap JS de 62,9 MB. El FPS está limitado por el refresco de 240 Hz del monitor; no hay cuello de botella de render. `E3` también quedó en 240 FPS / 4,3 ms, con una única tarea larga aislada de 53 ms.
-- **Decisión:** **No implementar la fase 2 canvas/WebGL.** Se conserva el render DOM/CSS y la fase 1 nativa de parsing. Añadir un motor de render nuevo no aportaría una mejora medible y elevaría el riesgo de regresión visual.
-- **Consecuencias:** El ítem 5b del backlog queda como `[-]` (no justificado en EQ-D01). La conclusión es válida para nivel C; si se mide una laptop nivel A/B y `E17` no cumple, la fase 2 se reevalúa. No se modifica el visualizador.
+- **Contexto:** La fase 2 del motor de letras (render canvas/WebGL) se dejó condicionada a una medición. Se ejecutó `E17` en EQ-D01 (nivel C) y, para cerrar el límite de esa conclusión, se replicó en EQ-L01 (laptop, nivel B) durante 3 minutos con la pista «Recuerdos» de Grupo Celeste, perfil `full` y build release con telemetría.
+- **Evidencia:** `RN-D-0002` registra **240 FPS**, **p95 4,2 ms**, **0 tareas largas** y heap JS de 62,9 MB (techo del monitor de 240 Hz). `RN-L-0004` registra **60 FPS**, **p95 17,1 ms** y **0 tareas largas** en la laptop con Radeon 610M, saturado el refresco de 60 Hz. `E3` también quedó en 240 FPS / 4,3 ms en EQ-D01; en EQ-L01 quedó en 45 FPS, pero el análisis A/B mostró que no es un coste de efectos visuales.
+- **Decisión:** **No implementar la fase 2 canvas/WebGL.** Se conserva el render DOM/CSS y la fase 1 nativa de parsing. Añadir un motor de render nuevo no aportaría una mejora medible ni en el equipo de escritorio ni en la laptop, y elevaría el riesgo de regresión visual.
+- **Consecuencias:** El ítem 5b del backlog queda como `[-]` (no justificado en EQ-D01 **ni en EQ-L01**). La conclusión cubre ahora los niveles B y C. Solo se reevaluaría si `E17` falla en un equipo **nivel A** (8 GB) real. El hallazgo de `E3` en la laptop (nivel `min` más lento que `full`) se trata aparte como defecto propio, no como motivo de fase 2.
 
 ---
 

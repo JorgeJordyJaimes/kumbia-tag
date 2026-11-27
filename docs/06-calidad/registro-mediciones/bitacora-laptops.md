@@ -5,7 +5,7 @@
 > **No contiene (ver):** Protocolo de medición → [`rendimiento.md`](../rendimiento.md); Perfiles de hardware → [`perfiles-de-hardware.md`](../../03-arquitectura/perfiles-de-hardware.md).  
 > **Depende de:** [`rendimiento.md`](../rendimiento.md).  
 > **Entregar a otra IA para:** Añadir una nueva corrida, auditar regresiones o comparar dos corridas.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-07 · **Describe la versión:** v0.3.0 / commit `40ab634`
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-27 · **Describe la versión:** v0.5.0 / commit `41d3026`
 
 ---
 
@@ -34,6 +34,7 @@
 | **RN-L-0001** | 2026-10 (día no reg.) | EQ-L01 | `bdc7c1a` | Línea base inicial (antes de optimizar) | Ench./Bat. | 49 / 38 | 46 / 35 | — | 507 MB | Baseline | [Ir](#rn-l-0001) |
 | **RN-L-0002** | 2026-10 (día no reg.) | EQ-L01 | `4ac34d4` | Fases A, B y C del plan de optimización + Ronda 2 (Set R) | Ench./Bat. | 59 / 56 | 60 / 58 | — | 353 / 439 MB | ✅ Aprobada | [Ir](#rn-l-0002) |
 | **RN-L-0003** | 2026-11-07 | EQ-L01 | `40ab634` | Optimización de Karaoke a 60 FPS y Profiler | Batería (59%) | — | — | **60** | 111.7 MB (JS) | ✅ Aprobada | [Ir](#rn-l-0003) |
+| **RN-L-0004** | 2026-11-27 | EQ-L01 | `41d3026` | Decisión fase 2 del motor de letras: réplica de `RN-D-0002` en laptop | Enchufada (79%) | **45** | — | **60** | 452 MB | ✅ E17 aprobado · 🔴 E3 | [Ir](#rn-l-0004) |
 
 ---
 
@@ -45,6 +46,8 @@
 | **P-L-02** | Cobertura karaoke `E17–E19` en Laptop: primera corrida con la nueva matriz de escenarios v0.3.0 | EQ-L01 / B | **Verificado** | RN-L-0003 |
 | **P-L-03** | Limitación de Rayon en escáner USB (`library.rs`): implementada concurrencia adaptativa (inicia en 2 hilos, solo eleva si > 500 pistas/s). Pendiente validación formal en corrida de benchmark | EQ-L01 / B | Aplicado | RN-L-0002 (Set R) |
 | **P-L-04** | Aclaración de Ficha Técnica: confirmar si la laptop con Intel Core i5 descrita en `perfiles-de-hardware.md` corresponde a otro equipo físico no medido (H1) | Transversal | Abierto | — |
+| **P-L-05** | `E3`: el nivel `min` y `ALL-OFF` rinden **peor** que `full`/`reduced` (29-32 FPS vs 45 FPS) en la misma tabla; contradice el orden esperado de los niveles. Sospechoso principal: la regla universal `html[data-fx="min"] *` de `index.css` | EQ-L01 / B | Abierto | — |
+| **P-L-06** | `E3` no alcanza el umbral en ningún nivel (45 FPS en `full`/`reduced`, 29 en `min`); falta el desglose del hilo principal (DevTools Performance) para separar Scripting de Painting/Compositing | EQ-L01 / B | Abierto | — |
 
 ---
 
@@ -409,3 +412,90 @@ Comparativa del tiempo de procesamiento en 5 segundos de scroll continuo en la l
 - **Estado:** ✅ **Aprobada**
 - El escenario **E17** cumple con la totalidad de los criterios de aceptación para equipos Nivel B operando a batería (FPS $\ge 58$, $p95 \le 20\text{ ms}$, fluidez de animación sin tirones visuales).
 - Se cierra formalmente el pendiente **`P-L-02`**.
+
+---
+
+### <a id="rn-l-0004"></a>RN-L-0004 — 2026-11-27
+
+- **Equipo:** `EQ-L01` (rev A) · **Nivel:** B
+- **Disparador:** Decisión de la fase 2 del motor de letras: réplica dirigida de `RN-D-0002` (PC) en la laptop, tras 0.5.0 + filtros facetados + parser LRC nativo
+- **Commit:** `41d3026` (árbol limpio) · **Build:** release instrumentado (`VITE_PERF=1`), `--no-bundle`
+- **Modo:** Completo **dirigido** — se ejecutaron `E1`, `E2a`, `E2b`, `E3` y `E17`; el resto se registra como NO MEDIDO
+- **Corrida anterior comparable:** `RN-L-0002` (E3/E10) y `RN-L-0003` (E17)
+
+#### Configuración de la corrida
+
+| Parámetro | Valor |
+| :--- | :--- |
+| **Equipo** | `EQ-L01` (rev A) · Nivel **B** |
+| **Condición de Alimentación** | **Enchufada** (batería 79 %, `BatteryStatus = 2`) |
+| **Plan de Energía Activo** | Equilibrado (`381b4222-f694-41f0-9685-ff5bb260df2e`) |
+| **Pantalla y Escala** | 1920 × 1080 @ 60 Hz, DPI 120 (125 %); ventana 1680 × 1000 físicos (no maximizada, para que la consola inferior quede visible) |
+| **WebView2 Runtime** | 158.0.4370.45 |
+| **Driver de GPU** | 32.0.11039.13000 (AMD Radeon 610M, WDDM 3.1) |
+| **Gobernador `data-fx`** | Heurística `auto` → **`reduced`** (densidad laptop). Para `E3` y `E17` se forzó **`full`** por indicación de la corrida |
+| **Tipo de Compilación** | Release con telemetría (`VITE_PERF=1`), sin instalador |
+| **Biblioteca** | `D:\Musica\Cumbia Peruana` · **6.922 pistas** · 73,10 GB · `DSK-01` (TOSHIBA USB `0x7069C6B1`, montado en `D:`) |
+| **Índice** | Se movió a `indices_backup_perf_20261127` para `E2a` y se restauró desde allí para `E2b` (el respaldo se consumió al restaurar; el índice original quedó en su sitio al cierre) |
+
+#### Resultados (Alimentación: Enchufada)
+
+| ID | Escenario | Set | Resultado | Estado |
+| :-- | :--- | :-: | :--- | :--- |
+| **E1** | Arranque en frío hasta ventana usable | — | **179 / 70 / 77 ms** (mediana **77 ms**) | 🟢 |
+| **E2a** | Primer escaneo **sin** índice | M (6.922) | Tabla usable a los **15,74 s**; índice escrito a los **230,97 s** → **≈30 pistas/s** | 🟢 (USB, informativo) |
+| **E2b** | Carga desde índice persistente | M (6.922) | Tabla usable a los **1,17 s**; conteo completo 1,47 s | 🟡 (≤ 2,0 s) |
+| **E3** | Scroll continuo 10 s + 10 s | M (6.922) | **45 FPS** · p50 16,7 ms · **p95 33,7 ms** · 0 tareas largas · heap 44,2 MB · GPU 3D medio 24 % (máx 30 %) | 🔴 (FPS < 50 y p95 > 20 ms) |
+| **E17** | Karaoke 3 min con letra sincronizada, perfil `full` | 1 pista | **60 FPS** · p50 16,7 ms · **p95 17,1 ms** · p99 17,3 ms · **0 tareas largas** · heap 44,2 MB · 600 muestras | 🟢 |
+
+- **E1:** mediana de 3 arranques en frío; se cronometró hasta `MainWindowHandle ≠ 0` con el proceso respondiendo. La UI se confirmó usable de inmediato (ventana pintada y panel de telemetría abre). No hubo congelamiento.
+- **E2a:** sin índice previo; caché de disco **fría**. No hubo congelamiento de ventana: el sondeo cada 100 ms respondió durante todo el escaneo. Progreso por lotes de 200 pistas (15,7 s → 200; 121,6 s → 3.000; 230,9 s → 6.922).
+- **E2b:** índice restaurado desde el respaldo; sin relectura del disco USB.
+- **E17:** «Recuerdos» — Grupo Celeste, álbum **45's** (`003 - A1 - Recuerdos.mp3`, SYLT/USLT incrustados), 3:04, perfil `full`, sin edición. Aurora + color esmeralda activos.
+- **RAM:** instantánea tras cargar la biblioteca con una sola instancia: Rust **27 MB** + WebView2 **425 MB** (6 procesos, sin `gpu-process`) = **452 MB**; con el `gpu-process` (90 MB) = **542 MB**.
+
+#### Márgenes por nivel de efectos (`E3`, 3 repeticiones por nivel)
+
+| Nivel | FPS mediana | Rango | p95 mediana | Tareas largas | Observación |
+| :-- | :-: | :-: | :-: | :-: | :--- |
+| `full` | **45** | 45-46 | 33,7 ms | 0 | Sin cambios frente a `reduced` |
+| `reduced` (= `auto` en esta laptop) | **45** | 45-46 | 33,7 ms | 0-1 | Idéntico a `full` |
+| `min` | **29** | 29-29 | 50,1 ms | 2-3 | **Peor que `full`**: contradice el orden de los niveles |
+
+#### Prueba A/B (una repetición por bandera, `E3` a `full`)
+
+| Bandera | FPS | Δ vs referencia (45) | p95 | Lectura |
+| :-- | :-: | :-: | :-: | :--- |
+| Referencia (`full`, sin banderas) | 45 | — | 33,7 ms | — |
+| `blur-off` | 46 | +1 | 33,7 ms | Sin efecto medible |
+| `fx-off` (sombras) | 44 | −1 | 33,6 ms | Sin efecto medible |
+| `filter-off` | 45 | 0 | 33,7 ms | Sin efecto medible |
+| `grad-off` | 45 | 0 | 33,7 ms | Sin efecto medible |
+| `anim-off` | 45 | 0 | 33,6 ms | Sin efecto medible |
+| `hover-off` | 45 | 0 | 33,7 ms | Sin efecto medible |
+| `ALL-OFF` | **32** | **−13** | 33,7 ms | **Empeora**: el problema no es visual |
+
+#### Diagnóstico
+
+1. **`E17` no tiene cuello de botella de render.** 60 FPS sostenidos durante 3 minutos en `full`, p95 17,1 ms y **0 tareas largas**. El motor DOM + CSS del karaoke agota el refresco de la pantalla (60 Hz) sin perder cuadros. El fondo Aurora y las animaciones de estrofa no lo tumban.
+2. **`E3` queda por debajo del umbral y no es un problema de efectos.** Ninguna bandera individual mejora el FPS y `ALL-OFF` lo **empeora** (32 FPS). El dominio del fallo no es RND por filtros: apunta a JS/layout del virtualizador o a una regla CSS global. Ver `P-L-05` y `P-L-06`.
+3. **`min` invierte el orden esperado.** Con menos efectos debería ir más rápido y va casi la mitad. El sospechoso es la regla `html[data-fx="min"] * { … !important }` de `index.css`, que aplica `box-shadow/filter/animation/transition` a **todos** los elementos y puede forzar recálculo de estilo global en cada frame.
+4. **`E2a` está limitado por el disco USB**, no por la app: ≈30 pistas/s con caché fría sobre un HDD de 5400 RPM. Es informativo según el protocolo (§3) y no se califica.
+5. **`E2b` cumple el criterio aceptable** (1,17 s ≤ 2,0 s), aunque queda por encima del objetivo de 1,0 s.
+
+#### Hallazgos y propuestas (no aplicadas)
+
+1. **Fase 2 canvas/WebGL: no justificada en esta laptop.** `E17` cumple los tres umbrales en `full`. Se propone mantenerla descartada (`DEC-035` ampliada).
+2. **Investigar `P-L-05`** (nivel `min` más lento que `full`): acotar la regla universal de `index.css` a las clases realmente necesarias y re-medir `E3` en `min`.
+3. **Cerrar `P-L-06`** con el desglose del hilo principal (Scripting / Rendering / Painting / Compositing / Idle) en 5 s de scroll representativos.
+4. **Re-medir el bloque de batería** cuando el equipo pueda desconectarse de la red.
+
+#### No medido
+
+- `E4–E16`, `E18` y `E19`: fuera del alcance de esta corrida dirigida.
+- **`E17` a batería:** `NO MEDIDO (no se pudo desconectar el cargador; el equipo permaneció enchufado al 79 %)`.
+- **`E3` a batería:** `NO MEDIDO` por el mismo motivo.
+- **GPU 3D en `E17`:** `NO MEDIDO (el muestreo por contador de GPU es global, no por proceso de WebView2; solo se registró en E3)`.
+- **Desglose del hilo principal (DevTools Performance):** `NO MEDIDO (sin captura de traza en esta corrida)`.
+- **Repeticiones de `E17`:** una sola toma de 3 min (el escenario ya saturaba el refresco).
+- **`E1` "UI usable":** se cronometró la ventana y se verificó visualmente, sin marca interna de primer pintado.

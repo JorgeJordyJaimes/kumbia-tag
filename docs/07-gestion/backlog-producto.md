@@ -21,7 +21,7 @@ Leyenda: `[x]` implementado · `[ ]` pendiente · `[-]` descartado o diferido.
 | **3** | Refinamiento de filtros facetados (décadas y sellos) | Medio | `[x]` Implementado (`bce3683`) |
 | **4** | Instalador NSIS en español + detección de hardware | Medio-alto | `[ ]` Diferido hasta que la app esté “terminada” |
 | **5** | Motor de letras nativo (Rust) — fase 1: parsing | Alto | `[x]` Fase 1 implementada (`726313b`) |
-| **5b** | Motor de letras — fase 2: render canvas/WebGL | Alto | `[-]` No justificada en EQ-D01 (RN-D-0002); reevaluar solo en laptop nivel A/B si E17 falla |
+| **5b** | Motor de letras - fase 2: render canvas/WebGL | Alto | `[-]` No justificada en EQ-D01 (RN-D-0002) ni en EQ-L01 (RN-L-0004); reevaluar solo en un equipo nivel A real si E17 falla |
 
 **Resultado actual:** 2 de 5 recomendaciones implementadas (la 5 en su fase nativa de parsing). Las otras 3 quedan guardadas para más adelante.
 
@@ -76,7 +76,8 @@ Leyenda: `[x]` implementado · `[ ]` pendiente · `[-]` descartado o diferido.
 - **Estado:** `FASE 1 IMPLEMENTADA` el 2026-11-27 (`726313b`). **El render del visualizador no cambió:** sigue siendo DOM + CSS con las mismas animaciones y el mismo aspecto.
 - **Qué se hizo:** parser LRC nativo en Rust (`domain/lyrics.rs`) con la misma semántica que `parseLrc`; comando `parse_lyrics`; IPC tipado (`ipc.lyrics.parse`); uso en la carga de letras, en la búsqueda online y al guardar letras sincronizadas; respaldo automático al parser TypeScript si el IPC no está disponible.
 - **Qué falta para la fase 2:** mover el render a canvas/WebGL o a un motor WASM. **No se hará sin medición:** solo si el escenario de karaoke (`E17`) no alcanza los umbrales después de probar las reducciones baratas del fondo Aurora.
-- **Resultado de la medición (RN-D-0002, 2026-11-27):** `E17` en EQ-D01 (nivel C), perfil `full`, 3 minutos: **240 FPS, p95 4,2 ms, 0 tareas largas, heap 62,9 MB**. El visualizador ya satura el monitor de 240 Hz. **La fase 2 no está justificada en este equipo** (`DEC-035`). Límite: no se midió una laptop nivel A/B; reevaluar solo si allí `E17` falla.
+- **Resultado de la medición (RN-D-0002, 2026-11-27):** `E17` en EQ-D01 (nivel C), perfil `full`, 3 minutos: **240 FPS, p95 4,2 ms, 0 tareas largas, heap 62,9 MB**. El visualizador ya satura el monitor de 240 Hz. **La fase 2 no está justificada en este equipo** (`DEC-035`).
+- **Resultado de la medición (RN-L-0004, 2026-11-27):** `E17` en EQ-L01 (laptop, nivel B, Radeon 610M), perfil `full`, 3 minutos: **60 FPS, p95 17,1 ms, 0 tareas largas, heap 44,2 MB**. Satura el refresco de 60 Hz de la pantalla. **La fase 2 tampoco está justificada en la laptop**; el límite que quedaba abierto (nivel A/B) queda cubierto para nivel B. `E3` sí incumplió (45 FPS), pero el A/B demostró que no depende de los efectos visuales: se registra como defecto propio (`P-L-05`/`P-L-06`), no como motivo de fase 2.
 - **Riesgos de la fase 2:** duplicar el parser, costo de IPC, perder el estilo y las animaciones actuales y complejidad alta. La fase 1 evita ese riesgo porque conserva el render actual.
 - **Esfuerzo de la fase 2:** alto.
 - **Implementación:** `src-tauri/src/domain/lyrics.rs`, `src-tauri/src/commands/lyrics.rs`, `src/services/lyricsService.ts`, `src/lib/ipc.ts` y `src/stores/usePlayerStore.ts`. Ver `DEC-034`.
@@ -90,6 +91,7 @@ Leyenda: `[x]` implementado · `[ ]` pendiente · `[-]` descartado o diferido.
 | 2026-11-27 | Filtros facetados por década y sello | `bce3683` | `facets.test.ts` (6 casos) |
 | 2026-11-27 | Motor de letras nativo — fase 1 | `726313b` | 7 pruebas Rust del parser LRC |
 | 2026-11-27 | Medición E17 (decisión fase 2) | `RN-D-0002` | 240 FPS · p95 4,2 ms · 0 tareas largas · `full` |
+| 2026-11-27 | Medición E17 en laptop (decisión fase 2) | `RN-L-0004` | 60 FPS · p95 17,1 ms · 0 tareas largas · `full` |
 | 2026-11-27 | Estado global | `main` | 14 archivos / 99 casos frontend · 24 Rust |
 
 ---
