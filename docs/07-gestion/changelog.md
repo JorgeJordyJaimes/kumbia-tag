@@ -48,6 +48,22 @@
 - **Modo claro del Explorador:** se completaron las variantes claras del encabezado, las pestañas, la tabla de temas, el carrusel, Voces Similares, Estadísticas y la barra lateral derecha; el modo oscuro conserva el aspecto anterior.
 - **Explorador · Discografía:** el panel izquierdo prioriza la foto del artista cuando está cargada, la cabecera y las subpestañas crecen, y el carrusel abre con una tarjeta **Toda la discografía** que reproduce todos los temas sin alterar el conteo de producciones.
 - **Explorador · Discografía (ajustes):** el panel izquierdo muestra la carátula del álbum y reserva la foto del artista para “Toda la discografía”; la tabla añade la columna **Género** y oscurece el texto del grupo para que sea legible.
+- **Carrusel de producciones virtualizado:** solo se montan las tarjetas visibles más 4 de margen; espaciadores con el ancho exacto conservan la barra de desplazamiento. Con artistas de 50+ discos se evita crear y pintar decenas de carátulas fuera del viewport. El carrusel vuelve al inicio al cambiar de artista o de densidad.
+- **Reagrupaciones diferidas hasta `finishLoading`:** durante el escaneo se conserva la última instantánea estable de pistas y los grupos, subgéneros y artistas afines se recalculan una sola vez al terminar, en lugar de hacerlo con cada lote.
+- **Foto del artista como respaldo de álbum descartada (`DEC-032`):** un álbum sin carátula muestra el marcador genérico de vinilo; el retrato se reserva para la cabecera, los avatares y la tarjeta **Toda la discografía**.
+
+### 🛠️ Auditoría de Perfil
+
+- **PEND-005 resuelto (`DEC-030`):** `pantallas.md` §2.4 fija el contrato visual transversal (carátula 80/192 px, chip de selección, miniatura de 40 px, avatares de 48 px y cursor de 3 px).
+- **PEND-013 resuelto (`DEC-029`):** matriz de formatos verificada; WAV/AIFF usan ID3 y OGG/OPUS están retirados. No quedan extensiones aceptadas sin adaptador.
+- **PEND-014 resuelto (`DEC-028`):** documentada la escritura in-place sin `.bak`, con aislamiento y reporte por archivo, sin transacción multiarchivo.
+- **PEND-016 resuelto (`DEC-031`):** enlaces y archivos citados verificados; se corrigió la cita histórica al plan de optimización migrado.
+- **Criterios de versión:** `git.md` documenta el versionado semántico del producto y la obligación de mantener sincronizados `package.json`, `Cargo.toml` y `tauri.conf.json`.
+
+### 🧹 Limpieza
+
+- **Componente retirado:** `src/components/FooterBar.tsx` no tenía importadores desde la consolidación de la consola inferior; se eliminó junto con sus dependencias locales.
+- **Ramas retiradas:** se borraron las ramas locales y remotas de experimentos descartados (`feat/lyrics-archivo`, `feat/lyrics-cabina`, `feat/lyrics-cine`, `feat/lyrics-rueda`, `feat/opcion-1-lienzo-seamless`, `feat/opcion-2-ficha-protagonista`, `feat/opcion-3-cancionero-doble-columna`, `feat/opcion-4-capsula-ritmica-reactiva`, `prueba-uiux5`) y la rama ya integrada `feat/visualizador-estrofa-fija`.
 
 ### 🧪 Pruebas
 
@@ -210,7 +226,7 @@
 - **Arquitectura Basada en Eventos Nativos de Audio:** Eliminación total de bucles continuos `requestAnimationFrame` y mutaciones al DOM raíz; la detección de estrofa se evalúa en el evento nativo `timeupdate` disparando re-renderizados únicamente cuando el índice de línea cambia, garantizando 0% de sobrecarga de CPU y cero congelamientos en Windows WebView2.
 
 ### 📚 Documentación y Calidad (`docs`)
-- **Formalización de Protocolos y Escenarios de Rendimiento para Karaoke (`rendimiento.md`, `pruebas.md`, `2026-10-laptop-post-optimizacion.md`, `pantallas.md`):** Incorporación formal del escenario estandarizado `ESC-07` / `E17` (*Teleprompter y Desplazamiento Continuo de Letras*) en el protocolo de benchmarking cuantitativo (meta obligatoria $\ge 55\text{ FPS}$ y $60\text{ FPS}$ constantes en laptops y monitores), receta de prueba manual en `pruebas.md`, documentación del panel Profiler universal en `pantallas.md` y registro empírico del Hito 5 en la constancia técnica de hardware portátil.
+- **Formalización de Protocolos y Escenarios de Rendimiento para Karaoke (`rendimiento.md`, `pruebas.md`, `registro-mediciones/bitacora-laptops.md`, `pantallas.md`):** Incorporación formal del escenario estandarizado `ESC-07` / `E17` (*Teleprompter y Desplazamiento Continuo de Letras*) en el protocolo de benchmarking cuantitativo (meta obligatoria $\ge 55\text{ FPS}$ y $60\text{ FPS}$ constantes en laptops y monitores), receta de prueba manual en `pruebas.md`, documentación del panel Profiler universal en `pantallas.md` y registro empírico del Hito 5 en la constancia técnica de hardware portátil.
 
 ---
 

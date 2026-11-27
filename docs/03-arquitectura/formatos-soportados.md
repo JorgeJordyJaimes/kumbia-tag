@@ -28,6 +28,8 @@ La siguiente matriz describe el comportamiento **verificado en código** a trav�
 - **✔** Implementado y utilizado por la aplicación.
 - **⚠️** Implementación parcial o no verificada con archivos reales; requiere prueba antes de prometer soporte completo.
 
+> **Control de coherencia (`PEND-013`):** no hay extensiones aceptadas sin adaptador. WAV/WAVE y AIFF/AIF usan el adaptador ID3 compartido con MP3; OGG y OPUS se retiraron en `DEC-014`. El escáner y los comandos IPC validan contra esta misma allowlist (`security.rs`), de modo que una extensión no puede entrar por una vía y fallar por la otra. Ver `DEC-029`.
+
 ---
 
 ## 2. 🚫 Formatos Retirados

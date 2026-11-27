@@ -229,6 +229,46 @@
 
 ---
 
+### `DEC-028` - Escritura de Etiquetas sin Respaldo Automático y Aislamiento por Archivo
+- **Fecha:** 2026-11-27 · **Estado:** `CONFIRMADA · IMPLEMENTADO` · **Resuelve:** PEND-014 (auditoría de perfil)
+- **Contexto:** La auditoría observó que no existía una política escrita sobre respaldos y atomicidad al escribir etiquetas. La aplicación ya escribe in-place con `id3`, `metaflac`, `mp4ameta` y el adaptador WMA propio, pero el documento de seguridad hablaba de "escritura atómica" sin precisar su alcance.
+- **Decisión:** Se mantiene la escritura **in-place** sin archivos `.bak` automáticos. La garantía es de **aislamiento por archivo**: cada pista se valida, se escribe y se reporta de forma independiente; un fallo en una pista no revierte ni corrompe las anteriores ni detiene el lote. No existe una transacción de sistema de archivos que abarque varias pistas. Antes de guardar se valida la ruta y la extensión, se ordena el lote por carpeta para reducir *head thrashing* y se retira el atributo de solo lectura en Windows. El usuario conserva la responsabilidad de respaldar su fonoteca antes de operaciones masivas.
+- **Consecuencias:** `seguridad-y-datos.md` pasa a distinguir "aislamiento por archivo" de "transacción atómica multiarchivo". La copia previa automática se descarta por costo de almacenamiento y de E/S en colecciones de varios terabytes. Cualquier cambio futuro a escritura con *copy-on-write* o papelera requiere una nueva `DEC` y actualizar ese documento.
+
+---
+
+### `DEC-029` - Matriz de Formatos sin Extensiones Huérfanas
+- **Fecha:** 2026-11-27 · **Estado:** `CONFIRMADA · IMPLEMENTADO` · **Resuelve:** PEND-013 (auditoría de perfil)
+- **Contexto:** La auditoría marcaba WAV, OGG y OPUS como "aceptados sin adaptador". La verificación contra el código mostró que WAV/WAVE y AIFF/AIF comparten el adaptador ID3, y que OGG/OPUS ya se habían retirado del escaneo y de la allowlist en `DEC-014`.
+- **Decisión:** La matriz de `formatos-soportados.md` es la fuente única. **Ninguna extensión se acepta sin un `TagRepository` registrado**, salvo que se declare explícitamente como solo lectura y se documente. Añadir un formato exige adaptador, registro, allowlist en `security.rs`, verificación con archivos reales, pruebas y actualización de la matriz.
+- **Consecuencias:** Se corrigen las referencias obsoletas de la auditoría. El escaneo y los comandos IPC comparten `is_valid_audio_extension()`; OGG/OPUS no reaparecen sin una nueva decisión.
+
+---
+
+### `DEC-030` - Decisiones Visuales Transversales Documentadas por Pantalla
+- **Fecha:** 2026-11-27 · **Estado:** `CONFIRMADA · IMPLEMENTADO` · **Resuelve:** PEND-005 (auditoría de perfil)
+- **Contexto:** La auditoría detectó que algunas decisiones visuales aprobadas vivían dispersas entre secciones y otras no estaban descritas (por ejemplo, el chip contador de selección). Eso dificultaba comprobar si una pantalla respetaba el lenguaje visual acordado.
+- **Decisión:** `pantallas.md` incorpora una sección de **decisiones visuales transversales** que fija, con su ubicación exacta, las cinco reglas aprobadas: carátula compacta/expandida del Inspector (80×80 / 192×192 px), chip ámbar de selección activa en la barra, miniatura de 40×40 px en la consola inferior, avatares de 48 px con retrato → portada → iniciales y cursor activo amarillo de 3 px. Las secciones por pantalla siguen siendo la descripción funcional; esta sección es el contrato visual que deben cumplir.
+- **Consecuencias:** Cambiar cualquiera de esas reglas exige actualizar `pantallas.md` y, si afecta tokens, `sistema-visual.md`. La tabla de la auditoría de perfil queda cerrada.
+
+---
+
+### `DEC-031` - Verificación de Enlaces y Archivos Citados
+- **Fecha:** 2026-11-27 · **Estado:** `CONFIRMADA · IMPLEMENTADO` · **Resuelve:** PEND-016 (auditoría de perfil)
+- **Contexto:** La auditoría citaba archivos ausentes (`karaoke.md`, `catalogo-skills.md`, planes de optimización y `README.md`). La verificación mostró que `catalogo-skills.md` y `README.md` existen, el contenido de karaoke vive en `pantallas.md` y las bitácoras de optimización se migraron a `registro-mediciones/`. Quedaba una referencia histórica a `2026-10-laptop-post-optimizacion.md`.
+- **Decisión:** Todo enlace relativo de `docs/` debe resolver a un archivo existente y toda cita de un documento debe apuntar a su ubicación vigente. Los documentos históricos se corrigen con una nota de migración, no se dejan como enlaces rotos. La comprobación de enlaces se ejecuta antes de publicar cambios documentales.
+- **Consecuencias:** Se corrige la cita del changelog y se mantiene el verificador de enlaces como parte de la revisión previa. No se crea `karaoke.md`: su contenido canónico permanece en `pantallas.md`.
+
+---
+
+### `DEC-032` - El Retrato del Artista no Sustituye la Portada de un Álbum
+- **Fecha:** 2026-11-27 · **Estado:** `CONFIRMADA · DESCARTADA LA ALTERNATIVA`
+- **Contexto:** Se propuso usar la foto del artista como respaldo visual en las tarjetas de álbumes sin carátula. El propietario descartó la idea por completo.
+- **Decisión:** La foto del artista se usa solo en la cabecera del artista, en los avatares del directorio lateral y en la tarjeta **Toda la discografía**. Un álbum sin carátula muestra el marcador genérico de vinilo; nunca la foto del artista. `CoverArtImage` no incorpora ese respaldo.
+- **Consecuencias:** Se elimina la propuesta del roadmap de mejoras del Explorador y no debe reintroducirse sin una nueva decisión del propietario.
+
+---
+
 ## 2. Actualizar cuando
 
 - Se tome una nueva decisión técnica, de arquitectura o de diseño de interfaz.

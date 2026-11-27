@@ -55,7 +55,25 @@ Todos los mensajes de commit deben redactarse en **español**, en modo indicativ
 
 ---
 
-## 3. Actualizar cuando
+## 3. 🏷️ Versionado Semántico del Producto
+
+KumbiaTag usa el esquema `MAYOR.MENOR.PARCHE` de SemVer. Mientras el producto permanezca en la etapa `0.x`, el criterio es:
+
+| Componente | Cuándo sube | Referencia en KumbiaTag |
+| :--- | :--- | :--- |
+| **MAYOR** | Solo al declarar la primera versión estable `1.0.0` (contrato de datos e IPC consolidado, instalador y flujo de actualización definidos). | Aún no alcanzado. |
+| **MENOR** (`0.x.0`) | Conjunto de funcionalidades visibles nuevas o un cambio de comportamiento planificado que el usuario percibe. | `0.3.0` karaoke; `0.4.0` formatos, seguridad y pruebas; `0.5.0` estrofa fija y Explorador. |
+| **PARCHE** (`0.x.y`) | Correcciones de fallos, mejoras de rendimiento y cambios internos que no añaden funcionalidad nueva. | Correcciones puntuales entre releases. |
+
+Reglas de coherencia:
+1. La versión es única y debe coincidir en `package.json`, `src-tauri/Cargo.toml` y `src-tauri/tauri.conf.json`; `Cargo.lock` se actualiza con `cargo check`.
+2. No se sube versión en cada commit: se sube cuando se cierra un conjunto coherente de cambios y se decide publicarlo.
+3. El changelog mantiene el bloque `[Unreleased]` mientras la versión no se sube; al subir, ese bloque se renombra a `[X.Y.Z] — AAAA-MM-DD` y se actualizan las cabeceras de los documentos que declaran la versión.
+4. En etapa `0.x`, un cambio incompatible se documenta y puede justificar un salto `MENOR`; el salto `MAYOR` se reserva para `1.0.0`.
+
+---
+
+## 4. Actualizar cuando
 
 - Se incorpore una nueva rama protegida o estrategia de ramas (ej. GitFlow).
 - Se adopte un linter automatizado de mensajes de commit (commitlint).

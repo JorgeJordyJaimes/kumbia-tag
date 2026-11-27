@@ -46,6 +46,17 @@
 
 > El único pendiente abierto no bloqueante es `PEND-005` (letras sincronizadas para calibrar la agrupación de estrofas). El instalador sigue diferido por decisión expresa del propietario.
 
+### 3.1. Pendientes de la Auditoría de Perfil cerrados en v0.5.0
+
+La auditoría de [`_sistema/03-perfil-app-escritorio.md`](../_sistema/03-perfil-app-escritorio.md) usa una numeración propia. Estos cuatro hallazgos se resolvieron y no deben confundirse con el `PEND-005` de calibración de estrofas de la tabla anterior:
+
+| ID de auditoría | Hallazgo | Resolución |
+| :--- | :--- | :--- |
+| **PEND-005** (perfil) | Decisiones visuales dispersas entre secciones | [`DEC-030`](../03-arquitectura/decisiones.md): contrato visual transversal en `pantallas.md` §2.4. |
+| **PEND-013** (perfil) | WAV/OGG/OPUS "aceptados sin adaptador" | [`DEC-029`](../03-arquitectura/decisiones.md): WAV/AIFF usan ID3 y OGG/OPUS están retirados; no quedan extensiones huérfanas. |
+| **PEND-014** (perfil) | Política de respaldo/atomicidad no documentada | [`DEC-028`](../03-arquitectura/decisiones.md): escritura in-place sin `.bak`, aislamiento y reporte por archivo. |
+| **PEND-016** (perfil) | Archivos citados ausentes o rutas obsoletas | [`DEC-031`](../03-arquitectura/decisiones.md): enlaces verificados y cita histórica corregida. |
+
 ---
 
 ## 4. Actualizar cuando

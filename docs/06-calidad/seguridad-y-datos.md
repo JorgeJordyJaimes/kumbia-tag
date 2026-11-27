@@ -15,12 +15,18 @@
 KumbiaTag procesa colecciones fonográficas que pueden alcanzar varios terabytes de tamaño:
 
 1. **Modificación Directa In-Situ (In-Place Tagging):**
-   - Las etiquetas de metadatos se escriben directamente en el contenedor del archivo de audio utilizando las librerías nativas probadas en Rust (`id3`, `metaflac`, `mp4ameta`).
-   - **Justificación:** No se generan archivos de respaldo automáticos duplicados (`.bak`) de todo el archivo de audio. Duplicar colecciones de más de 30.000 pistas FLAC saturaría de inmediato el almacenamiento del usuario.
+   - Las etiquetas de metadatos se escriben directamente en el contenedor del archivo de audio utilizando las librerías nativas probadas en Rust (`id3`, `metaflac`, `mp4ameta`) y el adaptador ASF/WMA propio.
+   - **Justificación:** No se generan archivos de respaldo automáticos (`.bak`) de todo el archivo de audio. Duplicar colecciones de más de 30.000 pistas FLAC saturaría de inmediato el almacenamiento del usuario y multiplicaría la E/S en discos USB mecánicos.
+   - **Sin respaldo automático:** la aplicación no copia el archivo original antes de escribir. El propietario conserva la responsabilidad de mantener un respaldo de su fonoteca antes de operaciones masivas (energía, limpieza MIK o pegado de etiquetas).
 2. **Preservación Íntegra de la Señal de Audio:**
    - Los adaptadores nativos modifican exclusivamente los bloques o átomos de cabecera de metadatos. El flujo de audio comprimido o PCM permanece intocado a nivel binario.
-3. **Escritura Atómica por Archivo:**
-   - La modificación se ejecuta archivo por archivo de forma transaccional. Si ocurre un fallo en el archivo 15 de un lote de 100, los archivos 1 al 14 quedan intactos y los archivos 16 al 100 continúan procesándose, reportando el error puntual sin corromper el lote.
+3. **Aislamiento por Archivo (no transacción multiarchivo):**
+   - La escritura se ejecuta pista por pista. Si falla el archivo 15 de un lote de 100, los archivos 1 al 14 conservan sus metadatos ya guardados, el 15 se reporta con su error y los archivos 16 al 100 continúan procesándose.
+   - **Alcance exacto:** existe aislamiento y reporte por archivo, pero **no** una transacción atómica de sistema de archivos que abarque todo el lote ni un *rollback* global. Un corte de energía durante la escritura de una pista puede dejar ese archivo incompleto; los demás no se revierten.
+4. **Verificación Previa y Reporte:**
+   - Antes de escribir se valida que la ruta sea un archivo regular, que la extensión pertenezca a la allowlist y que el archivo exista (`validate_audio_file_path`). Las pistas sin cambios no se tocan.
+   - El lote se ordena por carpeta contenedora para maximizar la localidad física. En Windows se retira el atributo de solo lectura para permitir la escritura.
+   - Cada fallo se devuelve en `BatchOperationReport` con la ruta y el mensaje, y la barra de progreso informa `actual / total`. La interfaz no presenta un lote como exitoso si hubo errores.
 
 ---
 

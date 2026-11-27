@@ -159,7 +159,7 @@ La auditoría previa identificó estos puntos. El agente los abre como `PEND` en
 | PEND-002 | Paleta de formatos: 8 formatos con color (lineamientos) vs. 4 con color y el resto neutro (diseño) | lineamientos, diseño |
 | PEND-003 | Tamaño de carátulas: 600–1400 px / máx. 1000×1000 / "2048 sin pérdidas" | catalogación, arquitectura, diseño |
 | PEND-004 | Posición de Catálogo: "debajo de Sello" vs. "lado a lado" | manual de proyecto, lineamientos |
-| PEND-005 | Diseño: secciones por pantalla vs. tabla de decisiones aprobadas (carátula compacta, chip de selección, miniatura en consola, avatares con portada, cursor de 3 px) | diseño |
+| PEND-005 | ✅ **RESUELTO en v0.5.0 (`DEC-030`)** — Diseño: secciones por pantalla vs. tabla de decisiones aprobadas (carátula compacta, chip de selección, miniatura en consola, avatares con portada, cursor de 3 px) | diseño |
 | PEND-006 | Versión de React 18 vs. 19 | diseño, arquitectura |
 | PEND-007 | Parámetros DSP (22 050 Hz / audio completo vs. ventana de 60 s a 11 025 Hz; rango de BPM fijo vs. configurable) | arquitectura, bitácora de optimización |
 | PEND-008 | Regla "Rayon solo para DSP" vs. uso de Rayon para leer etiquetas | lineamientos, bitácora |
@@ -167,9 +167,9 @@ La auditoría previa identificó estos puntos. El agente los abre como `PEND` en
 | PEND-010 | Escala de referencia: 50 000 pistas (promesa) vs. biblioteca real de ~6 853; procedencia de los resultados "Set L" | manual, manifiesto, lineamientos, resultados |
 | PEND-011 | Mediciones comparadas con commits distintos; perfil de compilación de las mediciones | protocolo, resultados |
 | PEND-012 | Conceptos sin campo: lado A/B, formato físico, matriz; plantilla de singles usa disco numérico para "Lado" | modelo de datos, catalogación, manifiesto |
-| PEND-013 | Formatos aceptados sin adaptador: WAV, OGG, OPUS | arquitectura |
-| PEND-014 | Política de respaldo/atomicidad al escribir etiquetas | (no documentado) |
+| PEND-013 | ✅ **RESUELTO en v0.5.0 (`DEC-029`)** — Formatos aceptados sin adaptador: WAV, OGG, OPUS (WAV/AIFF usan ID3; OGG/OPUS retirados) | arquitectura |
+| PEND-014 | ✅ **RESUELTO en v0.5.0 (`DEC-028`)** — Política de respaldo/atomicidad al escribir etiquetas | `06-calidad/seguridad-y-datos.md` |
 | PEND-015 | Plataforma objetivo (¿solo Windows?) y versionado del documento de diseño ("no versionar") | requisitos, diseño |
-| PEND-016 | Archivos citados no presentes: `karaoke.md`, `catalogo-skills.md`, planes de optimización, `README.md` | varios |
+| PEND-016 | ✅ **RESUELTO en v0.5.0 (`DEC-031`)** — Archivos citados no presentes: `karaoke.md`, `catalogo-skills.md`, planes de optimización, `README.md` | varios |
 
 Resultado esperado: cada `PEND` resuelto genera una `DEC-NNN` y se propaga a todos los documentos por orden de dependencia (glosario primero).
