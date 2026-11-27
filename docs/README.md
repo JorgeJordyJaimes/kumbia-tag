@@ -36,6 +36,7 @@
 | **Política de escritura en disco, protección de archivos y privacidad** | [`06-calidad/seguridad-y-datos.md`](./06-calidad/seguridad-y-datos.md) |
 | **Reglas de Git, ciclo atómico y Conventional Commits en español** | [`07-gestion/git.md`](./07-gestion/git.md) |
 | **Hoja de ruta, hitos completados y capacidades planificadas** | [`07-gestion/roadmap.md`](./07-gestion/roadmap.md) |
+| **Backlog de recomendaciones de producto y su estado** | [`07-gestion/backlog-producto.md`](./07-gestion/backlog-producto.md) |
 | **Historial cronológico de cambios de la aplicación y documentación** | [`07-gestion/changelog.md`](./07-gestion/changelog.md) |
 | **Deuda técnica (`TD`), riesgos (`RIE`) y pendientes (`PEND`)** | [`07-gestion/problemas-conocidos.md`](./07-gestion/problemas-conocidos.md) |
 | **Skills de OpenCode para agentes que trabajan en el proyecto** | [`07-gestion/catalogo-skills.md`](./07-gestion/catalogo-skills.md) |
@@ -81,6 +82,7 @@ docs/
 └── 07-gestion/
     ├── git.md                              # Ciclo atómico y Conventional Commits
     ├── roadmap.md                          # Hitos de desarrollo y plan futuro
+    ├── backlog-producto.md                 # Recomendaciones de producto y estado
     ├── changelog.md                        # Historial cronológico de versiones
     ├── problemas-conocidos.md              # Deuda técnica, riesgos y pendientes
     └── catalogo-skills.md                  # Catálogo de skills de OpenCode del proyecto

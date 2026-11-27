@@ -269,6 +269,22 @@
 
 ---
 
+### `DEC-033` - Filtros Facetados por Género, Década y Sello
+- **Fecha:** 2026-11-27 · **Estado:** `CONFIRMADA · IMPLEMENTADO`
+- **Contexto:** El Explorador solo permitía un filtro secundario de género. Con 6.800+ pistas, acotar por época o sello exigía cambiar la agrupación principal y perder el contexto.
+- **Decisión:** Se añaden tres facetas independientes y combinables (género, década y sello) con **conteos contextuales**: el número de cada opción se calcula sobre las pistas que ya cumplen las otras dos facetas. La lógica vive en `facets.ts` (pura y probada), el estado en `explorerSession` y la UI en el panel izquierdo con un botón **Limpiar** global. Una pista sin año o sin sello no entra en esa faceta, pero sigue visible con las facetas en `Todos`.
+- **Consecuencias:** La agrupación principal (`Navegar por`) se aplica después del filtrado. Cambiar de agrupación limpia las facetas para evitar combinaciones confusas. Ver `backlog-producto.md` #3.
+
+---
+
+### `DEC-034` - Motor de Letras Nativo en Dos Fases
+- **Fecha:** 2026-11-27 · **Estado:** `CONFIRMADA · FASE 1 IMPLEMENTADA`
+- **Contexto:** `TD-001` documentó la sobrecarga del visor original. El visor actual ya eliminó el bucle por fotograma y conserva el render DOM/CSS, por lo que portar todo a canvas/WebGL sin medir sería un riesgo visual alto.
+- **Decisión:** Se implementa primero la **fase 1**: parser LRC en Rust (`domain/lyrics.rs`) y comando `parse_lyrics`, usados en la carga de letras, la búsqueda online y el guardado sincronizado, con respaldo automático a `parseLrc` si el IPC no está disponible. **El render sigue siendo DOM + CSS**, de modo que el aspecto y las animaciones no cambian. La fase 2 (canvas/WebGL o WASM de render) queda diferida y solo se hará si el escenario `E17` no cumple los umbrales después de probar las reducciones baratas del fondo Aurora.
+- **Consecuencias:** El parser nativo y el de TypeScript deben mantener la misma semántica; las 7 pruebas Rust cubren timestamps, metadatos, múltiples marcas, horas, letra plana y líneas sin tiempo. Cualquier cambio de parsing debe actualizar ambos lados. Ver `backlog-producto.md` #5.
+
+---
+
 ## 2. Actualizar cuando
 
 - Se tome una nueva decisión técnica, de arquitectura o de diseño de interfaz.

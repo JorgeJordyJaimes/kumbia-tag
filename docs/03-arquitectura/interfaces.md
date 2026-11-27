@@ -26,6 +26,7 @@ El frontend no llama a `invoke` de forma dispersa: **toda** la comunicación pas
 | **`cancel_library_scan`** | Ninguno | `()` | Marca la bandera atómica de cancelación del escaneo activo. |
 | **`read_tracks_metadata`** | `paths: String[]` | `AudioMetadata[]` | Lee metadatos de pistas concretas, en paralelo con Rayon. Omite pistas inexistentes o no soportadas sin abortar el lote. |
 | **`save_tracks_metadata`** | `updates: MetadataUpdate[]` | `BatchOperationReport` | Escribe físicamente los metadatos y emite `save-metadata-progress` por archivo. |
+| **`parse_lyrics`** | `content: String`, `trackDuration?: f64` | `ParsedLyrics` | Parsea LRC o letra plana en Rust con la misma semántica que `parseLrc`; el frontend lo usa al cargar, buscar y guardar letras, con respaldo TypeScript. |
 | **`read_track_cover`** | `path: String` | `Option<String>` | Extrae la carátula incrustada y la devuelve como base64 (`image/jpeg`, `image/png`, etc.). |
 | **`read_track_cover_thumbnail`** | `path: String` | `Option<String>` | Genera o devuelve una miniatura JPEG de 256 px, cacheada por hash en `AppData/covers`. |
 | **`read_artist_portrait`** | `name: String` | `Option<String>` | Devuelve el retrato local del artista como base64 WebP, o `null` si no existe. |
@@ -48,6 +49,7 @@ El frontend no llama a `invoke` de forma dispersa: **toda** la comunicación pas
 - `AudioMetadata`: entidad completa descrita en [`modelo-de-datos.md`](./modelo-de-datos.md).
 - `MetadataUpdate`: subconjunto de campos editables; los campos ausentes (`None`) no se tocan.
 - `BatchOperationReport`: `total`, `succeeded`, `failed`, `errors[]` con `{ path, error }`.
+- `ParsedLyrics`: `synced`, `lines[]` con `{ time, text, isStanzaStart }` y `raw`; `time = -1` identifica una línea sin sincronizar.
 - `RenamePreview`: `original_path`, `current_filename`, `new_filename`, `new_path`, `has_conflict`, `error?`.
 - `SingleRenameResult`: `new_path`, `new_filename`.
 - `VirtualDjParseResult`: contadores, `matches[]` y `unmatched_tracks[]`.

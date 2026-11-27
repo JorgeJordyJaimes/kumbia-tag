@@ -77,12 +77,14 @@ src-tauri/src/
 │   ├── dsp.rs              # analyze_batch, analyze_audio_features, cancel_analysis
 │   ├── renamer.rs          # preview_rename, execute_rename, rename_single_file
 │   ├── perf.rs             # perf_export_backend y registro de métricas
+│   ├── lyrics.rs           # parse_lyrics (parser LRC nativo)
 │   └── virtualdj.rs        # detect_virtualdj_databases, parse_virtualdj_database
 ├── domain/                 # Entidades y objetos de valor puros
 │   ├── metadata.rs         # AudioMetadata, MetadataUpdate, FolderStats
 │   ├── track.rs            # TrackSummary, RenamePreview, BatchOperationReport
 │   ├── bpm.rs              # Rango y normalización de tempo
 │   ├── musical_key.rs      # Clave musical y conversión Camelot
+│   ├── lyrics.rs           # LyricLine, ParsedLyrics y parse_lrc
 │   └── traits/             # TagRepository, AudioAnalyzer
 └── infrastructure/         # Adaptadores de integración con librerías nativas
     ├── tags/               # id3, flac, mp4, wma y registro de adaptadores
@@ -124,7 +126,7 @@ src/
 │   ├── byteLruCache.ts      # LRU genérico medido en bytes
 │   ├── artistPortrait.ts    # Caché en memoria de retratos de artista
 │   ├── equalizerService.ts  # Grafo Web Audio de 20 bandas
-│   ├── lyricsService.ts     # Parseo LRC y LRCLIB
+│   ├── lyricsService.ts     # Respaldo de parseo LRC y cliente LRCLIB
 │   ├── kumbiaSoundExport.ts # CSV RFC 4180 de 31 columnas
 │   ├── imageOptimizer.ts    # Carátulas JPEG 2048 y retratos WebP 512
 │   └── virtualDjService.ts  # Orquestación de importación VirtualDJ

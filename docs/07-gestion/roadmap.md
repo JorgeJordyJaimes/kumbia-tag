@@ -3,7 +3,7 @@
 > **Propósito:** Trazar la evolución del software, los hitos completados y las funcionalidades planificadas para KumbiaTag.  
 > **Responde a:** ¿En qué estado se encuentra el proyecto? ¿Qué capacidades ya están implementadas? ¿Qué sigue en el plan de desarrollo antes de construir el instalador final?  
 > **Fuente principal de:** Estado de hitos de desarrollo, características planificadas y hoja de ruta del instalador asistido.  
-> **No contiene (ver):** Historial cronológico de cambios pasados → [07-gestion/changelog.md](./changelog.md); Problemas conocidos y deuda técnica → [07-gestion/problemas-conocidos.md](./problemas-conocidos.md).  
+> **No contiene (ver):** Historial cronológico de cambios pasados → [07-gestion/changelog.md](./changelog.md); Backlog de recomendaciones de producto → [07-gestion/backlog-producto.md](./backlog-producto.md); Problemas conocidos y deuda técnica → [07-gestion/problemas-conocidos.md](./problemas-conocidos.md).
 > **Depende de:** [02-requisitos/requisitos.md](../02-requisitos/requisitos.md).  
 > **Entregar a otra IA para:** Planificar la siguiente iteración de desarrollo, estimar esfuerzos o alinear prioridades con el propietario.  
 > **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.5.0  
@@ -46,7 +46,7 @@
 - [x] **Rendimiento del Explorador:** carrusel de producciones virtualizado (solo tarjetas visibles más margen), reagrupaciones diferidas hasta `finishLoading` y descarte explícito del retrato como portada de álbum ([`DEC-032`](../03-arquitectura/decisiones.md)).
 - [ ] **Efectos de Audio Complementarios en AIMP:** Implementación de simulación acústica de sala/reverberación para vinilos históricos mediante convolución Web Audio.
 - [ ] **Control de Pitch / Velocidad Fina:** Ajuste de velocidad de reproducción para corregir transferencias de 45 RPM aceleradas o ralentizadas.
-- [ ] **Refinamiento de Filtros Facetados:** Mejoras adicionales en el explorador por décadas y sellos discográficos.
+- [x] **Refinamiento de Filtros Facetados:** filtros combinables de género, década y sello con conteos contextuales en el Explorador; estado de sesión y limpieza global. Ver [`backlog-producto.md`](./backlog-producto.md).
 
 ---
 
@@ -63,7 +63,7 @@
 
 ## 5. 🔮 Hito 4: Exploración de Letras Nativas Ultralivianas
 
-- [ ] **Motor de Letras en Rust / WebAssembly:** Evaluación de un visor de letras sincronizadas con cero impacto en la GPU, reimplementando la idea original de forma nativa sin los problemas de sobrecarga documentados en `TD-001`.
+- [x] **Motor de Letras Nativo — Fase 1:** parser LRC y carga de letras en Rust (`parse_lyrics`), con respaldo TypeScript y **sin cambios en el render DOM/CSS actual**. La fase 2 (canvas/WebGL) queda diferida hasta que el test de rendimiento demuestre que el visor no cumple los umbrales.
 
 ---
 

@@ -36,14 +36,14 @@ cargo check --manifest-path src-tauri/Cargo.toml
   npm test          # ejecución única
   npm run test:watch
   ```
-  Cubre `explorer/grouping`, `track-table/grouping`, `inspector/fieldUtils`, `player/karaokeUtils`, `player/stanzaUtils`, `player/instrumentalGap`, `player/auroraEnergy`, `lib/format`, `services/artistPortrait`, `services/byteLruCache`, `discrepancy-analyzer/mikCommentCleaner`, `tag-clipboard/tagClipboardUtils` y `services/kumbiaSoundExport`.
-  **Estado actual:** 13 archivos, 93 casos.
+  Cubre `explorer/grouping`, `explorer/facets`, `track-table/grouping`, `inspector/fieldUtils`, `player/karaokeUtils`, `player/stanzaUtils`, `player/instrumentalGap`, `player/auroraEnergy`, `lib/format`, `services/artistPortrait`, `services/byteLruCache`, `discrepancy-analyzer/mikCommentCleaner`, `tag-clipboard/tagClipboardUtils` y `services/kumbiaSoundExport`.
+  **Estado actual:** 14 archivos, 99 casos.
 - **Backend (Rust):**
   ```powershell
   cargo test --manifest-path src-tauri/Cargo.toml
   ```
-  Cubre `Bpm`, `MusicalKey` y la allowlist/validación de `security.rs`.
-  **Estado actual:** 17 casos.
+  Cubre `Bpm`, `MusicalKey`, la allowlist/validación de `security.rs` y el parser LRC nativo (`domain/lyrics.rs`).
+  **Estado actual:** 24 casos.
 - **No hay pruebas de componentes React ni E2E**; eso requeriría una decisión adicional.
 
 ### 1.3. Nivel 3: Verificación Manual

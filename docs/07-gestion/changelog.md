@@ -10,6 +10,31 @@
 
 ---
 
+## [Unreleased] — 2026-11-27
+
+> Dos recomendaciones del [backlog de producto](./backlog-producto.md) implementadas después de `0.5.0`. Pendiente: cerrar el bloque como `0.6.0` cuando el propietario lo decida.
+
+### 🔎 Explorador — Filtros Facetados
+
+- **Filtros combinables de género, década y sello:** tres facetas independientes con conteos contextuales; cada contador se calcula sobre las otras dos facetas activas. Se añadió el botón **Limpiar** y el estado se conserva en `explorerSession`.
+- **Lógica pura y pruebas:** `facets.ts` deriva la década (`1973 → "1970s"`), aplica las tres facetas y construye los conteos; 6 casos en `facets.test.ts`.
+
+### ⚙️ Letras — Motor Nativo (Fase 1)
+
+- **Parser LRC en Rust (`parse_lyrics`):** misma semántica que `parseLrc` para timestamps estándar, comas, horas, múltiples marcas por línea, metadatos y letra plana interpolada. La carga de letras, la búsqueda online y el guardado sincronizado usan el núcleo nativo con respaldo automático a TypeScript.
+- **Sin cambio visual:** el render del karaoke sigue siendo DOM + CSS con las mismas animaciones; la fase 2 canvas/WebGL queda diferida hasta una medición que la justifique (`DEC-034`).
+
+### 🧪 Pruebas
+
+- 14 archivos de prueba de frontend, 99 casos. Se añadió `explorer/facets`.
+- 24 pruebas de Rust, incluidas 7 del parser LRC nativo.
+
+### 📚 Documentación
+
+- Nuevo [`backlog-producto.md`](./backlog-producto.md) con las 5 recomendaciones y su estado; enlazado desde `README.md` y `roadmap.md`.
+
+---
+
 ## [0.5.0] — 2026-11-27
 
 > Incluye la rama `feat/visualizador-estrofa-fija`, integrada en `main` el 2026-11-27.

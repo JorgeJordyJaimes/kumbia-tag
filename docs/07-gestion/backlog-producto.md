@@ -1,0 +1,100 @@
+# Backlog de Producto: KumbiaTag
+
+> **Propósito:** Conservar las recomendaciones de producto que no forman parte del cierre de una versión, con su alcance, esfuerzo, riesgos y estado de implementación.  
+> **Responde a:** ¿Qué mejoras quedan pendientes? ¿Cuáles ya se implementaron? ¿Qué falta antes de retomarlas?  
+> **Fuente principal de:** Backlog priorizado de producto y registro de implementación de cada recomendación.  
+> **No contiene (ver):** Hitos y estado general → [roadmap.md](./roadmap.md); Decisiones técnicas → [03-arquitectura/decisiones.md](../03-arquitectura/decisiones.md); Deuda y riesgos → [problemas-conocidos.md](./problemas-conocidos.md).  
+> **Depende de:** [roadmap.md](./roadmap.md), [03-arquitectura/decisiones.md](../03-arquitectura/decisiones.md).  
+> **Entregar a otra IA para:** Retomar una recomendación concreta sin redefinir su alcance ni repetir análisis ya hechos.  
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-27 · **Describe la versión:** v0.5.0
+
+---
+
+## 1. 📊 Estado del Backlog
+
+Leyenda: `[x]` implementado · `[ ]` pendiente · `[-]` descartado o diferido.
+
+| # | Recomendación | Esfuerzo | Estado |
+| :-: | :--- | :--- | :--- |
+| **1** | Reverb de sala para vinilos históricos (convolución Web Audio) | Medio | `[ ]` Pendiente |
+| **2** | Control de pitch / velocidad fina | Bajo-medio | `[ ]` Pendiente |
+| **3** | Refinamiento de filtros facetados (décadas y sellos) | Medio | `[x]` Implementado (`bce3683`) |
+| **4** | Instalador NSIS en español + detección de hardware | Medio-alto | `[ ]` Diferido hasta que la app esté “terminada” |
+| **5** | Motor de letras nativo (Rust) — fase 1: parsing | Alto | `[x]` Fase 1 implementada (`726313b`) |
+| **5b** | Motor de letras — fase 2: render canvas/WebGL | Alto | `[ ]` Diferido hasta el test de rendimiento |
+
+**Resultado actual:** 2 de 5 recomendaciones implementadas (la 5 en su fase nativa de parsing). Las otras 3 quedan guardadas para más adelante.
+
+---
+
+## 2. 🗂️ Recomendaciones
+
+### [x] 3. 🔎 Refinamiento de filtros facetados (décadas y sellos)
+
+- **Estado:** `IMPLEMENTADO` el 2026-11-27 (`bce3683`).
+- **Qué es:** filtros combinables por década o rango de años y por sello discográfico, con conteos, además de los filtros actuales de género y formato.
+- **Cómo se hizo:** facetas derivadas de `year` y `publisher`; multiselección representada por un selector por faceta; conteos contextuales calculados sobre las otras dos facetas; estado persistido en `explorerSession`; botón **Limpiar**; integración con la agrupación y la tabla virtualizada.
+- **Por qué:** con 6.800+ pistas, encontrar “cumbia de los 70 del sello X” a mano es lento.
+- **Riesgos:** metadatos vacíos que caen en “Sin especificar”, costo de cálculo en 50.000 pistas y complejidad visual si se añaden demasiados controles.
+- **Esfuerzo:** medio.
+- **Implementación:** `src/features/explorer/facets.ts`, `facets.test.ts`, `sessionState.ts` y `ExplorerView.tsx`. Ver `DEC-033`.
+
+---
+
+### [ ] 1. 🎛️ Reverb de sala para vinilos históricos (convolución Web Audio)
+
+- **Qué es:** añadir una reverberación opcional que simule el espacio donde se grabó o se escuchó el vinilo: sala pequeña, sala grande, iglesia o club.
+- **Cómo se haría:** cargar respuestas de impulso (IR) en WAV/OGG desde recursos de la app o desde un archivo del usuario; insertar un `ConvolverNode` en la cadena `fuente → preGanancia → convolver → mezcla húmeda/seca → master`; añadir mezcla, pre-delay, decaimiento y bypass; presets y persistencia por perfil. No se escribe nada en el audio.
+- **Por qué:** muchas transferencias de vinilo suenan secas; la reverb devuelve ambiencia sin reexportar archivos.
+- **Riesgos:** costo de CPU de la convolución, latencia, problemas de fase y licencias de las IR. No conviene para uso DJ, donde la señal seca es preferible.
+- **Esfuerzo:** medio. Antes de implementarlo mediría el costo real con el test de rendimiento.
+
+---
+
+### [ ] 2. 🎚️ Control de pitch / velocidad fina
+
+- **Qué es:** corregir transferencias de 45 RPM mal digitalizadas, o discrepancias 33/45, ajustando la velocidad de reproducción en un rango fino.
+- **Cómo se haría:** control de `playbackRate` con pasos de 0,1 %, botón de reset, indicación del porcentaje y del RPM equivalente; opción de conservar el tono (phase vocoder) o de arrastrar el pitch como un tocadiscos; persistencia del ajuste por pista en la base local, nunca en las etiquetas; recalcular o marcar BPM/Key como “ajustados”.
+- **Por qué:** arregla la reproducción sin reescribir la fonoteca ni duplicar archivos.
+- **Riesgos:** desincroniza la letra y los timestamps, el BPM mostrado deja de ser el real y el resampling puede degradar el sonido. La preservación de tono es bastante más cara que el simple cambio de velocidad.
+- **Esfuerzo:** bajo-medio. Es el “quick win” más claro del roadmap.
+
+---
+
+### [ ] 4. 📦 Instalador NSIS en español + detección de hardware
+
+- **Qué es:** asistente de instalación para Windows con bienvenida, ruta, detección de CPU/RAM, selección del perfil `FULL`/`REDUCED`/`MIN`, accesos directos, desinstalador y guía para SmartScreen.
+- **Cómo se haría:** plantilla NSIS MUI2 en español; script NSIS/PowerShell para leer núcleos y memoria; escribir una configuración inicial que la app lee en el primer arranque; instalación por usuario para evitar UAC; sin firma de código, según `DEC-019`; documentar la advertencia de “editor desconocido”.
+- **Por qué:** distribuir a amigos sin fricción y arrancar con el perfil correcto desde el primer inicio.
+- **Riesgos:** detección heterogénea de hardware, antivirus/SmartScreen, actualizaciones y ausencia de firma. Por eso está diferido hasta que consideres la app “terminada”.
+- **Esfuerzo:** medio-alto.
+
+---
+
+### [x] 5. ⚙️ Motor de letras nativo — fase 1: parsing en Rust
+
+- **Estado:** `FASE 1 IMPLEMENTADA` el 2026-11-27 (`726313b`). **El render del visualizador no cambió:** sigue siendo DOM + CSS con las mismas animaciones y el mismo aspecto.
+- **Qué se hizo:** parser LRC nativo en Rust (`domain/lyrics.rs`) con la misma semántica que `parseLrc`; comando `parse_lyrics`; IPC tipado (`ipc.lyrics.parse`); uso en la carga de letras, en la búsqueda online y al guardar letras sincronizadas; respaldo automático al parser TypeScript si el IPC no está disponible.
+- **Qué falta para la fase 2:** mover el render a canvas/WebGL o a un motor WASM. **No se hará sin medición:** solo si el escenario de karaoke (`E17`) no alcanza los umbrales después de probar las reducciones baratas del fondo Aurora.
+- **Riesgos de la fase 2:** duplicar el parser, costo de IPC, perder el estilo y las animaciones actuales y complejidad alta. La fase 1 evita ese riesgo porque conserva el render actual.
+- **Esfuerzo de la fase 2:** alto.
+- **Implementación:** `src-tauri/src/domain/lyrics.rs`, `src-tauri/src/commands/lyrics.rs`, `src/services/lyricsService.ts`, `src/lib/ipc.ts` y `src/stores/usePlayerStore.ts`. Ver `DEC-034`.
+
+---
+
+## 3. 🧪 Registro de Implementación
+
+| Fecha | Recomendación | Commit | Pruebas |
+| :--- | :--- | :--- | :--- |
+| 2026-11-27 | Filtros facetados por década y sello | `bce3683` | `facets.test.ts` (6 casos) |
+| 2026-11-27 | Motor de letras nativo — fase 1 | `726313b` | 7 pruebas Rust del parser LRC |
+| 2026-11-27 | Estado global | `main` | 14 archivos / 99 casos frontend · 24 Rust |
+
+---
+
+## 4. 🎯 Criterio para retomar una recomendación
+
+1. La recomendación no se retoma por “estar en la lista”: se elige por impacto real o por una medición que la justifique.
+2. Si toca el visualizador o el audio, primero se mide con el protocolo de [rendimiento.md](../06-calidad/rendimiento.md).
+3. Toda implementación actualiza este backlog, `roadmap.md`, `changelog.md` y, si cambia una regla, `decisiones.md`.
+4. Las recomendaciones descartadas se marcan `[-]` con el motivo; no se borran.
