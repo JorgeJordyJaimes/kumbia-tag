@@ -40,6 +40,8 @@ Siempre que se realicen uno o varios cambios grandes, nuevas funcionalidades, re
    - Rama destino (`main`).
    - Confirmación de publicación sincronizada en GitHub (`git push origin main`).
 
+7. **🔄 “Actualiza el proyecto” = traer cambios de GitHub:** cuando el usuario use esa frase, ejecutar `git pull --ff-only origin main` sobre la rama actual. No implica actualizar dependencias, ni fusionar ramas, ni recompilar. Si hay cambios locales sin commitear o el pull no es fast-forward, detenerse y avisar antes de tocar nada.
+
 ---
 
 ## 4. ⚡ Protocolo Mandatorio de Activación de Test de Rendimiento ([`docs/06-calidad/rendimiento.md`](./docs/06-calidad/rendimiento.md))
