@@ -6,7 +6,7 @@
 > **No contiene (ver):** Resultados medidos → [registro-mediciones/bitacora-laptops.md](./registro-mediciones/bitacora-laptops.md) y [registro-mediciones/bitacora-pc-escritorio.md](./registro-mediciones/bitacora-pc-escritorio.md); Definición de perfiles `FULL/REDUCED/MIN` → [03-arquitectura/perfiles-de-hardware.md](../03-arquitectura/perfiles-de-hardware.md); Pruebas funcionales → [pruebas.md](./pruebas.md).
 > **Depende de:** [02-requisitos/requisitos.md](../02-requisitos/requisitos.md), [05-entorno-y-operacion/instalacion-y-entorno.md](../05-entorno-y-operacion/instalacion-y-entorno.md).
 > **Entregar a otra IA para:** Ejecutar una corrida de medición, replicarla en otro equipo, auditar regresiones o proponer optimizaciones.
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.5.0
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-27 · **Describe la versión:** v0.5.0
 
 > **Nota de vigencia:** el protocolo no cambió en v0.3.1; solo se actualizó la versión de referencia. Las mediciones siguen siendo evidencia inmutable en `registro-mediciones/`.
 
@@ -64,10 +64,13 @@ La app se optimiza para equipos **iguales o superiores** a este piso. Por debajo
 | Nivel | Definición | Qué se exige |
 | :---: | :--- | :--- |
 | **A — Piso** | Gráficos integrados **y** RAM ≤ 8 GB | `auto` cumple todos los umbrales. Es el nivel que manda en las decisiones de optimización. |
+| **A- — Piso extendido** | **RAM ≤ 8 GB** con GPU dedicada antigua o de gama baja (memoria DDR3 o compartida, driver descontinuado) | Se rige por el **componente más débil** (RAM y antigüedad del driver), no por la etiqueta de la GPU. `auto` debe cumplir los umbrales; si falla, manda igual que un nivel A. |
 | **B — Laptop intermedia** | Gráficos integrados **y** RAM > 8 GB | `auto` cumple todos los umbrales. |
-| **C — Equipo con GPU dedicada** | GPU dedicada (laptop o escritorio) | `auto` elige `full` y cumple umbrales sin recortar estética. |
+| **C — Equipo con GPU dedicada** | GPU dedicada de gama media o superior **y** RAM holgada | `auto` elige `full` y cumple umbrales sin recortar estética. |
 
-Hoy existen `EQ-L01` (nivel **B**) y `EQ-D01` (nivel **C**). **No existe aún ningún equipo nivel A**, que es el más importante para el objetivo; mientras tanto se usa el modo de piso simulado (sección 10), que **aproxima pero no sustituye** a un equipo real.
+**Regla de clasificación:** manda el componente que más limita. Una máquina con **RAM ≤ 8 GB** se trata como piso (`A` o `A-`) **aunque tenga GPU dedicada**, porque el presupuesto de memoria y la antigüedad del driver pesan más que el tipo de tarjeta. La etiqueta `C` se reserva para equipos con RAM holgada y GPU dedicada realmente capaz.
+
+Hoy existen `EQ-L01` (nivel **B**) y `EQ-D01` (nivel **C**). **No existe aún ningún equipo nivel A** medido, que es el más importante para el objetivo; hay dos máquinas candidatas pendientes de primera corrida (una con 8 GB y GPU dedicada antigua, que se clasificaría como **A-**, y una APU A12 con 20 GB, que cae como **B** pero por debajo del piso de CPU). Mientras tanto se usa el modo de piso simulado (sección 10), que **aproxima pero no sustituye** a un equipo real.
 
 ---
 
