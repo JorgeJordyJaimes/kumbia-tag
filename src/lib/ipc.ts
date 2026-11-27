@@ -12,6 +12,7 @@ import type {
   VirtualDjDatabaseInfo,
   VirtualDjParseResult,
 } from "../types";
+import type { LyricsResult } from "../services/lyricsService";
 
 /**
  * Puente IPC tipado entre React y el núcleo nativo de Tauri.
@@ -43,6 +44,11 @@ export const ipc = {
       invoke<string | null>("read_track_cover", { path }),
     readTrackCoverThumbnail: (path: string) =>
       invoke<string | null>("read_track_cover_thumbnail", { path }),
+  },
+
+  lyrics: {
+    parse: (content: string, trackDuration?: number) =>
+      invoke<LyricsResult>("parse_lyrics", { content, trackDuration }),
   },
 
   artists: {

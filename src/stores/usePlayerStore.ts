@@ -3,6 +3,7 @@ import { AudioMetadata } from "../types";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import {
   parseLrc,
+  parseLrcNative,
   fetchLyricsFromLrclib,
   LyricsResult,
   findActiveLineIndex,
@@ -480,7 +481,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
     loadLyricsForTrack: async (track: AudioMetadata) => {
       // 1. Si la pista ya tiene la letra en memoria
       if (track.lyrics && track.lyrics.trim().length > 0) {
-        const parsed = parseLrc(track.lyrics, track.duration_secs);
+        const parsed = await parseLrcNative(track.lyrics, track.duration_secs);
         set({ lyrics: parsed, activeLyricIndex: 0 });
         return;
       }
@@ -490,7 +491,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
         try {
           const metas = await ipc.tags.readTracksMetadata([track.path]);
           if (metas && metas[0] && metas[0].lyrics) {
-            const parsed = parseLrc(metas[0].lyrics, track.duration_secs);
+            const parsed = await parseLrcNative(metas[0].lyrics, track.duration_secs);
             track.lyrics = metas[0].lyrics;
             set({ lyrics: parsed, activeLyricIndex: 0 });
             return;
@@ -595,7 +596,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
       if (!currentTrack || lines.length === 0) return false;
 
       const lrcContent = formatLinesToLrc(lines);
-      const parsed = parseLrc(lrcContent, currentTrack.duration_secs);
+      const parsed = await parseLrcNative(lrcContent, currentTrack.duration_secs);
 
       // 1. Actualizar estado reactivo de forma inmediata en el reproductor preservando la posición actual
       const activeIdx = findActiveLineIndex(parsed.lines, currentTime, 0.15);

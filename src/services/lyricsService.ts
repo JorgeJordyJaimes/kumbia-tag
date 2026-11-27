@@ -1,3 +1,5 @@
+import { ipc } from "../lib/ipc";
+
 export interface LyricLine {
   time: number; // in seconds (-1 for plain un-timed lines)
   text: string;
@@ -108,6 +110,22 @@ export function parseLrc(content: string, trackDuration?: number): LyricsResult 
 }
 
 /**
+ * Intenta parsear la letra en el núcleo nativo de Rust. Si el IPC no está
+ * disponible (tests, navegador) o el comando falla, cae al parser TypeScript.
+ * El render del karaoke no cambia: sigue siendo DOM + CSS.
+ */
+export async function parseLrcNative(
+  content: string,
+  trackDuration?: number
+): Promise<LyricsResult> {
+  try {
+    return await ipc.lyrics.parse(content, trackDuration);
+  } catch {
+    return parseLrc(content, trackDuration);
+  }
+}
+
+/**
  * Finds the currently active lyric line index with millisecond precision
  * and customizable visual anticipation offset (default 150ms).
  * Correctly handles lines with time: -1 (un-timed lines do not trigger activation).
@@ -183,7 +201,7 @@ export async function fetchLyricsFromLrclib(
       const data = await directRes.json();
       const lrcContent = data.syncedLyrics || data.plainLyrics;
       if (lrcContent) {
-        return parseLrc(lrcContent, trackDuration);
+        return parseLrcNative(lrcContent, trackDuration);
       }
     }
 
@@ -199,7 +217,7 @@ export async function fetchLyricsFromLrclib(
         const best = results.find((r: any) => r.syncedLyrics) || results[0];
         const lrcContent = best.syncedLyrics || best.plainLyrics;
         if (lrcContent) {
-          return parseLrc(lrcContent, trackDuration);
+          return parseLrcNative(lrcContent, trackDuration);
         }
       }
     }

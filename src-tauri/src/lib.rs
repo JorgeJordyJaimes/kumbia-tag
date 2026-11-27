@@ -25,6 +25,7 @@ use commands::{
     perf_export_backend,
     detect_virtualdj_databases,
     parse_virtualdj_database,
+    parse_lyrics,
 };
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -54,6 +55,7 @@ pub fn run() {
             perf_export_backend,
             detect_virtualdj_databases,
             parse_virtualdj_database,
+            parse_lyrics,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
