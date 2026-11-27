@@ -49,9 +49,18 @@ import { LazyArtistAvatar } from "./ArtistAvatar";
 
 
 export const ExplorerView: React.FC = () => {
-  const { tracks } = useLibraryStore(
-    useShallow((s) => ({ tracks: s.tracks }))
+  const { tracks, isLoading } = useLibraryStore(
+    useShallow((s) => ({ tracks: s.tracks, isLoading: s.isLoading }))
   );
+
+  // Durante el escaneo la biblioteca llega por lotes. Se conserva la última
+  // instantánea estable para no reagrupar miles de pistas en cada lote: las
+  // agrupaciones se recalculan una sola vez al terminar (finishLoading).
+  const settledTracksRef = useRef<AudioMetadata[]>(tracks);
+  useEffect(() => {
+    if (!isLoading) settledTracksRef.current = tracks;
+  }, [isLoading, tracks]);
+  const explorerTracks = isLoading ? settledTracksRef.current : tracks;
   const { playTrack, addToQueue, currentTrack, isPlaying } = usePlayerStore(
     useShallow((s) => ({
       playTrack: s.playTrack,
@@ -166,7 +175,7 @@ export const ExplorerView: React.FC = () => {
   // 1. Géneros reales disponibles en la biblioteca (sin inventar, solo los existentes)
   const availableGenres = useMemo(() => {
     const map = new Map<string, number>();
-    for (const t of tracks) {
+    for (const t of explorerTracks) {
       if (t.genre && t.genre.trim()) {
         const g = t.genre.trim();
         map.set(g, (map.get(g) || 0) + 1);
@@ -175,15 +184,15 @@ export const ExplorerView: React.FC = () => {
     return Array.from(map.entries())
       .map(([name, count]) => ({ name, count }))
       .sort((a, b) => b.count - a.count);
-  }, [tracks]);
+  }, [explorerTracks]);
 
   // 2. Agrupar pistas según el Criterio Principal y Filtro Secundario
   const artistGroups = useMemo(() => {
     // Si hay un filtro secundario de género activo, pre-filtra los tracks
     const filteredTracks =
       selectedSecondaryGenre !== "ALL"
-        ? tracks.filter((t) => t.genre && t.genre.trim() === selectedSecondaryGenre)
-        : tracks;
+        ? explorerTracks.filter((t) => t.genre && t.genre.trim() === selectedSecondaryGenre)
+        : explorerTracks;
 
     const map = new Map<string, AudioMetadata[]>();
 
@@ -225,7 +234,7 @@ export const ExplorerView: React.FC = () => {
     });
 
     return result;
-  }, [tracks, groupBy, selectedSecondaryGenre, trackStats]);
+  }, [explorerTracks, groupBy, selectedSecondaryGenre, trackStats]);
 
   // Filter & Sort Artists for Left Directory Panel
   const sortedArtistGroups = useMemo(() => {
@@ -554,6 +563,85 @@ export const ExplorerView: React.FC = () => {
     };
   }, [activeArtist, artistPhotoTrack]);
 
+  // Carrusel de producciones virtualizado: solo se montan las tarjetas
+  // visibles más un margen de seguridad. Con artistas de 50+ discos evita
+  // crear y pintar decenas de carátulas fuera del viewport.
+  const CAROUSEL_OVERSCAN = 4;
+  const [carouselWindowStart, setCarouselWindowStart] = useState(0);
+  const [carouselMetrics, setCarouselMetrics] = useState({
+    itemWidth: 224,
+    gap: 12,
+    viewport: 1200,
+  });
+  const carouselHasAllCard = allTracksRelease !== null;
+  const carouselTotalItems = artistReleases.length + (carouselHasAllCard ? 1 : 0);
+  const carouselStride = carouselMetrics.itemWidth + carouselMetrics.gap;
+  const carouselVisibleCount =
+    Math.ceil(carouselMetrics.viewport / Math.max(carouselStride, 1)) + CAROUSEL_OVERSCAN * 2;
+  const carouselMaxStart = Math.max(0, carouselTotalItems - carouselVisibleCount);
+  const carouselFirstIndex = Math.min(Math.max(0, carouselWindowStart), carouselMaxStart);
+  const carouselLastIndex = Math.min(
+    carouselTotalItems,
+    carouselFirstIndex + carouselVisibleCount
+  );
+  const carouselAllOffset = carouselHasAllCard ? 1 : 0;
+  const carouselReleaseStart = Math.max(0, carouselFirstIndex - carouselAllOffset);
+  const carouselReleaseEnd = Math.max(0, carouselLastIndex - carouselAllOffset);
+  const carouselLeadingWidth =
+    carouselFirstIndex > 0 ? carouselFirstIndex * carouselStride - carouselMetrics.gap : 0;
+  const carouselTrailingWidth =
+    carouselLastIndex < carouselTotalItems
+      ? (carouselTotalItems - carouselLastIndex) * carouselStride - carouselMetrics.gap
+      : 0;
+
+  useEffect(() => {
+    const el = carouselRef.current;
+    if (!el) return;
+
+    let frame = 0;
+    const measure = () => {
+      const card = el.querySelector<HTMLElement>("[data-carousel-card]");
+      const gap = Number.parseFloat(getComputedStyle(el).columnGap) || 0;
+      const itemWidth = card?.offsetWidth ?? 0;
+      if (itemWidth <= 0) return;
+      setCarouselMetrics((prev) =>
+        prev.itemWidth === itemWidth && prev.gap === gap && prev.viewport === el.clientWidth
+          ? prev
+          : { itemWidth, gap, viewport: el.clientWidth }
+      );
+    };
+
+    const onScroll = () => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        const next = Math.max(
+          0,
+          Math.floor(el.scrollLeft / Math.max(carouselStride, 1)) - CAROUSEL_OVERSCAN
+        );
+        setCarouselWindowStart((prev) => (prev === next ? prev : next));
+      });
+    };
+
+    measure();
+    onScroll();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    el.addEventListener("scroll", onScroll, { passive: true });
+
+    return () => {
+      observer.disconnect();
+      el.removeEventListener("scroll", onScroll);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [activeArtist?.key, activeArtistTab, isLaptop, carouselStride, carouselTotalItems]);
+
+  // Al cambiar de artista o de densidad, el carrusel vuelve al inicio.
+  useEffect(() => {
+    setCarouselWindowStart(0);
+    if (carouselRef.current) carouselRef.current.scrollLeft = 0;
+  }, [activeArtist?.key, isLaptop]);
+
   // Active Release for Vinyl Hero Stage
   const currentRelease = useMemo<ReleaseContainer | null>(() => {
     if (selectedReleaseId === "ALL" && allTracksRelease) return allTracksRelease;
@@ -569,11 +657,11 @@ export const ExplorerView: React.FC = () => {
     if (!activeArtist) return [];
     return calculateSimilarArtists(
       activeArtist.key,
-      tracks,
+      explorerTracks,
       8,
       groupBy === "album_artist" ? "album_artist" : "artist"
     );
-  }, [activeArtist, tracks, groupBy]);
+  }, [activeArtist, explorerTracks, groupBy]);
 
   // 5. Top Played Tracks for this Artist (for Right Panel and Tab 3)
   const topTracksForArtist = useMemo(() => {
@@ -1402,8 +1490,16 @@ export const ExplorerView: React.FC = () => {
                     ref={carouselRef}
                     className={`flex items-center ${isLaptop ? "gap-2 pb-1.5" : "gap-3 pb-2.5"} overflow-x-auto scroll-smooth select-none [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar-track]:bg-slate-100 dark:[&::-webkit-scrollbar-track]:bg-white/[0.06] [&::-webkit-scrollbar-track]:rounded-full [&::-webkit-scrollbar-track]:border [&::-webkit-scrollbar-track]:border-slate-200 dark:[&::-webkit-scrollbar-track]:border-white/[0.08] [&::-webkit-scrollbar-thumb]:bg-gradient-to-r [&::-webkit-scrollbar-thumb]:from-emerald-500 [&::-webkit-scrollbar-thumb]:via-teal-400 [&::-webkit-scrollbar-thumb]:to-emerald-400 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:shadow-[0_0_12px_rgba(52,211,153,0.7)] [&::-webkit-scrollbar-thumb:hover]:from-emerald-400 [&::-webkit-scrollbar-thumb:hover]:to-teal-300`}
                   >
-                    {allTracksRelease && (
+                    {carouselLeadingWidth > 0 && (
                       <div
+                        aria-hidden
+                        className="flex-shrink-0"
+                        style={{ width: carouselLeadingWidth }}
+                      />
+                    )}
+                    {carouselFirstIndex === 0 && allTracksRelease && (
+                      <div
+                        data-carousel-card
                         onClick={() => setSelectedReleaseId("ALL")}
                         onDoubleClick={() => handlePlayRelease(allTracksRelease)}
                         className={`flex-shrink-0 ${isLaptop ? "w-28 sm:w-32 p-1.5" : "w-44 sm:w-48 md:w-52 lg:w-56 p-2.5"} bg-white dark:bg-[#0b1016] border border-slate-200 dark:border-white/[0.08] rounded-lg transition-colors group cursor-pointer border active:translate-y-[1px] ${
@@ -1444,10 +1540,11 @@ export const ExplorerView: React.FC = () => {
                         </div>
                       </div>
                     )}
-                    {artistReleases.map((rel) => {
+                    {artistReleases.slice(carouselReleaseStart, carouselReleaseEnd).map((rel) => {
                       const isSelectedRel = currentRelease?.id === rel.id;
                       return (
                         <div
+                          data-carousel-card
                           key={rel.id}
                           onClick={() => setSelectedReleaseId(rel.id)}
                           onDoubleClick={() => handlePlayRelease(rel)}
@@ -1518,6 +1615,13 @@ export const ExplorerView: React.FC = () => {
                         </div>
                       );
                     })}
+                    {carouselTrailingWidth > 0 && (
+                      <div
+                        aria-hidden
+                        className="flex-shrink-0"
+                        style={{ width: carouselTrailingWidth }}
+                      />
+                    )}
                   </div>
 
                 </div>
