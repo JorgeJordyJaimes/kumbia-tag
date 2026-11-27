@@ -1,0 +1,223 @@
+import type { LyricLine } from "../../services/lyricsService";
+
+export interface Stanza {
+  /** Índice 0-based dentro de la canción. */
+  index: number;
+  lines: LyricLine[];
+  startLineIndex: number;
+  endLineIndex: number;
+  /** Primer tiempo válido de la estrofa, o -1 si no tiene tiempos. */
+  startTime: number;
+  /** Inicio de la siguiente estrofa, o null si es la última. */
+  endTime: number | null;
+  isInstrumental: boolean;
+  hasExplicitStart: boolean;
+}
+
+export interface StanzaGrouping {
+  stanzas: Stanza[];
+  /** Mapa línea → índice de estrofa. Longitud igual a `lines`. */
+  lineToStanza: number[];
+}
+
+const MAX_STANZA_LINES = 6;
+const GAP_MULTIPLIER = 1.8;
+const MIN_GAP_SECONDS = 2.5;
+
+function isInstrumentalLine(line: LyricLine): boolean {
+  return line.text.trim() === "♪";
+}
+
+function median(values: number[]): number {
+  if (values.length === 0) return 0;
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 0
+    ? (sorted[mid - 1] + sorted[mid]) / 2
+    : sorted[mid];
+}
+
+function hasExplicitStanzaStarts(lines: LyricLine[]): boolean {
+  return lines.some((line) => line.isStanzaStart === true);
+}
+
+/**
+ * Divide una estrofa demasiado larga por su mayor hueco interno.
+ * Si no hay un hueco útil, corta a las 6 líneas.
+ */
+function splitLongGroup(
+  group: number[],
+  lines: LyricLine[],
+  output: number[][]
+): void {
+  if (group.length <= MAX_STANZA_LINES) {
+    output.push(group);
+    return;
+  }
+
+  let bestGap = -1;
+  let bestSplit = -1;
+
+  for (let i = 1; i < group.length; i++) {
+    const prev = lines[group[i - 1]];
+    const next = lines[group[i]];
+    if (prev.time >= 0 && next.time >= 0) {
+      const gap = next.time - prev.time;
+      if (gap > bestGap) {
+        bestGap = gap;
+        bestSplit = i;
+      }
+    }
+  }
+
+  const splitAt =
+    bestGap >= MIN_GAP_SECONDS &&
+    bestSplit >= 2 &&
+    bestSplit <= group.length - 2
+      ? bestSplit
+      : Math.ceil(group.length / 2);
+
+  splitLongGroup(group.slice(0, splitAt), lines, output);
+  splitLongGroup(group.slice(splitAt), lines, output);
+}
+
+/**
+ * Agrupa las líneas de una letra en estrofas.
+ *
+ * Reglas:
+ * 1. Si hay `isStanzaStart` explícito, se respeta.
+ * 2. Si no, se corta en huecos mayores que `max(1.8 × mediana, 2.5 s)`.
+ * 3. Toda línea `♪` forma su propia estrofa instrumental.
+ * 4. Las estrofas se limitan a 6 líneas, cortando por el mayor hueco interno.
+ * 5. Las líneas sin tiempo (`time < 0`) pertenecen a la estrofa anterior.
+ * 6. Sin sincronización, se agrupa por cortes explícitos o en bloques de 6.
+ */
+export function groupStanzas(
+  lines: LyricLine[],
+  synced = true
+): StanzaGrouping {
+  if (!lines || lines.length === 0) {
+    return { stanzas: [], lineToStanza: [] };
+  }
+
+  const explicit = hasExplicitStanzaStarts(lines);
+  const groups: number[][] = [];
+  let current: number[] = [];
+
+  const pushCurrent = () => {
+    if (current.length > 0) {
+      groups.push(current);
+      current = [];
+    }
+  };
+
+  // Calcular el umbral de pausa solo cuando hace falta la heurística.
+  const gaps: number[] = [];
+  if (synced && !explicit) {
+    let previousTimedIndex = -1;
+    for (let i = 0; i < lines.length; i++) {
+      if (lines[i].time < 0) continue;
+      if (previousTimedIndex >= 0) {
+        const gap = lines[i].time - lines[previousTimedIndex].time;
+        if (gap > 0) gaps.push(gap);
+      }
+      previousTimedIndex = i;
+    }
+  }
+  const threshold = Math.max(GAP_MULTIPLIER * median(gaps), MIN_GAP_SECONDS);
+
+  let lastTimedTime = -1;
+  let instrumentalOpen = false;
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+
+    // Cada pasaje instrumental es su propio bloque. Las líneas sin tiempo
+    // que lo siguen se quedan dentro del pasaje hasta que entra una línea cantada.
+    if (isInstrumentalLine(line)) {
+      pushCurrent();
+      current.push(i);
+      instrumentalOpen = true;
+      if (line.time >= 0) lastTimedTime = line.time;
+      continue;
+    }
+
+    if (instrumentalOpen) {
+      if (line.time < 0) {
+        current.push(i);
+        continue;
+      }
+      pushCurrent();
+      instrumentalOpen = false;
+    }
+
+    const explicitCut =
+      explicit && line.isStanzaStart === true && current.length > 0;
+    const chunkCut =
+      !synced && !explicit && current.length >= MAX_STANZA_LINES;
+    const gapCut =
+      synced &&
+      !explicit &&
+      line.time >= 0 &&
+      lastTimedTime >= 0 &&
+      line.time - lastTimedTime > threshold &&
+      current.length > 0;
+
+    if (explicitCut || chunkCut || gapCut) {
+      pushCurrent();
+    }
+
+    current.push(i);
+    if (line.time >= 0) lastTimedTime = line.time;
+  }
+  pushCurrent();
+
+  const splitGroups: number[][] = [];
+  for (const group of groups) {
+    splitLongGroup(group, lines, splitGroups);
+  }
+
+  const lineToStanza: number[] = new Array(lines.length).fill(-1);
+  const stanzas: Stanza[] = splitGroups.map((group, stanzaIndex) => {
+    group.forEach((lineIndex) => {
+      lineToStanza[lineIndex] = stanzaIndex;
+    });
+
+    const startLineIndex = group[0];
+    const endLineIndex = group[group.length - 1];
+    const firstTimed = group
+      .map((i) => lines[i])
+      .find((line) => line.time >= 0);
+    const startTime = firstTimed ? firstTimed.time : -1;
+
+    return {
+      index: stanzaIndex,
+      lines: group.map((i) => lines[i]),
+      startLineIndex,
+      endLineIndex,
+      startTime,
+      endTime: null,
+      isInstrumental: group.some((i) => isInstrumentalLine(lines[i])),
+      hasExplicitStart: lines[startLineIndex]?.isStanzaStart === true,
+    };
+  });
+
+  for (let i = 0; i < stanzas.length; i++) {
+    const next = stanzas[i + 1];
+    stanzas[i].endTime =
+      next && next.startTime > stanzas[i].startTime
+        ? next.startTime
+        : null;
+  }
+
+  return { stanzas, lineToStanza };
+}
+
+/** Devuelve la estrofa activa para un índice de línea, o -1. */
+export function getStanzaIndexForLine(
+  grouping: StanzaGrouping,
+  lineIndex: number
+): number {
+  if (lineIndex < 0 || lineIndex >= grouping.lineToStanza.length) return -1;
+  return grouping.lineToStanza[lineIndex];
+}

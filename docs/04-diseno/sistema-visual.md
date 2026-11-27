@@ -6,7 +6,7 @@
 > **No contiene (ver):** Flujos de usuario y atajos → [02-requisitos/flujos-de-usuario.md](../02-requisitos/flujos-de-usuario.md); Especificación de pantallas y modales → [04-diseno/pantallas.md](./pantallas.md).  
 > **Depende de:** Ninguno.  
 > **Entregar a otra IA para:** Crear nuevos componentes visuales, implementar ventanas modales coherentes o migrar estilos sin romper la identidad de hardware maquinado.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.4.0  
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-22 · **Describe la versión:** v0.4.0  
 
 ---
 
@@ -57,6 +57,31 @@ Los demás formatos aceptados (M4A, AAC, AIFF, ASF) usan el estilo neutro alumin
 | **Sans-serif (Inter / System)** | Textos de navegación, títulos de pista, botones y etiquetas de formulario. | `KumbiaTag`, `Cariñito` |
 | **Monospace (JetBrains Mono)** | Tiempos de audio, BPM, Clave Camelot, códigos de catálogo y faders de frecuencia. | `03:45`, `105 BPM`, `8A`, `31 Hz` |
 | **Serif Italic (Editorial)** | Nombre de la agrupación u orquesta titular en la vista inmersiva del reproductor. | *Los Destellos*, *Los Mirlos* |
+
+### 3.1. Letras del Reproductor — Estrofa Fija
+
+| Elemento | Valor |
+| :--- | :--- |
+| Fondo del escenario | Malla de gradiente Aurora (6 paletas, reactiva al audio) |
+| Verso activo | Esmeralda `emerald-600` / `emerald-400` con `drop-shadow` |
+| Ya cantado (por encima) | `slate-400` / `slate-500`, 25 % de opacidad, tamaño de previsualización |
+| Verso siguiente | `slate-800` / `slate-200`, 80 % de opacidad, un escalón menor |
+| Segundo siguiente | `slate-600` / `slate-400`, 45 % de opacidad |
+| Tercero siguiente | `slate-400` / `slate-500`, 20 % de opacidad |
+| Cuarto siguiente en adelante | Oculto salvo scroll manual |
+| Cabecera de estrofa | `red-600` / `red-400`; inactiva `red-700` / `red-300` al 75 % |
+
+- **Tipografía:** centrada; activo `text-4xl → text-7xl` en monitor y `text-2xl → text-4xl` en laptop con `font-black` y `scale-[1.03]`; el siguiente baja a `text-xl → text-4xl` y el resto a `text-lg → text-2xl` o menos.
+- **Cabecera:** mono 14 px `font-bold` en rojo (`red-700` al 75 % inactiva, `red-600` activa en claro; `red-300`/`red-400` en oscuro), solo `Estrofa N / total`, alineada a la izquierda en una fila de ancho máximo `4xl`. Las estrofas cuyos versos quedan todos fuera del foco no muestran cabecera.
+- **Transición:** se animan `color`, `opacity` y `transform` (300 ms). El `font-size` y el `filter` cambian de golpe para que el layout quede estable antes de medir el ancla; el desplazamiento vertical se anima aparte con 420 ms.
+- **Movimiento:** desplazamiento vertical de renglón a renglón de 420 ms con `translate3d` y transición de 300 ms para color, escala y opacidad.
+- **Pasaje instrumental:** cápsula esmeralda con nota musical que flota 3 px cada 3.2 s; barra esmeralda de 4 px con `scaleX(1 → 0)` y cuenta de 3 s con tres puntos y `Entra en N`.
+- **Nota de hueco instrumental:** `Music2` de 56 px en monitor y 40 px en laptop, `emerald-600`/`emerald-400`. Entrada 0.85 → 1 y opacidad 0 → 1 en 300 ms; latido 1 ↔ 1.06 con período `60000 / BPM` (4 s y 0.04 por defecto). Solo `transform` y `opacity`.
+- **Retrato de artista:** 64 px en monitor y 48 px en laptop, WebP de 512 px guardado en `AppData/artists`. Respaldo: portada del primer disco. Al pasar el ratón aparecen tres acciones: previsualizar en grande, cambiar la foto y eliminarla.
+- **Miniaturas de carátula:** JPEG de 256 px, cacheadas por hash en `AppData/covers`; la rejilla y la barra lateral las usan en lugar de la portada completa.
+- **Fondo del escenario:** 3 orbes saturados + hueco central; la capa escala 1.00–1.07 y su opacidad 0.86–1.00 con los graves del espectro. Se actualiza por rAF sobre variables CSS (`--aurora-pulse`, `--aurora-energy`), sin re-render de React. Scrim radial central para el contraste. Paletas: Esmeralda, Violeta, Atardecer, Océano, Cítrico y Caramelo. En modo claro los orbes usan tonos 300/400 y la viñeta es oscura y tenue para evitar el aspecto lavado.
+- **Color del verso activo:** 6 opciones (Esmeralda, Tinta, Ámbar, Cielo, Rosa y Violeta). El resplandor (`drop-shadow`) adopta el color elegido. Se cambia con el botón rápido del escenario o desde el panel de herramientas.
+- **Reduced motion:** el desplazamiento se vuelve instantáneo y la nota y la barra quedan estáticas; la cuenta se sustituye por `Restan N s`.
 
 ---
 

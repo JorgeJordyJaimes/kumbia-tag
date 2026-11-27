@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import type { AudioMetadata } from "../../types";
-import { getCachedCoverSync, getTrackCoverBase64 } from "../../services/coverCache";
+import { getCachedCoverThumbSync, getTrackCoverThumbnail } from "../../services/coverCache";
 
 interface CoverArtImageProps {
   track?: AudioMetadata;
@@ -12,7 +12,7 @@ interface CoverArtImageProps {
 /**
  * Miniatura de carátula asíncrona con caché perezosa y reinicio instantáneo.
  */
-export const CoverArtImage: React.FC<CoverArtImageProps> = ({
+const CoverArtImageComponent: React.FC<CoverArtImageProps> = ({
   track,
   isSingle,
   title,
@@ -21,7 +21,7 @@ export const CoverArtImage: React.FC<CoverArtImageProps> = ({
   const [coverUrl, setCoverUrl] = useState<string | null>(() => {
     if (!track) return null;
     if (track.cover_base64) return track.cover_base64;
-    if (track.has_cover && track.path) return getCachedCoverSync(track.path);
+    if (track.has_cover && track.path) return getCachedCoverThumbSync(track.path);
     return null;
   });
 
@@ -39,7 +39,7 @@ export const CoverArtImage: React.FC<CoverArtImageProps> = ({
     }
 
     // 3. Revisar caché síncrono primero
-    const cached = track.path ? getCachedCoverSync(track.path) : null;
+    const cached = track.path ? getCachedCoverThumbSync(track.path) : null;
     if (cached) {
       setCoverUrl(cached);
       return;
@@ -50,7 +50,7 @@ export const CoverArtImage: React.FC<CoverArtImageProps> = ({
     let active = true;
 
     if (track.has_cover && track.path) {
-      getTrackCoverBase64(track.path).then((b64) => {
+      getTrackCoverThumbnail(track.path).then((b64) => {
         if (active) {
           setCoverUrl(b64 || null);
         }
@@ -72,6 +72,7 @@ export const CoverArtImage: React.FC<CoverArtImageProps> = ({
         alt={title}
         className={className || "w-full h-full object-cover rounded-lg shadow-md"}
         loading="lazy"
+        decoding="async"
       />
     );
   }
@@ -98,3 +99,6 @@ export const CoverArtImage: React.FC<CoverArtImageProps> = ({
     </div>
   );
 };
+
+export const CoverArtImage = React.memo(CoverArtImageComponent);
+CoverArtImage.displayName = "CoverArtImage";

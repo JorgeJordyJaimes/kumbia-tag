@@ -173,6 +173,62 @@
 
 ---
 
+### `DEC-021` - Escenario Lírico Plano sin Aurora ni Paletas
+- **Fecha:** 2026-11-22 · **Estado:** `OBSOLETA · SUSTITUIDA POR DEC-022`
+- **Contexto:** El visualizador por estrofas prioriza lectura estable y movimiento de renglón a renglón. El fondo Aurora, sus cuatro paletas y el micro-espectro competían con la letra y añadían controles que ya no aportaban a la lectura.
+- **Decisión:** El escenario lírico usa un fondo plano único (`#F7F8F7` claro / `#050505` oscuro) en reproducción, calibración y grabación. Se elimina `KaraokeAuroraBackground.tsx`, el estado `karaokeGradient*` de `useSettingsStore`, el bloque «Fondo Aurora del Escenario» del panel de herramientas y los keyframes `aurora-*`.
+- **Consecuencias:** Se revirtió tras la revisión del propietario: el escenario plano no le representaba. Ver `DEC-022`.
+
+---
+
+### `DEC-022` - Estrofa Fija sobre el Lenguaje Visual de main; sin Rombo
+- **Fecha:** 2026-11-22 · **Estado:** `CONFIRMADA · IMPLEMENTADO`
+- **Contexto:** La primera versión de la Estrofa Fija (fondo plano, peso 500, alineación izquierda, rombo) fue rechazada por el propietario: prefiere el escenario inmersivo de `main`. Sin embargo, conserva la separación por estrofas, la cabecera con tiempo y el realce del verso que se canta.
+- **Decisión:** El modo normal mantiene el fondo Aurora, las 4 paletas, el micro-espectro, el texto centrado y el realce por distancia de `main`. Sobre esa base se añaden las estrofas con cabecera `Estrofa N / total` + `MM:SS`. El rombo se elimina: el verso activo se distingue por color esmeralda, `font-black`, tamaño mayor y resplandor. El pasaje instrumental conserva la barra, la cuenta de 3 s y la nota flotante, ahora en una cápsula esmeralda central.
+- **Consecuencias:** Se restauran `KaraokeAuroraBackground.tsx`, el estado `karaokeGradient*` y los keyframes `aurora-*`. `ActiveMarker.tsx` se elimina. La agrupación y las pruebas de `stanzaUtils` se conservan intactas. El movimiento vertical de 420 ms no cambia.
+
+---
+
+### `DEC-023` - Nota Instrumental Derivada, sin Marcas en el LRC
+- **Fecha:** 2026-11-23 · **Estado:** `CONFIRMADA · IMPLEMENTADO`
+- **Contexto:** Hay letras que terminan mucho antes del final del tema y pasajes instrumentales largos entre versos. La última frase quedaba congelada y el video parecía detenido.
+- **Decisión:** La nota se deriva en memoria: un hueco existe cuando la distancia entre dos inicios de verso supera `max(8 s, 2.5 × mediana)`, y hay cola cuando `duración − inicio del último verso` supera ese umbral. La nota ocupa el slot activo 3,5 s después del inicio de la última línea, para no ocultar la frase final; luego esta pasa al slot anterior, atenuada. No se escriben marcas en el LRC ni en los tags, y `parseLrc` no cambia.
+- **Consecuencias:** `instrumentalGap.ts` concentra la lógica pura y sus pruebas; `KaraokeNote.tsx` anima un solo elemento por rAF. Sin BPM válido, el latido usa 4 s y amplitud 0.04.
+
+---
+
+### `DEC-024` - Retrato de Artista Local en AppData, fuera del Audio
+- **Fecha:** 2026-11-25 · **Estado:** `CONFIRMADA · IMPLEMENTADO`
+- **Contexto:** La cabecera del Explorador mostraba la portada del primer disco como identidad del artista. No representa al intérprete y obliga a leer una carátula completa solo para el avatar.
+- **Decisión:** El retrato se guarda como WebP de hasta 512 px en `%APPDATA%/com.kumbiatag.app/artists/{slug}-{hash}.webp`. Se asigna desde la cabecera con un selector de archivo y se elimina con `×`. Si no existe, se usa la portada del primer disco como respaldo. No se escribe en los tags ni se modifica el audio.
+- **Consecuencias:** Nuevos comandos `read_artist_portrait`, `save_artist_portrait` y `delete_artist_portrait`; servicio `artistPortrait.ts` con caché en memoria y componente `ArtistPortrait`. No afecta al rendimiento del listado: es una imagen por artista, no por pista.
+
+---
+
+### `DEC-025` - Miniaturas de Carátula JPEG Cacheadas por Hash
+- **Fecha:** 2026-11-25 · **Estado:** `CONFIRMADA · IMPLEMENTADO`
+- **Contexto:** El Explorador decodificaba carátulas a resolución completa (hasta 1500 px) para avatares de 36–100 px, disparando cientos de lecturas del disco USB y consumiendo memoria.
+- **Decisión:** El backend genera una miniatura **JPEG de hasta 256 px** por cada carátula, cacheada en `%APPDATA%/com.kumbiatag.app/covers/{hash}.jpg` con la clave derivada del hash FNV-1a de los bytes originales. El formato es JPEG (no WebP) por compatibilidad universal y porque el codificador WebP de `image` solo admite lossless. La carátula completa sigue disponible para el reproductor y el inspector.
+- **Consecuencias:** Comando `read_track_cover_thumbnail`, módulo `infrastructure/cover_thumb.rs` y cachés en memoria con presupuesto de bytes (24 MB para carátulas completas y 8 MB para miniaturas) en `coverCache.ts`. Varias pistas que comparten carátula comparten una única miniatura.
+
+---
+
+### `DEC-026` - Fondo Aurora Vivaz y Reactivo al Audio
+- **Fecha:** 2026-11-25 · **Estado:** `CONFIRMADA · IMPLEMENTADO`
+- **Contexto:** El gradiente Aurora era demasiado tenue y estático; el escenario se percibía plano y la música solo tenía reflejo visual en el micro-espectro.
+- **Decisión:** Sustituir los orbes suaves por una malla de **tres orbes saturados + un hueco central**, con un scrim radial que protege la legibilidad. Añadir dos paletas (**Cítrico Neón** y **Caramelo Neón**) y una reacción al espectro (graves y medios) escrita por rAF sobre variables CSS (`--aurora-pulse`, `--aurora-energy`), sin re-renderizar React. Respeta `prefers-reduced-motion` y el interruptor de pausa.
+- **Consecuencias:** `auroraEnergy.ts` (puro, con pruebas) y `KaraokeAuroraBackground.tsx`. El fondo escala 1.00–1.07 y su opacidad 0.86–1.00 según el audio; el texto se mantiene legible por el hueco y el scrim centrales. En modo claro los orbes usan tonos 300/400 y una viñeta oscura tenue para evitar el aspecto lavado.
+
+---
+
+### `DEC-027` - Color del Verso Activo Configurable
+- **Fecha:** 2026-11-25 · **Estado:** `CONFIRMADA · IMPLEMENTADO`
+- **Contexto:** El color del verso activo estaba fijado en esmeralda. El propietario pidió poder cambiarlo con un botón, igual que ya se cambia la paleta del fondo.
+- **Decisión:** Se añaden 6 colores de letra (Esmeralda, Tinta, Ámbar, Cielo, Rosa y Violeta) persistidos en `localStorage`. El color se aplica al verso activo y a su resplandor (`drop-shadow`), manteniendo intacta la jerarquía de grises de los versos inactivos. Se puede ciclar con un botón flotante en el escenario o elegir desde el panel de herramientas.
+- **Consecuencias:** `lyricColors.ts`, `karaokeLyricColor` en `useSettingsStore`, prop `lyricColor` en `LyricRow`, `StanzaView` y `StanzaLyricsView`, además del selector en `PlayerView`. El resplandor usa el color elegido en lugar del esmeralda fijo.
+
+---
+
 ## 2. Actualizar cuando
 
 - Se tome una nueva decisión técnica, de arquitectura o de diseño de interfaz.

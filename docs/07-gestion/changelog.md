@@ -6,11 +6,13 @@
 > **No contiene (ver):** Hitos futuros y roadmap → [07-gestion/roadmap.md](./roadmap.md); Decisiones técnicas consolidadas → [03-arquitectura/decisiones.md](../03-arquitectura/decisiones.md).  
 > **Depende de:** [07-gestion/git.md](./git.md).  
 > **Entregar a otra IA para:** Conocer el historial de cambios recientes, redactar notas de lanzamiento o auditar la evolución del código.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-26 · **Describe la versión:** v0.4.0
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-27 · **Describe la versión:** v0.4.0
 
 ---
 
-## [Unreleased] — 2026-11-26
+## [Unreleased] — 2026-11-27
+
+> Incluye la rama `feat/visualizador-estrofa-fija`, integrada en `main` el 2026-11-27.
 
 ### ⚡ Energía DJ, Progreso en Lote y Portapapeles de Etiquetas (`feat`)
 
@@ -18,6 +20,43 @@
 - **Columna `Energía` e Inspector:** nueva columna con insignia semántica por nivel (1–3 azul, 4–5 esmeralda, 6–7 ámbar, 8–10 rojo) junto a BPM y Key, más campo editable en la pestaña General del Inspector.
 - **Limpiador de Comentarios Mixed In Key + Progreso en Vivo:** nueva pestaña **Limpiar Mixed In Key** en el Analizador de Discrepancias (y botón rápido **Limpiar MIK** en el Inspector) con barra de progreso en tiempo real (`actual / total` y porcentaje) compartida en `SaveProgressBanner` escuchando `save-metadata-progress`.
 - **Copiar y Pegar Etiquetas en Orden (estilo TagScanner):** botones en barra (`Ctrl+Shift+C` / `Ctrl+Shift+V`) y modal `TagCopyPasteModal` para migrar álbumes completos (ej. MP3 → FLAC/WAV) copiando metadatos básicos, DJ, carátula incrustada, letras y campos Kumbia Sound con emparejamiento visual 1 a 1, reordenamiento manual y soporte de Deshacer.
+
+### 🎤 Visualizador de Letras — Estrofa Fija
+
+- **Fase 1:** `groupStanzas` agrupa versos por cortes explícitos, pausas, pasajes instrumentales y un tope de 6 líneas. Incluye mapa inverso línea → estrofa y 10 pruebas.
+- **Fase 2:** nuevo render del modo normal con `StanzaLyricsView`, `StanzaView`, `LyricRow` memoizado e `InstrumentalPassage`, sobre el fondo Aurora y el texto centrado de `main`.
+- **Fase 3:** `InstrumentalTimeline` con barra esmeralda `scaleX(1 → 0)`, cuenta de entrada de 3 s sincronizada con tres puntos que se apagan, nota musical flotante en el pasaje activo, reanclaje en seek/pausa/reanudación y fallback de texto con `prefers-reduced-motion`.
+- **Fase 4:** se descarta el escenario plano y se restaura el fondo Aurora, sus 4 paletas, los controles de animación/visibilidad y el micro-espectro. Se elimina `ActiveMarker.tsx` (el rombo) y el énfasis pasa al propio verso activo. Ver `DEC-022`.
+- **Fluidez del visor:** se elimina el bucle de seguimiento por fotograma y el `font-size` de la transición; `KaraokeStage` queda memoizado y `PlayerView` deja de suscribirse al store completo, por lo que el karaoke ya no se re-renderiza con cada `timeupdate`. La cabecera muestra solo `Estrofa N / total`.
+- **Nota de huecos instrumentales:** `instrumentalGap.ts` deriva huecos y cola desde los inicios sincronizados, la duración y el BPM; `KaraokeNote.tsx` dibuja una nota SVG en el slot activo con entrada de 300 ms y latido senoidal. Sin escrituras en audio ni cambios en `parseLrc`.
+- **Fondo Aurora vivaz y reactivo:** malla de 3 orbes saturados + hueco central, scrim de contraste, dos paletas nuevas (Cítrico Neón y Caramelo Neón) y pulso al espectro de audio escrito por rAF sobre variables CSS.
+- **Color de la letra:** 6 opciones (Esmeralda, Tinta, Ámbar, Cielo, Rosa y Violeta) con botón rápido en el escenario y selector en el panel de herramientas; el resplandor del verso activo hereda el color elegido.
+- **Nota instrumental:** ahora espera 3,5 s tras el inicio de la última línea para no ocultar la frase final de la canción.
+- **Modo claro del fondo:** orbes más saturados y viñeta oscura tenue para evitar el aspecto lavado.
+- Cada estrofa lleva cabecera monoespaciada con `Estrofa N / total` a la izquierda y el tiempo `MM:SS` a la derecha.
+- El verso activo se distingue por color esmeralda, `font-black`, tamaño mayor, `scale-[1.03]` y resplandor; los contiguos se atenúan por distancia (70 %, 45 %, 20 % y oculto).
+- **Se conserva el desplazamiento vertical de renglón a renglón de 420 ms**, el movimiento original preferido por el propietario; las estrofas se apilan dentro de ese flujo.
+- Los modos de edición y grabación conservan su lista de versos y controles.
+- El manejador global de `Espacio` ignora botones y enlaces para que activar un verso con teclado no alterne Play/Pausa.
+
+### 🧭 Explorador — Retratos, Rendimiento y Modo Claro
+
+- **Fotos de Artistas en Directorio Lateral y Ampliación Tipográfica (`ArtistAvatar.tsx`, `ExplorerView.tsx`):** Corrección del bug por el cual el listado lateral izquierdo siempre mostraba la carátula del primer disco en lugar de la foto personalizada cargada para el cantante o grupo. Se conectó `ArtistAvatar` con `artistPortrait.ts` (suscripción reactiva en vivo y caché) para proyectar prioritariamente el retrato del artista. Se incrementó el tamaño de los avatares a 48 px (`w-12 h-12`, `rounded-lg`) y la fuente de los nombres a `text-sm font-semibold`.
+- **Retrato de artista en el Explorador:** foto local WebP de 512 px en `AppData/artists`, con respaldo a la portada del primer disco, acciones de previsualizar/cambiar/eliminar al pasar el ratón y sin escrituras en el audio. La previsualización funciona también con la portada de respaldo; la cabecera y la línea de grupo de la tarjeta se ampliaron. Nuevos comandos `read/save/delete_artist_portrait`.
+- **Rendimiento del Explorador:** suscripciones con `useShallow` y `React.memo` para cortar los re-renders por `currentTime`/`trackStats`; avatares de la barra lateral en carga perezosa (IntersectionObserver); y miniaturas de carátula JPEG de 256 px cacheadas por hash en `AppData/covers` (comando `read_track_cover_thumbnail`).
+- **Caché por bytes:** carátulas completas y miniaturas usan un LRU con presupuesto de **24 MB** y **8 MB** respectivamente, en lugar de un número fijo de entradas.
+- **Modo claro del Explorador:** se completaron las variantes claras del encabezado, las pestañas, la tabla de temas, el carrusel, Voces Similares, Estadísticas y la barra lateral derecha; el modo oscuro conserva el aspecto anterior.
+- **Explorador · Discografía:** el panel izquierdo prioriza la foto del artista cuando está cargada, la cabecera y las subpestañas crecen, y el carrusel abre con una tarjeta **Toda la discografía** que reproduce todos los temas sin alterar el conteo de producciones.
+- **Explorador · Discografía (ajustes):** el panel izquierdo muestra la carátula del álbum y reserva la foto del artista para “Toda la discografía”; la tabla añade la columna **Género** y oscurece el texto del grupo para que sea legible.
+
+### 🧪 Pruebas
+
+- 13 archivos de prueba de frontend, 93 casos. Se añadieron `stanzaUtils`, `instrumentalGap`, `auroraEnergy`, `artistPortrait`, `byteLruCache`, `mikCommentCleaner` y `tagClipboardUtils`.
+
+### 📚 Documentación
+
+- `pantallas.md` y `sistema-visual.md` describen el modo normal por estrofas y sus tokens.
+- `catalogacion-y-metodologia.md` y `flujos-de-usuario.md` documentan que las letras y timestamps se crean en la app y se guardan en los metadatos.
 
 ---
 

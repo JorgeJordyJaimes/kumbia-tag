@@ -1,0 +1,100 @@
+use std::fs;
+use std::path::Path;
+
+use base64::{engine::general_purpose::STANDARD, Engine as _};
+use image::codecs::jpeg::JpegEncoder;
+use image::{GenericImageView, ImageEncoder};
+
+/// Dimensión máxima (lado mayor) de la miniatura generada.
+const THUMB_MAX_DIM: u32 = 256;
+
+fn fnv1a64(bytes: &[u8]) -> u64 {
+    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+    for byte in bytes {
+        hash ^= *byte as u64;
+        hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
+    }
+    hash
+}
+
+/// Genera (o recupera) una miniatura JPEG de la carátula, guardada en
+/// `covers_dir/{hash}.jpg`. Si ya existe, devuelve la versión en caché.
+///
+/// La miniatura se deduce del hash de los bytes originales, así que varias
+/// pistas que comparten la misma carátula comparten una única miniatura.
+pub fn cover_thumbnail_base64(
+    covers_dir: &Path,
+    cover_bytes: &[u8],
+) -> Result<Option<String>, String> {
+    if cover_bytes.is_empty() {
+        return Ok(None);
+    }
+
+    fs::create_dir_all(covers_dir).map_err(|e| e.to_string())?;
+    let key = format!("{:016x}", fnv1a64(cover_bytes));
+    let path = covers_dir.join(format!("{key}.jpg"));
+
+    if path.exists() {
+        let cached = fs::read(&path).map_err(|e| e.to_string())?;
+        return Ok(Some(STANDARD.encode(cached)));
+    }
+
+    let img = image::load_from_memory(cover_bytes)
+        .map_err(|e| format!("No se pudo decodificar la carátula: {e}"))?;
+    let (width, height) = img.dimensions();
+
+    let thumb = if width.max(height) > THUMB_MAX_DIM {
+        let (nw, nh) = if width >= height {
+            (THUMB_MAX_DIM, (height * THUMB_MAX_DIM / width).max(1))
+        } else {
+            ((width * THUMB_MAX_DIM / height).max(1), THUMB_MAX_DIM)
+        };
+        img.thumbnail(nw, nh)
+    } else {
+        img
+    };
+    let rgb = thumb.to_rgb8();
+    let (w, h) = rgb.dimensions();
+    let mut out = Vec::new();
+    JpegEncoder::new_with_quality(&mut out, 82)
+        .write_image(rgb.as_raw(), w, h, image::ExtendedColorType::Rgb8)
+        .map_err(|e| e.to_string())?;
+    fs::write(&path, &out).map_err(|e| e.to_string())?;
+
+    Ok(Some(STANDARD.encode(out)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use image::codecs::png::PngEncoder;
+    use image::{Rgb, RgbImage};
+
+    #[test]
+    fn hash_estable_y_distinto() {
+        assert_eq!(fnv1a64(b"abc"), fnv1a64(b"abc"));
+        assert_ne!(fnv1a64(b"abc"), fnv1a64(b"abd"));
+    }
+
+    #[test]
+    fn genera_miniatura_y_la_cachea() {
+        let dir = std::env::temp_dir().join("kumbia-thumb-test");
+        let _ = fs::remove_dir_all(&dir);
+
+        let img = RgbImage::from_pixel(4, 4, Rgb([255u8, 0, 0]));
+        let mut png = Vec::new();
+        PngEncoder::new(&mut png)
+            .write_image(img.as_raw(), 4, 4, image::ExtendedColorType::Rgb8)
+            .unwrap();
+
+        let first = cover_thumbnail_base64(&dir, &png).unwrap().unwrap();
+        assert!(!first.is_empty());
+        assert_eq!(fs::read_dir(&dir).unwrap().count(), 1);
+
+        let second = cover_thumbnail_base64(&dir, &png).unwrap().unwrap();
+        assert_eq!(first, second);
+        assert_eq!(fs::read_dir(&dir).unwrap().count(), 1);
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+}

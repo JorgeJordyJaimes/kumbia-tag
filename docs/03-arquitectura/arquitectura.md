@@ -73,6 +73,7 @@ src-tauri/src/
 ├── commands/               # Controladores de entrada IPC expuestos al frontend
 │   ├── library.rs          # scan_directory, load_library_stream, reindex_library
 │   ├── tags.rs             # read_tracks_metadata, save_tracks_metadata, read_track_cover
+│   ├── artists.rs          # read/save/delete_artist_portrait (WebP en AppData)
 │   ├── dsp.rs              # analyze_batch, analyze_audio_features, cancel_analysis
 │   ├── renamer.rs          # preview_rename, execute_rename, rename_single_file
 │   ├── perf.rs             # perf_export_backend y registro de métricas
@@ -86,6 +87,7 @@ src-tauri/src/
 └── infrastructure/         # Adaptadores de integración con librerías nativas
     ├── tags/               # id3, flac, mp4, wma y registro de adaptadores
     ├── dsp/                # decoder (symphonia), tempo (FFT/autocorrelación), key
+    ├── cover_thumb.rs      # miniaturas JPEG 256 px cacheadas por hash
     └── fs/                 # security.rs (validación/límites) y file_renamer.rs
 ```
 
@@ -107,10 +109,10 @@ src/
 │   ├── Modal.tsx, Input.tsx, Button.tsx, FormatBadge.tsx
 │   └── SpectrumVisualizer.tsx, PerfDebugPanel.tsx
 ├── features/                # Módulos por dominio funcional
-│   ├── explorer/            # ExplorerView, grouping, sessionState, CoverArtImage, ArtistAvatar
+│   ├── explorer/            # ExplorerView, grouping, sessionState, CoverArtImage, ArtistPortrait, ImagePreviewModal, ArtistAvatar
 │   ├── track-table/         # TrackTable, grouping, TableColumns, FolderQuickScrubber
 │   ├── inspector/           # MetadataEditor, fieldUtils, CoverArtDropzone, ExpandedTextModal
-│   ├── player/              # PlayerView, KaraokeStage, karaokeUtils, KaraokeAuroraBackground
+│   ├── player/              # PlayerView, KaraokeStage, karaokeUtils, stanzaUtils, instrumentalGap, KaraokeNote, KaraokeAuroraBackground
 │   ├── equalizer/           # EqualizerModal
 │   ├── discrepancy-analyzer/# Modal + discrepancyService
 │   ├── batch-renamer/       # Modal, PatternInput, DiffPreview
@@ -118,11 +120,13 @@ src/
 │   ├── virtualdj/           # VirtualDjModal
 │   └── export/              # ExportMetadataModal
 ├── services/                # Lógica de infraestructura del frontend
-│   ├── coverCache.ts        # Caché LRU de carátulas
+│   ├── coverCache.ts        # Caché LRU con presupuesto de bytes (carátulas y miniaturas)
+│   ├── byteLruCache.ts      # LRU genérico medido en bytes
+│   ├── artistPortrait.ts    # Caché en memoria de retratos de artista
 │   ├── equalizerService.ts  # Grafo Web Audio de 20 bandas
 │   ├── lyricsService.ts     # Parseo LRC y LRCLIB
 │   ├── kumbiaSoundExport.ts # CSV RFC 4180 de 31 columnas
-│   ├── imageOptimizer.ts    # Compresión preventiva de carátulas
+│   ├── imageOptimizer.ts    # Carátulas JPEG 2048 y retratos WebP 512
 │   └── virtualDjService.ts  # Orquestación de importación VirtualDJ
 ├── stores/                  # 9 stores Zustand por dominio
 ├── hooks/                   # useTauriEvent, useFileSystem

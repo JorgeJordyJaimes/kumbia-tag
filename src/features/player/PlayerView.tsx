@@ -31,8 +31,13 @@ import { ConfirmModal } from "../../components/ConfirmModal";
 import { AudioMetadata } from "../../types";
 import { ipc } from "../../lib/ipc";
 import { formatDuration } from "../../lib/format";
-import { useSettingsStore, KaraokeGradientPalette } from "../../stores/useSettingsStore";
+import { useSettingsStore, KaraokeGradientPalette, KaraokeLyricColor } from "../../stores/useSettingsStore";
 import { KARAOKE_PALETTES } from "./KaraokeAuroraBackground";
+import { KARAOKE_LYRIC_COLORS } from "./lyricColors";
+import { useShallow } from "zustand/react/shallow";
+import type { LyricLine } from "../../services/lyricsService";
+
+const EMPTY_LINES: LyricLine[] = [];
 
 export type PlayerDensityMode = "laptop" | "monitor";
 
@@ -54,7 +59,26 @@ export const PlayerView: React.FC = () => {
     fetchLyricsOnline,
     isLoadingLyrics,
     setKaraokeStageMode,
-  } = usePlayerStore();
+  } = usePlayerStore(
+    useShallow((s) => ({
+      currentTrack: s.currentTrack,
+      isPlaying: s.isPlaying,
+      duration: s.duration,
+      queue: s.queue,
+      queueIndex: s.queueIndex,
+      playTrack: s.playTrack,
+      togglePlay: s.togglePlay,
+      clearQueue: s.clearQueue,
+      addToQueue: s.addToQueue,
+      removeFromQueue: s.removeFromQueue,
+      seek: s.seek,
+      lyrics: s.lyrics,
+      activeLyricIndex: s.activeLyricIndex,
+      fetchLyricsOnline: s.fetchLyricsOnline,
+      isLoadingLyrics: s.isLoadingLyrics,
+      setKaraokeStageMode: s.setKaraokeStageMode,
+    }))
+  );
 
   const { tracks } = useLibraryStore();
   const { setActiveTab } = useNavigationStore();
@@ -76,6 +100,8 @@ export const PlayerView: React.FC = () => {
     setKaraokeGradientAnimated,
     karaokeGradientPalette,
     setKaraokeGradientPalette,
+    karaokeLyricColor,
+    setKaraokeLyricColor,
   } = useSettingsStore();
   const isLaptop = densityMode === "laptop";
 
@@ -557,9 +583,11 @@ export const PlayerView: React.FC = () => {
           {/* ========================================================================= */}
           <div className="w-full flex-1 min-h-[200px] overflow-hidden relative flex flex-col pt-1 sm:pt-2 border-t border-slate-200/60 dark:border-white/[0.06] animate-fade-in">
             <KaraokeStage
-              lines={lyrics?.lines || []}
+              lines={lyrics?.lines ?? EMPTY_LINES}
               activeIndex={activeLyricIndex}
               synced={!!lyrics?.synced}
+              duration={duration}
+              bpm={currentTrack?.bpm ?? null}
               onSeek={seek}
               onFetchOnline={fetchLyricsOnline}
               isLoadingLyrics={isLoadingLyrics}
@@ -1018,6 +1046,36 @@ export const PlayerView: React.FC = () => {
                       );
                     })}
                   </div>
+                </div>
+              </div>
+
+              {/* Bloque: Color de la Letra del Karaoke */}
+              <div>
+                <h4 className="text-[11px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold mb-2">
+                  Color de la Letra
+                </h4>
+                <div className="grid grid-cols-3 gap-2">
+                  {(Object.keys(KARAOKE_LYRIC_COLORS) as KaraokeLyricColor[]).map(
+                    (colorKey) => {
+                      const color = KARAOKE_LYRIC_COLORS[colorKey];
+                      const isSelected = karaokeLyricColor === colorKey;
+                      return (
+                        <button
+                          key={colorKey}
+                          type="button"
+                          onClick={() => setKaraokeLyricColor(colorKey)}
+                          className={`p-2 rounded-xl border flex items-center gap-2 text-left transition ${
+                            isSelected
+                              ? "bg-emerald-50 dark:bg-emerald-950/30 border-emerald-500 text-slate-900 dark:text-white font-bold shadow-sm"
+                              : "bg-white dark:bg-black/40 border-slate-200 dark:border-white/10 hover:border-slate-300 dark:hover:border-white/20 text-slate-600 dark:text-slate-300"
+                          }`}
+                        >
+                          <span className="text-base">{color.emoji}</span>
+                          <span className="truncate text-[11px]">{color.label}</span>
+                        </button>
+                      );
+                    }
+                  )}
                 </div>
               </div>
 
