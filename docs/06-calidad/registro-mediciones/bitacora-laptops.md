@@ -36,6 +36,7 @@
 | **RN-L-0003** | 2026-11-07 | EQ-L01 | `40ab634` | Optimización de Karaoke a 60 FPS y Profiler | Batería (59%) | — | — | **60** | 111.7 MB (JS) | ✅ Aprobada | [Ir](#rn-l-0003) |
 | **RN-L-0004** | 2026-11-27 | EQ-L01 | `41d3026` | Decisión fase 2 del motor de letras: réplica de `RN-D-0002` en laptop | Enchufada (79%) | **45** | — | **60** | 452 MB | ✅ E17 aprobado · 🔴 E3 | [Ir](#rn-l-0004) |
 | **RN-L-0005** | 2026-11-27 | EQ-L01 | `41d3026` + parche CSS local | Retirar `will-change: transform` de las filas del virtualizador (**rechazada**) | Enchufada | **39** (sin `will-change`) vs **46** (con él) | — | — | 48,9 MB | ❌ Revertida | [Ir](#rn-l-0005) |
+| **RN-L-0006** | 2026-11-27 | EQ-L01 | `41d3026` + parche CSS local | `contain: paint` + `content-visibility: auto` en las filas (**rechazada**) | Enchufada | **46** (igual que la referencia) | — | — | 60,6 MB | ❌ Revertida | [Ir](#rn-l-0006) |
 
 ---
 
@@ -48,7 +49,7 @@
 | **P-L-03** | Limitación de Rayon en escáner USB (`library.rs`): implementada concurrencia adaptativa (inicia en 2 hilos, solo eleva si > 500 pistas/s). Pendiente validación formal en corrida de benchmark | EQ-L01 / B | Aplicado | RN-L-0002 (Set R) |
 | **P-L-04** | Aclaración de Ficha Técnica: confirmar si la laptop con Intel Core i5 descrita en `perfiles-de-hardware.md` corresponde a otro equipo físico no medido (H1) | Transversal | Abierto | — |
 | **P-L-05** | `E3`: el nivel `min` y `ALL-OFF` rinden **peor** que `full`/`reduced` (29-32 FPS vs 45 FPS). Traza: en `min`, `Layerize` casi se duplica (821 → 1.489 ms). Sospechoso: `html[data-fx="min"] *` de `index.css` | EQ-L01 / B | Abierto (causa acotada) | RN-L-0004 (addendum) |
-| **P-L-06** | `E3` no alcanza el umbral en ningún nivel. Desglose obtenido: **pintura + capas 40 %** (`full`) y **64 %** (`min`) frente a **17 %** de JavaScript, con el hilo inactivo 32-41 %. Descartado retirar `will-change` (RN-L-0005 lo empeora: 39 vs 46 FPS). Foco actual: reducir el volumen de pintado por fila (23 columnas, `min-width: 2805 px`) o contener la pintura | EQ-L01 / B | Diagnosticado, pendiente de corrección | RN-L-0004 / RN-L-0005 |
+| **P-L-06** | `E3` no alcanza el umbral (44-46 FPS). Cuello de botella medido: **pintura y capas del virtualizador** (40 % `full` / 64 % `min`) con JavaScript en 17 % e hilo inactivo 32-41 %. Agotadas las palancas de una línea: quitar `will-change` empeora (RN-L-0005) y `contain: paint` + `content-visibility` no cambia nada (RN-L-0006). Solo queda virtualizar columnas (refactor) | EQ-L01 / B | Cerrado como no rentable | RN-L-0005 / RN-L-0006 |
 
 ---
 
@@ -563,3 +564,38 @@ La hipótesis **era incorrecta**: la promoción de capa por fila **no es el prob
 #### No medido
 
 - Nivel `min` con el parche: no se ejecutó al detectarse la regresión en `full`.
+
+---
+
+### <a id="rn-l-0006"></a>RN-L-0006 — 2026-11-27
+
+- **Equipo:** `EQ-L01` (rev A) · **Nivel:** B
+- **Disparador:** `contain: paint` + `content-visibility: auto` en las filas del virtualizador para acotar el área de pintado (**rechazada**)
+- **Commit:** `41d3026` + parche local en `src/index.css` (**no commiteado**; revertido al terminar) · **Build:** release `VITE_PERF=1`, `--no-bundle`
+- **Modo:** re-medición dirigida de `E3` · Enchufada · `full` · panel **cerrado** · 3 repeticiones
+- **Corrida anterior comparable:** `RN-L-0005` (con `will-change`, referencia 46 FPS)
+
+#### Resultado
+
+| Estado de `index.css` | FPS (r1 / r2 / r3) | Mediana | p95 | Fotogramas > 33 ms |
+| :--- | :-: | :-: | :-: | :-: |
+| **Con** `contain: paint` + `content-visibility: auto` | 46 / 46 / 46 | **46** | 33,6-33,7 ms | 14-18 % |
+| Referencia (código original) | 46 / 46 / 46 | **46** | 33,7 ms | 16-17 % |
+
+`getComputedStyle` confirma que ambas propiedades se aplicaron (`contain: "paint"`, `contentVisibility: "auto"`) y que la geometría no cambió (`height: 36px`, `transform: matrix(...)`).
+
+#### Diagnóstico
+
+**Sin efecto medible.** Acotar el área de pintado no mueve ni el FPS ni el p95: el coste no está en *cuántos píxeles* se pintan por fila, sino en el trabajo de **grabación y capas** que ya domina la traza (`Paint` 1.301 ms + `Layerize` 821 ms en `full`). Ninguna de las dos propiedades reduce ese trabajo.
+
+#### Conclusión
+
+- **Cambio revertido; no se commitea código.** El árbol queda en `41d3026` y la app se recompila desde la fuente original.
+- Con `RN-L-0005` (menos capas: peor) y `RN-L-0006` (pintura acotada: igual), **quedan agotadas las palancas de una línea** sobre el CSS de la tabla.
+- Lo único que recortaría de verdad el trabajo por fila es **virtualizar columnas** o simplificar el marcado de la fila (23 columnas, `min-width: 2805 px`): refactor del virtualizador, coste alto para una ganancia de ~10 FPS en el piso.
+- **Recomendación: cerrar `P-L-06` como "no rentable"** y dejar `E3` documentado en 44-46 FPS como comportamiento conocido de este perfil de equipo. `E17` sigue en 🟢.
+
+#### No medido
+
+- Nivel `min` y `reduced` con el parche: no se ejecutaron al no haber efecto en `full`.
+- Batería: equipo enchufado.
