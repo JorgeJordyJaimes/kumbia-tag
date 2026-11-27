@@ -24,6 +24,8 @@ export const explorerSession = {
   selectedReleaseId: null as string | null,
   groupBy: "album_artist" as GroupByField,
   secondaryGenre: "ALL" as string,
+  secondaryDecade: "ALL" as string,
+  secondaryPublisher: "ALL" as string,
   activeTab: "disco" as ExplorerArtistTab,
   sortCriteria: "name" as SortCriteria,
   sortAscending: true,

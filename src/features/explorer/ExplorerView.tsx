@@ -46,6 +46,13 @@ import { explorerSession, type ExplorerDensityMode } from "./sessionState";
 import { CoverArtImage } from "./CoverArtImage";
 import { ArtistPortrait } from "./ArtistPortrait";
 import { LazyArtistAvatar } from "./ArtistAvatar";
+import {
+  FACET_ALL,
+  buildFacetCounts,
+  matchesFacetFilters,
+  withActiveFacet,
+  type FacetFilters,
+} from "./facets";
 
 
 export const ExplorerView: React.FC = () => {
@@ -81,6 +88,8 @@ export const ExplorerView: React.FC = () => {
   // Navigation & Filter state con memoria de sesión activa
   const [groupBy, setGroupByState] = useState<GroupByField>(explorerSession.groupBy);
   const [selectedSecondaryGenre, setSelectedSecondaryGenreState] = useState<string>(explorerSession.secondaryGenre);
+  const [selectedDecade, setSelectedDecadeState] = useState<string>(explorerSession.secondaryDecade);
+  const [selectedPublisher, setSelectedPublisherState] = useState<string>(explorerSession.secondaryPublisher);
   const [artistSearchQuery, setArtistSearchQuery] = useState("");
   const [selectedArtistKey, setSelectedArtistKeyState] = useState<string | null>(explorerSession.selectedArtistKey);
 
@@ -132,6 +141,16 @@ export const ExplorerView: React.FC = () => {
     setSelectedSecondaryGenreState(val);
   };
 
+  const setSelectedDecade = (val: string) => {
+    explorerSession.secondaryDecade = val;
+    setSelectedDecadeState(val);
+  };
+
+  const setSelectedPublisher = (val: string) => {
+    explorerSession.secondaryPublisher = val;
+    setSelectedPublisherState(val);
+  };
+
   const setSelectedArtistKey = (val: string | null) => {
     explorerSession.selectedArtistKey = val;
     setSelectedArtistKeyState(val);
@@ -140,6 +159,14 @@ export const ExplorerView: React.FC = () => {
   const setSelectedReleaseId = (val: string | null) => {
     explorerSession.selectedReleaseId = val;
     setSelectedReleaseIdState(val);
+  };
+
+  const clearFacetFilters = () => {
+    setSelectedSecondaryGenre(FACET_ALL);
+    setSelectedDecade(FACET_ALL);
+    setSelectedPublisher(FACET_ALL);
+    setSelectedArtistKey(null);
+    setSelectedReleaseId(null);
   };
 
   const setActiveArtistTab = (val: "disco" | "similares" | "metricas" | "versiones") => {
@@ -172,28 +199,57 @@ export const ExplorerView: React.FC = () => {
     track: AudioMetadata | null;
   }>({ visible: false, x: 0, y: 0, track: null });
 
-  // 1. Géneros reales disponibles en la biblioteca (sin inventar, solo los existentes)
-  const availableGenres = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const t of explorerTracks) {
-      if (t.genre && t.genre.trim()) {
-        const g = t.genre.trim();
-        map.set(g, (map.get(g) || 0) + 1);
-      }
-    }
-    return Array.from(map.entries())
-      .map(([name, count]) => ({ name, count }))
-      .sort((a, b) => b.count - a.count);
-  }, [explorerTracks]);
+  // 1. Facetas contextuales: cada lista muestra cuántas pistas quedarían
+  //    al combinarla con las otras dos facetas activas.
+  const facetFilters = useMemo<FacetFilters>(
+    () => ({
+      genre: selectedSecondaryGenre,
+      decade: selectedDecade,
+      publisher: selectedPublisher,
+    }),
+    [selectedSecondaryGenre, selectedDecade, selectedPublisher]
+  );
 
-  // 2. Agrupar pistas según el Criterio Principal y Filtro Secundario
+  const availableGenres = useMemo(
+    () =>
+      withActiveFacet(
+        buildFacetCounts(explorerTracks, facetFilters, "genre"),
+        selectedSecondaryGenre
+      ),
+    [explorerTracks, facetFilters, selectedSecondaryGenre]
+  );
+
+  const availableDecades = useMemo(
+    () =>
+      withActiveFacet(
+        buildFacetCounts(explorerTracks, facetFilters, "decade"),
+        selectedDecade
+      ),
+    [explorerTracks, facetFilters, selectedDecade]
+  );
+
+  const availablePublishers = useMemo(
+    () =>
+      withActiveFacet(
+        buildFacetCounts(explorerTracks, facetFilters, "publisher"),
+        selectedPublisher
+      ),
+    [explorerTracks, facetFilters, selectedPublisher]
+  );
+
+  const hasActiveFacetFilters =
+    selectedSecondaryGenre !== FACET_ALL ||
+    selectedDecade !== FACET_ALL ||
+    selectedPublisher !== FACET_ALL;
+
+  // 2. Pistas que cumplen las tres facetas activas.
+  const filteredTracks = useMemo(
+    () => explorerTracks.filter((track) => matchesFacetFilters(track, facetFilters)),
+    [explorerTracks, facetFilters]
+  );
+
+  // 3. Agrupar pistas según el Criterio Principal.
   const artistGroups = useMemo(() => {
-    // Si hay un filtro secundario de género activo, pre-filtra los tracks
-    const filteredTracks =
-      selectedSecondaryGenre !== "ALL"
-        ? explorerTracks.filter((t) => t.genre && t.genre.trim() === selectedSecondaryGenre)
-        : explorerTracks;
-
     const map = new Map<string, AudioMetadata[]>();
 
     for (const track of filteredTracks) {
@@ -234,7 +290,7 @@ export const ExplorerView: React.FC = () => {
     });
 
     return result;
-  }, [explorerTracks, groupBy, selectedSecondaryGenre, trackStats]);
+  }, [filteredTracks, groupBy, trackStats]);
 
   // Filter & Sort Artists for Left Directory Panel
   const sortedArtistGroups = useMemo(() => {
@@ -738,9 +794,7 @@ export const ExplorerView: React.FC = () => {
                   value={groupBy}
                   onChange={(e) => {
                     setGroupBy(e.target.value as GroupByField);
-                    setSelectedSecondaryGenre("ALL");
-                    setSelectedArtistKey(null);
-                    setSelectedReleaseId(null);
+                    clearFacetFilters();
                   }}
                   className="w-full bg-white dark:bg-[#0c1015] border border-slate-300 dark:border-white/[0.12] hover:border-slate-400 dark:hover:border-white/25 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 dark:text-white font-medium focus:outline-none focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400/40 transition shadow-inner cursor-pointer"
                 >
@@ -754,43 +808,92 @@ export const ExplorerView: React.FC = () => {
               </div>
             </div>
 
-            {/* Filtro Secundario Dinámico (Drill-Down: Géneros reales disponibles) */}
-            <div>
+            {/* Filtros facetados combinables: género, década y sello */}
+            <div className="space-y-2">
               <div className="flex items-center justify-between mb-1">
                 <label className="text-[10px] font-mono text-slate-400 font-bold flex items-center gap-1 uppercase tracking-wider">
                   <Filter className="w-2.5 h-2.5 text-emerald-400" />
-                  <span>Filtrar por Género:</span>
+                  <span>Filtros:</span>
                 </label>
-                {selectedSecondaryGenre !== "ALL" && (
+                {hasActiveFacetFilters && (
                   <button
                     type="button"
-                    onClick={() => {
-                      setSelectedSecondaryGenre("ALL");
-                      setSelectedArtistKey(null);
-                      setSelectedReleaseId(null);
-                    }}
+                    onClick={clearFacetFilters}
                     className="text-[9px] text-emerald-400 hover:underline font-mono"
                   >
                     Limpiar
                   </button>
                 )}
               </div>
-              <select
-                value={selectedSecondaryGenre}
-                onChange={(e) => {
-                  setSelectedSecondaryGenre(e.target.value);
-                  setSelectedArtistKey(null);
-                  setSelectedReleaseId(null);
-                }}
-                className="w-full bg-white dark:bg-[#0c1015] border border-slate-300 dark:border-white/[0.12] hover:border-slate-400 dark:hover:border-white/25 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 dark:text-slate-200 font-medium focus:outline-none focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400/40 transition shadow-inner cursor-pointer"
-              >
-                <option value="ALL">Todos los géneros ({availableGenres.length})</option>
-                {availableGenres.map((g) => (
-                  <option key={g.name} value={g.name}>
-                    {g.name} ({g.count})
-                  </option>
-                ))}
-              </select>
+
+              <div>
+                <label className="block text-[9px] font-mono text-slate-500 dark:text-slate-400 mb-0.5 uppercase tracking-wider">
+                  Género
+                </label>
+                <select
+                  value={selectedSecondaryGenre}
+                  onChange={(e) => {
+                    setSelectedSecondaryGenre(e.target.value);
+                    setSelectedArtistKey(null);
+                    setSelectedReleaseId(null);
+                  }}
+                  className="w-full bg-white dark:bg-[#0c1015] border border-slate-300 dark:border-white/[0.12] hover:border-slate-400 dark:hover:border-white/25 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 dark:text-slate-200 font-medium focus:outline-none focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400/40 transition shadow-inner cursor-pointer"
+                >
+                  <option value={FACET_ALL}>Todos los géneros ({availableGenres.length})</option>
+                  {availableGenres.map((g) => (
+                    <option key={g.name} value={g.name}>
+                      {g.name} ({g.count})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-[9px] font-mono text-slate-500 dark:text-slate-400 mb-0.5 uppercase tracking-wider">
+                    Década
+                  </label>
+                  <select
+                    value={selectedDecade}
+                    onChange={(e) => {
+                      setSelectedDecade(e.target.value);
+                      setSelectedArtistKey(null);
+                      setSelectedReleaseId(null);
+                    }}
+                    className="w-full bg-white dark:bg-[#0c1015] border border-slate-300 dark:border-white/[0.12] hover:border-slate-400 dark:hover:border-white/25 rounded-lg px-2 py-1.5 text-[11px] text-slate-800 dark:text-slate-200 font-medium focus:outline-none focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400/40 transition shadow-inner cursor-pointer"
+                  >
+                    <option value={FACET_ALL}>Todas ({availableDecades.length})</option>
+                    {availableDecades.map((d) => (
+                      <option key={d.name} value={d.name}>
+                        {d.name} ({d.count})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[9px] font-mono text-slate-500 dark:text-slate-400 mb-0.5 uppercase tracking-wider">
+                    Sello
+                  </label>
+                  <select
+                    value={selectedPublisher}
+                    title={selectedPublisher !== FACET_ALL ? selectedPublisher : undefined}
+                    onChange={(e) => {
+                      setSelectedPublisher(e.target.value);
+                      setSelectedArtistKey(null);
+                      setSelectedReleaseId(null);
+                    }}
+                    className="w-full bg-white dark:bg-[#0c1015] border border-slate-300 dark:border-white/[0.12] hover:border-slate-400 dark:hover:border-white/25 rounded-lg px-2 py-1.5 text-[11px] text-slate-800 dark:text-slate-200 font-medium focus:outline-none focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400/40 transition shadow-inner cursor-pointer"
+                  >
+                    <option value={FACET_ALL}>Todos ({availablePublishers.length})</option>
+                    {availablePublishers.map((p) => (
+                      <option key={p.name} value={p.name}>
+                        {p.name} ({p.count})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
             </div>
           </div>
 
