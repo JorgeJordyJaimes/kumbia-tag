@@ -5,7 +5,7 @@
 > **No contiene (ver):** Protocolo de medición → [`rendimiento.md`](../rendimiento.md); Perfiles de hardware → [`perfiles-de-hardware.md`](../../03-arquitectura/perfiles-de-hardware.md).  
 > **Depende de:** [`rendimiento.md`](../rendimiento.md).  
 > **Entregar a otra IA para:** Añadir una nueva corrida, auditar regresiones o comparar dos corridas.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-10 (día no registrado) · **Describe la versión:** v0.1.0 / commit `9229add`
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-27 · **Describe la versión:** v0.5.0
 
 ---
 
@@ -32,6 +32,7 @@
 | ID | Fecha | Equipo | Commit | Disparador (funcionalidad evaluada) | Alim. | E3 FPS | E10 FPS | E17 FPS | RAM total | Estado global | Enlace |
 | :--- | :---: | :---: | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | **RN-D-0001** | 2026-10 (día no reg.) | EQ-D01 | `9229add` | Línea base inicial | Red AC | 238 | 238 | — | 475 MB | Baseline | [Ir](#rn-d-0001) |
+| **RN-D-0002** | 2026-11-27 | EQ-D01 | `a95fe54` | 0.5.0 + filtros facetados + parser LRC nativo · decisión fase 2 | Red AC | 240 | — | 240 | 466 MB* | 🟢 E17; corrida dirigida | [Ir](#rn-d-0002) |
 
 ---
 
@@ -39,8 +40,9 @@
 
 | ID | Hallazgo | Equipo / nivel | Estado (abierto · aplicado · verificado) | Verificado en |
 | :--- | :--- | :---: | :---: | :--- |
-| **P-D-01** | Cobertura karaoke `E17–E19`: primera corrida pendiente con la nueva matriz de escenarios de v0.3.0 | EQ-D01 / C | Abierto | — |
+| **P-D-01** | Cobertura karaoke `E17–E19`: E17 medido en RN-D-0002; E18 y E19 siguen pendientes | EQ-D01 / C | Parcial | RN-D-0002 |
 | **P-D-02** | Aclaración de Ficha Técnica: confirmar si el Ryzen 7 descrito en `perfiles-de-hardware.md` corresponde a otro equipo físico no medido (H1) | Transversal | Abierto | — |
+| **P-D-03** | RAM total en sesión larga (`E16`) no medida en RN-D-0002; la instantánea posterior a E17 dio 466 MB sin el proceso GPU | EQ-D01 / C | Abierto | — |
 
 ---
 
@@ -155,3 +157,59 @@ Dado que la biblioteca fonográfica real del usuario reside en el **disco extra�
 | **Impacto de Gestión de Energía** | Cero (siempre activo a máxima potencia) | **Crítico en Laptop a Batería** | En laptops, Windows suspende el bus USB (*Selective Suspend*) provocando micro-pausas. |
 
 </details>
+
+---
+
+### <a id="rn-d-0002"></a>RN-D-0002 — Medición dirigida 0.5.0 + motor de letras nativo (fase 1)
+
+> **Fecha:** 2026-11-27 · **Commit:** `a95fe54` (árbol limpio) · **Disparador:** "tras 0.5.0 + filtros facetados + parser LRC nativo · decisión fase 2"
+> **Modo:** Completo dirigido — se ejecutaron `E1`, `E2a`, `E2b`, `E3` y `E17`; el resto se registra como NO MEDIDO.
+
+#### Configuración de la corrida
+
+| Parámetro | Valor |
+| :--- | :--- |
+| **Equipo** | `EQ-D01` (rev A) · Nivel **C** |
+| **Condición de Alimentación** | Red AC (fuente 750 W Gold) |
+| **Plan de Energía Activo** | Equilibrado (`381b4222-f694-41f0-9685-ff5bb260df2e`) |
+| **Pantalla y Escala** | 2560 × 1440 @ 240 Hz, DPI 96 (100 %) |
+| **WebView2 Runtime** | 158.0.4370.45 |
+| **Driver de GPU** | 32.0.16.1088 (NVIDIA RTX 3070) |
+| **Gobernador `data-fx`** | `full` |
+| **Tipo de Compilación** | Release con telemetría (`VITE_PERF=1`), `--no-bundle` |
+| **Biblioteca** | `E:\Musica\Cumbia Peruana` · **6.922 pistas** · `DSK-01` (TOSHIBA USB HDD 5400 RPM) |
+| **Índice** | Se apartó para `E2a` y se restauró desde `indices_backup_perf_20261127` para `E2b` |
+
+#### Resultados
+
+| ID | Escenario | Set | FPS medio | Frame p95 | Tareas largas | Heap JS | GPU 3D | Estado |
+| :-- | :--- | :-: | :---: | :---: | :---: | :---: | :---: | :--- |
+| **E1** | Arranque en frío hasta ventana | M/R | — | — | — | — | — | 🟡 Parcial: handle 2,71 / 0,05 / 0,05 s; UI usable no cronometrada aparte |
+| **E2a** | Primer escaneo sin índice | M/R | — | — | 0 congelamientos | — | — | 🟢 Tabla usable ~1 s; índice completado ~4 s; ≈1.730 pistas/s (USB, caché tibia; informativo) |
+| **E2b** | Carga desde índice persistente | M/R | — | — | 0 congelamientos | — | — | 🟢 ~1 s; 6.922 pistas; `full` |
+| **E3** | Scroll continuo 10 s + 10 s barra | M/R | **240** | **4,3 ms** | 1 × 53 ms | 358,7 MB | NO MEDIDO | 🟢 FPS/p95; 🟡 por una tarea larga aislada |
+| **E17** | Karaoke 3 min con letra sincronizada | 1 pista | **240** | **4,2 ms** | **0** | **62,9 MB** | NO MEDIDO | 🟢 Satura el refresco de 240 Hz |
+
+- **E17:** «Recuerdos» — Grupo Celeste (MP3 con letra sincronizada), 3 minutos, perfil `full`, sin edición.
+- **E3/E17:** el FPS está limitado por el refresco de 240 Hz del monitor, no por el render. `sampleCount = 600`.
+- **RAM:** instantánea posterior a E17 con todos los procesos de la app: **466 MB** privados sin el `gpu-process` (≈994 MB si se incluye ese proceso, que contabiliza memoria gráfica/commit). El heap JS de E17 fue 62,9 MB.
+
+#### Diagnóstico
+
+1. **E17 no muestra cuello de botella de render:** 240 FPS, p95 4,2 ms y cero tareas largas durante 3 minutos en `full`. El motor actual (DOM + CSS) no pierde fluidez.
+2. **E3** está en el objetivo de FPS y p95; la única tarea larga (53 ms) es aislada y compatible con el margen aceptable (≤1 por corrida).
+3. **La fase 2 canvas/WebGL no se justifica en EQ-D01 (nivel C).** Añadiría complejidad y riesgo visual sin una ganancia medible; el visualizador ya alcanza el techo del monitor.
+4. **Límite de la conclusión:** EQ-D01 es nivel C. No se midió un equipo nivel A/B; la fase 2 solo debería reevaluarse si `E17` falla en una laptop de gama baja.
+
+#### No medido
+
+- `E4–E16`, `E18` y `E19`: no ejecutados en esta corrida dirigida.
+- GPU 3D de E3/E17: el muestreador externo leyó el proceso principal, no el `gpu-process` de WebView2; se registra `NO MEDIDO`.
+- E1 "UI usable": solo se cronometró el handle de ventana.
+- Repeticiones de E17: una sola toma de 3 min; al estar saturado el refresco, no se repitió.
+
+#### Hallazgos y propuestas (no aplicadas)
+
+- **No implementar la fase 2** del motor de letras sobre esta evidencia (`DEC-035`).
+- Si se quiere cerrar la duda para laptops, ejecutar `E17` en `EQ-L01` (nivel B) o en un equipo nivel A antes de descartar la fase 2 definitivamente.
+- Medir `E16` si se quiere vigilar la RAM total en sesión larga (P-D-03).

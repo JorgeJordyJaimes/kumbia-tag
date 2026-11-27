@@ -63,7 +63,7 @@
 
 ## 5. 🔮 Hito 4: Exploración de Letras Nativas Ultralivianas
 
-- [x] **Motor de Letras Nativo — Fase 1:** parser LRC y carga de letras en Rust (`parse_lyrics`), con respaldo TypeScript y **sin cambios en el render DOM/CSS actual**. La fase 2 (canvas/WebGL) queda diferida hasta que el test de rendimiento demuestre que el visor no cumple los umbrales.
+- [x] **Motor de Letras Nativo — Fase 1:** parser LRC y carga de letras en Rust (`parse_lyrics`), con respaldo TypeScript y **sin cambios en el render DOM/CSS actual**. Medición en EQ-D01 (`RN-D-0002`): `E17` 240 FPS, p95 4,2 ms y 0 tareas largas; la fase 2 canvas/WebGL **no se justifica en nivel C** (`DEC-035`) y queda pendiente de reevaluar en laptop nivel A/B.
 
 ---
 

@@ -24,6 +24,10 @@
 - **Parser LRC en Rust (`parse_lyrics`):** misma semántica que `parseLrc` para timestamps estándar, comas, horas, múltiples marcas por línea, metadatos y letra plana interpolada. La carga de letras, la búsqueda online y el guardado sincronizado usan el núcleo nativo con respaldo automático a TypeScript.
 - **Sin cambio visual:** el render del karaoke sigue siendo DOM + CSS con las mismas animaciones; la fase 2 canvas/WebGL queda diferida hasta una medición que la justifique (`DEC-034`).
 
+### 🧪 Medición de Rendimiento
+
+- **RN-D-0002 (EQ-D01, nivel C):** `E17` en perfil `full` durante 3 minutos dio **240 FPS, p95 4,2 ms, 0 tareas largas** y 62,9 MB de heap. `E3` dio 240 FPS / 4,3 ms con una tarea larga aislada de 53 ms. La fase 2 canvas/WebGL **no se justifica** en este equipo (`DEC-035`); se reevaluará solo si `E17` falla en una laptop nivel A/B.
+
 ### 🧪 Pruebas
 
 - 14 archivos de prueba de frontend, 99 casos. Se añadió `explorer/facets`.
