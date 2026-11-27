@@ -6,13 +6,13 @@
 > **No contiene (ver):** Hitos futuros y roadmap → [07-gestion/roadmap.md](./roadmap.md); Decisiones técnicas consolidadas → [03-arquitectura/decisiones.md](../03-arquitectura/decisiones.md).  
 > **Depende de:** [07-gestion/git.md](./git.md).  
 > **Entregar a otra IA para:** Conocer el historial de cambios recientes, redactar notas de lanzamiento o auditar la evolución del código.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-22 · **Describe la versión:** v0.4.0
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-27 · **Describe la versión:** v0.4.0
 
 ---
 
 ## [0.5.0] — 2026-11-22 · EN DESARROLLO
 
-> Rama `feat/visualizador-estrofa-fija`. Aún no publicado en `main`.
+> Rama `feat/visualizador-estrofa-fija` integrada en `main` el 2026-11-27. Pendiente: subida de versión y medición de rendimiento.
 
 ### 🎤 Visualizador de Letras — Estrofa Fija
 
