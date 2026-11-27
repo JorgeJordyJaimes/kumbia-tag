@@ -6,7 +6,7 @@
 > **No contiene (ver):** Vocabulario y conceptos del dominio → [01-proyecto/glosario.md](../01-proyecto/glosario.md); Reglas e invariantes de validación → [01-proyecto/dominio.md](../01-proyecto/dominio.md); Matriz de formatos y códecs → [03-arquitectura/formatos-soportados.md](./formatos-soportados.md).  
 > **Depende de:** [01-proyecto/glosario.md](../01-proyecto/glosario.md), [01-proyecto/dominio.md](../01-proyecto/dominio.md).  
 > **Entregar a otra IA para:** Implementar nuevos adaptadores de audio, extender el modelo de metadatos o sincronizar la ingesta de bases de datos.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.4.0
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.5.0
 
 ---
 

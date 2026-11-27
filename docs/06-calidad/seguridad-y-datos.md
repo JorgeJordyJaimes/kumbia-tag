@@ -6,7 +6,7 @@
 > **No contiene (ver):** Mapeo técnico de tags → [03-arquitectura/modelo-de-datos.md](../03-arquitectura/modelo-de-datos.md); Resiliencia ante códecs dañados → [03-arquitectura/formatos-soportados.md](../03-arquitectura/formatos-soportados.md).  
 > **Depende de:** [02-requisitos/requisitos.md](../02-requisitos/requisitos.md).  
 > **Entregar a otra IA para:** Auditar la seguridad de operaciones de guardado, implementar mecanismos de respaldo o revisar el manejo de errores de disco.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.4.0  
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.5.0  
 
 ---
 

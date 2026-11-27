@@ -6,7 +6,7 @@
 > **No contiene (ver):** Glosario de términos → [01-proyecto/glosario.md](./glosario.md); Invariantes de dominio → [01-proyecto/dominio.md](./dominio.md); Mapeo técnico de tags → [03-arquitectura/modelo-de-datos.md](../03-arquitectura/modelo-de-datos.md).  
 > **Depende de:** [01-proyecto/glosario.md](./glosario.md), [01-proyecto/dominio.md](./dominio.md).  
 > **Entregar a otra IA para:** Catalogar colecciones de audio, normalizar carpetas en disco o implementar pipelines de ingesta automatizada.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-22 · **Describe la versión:** v0.4.0  
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-22 · **Describe la versión:** v0.5.0  
 
 ---
 
