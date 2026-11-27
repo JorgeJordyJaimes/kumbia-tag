@@ -23,6 +23,8 @@ import {
   Image as ImageIcon,
   Mic2,
   RotateCcw,
+  ClipboardCopy,
+  ClipboardPaste,
 } from "lucide-react";
 import { useLibraryStore } from "../stores/useLibraryStore";
 import { useNavigationStore } from "../stores/useNavigationStore";
@@ -36,6 +38,10 @@ import { DiscrepancyAnalyzerModal } from "../features/discrepancy-analyzer/Discr
 import { AnalyzerModal } from "../features/dsp-analyzer/AnalyzerModal";
 import { ExportMetadataModal } from "../features/export/ExportMetadataModal";
 import { VirtualDjModal } from "../features/virtualdj/VirtualDjModal";
+import { TagCopyPasteModal } from "../features/tag-clipboard/TagCopyPasteModal";
+import { sortItemsForClipboard, type CopiedTrackSnapshot } from "../features/tag-clipboard/tagClipboardUtils";
+import { getTrackCoverBase64 } from "../services/coverCache";
+import { ipc } from "../lib/ipc";
 import { useTaskQueueStore } from "../stores/useTaskQueueStore";
 import { useThemeStore } from "../stores/useThemeStore";
 
@@ -62,6 +68,9 @@ export const HeaderToolbar: React.FC = () => {
     searchQuery,
     setSearchQuery,
     isLoading,
+    orderedVisiblePaths,
+    copiedTagsClipboard,
+    setCopiedTagsClipboard,
   } = useLibraryStore();
 
   const { loadFolder, pickFolder, cancelScan } = useFileSystem();
@@ -81,6 +90,9 @@ export const HeaderToolbar: React.FC = () => {
   const [isDspModalOpen, setIsDspModalOpen] = useState(false);
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
   const [isVdjModalOpen, setIsVdjModalOpen] = useState(false);
+  const [isPasteModalOpen, setIsPasteModalOpen] = useState(false);
+  const [isCopyingTags, setIsCopyingTags] = useState(false);
+  const [copyToast, setCopyToast] = useState<string | null>(null);
   const { isAnalyzing, currentProgress } = useTaskQueueStore();
 
   // Settings dropdown and density restart state
@@ -106,7 +118,45 @@ export const HeaderToolbar: React.FC = () => {
   const pickFolderRef = useRef(pickFolder);
   pickFolderRef.current = pickFolder;
 
-  // Global hotkeys (Ctrl+F for search, Ctrl+O for open folder)
+  const selectedTargetTracks = useMemo(
+    () => tracks.filter((t) => selectedPaths.has(t.path)),
+    [tracks, selectedPaths]
+  );
+
+  const handleCopyTags = async () => {
+    if (selectedPaths.size === 0 || isCopyingTags) return;
+    setIsCopyingTags(true);
+    try {
+      const selectedList = tracks.filter((t) => selectedPaths.has(t.path));
+      const ordered = sortItemsForClipboard(selectedList, (t) => t, "table", orderedVisiblePaths);
+      const fullMetas = await ipc.tags.readTracksMetadata(ordered.map((t) => t.path));
+      const metaMap = new Map(fullMetas.map((m) => [m.path, m]));
+
+      const snapshots: CopiedTrackSnapshot[] = await Promise.all(
+        ordered.map(async (t) => {
+          const meta = metaMap.get(t.path) ?? t;
+          const coverBase64 = meta.has_cover
+            ? t.cover_base64 ?? (await getTrackCoverBase64(t.path).catch(() => null))
+            : null;
+          return { metadata: meta, coverBase64 };
+        })
+      );
+
+      setCopiedTagsClipboard(snapshots);
+      setCopyToast(`${snapshots.length} etiqueta(s) copiada(s) en orden`);
+      setTimeout(() => setCopyToast(null), 2600);
+    } catch (err) {
+      console.error("Error al copiar etiquetas en bloque:", err);
+      alert(`Error al copiar etiquetas: ${err}`);
+    } finally {
+      setIsCopyingTags(false);
+    }
+  };
+
+  const handleCopyTagsRef = useRef(handleCopyTags);
+  handleCopyTagsRef.current = handleCopyTags;
+
+  // Global hotkeys (Ctrl+F, Ctrl+O, Ctrl+Shift+C, Ctrl+Shift+V)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f") {
@@ -117,6 +167,21 @@ export const HeaderToolbar: React.FC = () => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "o") {
         e.preventDefault();
         pickFolderRef.current();
+      }
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "c") {
+        const target = e.target as HTMLElement | null;
+        if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA")) return;
+        e.preventDefault();
+        handleCopyTagsRef.current();
+      }
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "v") {
+        const target = e.target as HTMLElement | null;
+        if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA")) return;
+        const st = useLibraryStore.getState();
+        if (st.copiedTagsClipboard.length > 0 && st.selectedPaths.size > 0) {
+          e.preventDefault();
+          setIsPasteModalOpen(true);
+        }
       }
     };
     window.addEventListener("keydown", handleKeyDown);
@@ -466,6 +531,58 @@ export const HeaderToolbar: React.FC = () => {
               >
                 <FileSpreadsheet className="w-4 h-4" />
               </button>
+
+              {/* Separador fino */}
+              <div className="h-4 w-[1px] bg-slate-300 dark:bg-white/[0.1] mx-0.5 flex-shrink-0" />
+
+              {/* Botón 10a: Copiar Etiquetas en Orden (Estilo TagScanner) */}
+              <button
+                type="button"
+                onClick={handleCopyTags}
+                disabled={selectedPaths.size === 0 || isCopyingTags}
+                className="p-1.5 text-sky-600 dark:text-sky-400 hover:text-sky-500 bg-white dark:bg-[#12181D] hover:bg-slate-100 dark:hover:bg-[#1A2229] rounded-md border border-slate-200 dark:border-sky-500/30 shadow-sm transition disabled:opacity-30 active:translate-y-[1px] flex-shrink-0 flex items-center gap-1"
+                title="Copiar todas las etiquetas en orden (incluye carátula y letra) — Ctrl+Shift+C"
+                aria-label="Copiar etiquetas"
+              >
+                {isCopyingTags ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <ClipboardCopy className="w-4 h-4" />
+                )}
+              </button>
+
+              {/* Botón 10b: Pegar Etiquetas en Orden (Estilo TagScanner) */}
+              <button
+                type="button"
+                onClick={() => setIsPasteModalOpen(true)}
+                disabled={copiedTagsClipboard.length === 0 || selectedPaths.size === 0}
+                className={`relative p-1.5 rounded-md border shadow-sm transition active:translate-y-[1px] flex-shrink-0 flex items-center gap-1 ${
+                  copiedTagsClipboard.length > 0 && selectedPaths.size > 0
+                    ? "bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-600 dark:text-emerald-300 border-emerald-500/45"
+                    : "bg-white dark:bg-[#12181D] text-slate-500 dark:text-slate-400 border-slate-200 dark:border-white/[0.08] disabled:opacity-30"
+                }`}
+                title={
+                  copiedTagsClipboard.length === 0
+                    ? "Primero selecciona las pistas origen (ej. MP3) y pulsa Copiar Etiquetas"
+                    : selectedPaths.size === 0
+                    ? `${copiedTagsClipboard.length} etiqueta(s) en portapapeles — selecciona las pistas destino (FLAC/WAV) para pegar`
+                    : `Pegar ${copiedTagsClipboard.length} etiqueta(s) en orden sobre ${selectedPaths.size} pista(s) — Ctrl+Shift+V`
+                }
+                aria-label="Pegar etiquetas"
+              >
+                <ClipboardPaste className="w-4 h-4" />
+                {copiedTagsClipboard.length > 0 && (
+                  <span className="px-1 rounded bg-sky-500/20 text-sky-600 dark:text-sky-300 font-mono text-[9.5px] font-bold">
+                    {copiedTagsClipboard.length}
+                  </span>
+                )}
+              </button>
+
+              {copyToast && (
+                <span className="px-2 py-0.5 rounded bg-sky-500/15 border border-sky-500/35 text-sky-600 dark:text-sky-300 font-mono text-[10px] font-semibold animate-fade-in flex-shrink-0">
+                  ✓ {copyToast}
+                </span>
+              )}
 
               {/* Separador fino */}
               <div className="h-4 w-[1px] bg-slate-300 dark:bg-white/[0.1] mx-0.5 flex-shrink-0" />
@@ -907,6 +1024,13 @@ export const HeaderToolbar: React.FC = () => {
       <VirtualDjModal
         isOpen={isVdjModalOpen}
         onClose={() => setIsVdjModalOpen(false)}
+      />
+
+      {/* Modal Copiar y Pegar Etiquetas en Orden (Estilo TagScanner) */}
+      <TagCopyPasteModal
+        isOpen={isPasteModalOpen}
+        onClose={() => setIsPasteModalOpen(false)}
+        targetTracks={selectedTargetTracks}
       />
 
       {/* Modal de Reinicio Mandatorio para aplicar cambios de pantalla / rendimiento */}

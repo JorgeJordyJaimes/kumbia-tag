@@ -8,6 +8,7 @@ import {
   CoverFilter,
   LyricsFilter,
 } from "../types";
+import type { CopiedTrackSnapshot } from "../features/tag-clipboard/tagClipboardUtils";
 
 export function isTrackMatchingFilters(
   t: AudioMetadata,
@@ -82,8 +83,13 @@ interface LibraryState {
   searchQuery: string;
   isLoading: boolean;
   loadingProgress: { current: number; total: number } | null;
+  orderedVisiblePaths: string[];
+  copiedTagsClipboard: CopiedTrackSnapshot[];
 
   // Actions
+  setOrderedVisiblePaths: (paths: string[]) => void;
+  setCopiedTagsClipboard: (items: CopiedTrackSnapshot[]) => void;
+  clearCopiedTagsClipboard: () => void;
   setCurrentPath: (path: string) => void;
   setTracks: (tracks: AudioMetadata[]) => void;
   setFolderStats: (stats: Record<string, FolderStats>) => void;
@@ -126,6 +132,12 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
   searchQuery: "",
   isLoading: false,
   loadingProgress: null,
+  orderedVisiblePaths: [],
+  copiedTagsClipboard: [],
+
+  setOrderedVisiblePaths: (orderedVisiblePaths) => set({ orderedVisiblePaths }),
+  setCopiedTagsClipboard: (copiedTagsClipboard) => set({ copiedTagsClipboard }),
+  clearCopiedTagsClipboard: () => set({ copiedTagsClipboard: [] }),
 
   setCurrentPath: (path) => set({ currentPath: path }),
   setTracks: (tracks) => set({ tracks }),

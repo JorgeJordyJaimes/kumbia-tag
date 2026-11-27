@@ -12,11 +12,12 @@
 
 ## [Unreleased] — 2026-11-26
 
-### ⚡ Energía DJ y Limpieza Mixed In Key (`feat`)
+### ⚡ Energía DJ, Progreso en Lote y Portapapeles de Etiquetas (`feat`)
 
 - **Campo dedicado `energy_level` (1–10):** lectura, visualización y edición de la etiqueta estándar extendida (`TXXX:EnergyLevel` en ID3v2/WAV/AIFF/WMA, `ENERGYLEVEL` en Vorbis/FLAC, `----:com.apple.iTunes:EnergyLevel` en MP4/M4A). Índice persistente elevado a `INDEX_SCHEMA_VERSION = 3` para reindexar colecciones previas automáticamente.
 - **Columna `Energía` e Inspector:** nueva columna con insignia semántica por nivel (1–3 azul, 4–5 esmeralda, 6–7 ámbar, 8–10 rojo) junto a BPM y Key, más campo editable en la pestaña General del Inspector.
-- **Limpiador de Comentarios Mixed In Key:** nueva pestaña **Limpiar Mixed In Key** en el Analizador de Discrepancias (y botón rápido **Limpiar MIK** en el Inspector) para retirar prefijos/sufijos tipo `11A - Energy 5 - ` preservando intactas las notas previas, guardando antes la energía en `EnergyLevel` y con soporte completo de **Deshacer (Undo)**.
+- **Limpiador de Comentarios Mixed In Key + Progreso en Vivo:** nueva pestaña **Limpiar Mixed In Key** en el Analizador de Discrepancias (y botón rápido **Limpiar MIK** en el Inspector) con barra de progreso en tiempo real (`actual / total` y porcentaje) compartida en `SaveProgressBanner` escuchando `save-metadata-progress`.
+- **Copiar y Pegar Etiquetas en Orden (estilo TagScanner):** botones en barra (`Ctrl+Shift+C` / `Ctrl+Shift+V`) y modal `TagCopyPasteModal` para migrar álbumes completos (ej. MP3 → FLAC/WAV) copiando metadatos básicos, DJ, carátula incrustada, letras y campos Kumbia Sound con emparejamiento visual 1 a 1, reordenamiento manual y soporte de Deshacer.
 
 ---
 

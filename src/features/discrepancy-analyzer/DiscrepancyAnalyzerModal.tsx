@@ -29,7 +29,9 @@ import {
 } from "./discrepancyService";
 import { findMikCommentIssues, MikCommentIssue } from "./mikCommentCleaner";
 import { MetadataUpdate } from "../../types";
-import { ipc } from "../../lib/ipc";
+import { ipc, IPC_EVENTS } from "../../lib/ipc";
+import { useTauriEvent } from "../../hooks/useTauriEvent";
+import { SaveProgressBanner, type SaveProgressState } from "../../components/SaveProgressBanner";
 
 interface DiscrepancyAnalyzerModalProps {
   isOpen: boolean;
@@ -58,7 +60,20 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
   const [mikSearch, setMikSearch] = useState("");
   const [ignoredMikIds, setIgnoredMikIds] = useState<Set<string>>(new Set());
   const [preserveEnergyOnClean, setPreserveEnergyOnClean] = useState<boolean>(true);
+  const [saveProgress, setSaveProgress] = useState<SaveProgressState | null>(null);
   const [isScanningLyrics, setIsScanningLyrics] = useState(false);
+
+  useTauriEvent<{ current: number; total: number; path: string }>(
+    IPC_EVENTS.saveMetadataProgress,
+    (payload) => {
+      if (!isOpen) return;
+      setSaveProgress({
+        current: payload.current,
+        total: payload.total,
+        path: payload.path,
+      });
+    }
+  );
   const [expandedLyricTrack, setExpandedLyricTrack] = useState<{ path: string; title: string; lyrics: string } | null>(null);
 
   // Escaneo de caracteres corruptos / codificación
@@ -126,6 +141,7 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
 
     try {
       const updates = issuesToClean.map(buildMikCleanupUpdate);
+      setSaveProgress({ current: 0, total: updates.length });
       const report = await ipc.tags.saveTracksMetadata(updates);
 
       if (report && report.failed > 0) {
@@ -165,6 +181,7 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
     } finally {
       setIsApplying(false);
       setApplyingClusterId(null);
+      setSaveProgress(null);
     }
   };
 
@@ -201,6 +218,7 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
     } finally {
       setIsApplying(false);
       setApplyingClusterId(null);
+      setSaveProgress(null);
     }
   };
 
@@ -229,6 +247,7 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
         path: iss.trackPath,
         [iss.field]: editingEncodingValues[iss.id] ?? iss.suggestedFix,
       }));
+      setSaveProgress({ current: 0, total: updates.length });
 
       const report = await ipc.tags.saveTracksMetadata(updates);
 
@@ -247,6 +266,7 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
       alert("Error al aplicar las correcciones.");
     } finally {
       setIsApplying(false);
+      setSaveProgress(null);
     }
   };
 
@@ -527,6 +547,7 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
         path: t.path,
         [cluster.field]: chosenValue,
       }));
+      setSaveProgress({ current: 0, total: updates.length });
 
       const report = await ipc.tags.saveTracksMetadata(updates);
 
@@ -575,6 +596,7 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
     } finally {
       setIsApplying(false);
       setApplyingClusterId(null);
+      setSaveProgress(null);
     }
   };
 
@@ -600,6 +622,7 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
             }
       );
 
+      setSaveProgress({ current: 0, total: updates.length });
       const report = await ipc.tags.saveTracksMetadata(updates);
 
       if (report && report.failed > 0) {
@@ -621,6 +644,7 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
       alert(`Error al deshacer: ${err}`);
     } finally {
       setIsUndoing(false);
+      setSaveProgress(null);
     }
   };
 
@@ -795,6 +819,21 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
             )}
           </div>
         </div>
+
+        {/* Barra de progreso en vivo (siempre visible durante operaciones en lote) */}
+        <SaveProgressBanner
+          progress={saveProgress}
+          label={
+            isUndoing
+              ? "Revirtiendo cambios en disco"
+              : viewMode === "mik_cleanup"
+              ? "Limpiando comentarios Mixed In Key"
+              : viewMode === "encoding"
+              ? "Reparando codificación de metadatos"
+              : "Unificando discrepancias en disco"
+          }
+          accent={viewMode === "mik_cleanup" ? "amber" : "emerald"}
+        />
 
         {/* Notificación de éxito temporal */}
         {successMessage && (

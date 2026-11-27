@@ -312,28 +312,28 @@ impl TagRepository for Id3Adapter {
         }
         if let Some(t) = update.track_number {
             if t == 0 {
-                tag.remove("TRCK");
+                tag.remove_track();
             } else {
                 tag.set_track(t);
             }
         }
         if let Some(tot) = update.total_tracks {
             if tot == 0 {
-                tag.remove("TRCK");
+                tag.remove_total_tracks();
             } else {
                 tag.set_total_tracks(tot);
             }
         }
         if let Some(d) = update.disc_number {
             if d == 0 {
-                tag.remove("TPOS");
+                tag.remove_disc();
             } else {
                 tag.set_disc(d);
             }
         }
         if let Some(td) = update.total_discs {
             if td == 0 {
-                tag.remove("TPOS");
+                tag.remove_total_discs();
             } else {
                 tag.set_total_discs(td);
             }

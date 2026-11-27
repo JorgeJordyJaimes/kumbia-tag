@@ -702,6 +702,10 @@ export const TrackTable: React.FC = () => {
     return paths;
   }, [virtualItems]);
 
+  useEffect(() => {
+    useLibraryStore.getState().setOrderedVisiblePaths(visibleTrackPaths);
+  }, [visibleTrackPaths]);
+
   const trackPathToVirtualIndex = useMemo(() => {
     const map = new Map<string, number>();
     virtualItems.forEach((item, idx) => {

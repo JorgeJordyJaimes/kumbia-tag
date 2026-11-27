@@ -48,10 +48,24 @@ impl BatchTagger {
 
         let total = sorted_updates.len();
 
+        if let Some(w) = window {
+            if total > 0 {
+                let _ = w.emit(
+                    "save-metadata-progress",
+                    SaveProgressPayload {
+                        current: 0,
+                        total,
+                        path: String::new(),
+                    },
+                );
+            }
+        }
+
         for (i, update) in sorted_updates.iter().enumerate() {
             // B5: Si una pista no tiene ningún campo modificado, no se toca el archivo en disco
             if !update.has_any_change() {
                 report.succeeded += 1;
+                emit_save_progress(window, i + 1, total, &update.path);
                 continue;
             }
 
@@ -63,6 +77,7 @@ impl BatchTagger {
                     path: update.path.clone(),
                     error: format!("Archivo rechazado por seguridad: {}", e),
                 });
+                emit_save_progress(window, i + 1, total, &update.path);
                 continue;
             }
 
@@ -88,23 +103,26 @@ impl BatchTagger {
                 }
             }
 
-            if let Some(w) = window {
-                // Limitar eventos de progreso para no saturar el canal IPC
-                let is_last = i + 1 == total;
-                let should_emit = total <= 20 || (i + 1) % 5 == 0 || is_last;
-                if should_emit {
-                    let _ = w.emit(
-                        "save-metadata-progress",
-                        SaveProgressPayload {
-                            current: i + 1,
-                            total,
-                            path: update.path.clone(),
-                        },
-                    );
-                }
-            }
+            emit_save_progress(window, i + 1, total, &update.path);
         }
 
         report
+    }
+}
+
+fn emit_save_progress(window: Option<&tauri::Window>, current: usize, total: usize, path: &str) {
+    if let Some(w) = window {
+        let is_last = current == total;
+        let step = if total > 500 { 5 } else if total > 100 { 2 } else { 1 };
+        if current % step == 0 || is_last {
+            let _ = w.emit(
+                "save-metadata-progress",
+                SaveProgressPayload {
+                    current,
+                    total,
+                    path: path.to_string(),
+                },
+            );
+        }
     }
 }
