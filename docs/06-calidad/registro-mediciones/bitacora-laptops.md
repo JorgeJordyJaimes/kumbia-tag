@@ -35,6 +35,7 @@
 | **RN-L-0002** | 2026-10 (día no reg.) | EQ-L01 | `4ac34d4` | Fases A, B y C del plan de optimización + Ronda 2 (Set R) | Ench./Bat. | 59 / 56 | 60 / 58 | — | 353 / 439 MB | ✅ Aprobada | [Ir](#rn-l-0002) |
 | **RN-L-0003** | 2026-11-07 | EQ-L01 | `40ab634` | Optimización de Karaoke a 60 FPS y Profiler | Batería (59%) | — | — | **60** | 111.7 MB (JS) | ✅ Aprobada | [Ir](#rn-l-0003) |
 | **RN-L-0004** | 2026-11-27 | EQ-L01 | `41d3026` | Decisión fase 2 del motor de letras: réplica de `RN-D-0002` en laptop | Enchufada (79%) | **45** | — | **60** | 452 MB | ✅ E17 aprobado · 🔴 E3 | [Ir](#rn-l-0004) |
+| **RN-L-0005** | 2026-11-27 | EQ-L01 | `41d3026` + parche CSS local | Retirar `will-change: transform` de las filas del virtualizador (**rechazada**) | Enchufada | **39** (sin `will-change`) vs **46** (con él) | — | — | 48,9 MB | ❌ Revertida | [Ir](#rn-l-0005) |
 
 ---
 
@@ -47,7 +48,7 @@
 | **P-L-03** | Limitación de Rayon en escáner USB (`library.rs`): implementada concurrencia adaptativa (inicia en 2 hilos, solo eleva si > 500 pistas/s). Pendiente validación formal en corrida de benchmark | EQ-L01 / B | Aplicado | RN-L-0002 (Set R) |
 | **P-L-04** | Aclaración de Ficha Técnica: confirmar si la laptop con Intel Core i5 descrita en `perfiles-de-hardware.md` corresponde a otro equipo físico no medido (H1) | Transversal | Abierto | — |
 | **P-L-05** | `E3`: el nivel `min` y `ALL-OFF` rinden **peor** que `full`/`reduced` (29-32 FPS vs 45 FPS). Traza: en `min`, `Layerize` casi se duplica (821 → 1.489 ms). Sospechoso: `html[data-fx="min"] *` de `index.css` | EQ-L01 / B | Abierto (causa acotada) | RN-L-0004 (addendum) |
-| **P-L-06** | `E3` no alcanza el umbral en ningún nivel. Desglose obtenido: **pintura + capas 40 %** (`full`) y **64 %** (`min`) frente a **17 %** de JavaScript, con el hilo inactivo 32-41 %. El cuello de botella es el pipeline de pintura/capas del virtualizador, no React | EQ-L01 / B | Diagnosticado, pendiente de corrección | RN-L-0004 (addendum) |
+| **P-L-06** | `E3` no alcanza el umbral en ningún nivel. Desglose obtenido: **pintura + capas 40 %** (`full`) y **64 %** (`min`) frente a **17 %** de JavaScript, con el hilo inactivo 32-41 %. Descartado retirar `will-change` (RN-L-0005 lo empeora: 39 vs 46 FPS). Foco actual: reducir el volumen de pintado por fila (23 columnas, `min-width: 2805 px`) o contener la pintura | EQ-L01 / B | Diagnosticado, pendiente de corrección | RN-L-0004 / RN-L-0005 |
 
 ---
 
@@ -529,3 +530,36 @@ Comparativa del tiempo de procesamiento en 5 segundos de scroll continuo en la l
 2. `html[data-fx="min"] *` aplica `box-shadow/filter/animation/transition` con `!important` a **todos** los nodos; coincide en el tiempo con el aumento de `Layerize`.
 
 Ambas son hipótesis con evidencia de traza, no conclusiones: cualquier cambio exige aprobación y re-medición dirigida.
+
+---
+
+### <a id="rn-l-0005"></a>RN-L-0005 — 2026-11-27
+
+- **Equipo:** `EQ-L01` (rev A) · **Nivel:** B
+- **Disparador:** optimización aplicada y **rechazada** — retirar `will-change: transform` de las filas del virtualizador, según el hallazgo de `RN-L-0004` (addendum)
+- **Commit:** `41d3026` + parche local en `src/index.css` (**no commiteado**; revertido al terminar) · **Build:** release `VITE_PERF=1`, `--no-bundle`
+- **Modo:** re-medición dirigida de `E3` · Enchufada · `full` · panel de telemetría **cerrado** · 3 repeticiones
+- **Corrida anterior comparable:** `RN-L-0004` (bloque A: 50 / 44 / 44)
+
+#### Resultado
+
+| Estado de `index.css` | FPS (r1 / r2 / r3) | Mediana | p95 | Fotogramas > 33 ms | Tareas largas |
+| :--- | :-: | :-: | :-: | :-: | :-: |
+| **Sin** `will-change` (parche aplicado) | 39 / 39 / 39 | **39** | 33,6 ms | 26-28 % | 0 |
+| **Con** `will-change` (código original, revertido) | 46 / 46 / 46 | **46** | 33,7 ms | 16-17 % | 0 |
+
+`getComputedStyle` confirma el cambio de estado: `willChange` pasó de `"transform"` a `"auto"` en las filas, y volvió a `"transform"` tras revertir.
+
+#### Diagnóstico
+
+La hipótesis **era incorrecta**: la promoción de capa por fila **no es el problema, es parte de la solución**. Al retirarla, el navegador deja de reutilizar la capa y **repinta la fila completa en cada fotograma**, lo que cuesta 7 FPS más que el `Layerize` que se quería ahorrar. Mantener `will-change: transform` es lo correcto para este virtualizador.
+
+#### Conclusión
+
+- **Cambio revertido; no se commitea código.** El árbol queda en `41d3026`.
+- Queda descartada la vía "menos capas". El margen hay que buscarlo en **reducir el volumen de pintado por fila** (23 columnas y `min-width: 2805 px`, que a escala 125 % se rasteriza muy ancho) o en contener la pintura con `contain: paint` / `content-visibility`.
+- Cualquier experimento siguiente exige nueva aprobación y su propia re-medición.
+
+#### No medido
+
+- Nivel `min` con el parche: no se ejecutó al detectarse la regresión en `full`.
