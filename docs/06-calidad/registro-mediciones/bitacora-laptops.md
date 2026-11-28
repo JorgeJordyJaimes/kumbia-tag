@@ -5,7 +5,7 @@
 > **No contiene (ver):** Protocolo de medición → [`rendimiento.md`](../rendimiento.md); Perfiles de hardware → [`perfiles-de-hardware.md`](../../03-arquitectura/perfiles-de-hardware.md).  
 > **Depende de:** [`rendimiento.md`](../rendimiento.md).  
 > **Entregar a otra IA para:** Añadir una nueva corrida, auditar regresiones o comparar dos corridas.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-27 · **Describe la versión:** v0.5.0 / commit `41d3026`
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-27 · **Describe la versión:** v0.6.0 / commit `41d3026`
 
 ---
 

@@ -6,7 +6,7 @@
 > **No contiene (ver):** Flujos de usuario y atajos → [02-requisitos/flujos-de-usuario.md](../02-requisitos/flujos-de-usuario.md); Especificación de pantallas y modales → [04-diseno/pantallas.md](./pantallas.md).  
 > **Depende de:** Ninguno.  
 > **Entregar a otra IA para:** Crear nuevos componentes visuales, implementar ventanas modales coherentes o migrar estilos sin romper la identidad de hardware maquinado.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-22 · **Describe la versión:** v0.5.0  
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-22 · **Describe la versión:** v0.6.0
 
 ---
 

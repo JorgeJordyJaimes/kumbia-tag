@@ -6,7 +6,7 @@
 > **No contiene (ver):** Especificación de requisitos → [02-requisitos/requisitos.md](./requisitos.md); Diseño visual de pantallas → [04-diseno/pantallas.md](../04-diseno/pantallas.md).  
 > **Depende de:** [02-requisitos/requisitos.md](./requisitos.md).  
 > **Entregar a otra IA para:** Diseñar interfaces, flujos interactivos, pruebas E2E o implementar nuevos modos de navegación por teclado.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-22 · **Describe la versión:** v0.5.0  
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-22 · **Describe la versión:** v0.6.0
 
 ---
 

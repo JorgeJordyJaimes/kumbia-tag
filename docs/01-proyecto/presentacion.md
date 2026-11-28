@@ -6,7 +6,7 @@
 > **No contiene (ver):** Vocabulario y definiciones → [01-proyecto/glosario.md](./glosario.md); Invariantes y reglas históricas → [01-proyecto/dominio.md](./dominio.md); Requisitos técnicos verificables → [02-requisitos/requisitos.md](../02-requisitos/requisitos.md).  
 > **Depende de:** [01-proyecto/glosario.md](./glosario.md).  
 > **Entregar a otra IA para:** Poner en contexto a cualquier modelo sobre qué es la herramienta, sus usuarios objetivo y sus principios de diseño antes de iniciar tareas de arquitectura o interfaz.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.5.0  
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.6.0
 
 ---
 

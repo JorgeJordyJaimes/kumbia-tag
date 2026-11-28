@@ -6,13 +6,13 @@
 > **No contiene (ver):** Hitos futuros y roadmap → [07-gestion/roadmap.md](./roadmap.md); Decisiones técnicas consolidadas → [03-arquitectura/decisiones.md](../03-arquitectura/decisiones.md).  
 > **Depende de:** [07-gestion/git.md](./git.md).  
 > **Entregar a otra IA para:** Conocer el historial de cambios recientes, redactar notas de lanzamiento o auditar la evolución del código.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-27 · **Describe la versión:** v0.5.0
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-28 · **Describe la versión:** v0.6.0
 
 ---
 
-## [Unreleased] — 2026-11-27
+## [0.6.0] — 2026-11-28
 
-> Incluye las dos recomendaciones del [backlog de producto](./backlog-producto.md) y la nueva semántica de marcadores manuales de letra. Pendiente: cerrar el bloque como `0.6.0` cuando el propietario lo decida.
+> Incluye las dos recomendaciones del [backlog de producto](./backlog-producto.md), la nueva semántica de marcadores manuales de letra y la separación de metadatos multivalor por punto y coma.
 
 ### 🔎 Explorador — Filtros Facetados
 
