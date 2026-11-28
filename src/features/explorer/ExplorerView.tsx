@@ -36,6 +36,7 @@ import { FormatBadge } from "../../components/FormatBadge";
 import { HoverMarqueeText } from "../../components/HoverMarqueeText";
 import {
   buildCategoryStats,
+  getEntityDimensions,
   getLibraryTotals,
   type StatDimension,
   type StatMetric,
@@ -123,11 +124,10 @@ export const ExplorerView: React.FC = () => {
     }))
   );
   const { setActiveTab } = useNavigationStore();
-  const { trackStats, getTrackPlayCount, getArtistPlayCount } = useStatsStore(
+  const { trackStats, getTrackPlayCount } = useStatsStore(
     useShallow((s) => ({
       trackStats: s.trackStats,
       getTrackPlayCount: s.getTrackPlayCount,
-      getArtistPlayCount: s.getArtistPlayCount,
     }))
   );
 
@@ -797,15 +797,28 @@ export const ExplorerView: React.FC = () => {
       .slice(0, 10);
   }, [activeEntity, trackStats]);
 
-  // 6. Estadísticas de la biblioteca por dimensión
+  // 6. Estadísticas de la biblioteca por dimensión, filtradas a la entidad
+  const entityDimensions = useMemo(
+    () => getEntityDimensions(activeEntity?.kind ?? groupBy),
+    [activeEntity?.kind, groupBy]
+  );
+  const effectiveStatDimension = entityDimensions.includes(statDimension)
+    ? statDimension
+    : entityDimensions[0];
+
   const categoryStats = useMemo(
-    () => buildCategoryStats(explorerTracks, trackStats, statDimension),
-    [explorerTracks, trackStats, statDimension]
+    () =>
+      buildCategoryStats(
+        activeEntity?.tracks ?? [],
+        trackStats,
+        effectiveStatDimension
+      ),
+    [activeEntity?.tracks, trackStats, effectiveStatDimension]
   );
 
   const libraryTotals = useMemo(
-    () => getLibraryTotals(explorerTracks, trackStats),
-    [explorerTracks, trackStats]
+    () => getLibraryTotals(activeEntity?.tracks ?? [], trackStats),
+    [activeEntity?.tracks, trackStats]
   );
 
   const visibleCategoryStats = useMemo(() => {
@@ -1093,7 +1106,7 @@ export const ExplorerView: React.FC = () => {
             ) : (
               sortedEntityGroups.map((g) => {
                 const isSelected = activeEntity?.key === g.key;
-                const artistPlays = getArtistPlayCount(g.key) || g.totalPlays;
+                const artistPlays = g.totalPlays;
 
                 // Extract initials for avatar
                 const initials =
@@ -1215,7 +1228,7 @@ export const ExplorerView: React.FC = () => {
                     {/* Estadísticas Visibles y Legibles debajo del nombre */}
                     <div className={`flex items-center gap-2 ${isLaptop ? "text-xs mt-1" : "text-sm mt-1.5"} text-slate-600 dark:text-slate-300 font-mono truncate`}>
                       <span className="text-emerald-600 dark:text-emerald-400 font-bold">
-                        ▶ {getArtistPlayCount(activeEntity.key) || activeEntity.totalPlays} reproducciones
+                        ▶ {activeEntity.totalPlays} reproducciones
                       </span>
                       <span>·</span>
                       <span className="text-slate-800 dark:text-slate-200">
@@ -1921,8 +1934,7 @@ export const ExplorerView: React.FC = () => {
                       Total Reproducciones
                     </span>
                     <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums">
-                      {getArtistPlayCount(activeEntity.key) ||
-                        activeEntity.totalPlays}
+                      {libraryTotals.plays}
                     </div>
                     <span className="text-[10px] text-slate-500 dark:text-slate-400">
                       Historial persistido en PC
@@ -1980,10 +1992,16 @@ export const ExplorerView: React.FC = () => {
                     <div>
                       <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
                         <BarChart3 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                        <span>Estadísticas de la biblioteca</span>
+                        <span>
+                          Estadísticas de {activeEntity?.key ?? "la biblioteca"}
+                        </span>
                       </h3>
                       <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
-                        Basado en tus reproducciones. Una pista con varios valores suma en cada categoría.
+                        Basado en tus reproducciones de{" "}
+                        {activeEntity
+                          ? getEntityLabels(activeEntity.kind).singular.toLowerCase()
+                          : "la biblioteca"}
+                        . Una pista con varios valores suma en cada categoría.
                       </p>
                     </div>
                     <div className="flex items-center gap-3 font-mono text-[10px] text-slate-500 dark:text-slate-400">
@@ -2004,9 +2022,11 @@ export const ExplorerView: React.FC = () => {
 
                   <div className="p-3.5 space-y-3">
                     <div className="flex flex-wrap gap-1">
-                      {STAT_DIMENSIONS.map((dimension) => {
+                      {STAT_DIMENSIONS.filter((dimension) =>
+                        entityDimensions.includes(dimension.key)
+                      ).map((dimension) => {
                         const Icon = dimension.icon;
-                        const isActive = statDimension === dimension.key;
+                        const isActive = effectiveStatDimension === dimension.key;
                         return (
                           <button
                             key={dimension.key}
@@ -2090,7 +2110,7 @@ export const ExplorerView: React.FC = () => {
                             2,
                             Math.round((value / maxCategoryValue) * 100)
                           );
-                          const colors = STAT_COLORS[statDimension];
+                          const colors = STAT_COLORS[effectiveStatDimension];
                           return (
                             <div key={item.name}>
                               <div className="flex items-center justify-between gap-2 text-xs">
