@@ -49,6 +49,7 @@
 - [x] **Metadatos multivalor:** género, sello, cantantes, grupos, compositores y voz se separan por `;` para contar, agrupar y comparar; el valor original se conserva en el tag (`DEC-037`).
 - [x] **Estadísticas de biblioteca por categoría:** géneros, cantantes, grupos, años y sellos, con reproducciones/pistas únicas, búsqueda y Top 10/20/50 (`DEC-039`).
 - [x] **Explorador por entidad y afinidad musical:** pestañas adaptativas, estadísticas filtradas y afinidad entre entidades del mismo tipo, con distribución de géneros para álbumes (`DEC-040`).
+- [x] **Barrido progresivo de la letra en karaoke:** estilo alternativo al resaltado, con avance anclado al audio, recorte por palabra y preferencia persistida (`DEC-041`).
 - [ ] **Efectos de Audio Complementarios en AIMP:** Implementación de simulación acústica de sala/reverberación para vinilos históricos mediante convolución Web Audio.
 - [ ] **Control de Pitch / Velocidad Fina:** Ajuste de velocidad de reproducción para corregir transferencias de 45 RPM aceleradas o ralentizadas.
 - [x] **Refinamiento de Filtros Facetados:** filtros combinables de género, década y sello con conteos contextuales en el Explorador; estado de sesión y limpieza global. Ver [`backlog-producto.md`](./backlog-producto.md).

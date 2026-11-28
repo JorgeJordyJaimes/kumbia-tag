@@ -10,6 +10,18 @@
 
 ---
 
+## [Unreleased] — 2026-11-28
+
+### 🖌️ Karaoke — Barrido Progresivo de la Letra
+
+- **Estilo alternativo:** además del resaltado de línea completa, la letra puede pintarse de izquierda a derecha mientras se canta. El texto pendiente queda en gris y el color elegido avanza con el reloj del audio.
+- **Sincronización:** el barrido se ancla al tiempo real de reproducción y respeta pausa, seek y cambios de velocidad. Cada palabra se recorta por separado para que una línea partida en dos filas se pinte en orden de lectura; los silencios largos tienen un tope de 10 s.
+- **Controles:** selector **Animación de la Letra** en los ajustes del Reproductor y botón rápido en la barra del escenario. La preferencia se guarda en `localStorage` y el resaltado sigue siendo el predeterminado.
+- **Accesibilidad:** con `prefers-reduced-motion`, el verso se pinta completo de inmediato, sin animación.
+- **Pruebas:** `karaokeUtils.test.ts` cubre segmentos, topes y fracciones; el bloque queda en 18 archivos y 131 casos.
+
+---
+
 ## [0.7.0] — 2026-11-28
 
 ### 🎤 Calibración de Estrofas con Letras Reales (PEND-005)

@@ -335,6 +335,14 @@
 
 ---
 
+### `DEC-041` - Barrido Progresivo de la Letra como Estilo Alternativo
+- **Fecha:** 2026-11-28 · **Estado:** `CONFIRMADA · IMPLEMENTADO`
+- **Contexto:** El karaoke iluminaba la línea activa completa. El propietario pidió una alternativa donde la letra se pinte de izquierda a derecha al ritmo de la canción, sin abandonar el resaltado actual.
+- **Decisión:** Se añade `karaokeLyricStyle` (`highlight` | `wipe`) a `useSettingsStore`, persistido en `localStorage` y con `highlight` por defecto. `KaraokeStage` calcula `lineEndTimes`; `getWipeProgress` limita el avance a `MAX_WIPE_SECONDS` (10 s) y `getSegmentFill` reparte el progreso por palabra para que una línea partida en dos filas se pinte en orden de lectura. `LyricWipeText` superpone dos capas y recorta la pintada con `clip-path`, animando por `requestAnimationFrame` anclado al reloj de audio, sin re-render de React. El control está en los ajustes del Reproductor y en la barra flotante del escenario.
+- **Consecuencias:** El efecto respeta pausa, seek y velocidad sin desincronizarse; con `prefers-reduced-motion` se pinta completo. El resaltado sigue siendo el predeterminado y ninguna letra guardada cambia. No hay timestamps por palabra: el barrido es lineal dentro de cada verso.
+
+---
+
 ## 2. Actualizar cuando
 
 - Se tome una nueva decisión técnica, de arquitectura o de diseño de interfaz.
