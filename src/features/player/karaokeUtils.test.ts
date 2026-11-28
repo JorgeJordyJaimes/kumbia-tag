@@ -11,6 +11,7 @@ import {
   LINE_END_MARGIN,
   MAX_WIPE_SECONDS,
   parseTimestampInput,
+  resolveEndTarget,
   splitWipeSegments,
 } from "./karaokeUtils";
 import type { LyricLine } from "../../services/lyricsService";
@@ -210,6 +211,33 @@ describe("findEndAnchorIndex", () => {
   it("no cruza a la siguiente línea cantada", () => {
     const lines = [line(10, "Hola"), line(12, "Mundo"), line(14, "", "anchor")];
     expect(findEndAnchorIndex(lines, 0)).toBe(-1);
+  });
+});
+
+describe("resolveEndTarget", () => {
+  const lines = [
+    line(10, "Uno"),
+    line(14, "", "anchor"),
+    line(20, "Dos"),
+    line(24, "♪", "instrumental"),
+    line(30, "♫", "note"),
+    line(-1, "Sin tiempo"),
+  ];
+
+  it("prefiere el verso que suena", () => {
+    expect(resolveEndTarget(lines, 2, 0)).toBe(2);
+  });
+
+  it("cae al verso seleccionado si el activo es un marcador", () => {
+    expect(resolveEndTarget(lines, 1, 0)).toBe(0);
+    expect(resolveEndTarget(lines, 3, 2)).toBe(2);
+    expect(resolveEndTarget(lines, 4, 0)).toBe(0);
+  });
+
+  it("devuelve -1 si no hay un verso válido", () => {
+    expect(resolveEndTarget(lines, -1, null)).toBe(-1);
+    expect(resolveEndTarget(lines, 5, null)).toBe(-1);
+    expect(resolveEndTarget([], 0, 0)).toBe(-1);
   });
 });
 

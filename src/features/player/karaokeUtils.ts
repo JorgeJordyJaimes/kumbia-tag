@@ -1,5 +1,9 @@
 import type { LyricLine } from "../../services/lyricsService";
-import { isAnchorLine } from "../../services/lyricsService";
+import {
+  isAnchorLine,
+  isInstrumentalLine,
+  isNoteLine,
+} from "../../services/lyricsService";
 
 export type KaraokeStageMode = "normal" | "edit" | "tap_record";
 
@@ -135,6 +139,27 @@ export function findEndAnchorIndex(
     const candidate = lines[index];
     if (!isAnchorLine(candidate)) break;
     if (candidate.time > line.time) return index;
+  }
+  return -1;
+}
+
+/**
+ * Elige el verso al que se le fija el fin: primero el que suena y, si no hay,
+ * el seleccionado. Ignora anclas, notas, pasajes y líneas sin tiempo.
+ */
+export function resolveEndTarget(
+  lines: LyricLine[],
+  activeIndex: number,
+  selectedIndex: number | null
+): number {
+  for (const index of [activeIndex, selectedIndex]) {
+    if (index == null || index < 0 || index >= lines.length) continue;
+    const line = lines[index];
+    if (!line || line.time < 0) continue;
+    if (isAnchorLine(line) || isNoteLine(line) || isInstrumentalLine(line)) {
+      continue;
+    }
+    return index;
   }
   return -1;
 }

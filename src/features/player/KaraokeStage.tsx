@@ -19,6 +19,7 @@ import {
   Paintbrush,
   Highlighter,
   Flag,
+  LogOut,
 } from "lucide-react";
 import {
   LyricLine,
@@ -39,8 +40,8 @@ import {
   getLineEndInfos,
   LINE_END_MARGIN,
   parseTimestampInput,
+  resolveEndTarget,
   type KaraokeStageMode as StageMode,
-  type LineEndInfo,
 } from "./karaokeUtils";
 import { groupStanzas } from "./stanzaUtils";
 import { StanzaLyricsView } from "./StanzaLyricsView";
@@ -57,22 +58,6 @@ interface KaraokeStageProps {
   onFetchOnline?: () => void;
   isLoadingLyrics?: boolean;
   isLaptop?: boolean;
-}
-
-function describeLineEnd(info: LineEndInfo | undefined, lineTime: number): string {
-  const end = formatMmSsCc(info?.end ?? lineTime);
-  if (info?.source === "manual") {
-    return `Fin manual: ${end}. Clic para editarlo.`;
-  }
-  if (info?.source === "duration") {
-    return `Fin automático: ${end} (duración de la pista). Clic para fijar uno manual.`;
-  }
-  if (info?.source === "fallback") {
-    return `Fin automático: ${end} (reserva de 10 s). Clic para fijar uno manual.`;
-  }
-  return `Fin automático: ${end} (siguiente línea − ${Math.round(
-    LINE_END_MARGIN * 1000
-  )} ms). Clic para fijar uno manual.`;
 }
 
 const KaraokeStageComponent: React.FC<KaraokeStageProps> = ({
@@ -210,6 +195,15 @@ const KaraokeStageComponent: React.FC<KaraokeStageProps> = ({
       ? syncDraftLines
       : lines;
   const markedCount = currentLines.filter((l) => l.time >= 0).length;
+
+  // Verso al que apunta el botón «Finalizar verso»: el que suena o el elegido.
+  const finalizeTargetIndex =
+    stageMode === "edit"
+      ? resolveEndTarget(currentLines, activeSoundingIndex, selectedEditIndex)
+      : -1;
+  const canFinalizeVerse =
+    finalizeTargetIndex >= 0 &&
+    currentTime > (currentLines[finalizeTargetIndex]?.time ?? Infinity);
   const isStanzaNormal = stageMode === "normal";
   const stanzaGrouping = useMemo(
     () => groupStanzas(currentLines, synced),
@@ -569,6 +563,12 @@ const KaraokeStageComponent: React.FC<KaraokeStageProps> = ({
     applyLineEndSeconds(idx, usePlayerStore.getState().currentTime);
   };
 
+  const finalizeSoundingLine = (e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
+    if (!canFinalizeVerse || finalizeTargetIndex < 0) return;
+    applyLineEndSeconds(finalizeTargetIndex, usePlayerStore.getState().currentTime);
+  };
+
   const clearManualLineEnd = (idx: number, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
     const anchorIndex = findEndAnchorIndex(syncDraftLines, idx);
@@ -890,10 +890,10 @@ const KaraokeStageComponent: React.FC<KaraokeStageProps> = ({
                   type="button"
                   onClick={exitMode}
                   className={`flex items-center gap-1 ${isLaptop ? "px-2 py-1 text-[11px]" : "px-2.5 py-1.5 text-xs"} rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/30 text-sky-600 dark:text-sky-300 hover:text-sky-700 dark:hover:text-white font-semibold transition active:scale-95`}
-                  title="Finalizar edición manteniendo los cambios en pantalla"
+                  title="Salir de la edición manteniendo los cambios en pantalla"
                 >
-                  <Check className="w-3.5 h-3.5 text-sky-500 dark:text-sky-400" />
-                  <span>Finalizar</span>
+                  <LogOut className="w-3.5 h-3.5 text-sky-500 dark:text-sky-400" />
+                  <span>Salir</span>
                 </button>
               </div>
             ) : (
@@ -964,14 +964,32 @@ const KaraokeStageComponent: React.FC<KaraokeStageProps> = ({
               Modo Edición Milimétrica:
             </span>
             <span className="text-slate-200">
-              Usa <span className="font-bold text-amber-300 font-mono">-50ms / +50ms</span> para corregir reflejos. Pulsa <span className="font-bold text-emerald-300 font-mono">▶ Escuchar</span> para pre-escuchar el compás editado.
+              Usa <span className="font-bold text-amber-300 font-mono">-50ms / +50ms</span> para corregir reflejos. Pulsa <span className="font-bold text-emerald-300 font-mono">▶ Escuchar</span> para pre-escuchar el compás editado. Con el estilo <span className="font-bold text-fuchsia-300">Barrido</span>, pulsa <span className="font-bold text-fuchsia-300">Finalizar verso</span> al terminar la frase.
             </span>
           </div>
 
-          <div className="flex items-center gap-1.5 font-mono text-[11px]">
+          <div className="flex items-center gap-2 font-mono text-[11px]">
             <span className="px-1.5 py-0.5 rounded bg-black/50 text-sky-300 border border-sky-500/30 font-bold">
               Tiempo Audio: {formatMmSsCc(currentTime)}
             </span>
+            {karaokeLyricStyle === "wipe" && (
+              <button
+                type="button"
+                onClick={finalizeSoundingLine}
+                disabled={!canFinalizeVerse}
+                className={`flex items-center gap-1.5 ${isLaptop ? "px-2.5 py-1 text-[11px]" : "px-3 py-1.5 text-xs"} rounded-lg bg-fuchsia-500 hover:bg-fuchsia-400 text-slate-950 font-bold transition disabled:opacity-40 active:scale-95 shadow`}
+                title={
+                  canFinalizeVerse
+                    ? `Fijar el fin del verso #${finalizeTargetIndex + 1} en ${formatMmSsCc(
+                        currentTime
+                      )}`
+                    : "Reproduce la canción hasta el final de una frase para poder finalizarla"
+                }
+              >
+                <Flag className="w-3.5 h-3.5" />
+                <span>Finalizar verso</span>
+              </button>
+            )}
           </div>
         </div>
       ) : stageMode === "tap_record" ? (
@@ -1266,7 +1284,8 @@ const KaraokeStageComponent: React.FC<KaraokeStageProps> = ({
                           )}
 
                           {/* Fin del barrido: manual o automático */}
-                          {!isAnchorLine(line) &&
+                          {karaokeLyricStyle === "wipe" &&
+                            !isAnchorLine(line) &&
                             !isNoteLine(line) &&
                             !isInstrumentalLine(line) &&
                             line.time >= 0 && (
@@ -1317,7 +1336,7 @@ const KaraokeStageComponent: React.FC<KaraokeStageProps> = ({
                                       <X className="w-3.5 h-3.5" />
                                     </button>
                                   </div>
-                                ) : (
+                                ) : lineEndInfos[idx]?.source === "manual" ? (
                                   <>
                                     <button
                                       type="button"
@@ -1330,48 +1349,50 @@ const KaraokeStageComponent: React.FC<KaraokeStageProps> = ({
                                           )
                                         );
                                       }}
-                                      className={`font-mono font-bold flex items-center gap-1 px-2 py-0.5 rounded border text-[10.5px] transition ${
-                                        lineEndInfos[idx]?.source === "manual"
-                                          ? "text-fuchsia-300 bg-fuchsia-950/40 border-fuchsia-500/40 hover:text-fuchsia-200"
-                                          : "text-slate-400 bg-black/40 border-white/10 hover:text-fuchsia-300"
-                                      }`}
-                                      title={describeLineEnd(
-                                        lineEndInfos[idx],
-                                        line.time
-                                      )}
+                                      className="font-mono font-bold flex items-center gap-1 px-2 py-0.5 rounded border text-[10.5px] text-fuchsia-300 bg-fuchsia-950/40 border-fuchsia-500/40 hover:text-fuchsia-200 transition"
+                                      title={`Fin manual: ${formatMmSsCc(
+                                        lineEndInfos[idx]?.end ?? line.time
+                                      )}. Clic para editarlo.`}
                                     >
                                       <Flag className="w-3 h-3" />
                                       <span>
-                                        {lineEndInfos[idx]?.source === "manual"
-                                          ? `Fin ${formatMmSsCc(
-                                              lineEndInfos[idx]?.end ??
-                                                line.time
-                                            )}`
-                                          : "Fin Auto"}
+                                        Fin{" "}
+                                        {formatMmSsCc(
+                                          lineEndInfos[idx]?.end ?? line.time
+                                        )}
                                       </span>
                                     </button>
-                                    {lineEndInfos[idx]?.source === "manual" ? (
-                                      <button
-                                        type="button"
-                                        onClick={(e) =>
-                                          clearManualLineEnd(idx, e)
-                                        }
-                                        className="text-slate-500 hover:text-red-400 p-0.5 rounded transition"
-                                        title="Quitar el fin manual y volver al automático"
-                                      >
-                                        <X className="w-3.5 h-3.5" />
-                                      </button>
-                                    ) : (
-                                      <button
-                                        type="button"
-                                        onClick={(e) => snapLineEndToNow(idx, e)}
-                                        className="text-slate-500 hover:text-fuchsia-300 p-0.5 rounded transition"
-                                        title="Fijar el fin de este verso en el tiempo que suena ahora"
-                                      >
-                                        <Clock className="w-3.5 h-3.5" />
-                                      </button>
-                                    )}
+                                    <button
+                                      type="button"
+                                      onClick={(e) =>
+                                        clearManualLineEnd(idx, e)
+                                      }
+                                      className="flex items-center gap-0.5 text-slate-500 hover:text-fuchsia-300 px-1 py-0.5 rounded transition text-[10px] font-mono"
+                                      title="Quitar el fin manual y volver al automático"
+                                    >
+                                      <Undo2 className="w-3 h-3" />
+                                      <span>Auto</span>
+                                    </button>
                                   </>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => snapLineEndToNow(idx, e)}
+                                    disabled={currentTime <= line.time}
+                                    className="font-mono font-bold flex items-center gap-1 px-2 py-0.5 rounded border text-[10.5px] text-fuchsia-300 bg-fuchsia-500/15 border-fuchsia-500/40 hover:bg-fuchsia-500/25 hover:text-white transition disabled:opacity-40 disabled:hover:bg-fuchsia-500/15"
+                                    title={
+                                      currentTime > line.time
+                                        ? `Finalizar el barrido de este verso en el tiempo actual (${formatMmSsCc(
+                                            currentTime
+                                          )}). Fin automático actual: ${formatMmSsCc(
+                                            lineEndInfos[idx]?.end ?? line.time
+                                          )}.`
+                                        : "Reproduce este verso para poder fijar su final"
+                                    }
+                                  >
+                                    <Flag className="w-3 h-3" />
+                                    <span>Finalizar</span>
+                                  </button>
                                 )}
                               </div>
                             )}
