@@ -1,9 +1,32 @@
 import { ipc } from "../lib/ipc";
 
+export type LyricLineKind = "lyric" | "instrumental" | "note" | "anchor";
+
 export interface LyricLine {
   time: number; // in seconds (-1 for plain un-timed lines)
   text: string;
   isStanzaStart?: boolean;
+  kind?: LyricLineKind;
+}
+
+/** Clasifica el texto de una línea: los símbolos son marcadores explícitos. */
+export function classifyLyricText(text: string): LyricLineKind {
+  const trimmed = text.trim();
+  if (trimmed === "♪") return "instrumental";
+  if (trimmed === "♫") return "note";
+  return "lyric";
+}
+
+export function isAnchorLine(line: LyricLine): boolean {
+  return line.kind === "anchor" || (line.time >= 0 && line.text.trim() === "");
+}
+
+export function isInstrumentalLine(line: LyricLine): boolean {
+  return line.kind === "instrumental" || line.text.trim() === "♪";
+}
+
+export function isNoteLine(line: LyricLine): boolean {
+  return line.kind === "note" || line.text.trim() === "♫";
 }
 
 export interface LyricsResult {
@@ -49,6 +72,9 @@ export function parseLrc(content: string, trackDuration?: number): LyricsResult 
     if (matches.length > 0) {
       hasValidTimestamps = true;
       const text = trimmed.replace(timeRegex, "").trim();
+      const kind: LyricLineKind =
+        text === "" ? "anchor" : classifyLyricText(text);
+      let stanzaStart = kind === "anchor" ? false : pendingStanzaBreak;
 
       for (const m of matches) {
         const hours = m[1] ? parseInt(m[1], 10) : 0;
@@ -60,9 +86,16 @@ export function parseLrc(content: string, trackDuration?: number): LyricsResult 
 
         resultLines.push({
           time: totalSeconds,
-          text: text || "♪",
-          isStanzaStart: pendingStanzaBreak,
+          text,
+          isStanzaStart: stanzaStart,
+          kind,
         });
+        stanzaStart = false;
+      }
+
+      // Un ancla de tiempo no consume el corte de estrofa pendiente: el
+      // siguiente verso cantado es el que debe abrir la estrofa.
+      if (kind !== "anchor") {
         pendingStanzaBreak = false;
       }
     } else {
@@ -71,6 +104,7 @@ export function parseLrc(content: string, trackDuration?: number): LyricsResult 
         time: -1,
         text: trimmed,
         isStanzaStart: pendingStanzaBreak,
+        kind: classifyLyricText(trimmed),
       });
       pendingStanzaBreak = false;
     }
@@ -92,6 +126,7 @@ export function parseLrc(content: string, trackDuration?: number): LyricsResult 
       time: parseFloat((intro + i * step).toFixed(2)),
       text: l.text,
       isStanzaStart: l.isStanzaStart,
+      kind: l.kind,
     }));
 
     return {
@@ -140,8 +175,9 @@ export function findActiveLineIndex(
 
   let activeIndex = -1;
   for (let i = 0; i < lines.length; i++) {
-    const lineTime = lines[i].time;
-    if (lineTime >= 0 && lineTime <= adjustedTime) {
+    const line = lines[i];
+    if (isAnchorLine(line)) continue;
+    if (line.time >= 0 && line.time <= adjustedTime) {
       activeIndex = i;
     }
   }
@@ -167,7 +203,11 @@ export function formatLinesToLrc(lines: LyricLine[]): string {
       const secs = Math.floor(totalSec % 60);
       const hundredths = Math.floor((totalSec % 1) * 100);
       const tag = `[${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}.${String(hundredths).padStart(2, "0")}]`;
-      parts.push(`${tag} ${l.text}`);
+      if (isAnchorLine(l) || l.text.trim() === "") {
+        parts.push(tag);
+      } else {
+        parts.push(`${tag} ${l.text}`);
+      }
     }
   }
   return parts.join("\n");

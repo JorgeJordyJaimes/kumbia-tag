@@ -49,7 +49,7 @@ El frontend no llama a `invoke` de forma dispersa: **toda** la comunicación pas
 - `AudioMetadata`: entidad completa descrita en [`modelo-de-datos.md`](./modelo-de-datos.md).
 - `MetadataUpdate`: subconjunto de campos editables; los campos ausentes (`None`) no se tocan.
 - `BatchOperationReport`: `total`, `succeeded`, `failed`, `errors[]` con `{ path, error }`.
-- `ParsedLyrics`: `synced`, `lines[]` con `{ time, text, isStanzaStart }` y `raw`; `time = -1` identifica una línea sin sincronizar.
+- `ParsedLyrics`: `synced`, `lines[]` con `{ time, text, isStanzaStart, kind }` y `raw`; `time = -1` identifica una línea sin sincronizar; `kind` es `lyric`, `instrumental`, `note` o `anchor`.
 - `RenamePreview`: `original_path`, `current_filename`, `new_filename`, `new_path`, `has_conflict`, `error?`.
 - `SingleRenameResult`: `new_path`, `new_filename`.
 - `VirtualDjParseResult`: contadores, `matches[]` y `unmatched_tracks[]`.

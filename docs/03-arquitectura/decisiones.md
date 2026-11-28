@@ -190,7 +190,7 @@
 ---
 
 ### `DEC-023` - Nota Instrumental Derivada, sin Marcas en el LRC
-- **Fecha:** 2026-11-23 · **Estado:** `CONFIRMADA · IMPLEMENTADO`
+- **Fecha:** 2026-11-23 · **Estado:** `OBSOLETA · SUSTITUIDA POR DEC-036`
 - **Contexto:** Hay letras que terminan mucho antes del final del tema y pasajes instrumentales largos entre versos. La última frase quedaba congelada y el video parecía detenido.
 - **Decisión:** La nota se deriva en memoria: un hueco existe cuando la distancia entre dos inicios de verso supera `max(8 s, 2.5 × mediana)`, y hay cola cuando `duración − inicio del último verso` supera ese umbral. La nota ocupa el slot activo 3,5 s después del inicio de la última línea, para no ocultar la frase final; luego esta pasa al slot anterior, atenuada. No se escriben marcas en el LRC ni en los tags, y `parseLrc` no cambia.
 - **Consecuencias:** `instrumentalGap.ts` concentra la lógica pura y sus pruebas; `KaraokeNote.tsx` anima un solo elemento por rAF. Sin BPM válido, el latido usa 4 s y amplitud 0.04.
@@ -291,6 +291,14 @@
 - **Evidencia:** `RN-D-0002` registra **240 FPS**, **p95 4,2 ms**, **0 tareas largas** y heap JS de 62,9 MB (techo del monitor de 240 Hz). `RN-L-0004` registra **60 FPS enchufada / 59 FPS a batería**, **p95 17,1 / 17,3 ms** y **0 tareas largas** en la laptop con Radeon 610M, saturado el refresco de 60 Hz. `E3` también quedó en 240 FPS / 4,3 ms en EQ-D01; en EQ-L01 quedó en 45 FPS enchufada / 28 FPS a batería, pero el análisis A/B mostró que no es un coste de efectos visuales.
 - **Decisión:** **No implementar la fase 2 canvas/WebGL.** Se conserva el render DOM/CSS y la fase 1 nativa de parsing. Añadir un motor de render nuevo no aportaría una mejora medible ni en el equipo de escritorio ni en la laptop, y elevaría el riesgo de regresión visual.
 - **Consecuencias:** El ítem 5b del backlog queda como `[-]` (no justificado en EQ-D01 **ni en EQ-L01**). La conclusión cubre ahora los niveles B y C. Solo se reevaluaría si `E17` falla en un equipo **nivel A** (8 GB) real. El hallazgo de `E3` en la laptop (nivel `min` más lento que `full`) se trata aparte como defecto propio, no como motivo de fase 2.
+
+---
+
+### `DEC-036` - Anclas de Tiempo y Marcadores Manuales de Pasaje y Nota
+- **Fecha:** 2026-11-27 · **Estado:** `CONFIRMADA · IMPLEMENTADO` · **Sustituye:** `DEC-023`
+- **Contexto:** Las letras exportadas de Amazon Music usan líneas con timestamp y sin texto (`[00:21.95]`) como anclas de tiempo o delimitadores de frase. `parseLrc` las convertía en `♪`, y `groupStanzas` las trataba como pasajes instrumentales: una canción podía pasar de sus estrofas reales a 85 bloques falsos. Además, la nota flotante se derivaba de la mediana de los huecos, sin control del propietario.
+- **Decisión:** Se distinguen cuatro tipos de línea: `lyric` (texto cantado), `anchor` (timestamp sin texto; no se renderiza), `instrumental` (`♪`, pasaje explícito) y `note` (`♫`, nota explícita). El editor de timestamps incorpora dos botones para insertar `♪` o `♫` en el tiempo actual. La nota manual empieza en su timestamp y dura hasta la siguiente línea con tiempo, o hasta el final si no hay otra. **Se elimina la nota automática por mediana y huecos**; `instrumentalGap.ts` se sustituye por `noteAnimation.ts`, que solo conserva la animación de entrada y latido.
+- **Consecuencias:** `parseLrc` y el parser nativo de Rust comparten la misma semántica; `groupStanzas` ignora anclas y notas para el tope de 6 versos; `StanzaView` renderiza `KaraokeNote` desde la línea `♫`; el LRC guarda `[mm:ss.xx] ♪`, `[mm:ss.xx] ♫` y `[mm:ss.xx]` para las anclas. Las letras antiguas que dependían de la nota automática ya no la muestran hasta que el propietario la inserte. PEND-005 puede calibrarse después con datos limpios.
 
 ---
 

@@ -17,7 +17,13 @@ import {
   Zap,
   Sliders,
 } from "lucide-react";
-import { LyricLine, findActiveLineIndex } from "../../services/lyricsService";
+import {
+  LyricLine,
+  findActiveLineIndex,
+  isAnchorLine,
+  isInstrumentalLine,
+  isNoteLine,
+} from "../../services/lyricsService";
 import { usePlayerStore } from "../../stores/usePlayerStore";
 import { useNavigationStore } from "../../stores/useNavigationStore";
 import { SpectrumVisualizer } from "../../components/SpectrumVisualizer";
@@ -27,11 +33,6 @@ import { KARAOKE_LYRIC_COLORS } from "./lyricColors";
 import { formatMmSsCc, type KaraokeStageMode as StageMode } from "./karaokeUtils";
 import { groupStanzas } from "./stanzaUtils";
 import { StanzaLyricsView } from "./StanzaLyricsView";
-import {
-  analyzeInstrumentalGaps,
-  getDisplayStateForActiveIndex,
-  isNoteVisible,
-} from "./instrumentalGap";
 
 interface KaraokeStageProps {
   lines: LyricLine[];
@@ -51,7 +52,6 @@ const KaraokeStageComponent: React.FC<KaraokeStageProps> = ({
   lines,
   activeIndex,
   synced,
-  duration = 0,
   bpm = null,
   onSeek,
   onFetchOnline,
@@ -60,7 +60,6 @@ const KaraokeStageComponent: React.FC<KaraokeStageProps> = ({
 }) => {
   const viewportRef = useRef<HTMLDivElement>(null);
   const lineRefs = useRef<(HTMLElement | null)[]>([]);
-  const noteRef = useRef<HTMLElement | null>(null);
   const [translateY, setTranslateY] = useState<number>(0);
   const [userScrolling, setUserScrolling] = useState<boolean>(false);
   const scrollTimeoutRef = useRef<number | null>(null);
@@ -172,70 +171,25 @@ const KaraokeStageComponent: React.FC<KaraokeStageProps> = ({
     [currentLines, synced]
   );
 
-  // Huecos instrumentales derivados (sin tocar LRC ni tags). La nota ocupa el
-  // slot activo cuando el estado es Gap o Tail; nunca convive con una línea activa.
-  const gapAnalysis = useMemo(
-    () => analyzeInstrumentalGaps(currentLines, duration, synced),
-    [currentLines, duration, synced]
-  );
-  const [noteVisible, setNoteVisible] = useState(false);
-  const rawDisplayState = useMemo(
-    () => getDisplayStateForActiveIndex(activeIndex, gapAnalysis, synced),
-    [activeIndex, gapAnalysis, synced]
-  );
-  const displayState = useMemo(
-    () =>
-      noteVisible
-        ? rawDisplayState
-        : ({ kind: "active", index: activeIndex } as const),
-    [noteVisible, rawDisplayState, activeIndex]
-  );
-  const noteInfo = useMemo(() => {
-    if (displayState.kind === "gap") {
-      const gap = gapAnalysis.gaps.find(
-        (item) => item.since === displayState.since
-      );
-      return gap ? { lineIndex: gap.lineIndex, since: gap.since } : null;
+  // Fin de cada nota manual: la siguiente línea con tiempo (se saltan anclas).
+  // Si no hay siguiente, la nota se mantiene hasta el final de la canción.
+  const noteEndTimes = useMemo(() => {
+    const ends: (number | null)[] = new Array(currentLines.length).fill(null);
+    for (let i = 0; i < currentLines.length; i++) {
+      if (!isNoteLine(currentLines[i])) continue;
+      for (let j = i + 1; j < currentLines.length; j++) {
+        if (isAnchorLine(currentLines[j])) continue;
+        if (currentLines[j].time > currentLines[i].time) {
+          ends[i] = currentLines[j].time;
+          break;
+        }
+      }
     }
-    if (displayState.kind === "tail") {
-      return gapAnalysis.tail
-        ? { lineIndex: gapAnalysis.tail.lineIndex, since: gapAnalysis.tail.since }
-        : null;
-    }
-    return null;
-  }, [displayState, gapAnalysis]);
+    return ends;
+  }, [currentLines]);
 
-  // Índice de foco: fraccionario cuando la nota se intercala entre dos versos.
-  const focusIndex = noteInfo
-    ? displayState.kind === "gap"
-      ? noteInfo.lineIndex + 0.5
-      : currentLines.length
-    : activeIndex;
-  const stanzaFocusIndex = noteInfo ? noteInfo.lineIndex : activeIndex;
-
-  // La nota espera un momento para que la última frase se cante antes de ceder
-  // el slot. Se consulta el tiempo de canción sin suscribirse a cada timeupdate.
-  useEffect(() => {
-    if (stageMode !== "normal") {
-      setNoteVisible(false);
-      return;
-    }
-    const check = () => {
-      const state = getDisplayStateForActiveIndex(
-        activeIndex,
-        gapAnalysis,
-        synced
-      );
-      const visible = isNoteVisible(
-        usePlayerStore.getState().currentTime,
-        state
-      );
-      setNoteVisible((prev) => (prev === visible ? prev : visible));
-    };
-    check();
-    const id = window.setInterval(check, 250);
-    return () => window.clearInterval(id);
-  }, [activeIndex, gapAnalysis, synced, stageMode]);
+  const focusIndex = activeIndex;
+  const stanzaFocusIndex = activeIndex;
 
   // 1. Recalcular desplazamiento automático
   useEffect(() => {
@@ -253,10 +207,7 @@ const KaraokeStageComponent: React.FC<KaraokeStageProps> = ({
     }
 
     const viewport = viewportRef.current;
-    const isNote = stageMode === "normal" && noteInfo !== null;
-    const targetEl = isNote
-      ? noteRef.current || lineRefs.current[targetIndex] || lineRefs.current[0]
-      : lineRefs.current[targetIndex] || lineRefs.current[0];
+    const targetEl = lineRefs.current[targetIndex] || lineRefs.current[0];
 
     if (!viewport || !targetEl) {
       setTranslateY(0);
@@ -278,7 +229,7 @@ const KaraokeStageComponent: React.FC<KaraokeStageProps> = ({
 
     const targetOffset = computeOffset();
     setTranslateY((prev) => (Math.abs(prev - (-targetOffset)) > 0.5 ? -targetOffset : prev));
-  }, [activeIndex, activeSoundingIndex, currentSyncIndex, selectedEditIndex, synced, userScrolling, stageMode, isLaptop, stanzaGrouping, noteInfo]);
+  }, [activeIndex, activeSoundingIndex, currentSyncIndex, selectedEditIndex, synced, userScrolling, stageMode, isLaptop, stanzaGrouping]);
 
   // 2. Control de rueda del ratón manual con reanudación automática tras 3.2s
   const handleWheel = (e: React.WheelEvent) => {
@@ -302,10 +253,7 @@ const KaraokeStageComponent: React.FC<KaraokeStageProps> = ({
         : activeIndex;
 
     const viewport = viewportRef.current;
-    const targetEl =
-      stageMode === "normal" && noteInfo
-        ? noteRef.current
-        : lineRefs.current[targetIndex];
+    const targetEl = lineRefs.current[targetIndex];
     if (viewport && targetEl) {
       const viewportHeight = viewport.clientHeight;
       const lineTop = targetEl.offsetTop;
@@ -406,7 +354,7 @@ const KaraokeStageComponent: React.FC<KaraokeStageProps> = ({
   // 5. Reiniciar todos los timestamps a cero (Reset All)
   const handleResetAllTimestamps = () => {
     if (window.confirm("¿Deseas reiniciar todos los timestamps de esta canción a cero para calibrar desde el inicio?")) {
-      const reset = (lines.length > 0 ? lines : syncDraftLines).map((l) => ({ text: l.text, time: -1 }));
+      const reset = (lines.length > 0 ? lines : syncDraftLines).map((l) => ({ ...l, time: -1 }));
       setSyncDraftLines(reset);
       updateLyricLinesDraft(reset);
       setCurrentSyncIndex(0);
@@ -446,6 +394,40 @@ const KaraokeStageComponent: React.FC<KaraokeStageProps> = ({
     const updated = syncDraftLines.map((l, i) => (i === idx ? { ...l, time: -1 } : l));
     setSyncDraftLines(updated);
     updateLyricLinesDraft(updated);
+  };
+
+  // 8b. Insertar un marcador explícito en el tiempo actual del audio.
+  const insertMarker = (kind: "instrumental" | "note") => {
+    const time = Math.max(
+      0,
+      parseFloat(usePlayerStore.getState().currentTime.toFixed(2))
+    );
+    const marker: LyricLine = {
+      time,
+      text: kind === "instrumental" ? "♪" : "♫",
+      kind,
+      isStanzaStart: false,
+    };
+    const base = syncDraftLines.length > 0 ? syncDraftLines : lines;
+    const next = [...base];
+    const insertAt = next.findIndex((line) => line.time > time);
+    const index = insertAt === -1 ? next.length : insertAt;
+    next.splice(index, 0, marker);
+    setSyncDraftLines(next);
+    updateLyricLinesDraft(next);
+    setSelectedEditIndex(index);
+    setCurrentSyncIndex((prev) => Math.min(prev, Math.max(0, next.length - 1)));
+  };
+
+  // 8c. Eliminar un marcador insertado por error.
+  const removeDraftLine = (idx: number, e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
+    const next = syncDraftLines.filter((_, i) => i !== idx);
+    setSyncDraftLines(next);
+    updateLyricLinesDraft(next);
+    setSelectedEditIndex(null);
+    setEditingLineIndex(null);
+    setCurrentSyncIndex((prev) => Math.min(prev, Math.max(0, next.length - 1)));
   };
 
   // 9. Micro-ajuste milimétrico (+/- milisegundos) con actualización reactiva instantánea
@@ -708,6 +690,26 @@ const KaraokeStageComponent: React.FC<KaraokeStageProps> = ({
 
           {/* Acciones de Edición o Grabación */}
           <div className="flex items-center gap-1.5 sm:gap-2">
+            <div className="flex items-center gap-1 mr-0.5 pr-1.5 border-r border-slate-200 dark:border-white/10">
+              <button
+                type="button"
+                onClick={() => insertMarker("instrumental")}
+                className={`flex items-center gap-1 ${isLaptop ? "px-1.5 py-1 text-[11px]" : "px-2 py-1.5 text-xs"} rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 font-semibold transition active:scale-95`}
+                title="Insertar un pasaje instrumental en el tiempo actual"
+              >
+                <Music2 className="w-3.5 h-3.5" />
+                <span className="hidden md:inline">Pasaje</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => insertMarker("note")}
+                className={`flex items-center gap-1 ${isLaptop ? "px-1.5 py-1 text-[11px]" : "px-2 py-1.5 text-xs"} rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-sky-700 dark:text-sky-300 font-semibold transition active:scale-95`}
+                title="Insertar una nota musical en el tiempo actual"
+              >
+                <Music2 className="w-3.5 h-3.5" />
+                <span className="hidden md:inline">Nota</span>
+              </button>
+            </div>
             {stageMode === "edit" ? (
               <div className="flex items-center gap-1.5 sm:gap-2">
                 <button
@@ -956,10 +958,8 @@ const KaraokeStageComponent: React.FC<KaraokeStageProps> = ({
                 grouping={stanzaGrouping}
                 focusIndex={focusIndex}
                 stanzaFocusIndex={stanzaFocusIndex}
-                noteLineIndex={noteInfo ? noteInfo.lineIndex : -1}
-                noteSince={noteInfo ? noteInfo.since : 0}
-                noteBpm={bpm}
-                noteRef={noteRef}
+                noteEndTimes={noteEndTimes}
+                bpm={bpm}
                 synced={synced}
                 isLaptop={isLaptop}
                 userScrolling={userScrolling}
@@ -1034,10 +1034,15 @@ const KaraokeStageComponent: React.FC<KaraokeStageProps> = ({
                         : "text-xl sm:text-2xl md:text-3xl font-semibold text-center"
                     }`}
                   >
-                    {line.text === "♪" ? (
+                    {isInstrumentalLine(line) ? (
                       <span className="inline-flex items-center justify-center gap-2 px-4 py-1.5 rounded-full bg-emerald-500/15 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-xs sm:text-sm font-mono font-bold tracking-wider border border-emerald-500/30 shadow-sm mx-auto">
                         <Music2 className="w-4 h-4 animate-pulse" />
                         <span>Pasaje Instrumental</span>
+                      </span>
+                    ) : isNoteLine(line) ? (
+                      <span className="inline-flex items-center justify-center gap-2 px-4 py-1.5 rounded-full bg-sky-500/15 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300 text-xs sm:text-sm font-mono font-bold tracking-wider border border-sky-500/30 shadow-sm mx-auto">
+                        <Music2 className="w-4 h-4" />
+                        <span>Nota musical</span>
                       </span>
                     ) : (
                       line.text
@@ -1176,6 +1181,17 @@ const KaraokeStageComponent: React.FC<KaraokeStageProps> = ({
                           >
                             <X className="w-3.5 h-3.5" />
                           </button>
+
+                          {(isInstrumentalLine(line) || isNoteLine(line)) && (
+                            <button
+                              type="button"
+                              onClick={(e) => removeDraftLine(idx, e)}
+                              className="text-slate-500 hover:text-red-400 p-0.5 rounded transition"
+                              title="Eliminar este marcador de la letra"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
                         </div>
                       ) : (
                         /* Verso sin sincronizar en Modo Edición */
@@ -1203,6 +1219,16 @@ const KaraokeStageComponent: React.FC<KaraokeStageProps> = ({
                           >
                             ✏️ Escribir
                           </button>
+                          {(isInstrumentalLine(line) || isNoteLine(line)) && (
+                            <button
+                              type="button"
+                              onClick={(e) => removeDraftLine(idx, e)}
+                              className="text-slate-500 hover:text-red-400 p-0.5 rounded transition"
+                              title="Eliminar este marcador de la letra"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
                         </div>
                       )}
 

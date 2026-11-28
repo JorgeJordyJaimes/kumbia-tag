@@ -139,4 +139,55 @@ describe("groupStanzas", () => {
     expect(grouping.stanzas).toEqual([]);
     expect(grouping.lineToStanza).toEqual([]);
   });
+
+  it("no crea estrofas con anclas de tiempo", () => {
+    const grouping = groupStanzas([
+      line(19.41, "Óyeme Leticia"),
+      line(21.95, ""),
+      line(21.95, "esta canción"),
+      line(24.1, ""),
+      line(24.1, "óyeme Leticia"),
+    ]);
+
+    expect(grouping.stanzas).toHaveLength(1);
+    expect(grouping.stanzas[0].lines).toHaveLength(5);
+    expect(grouping.lineToStanza).toEqual([0, 0, 0, 0, 0]);
+  });
+
+  it("mantiene la nota dentro de la estrofa sin crear un bloque", () => {
+    const grouping = groupStanzas([
+      line(0, "A"),
+      line(1, "B"),
+      line(2, "♫"),
+      line(3, "C"),
+    ]);
+
+    expect(grouping.stanzas).toHaveLength(1);
+    expect(grouping.stanzas[0].lines.map((l) => l.text)).toEqual([
+      "A",
+      "B",
+      "♫",
+      "C",
+    ]);
+    expect(grouping.lineToStanza).toEqual([0, 0, 0, 0]);
+  });
+
+  it("no cuenta anclas ni notas para el tope de seis versos", () => {
+    const lines = [
+      line(0, "A"),
+      line(1, ""),
+      line(2, "B"),
+      line(3, "♫"),
+      line(4, "C"),
+      line(5, ""),
+      line(6, "D"),
+      line(7, "E"),
+      line(8, "♫"),
+      line(9, "F"),
+    ];
+    const grouping = groupStanzas(lines);
+
+    expect(grouping.stanzas).toHaveLength(1);
+    expect(grouping.stanzas[0].lines).toHaveLength(10);
+  });
 });

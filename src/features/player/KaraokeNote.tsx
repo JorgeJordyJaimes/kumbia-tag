@@ -1,10 +1,12 @@
 import React, { useEffect, useRef } from "react";
 import { Music2 } from "lucide-react";
 import { usePlayerStore } from "../../stores/usePlayerStore";
-import { getNoteVisual } from "./instrumentalGap";
+import { getNoteVisual } from "./noteAnimation";
 
 interface KaraokeNoteProps {
   since: number;
+  /** Fin de la nota: normalmente el inicio de la siguiente línea. */
+  until?: number | null;
   bpm?: number | null;
   isLaptop: boolean;
   lineRef: (element: HTMLElement | null) => void;
@@ -20,6 +22,7 @@ interface KaraokeNoteProps {
  */
 export const KaraokeNote: React.FC<KaraokeNoteProps> = ({
   since,
+  until,
   bpm,
   isLaptop,
   lineRef,
@@ -31,6 +34,13 @@ export const KaraokeNote: React.FC<KaraokeNoteProps> = ({
     if (!element) return;
 
     const apply = (songTime: number) => {
+      const hidden =
+        songTime < since || (until != null && songTime >= until);
+      if (hidden) {
+        element.style.opacity = "0";
+        element.style.transform = "scale(0.85)";
+        return;
+      }
       const { opacity, scale } = getNoteVisual(songTime, since, bpm);
       element.style.opacity = String(opacity);
       element.style.transform = `scale(${scale})`;
@@ -66,13 +76,13 @@ export const KaraokeNote: React.FC<KaraokeNoteProps> = ({
 
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [since, bpm]);
+  }, [since, until, bpm]);
 
   return (
     <div
       ref={lineRef}
       role="img"
-      aria-label="Pasaje instrumental"
+      aria-label="Nota musical"
       className={`flex items-center justify-center ${isLaptop ? "py-2" : "py-3"}`}
     >
       <span

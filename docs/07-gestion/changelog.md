@@ -12,7 +12,7 @@
 
 ## [Unreleased] — 2026-11-27
 
-> Dos recomendaciones del [backlog de producto](./backlog-producto.md) implementadas después de `0.5.0`. Pendiente: cerrar el bloque como `0.6.0` cuando el propietario lo decida.
+> Incluye las dos recomendaciones del [backlog de producto](./backlog-producto.md) y la nueva semántica de marcadores manuales de letra. Pendiente: cerrar el bloque como `0.6.0` cuando el propietario lo decida.
 
 ### 🔎 Explorador — Filtros Facetados
 
@@ -24,6 +24,13 @@
 - **Parser LRC en Rust (`parse_lyrics`):** misma semántica que `parseLrc` para timestamps estándar, comas, horas, múltiples marcas por línea, metadatos y letra plana interpolada. La carga de letras, la búsqueda online y el guardado sincronizado usan el núcleo nativo con respaldo automático a TypeScript.
 - **Sin cambio visual:** el render del karaoke sigue siendo DOM + CSS con las mismas animaciones; la fase 2 canvas/WebGL queda diferida hasta una medición que la justifique (`DEC-034`).
 
+### ✍️ Editor de Letras — Anclas, Pasajes y Notas Manuales
+
+- **Anclas de tiempo:** una línea con timestamp y sin texto (`[00:21.95]`) ya no se convierte en `♪`. Se conserva como `anchor`, no se renderiza y no cuenta como estrofa; el corte de estrofa pendiente pasa al siguiente verso. Esto elimina los pasajes instrumentales falsos de las letras exportadas de Amazon Music (`DEC-036`).
+- **Marcadores explícitos:** `♪` es un pasaje instrumental y `♫` una nota manual. El editor de timestamps incorpora los botones **♪ Pasaje** y **♫ Nota**, que insertan el marcador en el tiempo actual y lo ordenan por tiempo.
+- **Nota manual, no calculada:** la nota empieza en su timestamp y dura hasta la siguiente línea con tiempo, o hasta el final. Se elimina la detección automática por `max(8 s, 2.5 × mediana)`; `instrumentalGap.ts` se sustituye por `noteAnimation.ts`, que solo conserva la entrada y el latido.
+- **Persistencia:** `formatLinesToLrc` guarda `[mm:ss.xx]` para anclas, `[mm:ss.xx] ♪` y `[mm:ss.xx] ♫` para marcadores; el parser nativo de Rust y el de TypeScript comparten la misma semántica.
+
 ### 🧪 Medición de Rendimiento
 
 - **RN-D-0002 (EQ-D01, nivel C):** `E17` en perfil `full` durante 3 minutos dio **240 FPS, p95 4,2 ms, 0 tareas largas** y 62,9 MB de heap. `E3` dio 240 FPS / 4,3 ms con una tarea larga aislada de 53 ms. La fase 2 canvas/WebGL **no se justifica** en este equipo (`DEC-035`); se reevaluará solo si `E17` falla en una laptop nivel A/B.
@@ -32,8 +39,8 @@
 
 ### 🧪 Pruebas
 
-- 14 archivos de prueba de frontend, 99 casos. Se añadió `explorer/facets`.
-- 24 pruebas de Rust, incluidas 7 del parser LRC nativo.
+- 15 archivos de prueba de frontend, 92 casos. Se añadieron `explorer/facets`, `services/lyricsService` y `player/noteAnimation`; se retiró `player/instrumentalGap`.
+- 26 pruebas de Rust, incluidas 9 del parser LRC nativo (anclas, `♪` y `♫`).
 
 ### 📚 Documentación
 

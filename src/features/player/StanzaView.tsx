@@ -4,6 +4,11 @@ import { LyricRow } from "./LyricRow";
 import { InstrumentalPassage } from "./InstrumentalPassage";
 import { KaraokeNote } from "./KaraokeNote";
 import type { LyricColorConfig } from "./lyricColors";
+import {
+  isAnchorLine,
+  isInstrumentalLine,
+  isNoteLine,
+} from "../../services/lyricsService";
 
 interface StanzaViewProps {
   stanza: Stanza;
@@ -13,10 +18,8 @@ interface StanzaViewProps {
   /** Índice entero que decide la estrofa activa. */
   stanzaFocusIndex: number;
   /** Línea después de la cual se dibuja la nota, o -1 si no hay nota. */
-  noteLineIndex: number;
-  noteSince: number;
-  noteBpm?: number | null;
-  noteRef: React.MutableRefObject<HTMLElement | null>;
+  noteEndTimes: (number | null)[];
+  bpm?: number | null;
   synced: boolean;
   isLaptop: boolean;
   userScrolling: boolean;
@@ -35,10 +38,8 @@ export const StanzaView: React.FC<StanzaViewProps> = ({
   totalStanzas,
   focusIndex,
   stanzaFocusIndex,
-  noteLineIndex,
-  noteSince,
-  noteBpm,
-  noteRef,
+  noteEndTimes,
+  bpm,
   synced,
   isLaptop,
   userScrolling,
@@ -61,9 +62,7 @@ export const StanzaView: React.FC<StanzaViewProps> = ({
   const headerTone = isActiveStanza
     ? "text-red-600 dark:text-red-400"
     : "text-red-700/75 dark:text-red-300/75";
-  const instrumentalIndex = stanza.lines.findIndex(
-    (line) => line.text.trim() === "♪"
-  );
+  const instrumentalIndex = stanza.lines.findIndex(isInstrumentalLine);
   const instrumentalDuration =
     stanza.isInstrumental &&
     stanza.startTime >= 0 &&
@@ -97,52 +96,70 @@ export const StanzaView: React.FC<StanzaViewProps> = ({
               )
             }
           />
-          {stanza.lines
-            .filter((line) => line.text.trim() !== "♪")
-            .map((line, index) => (
+          {stanza.lines.map((line, localIndex) => {
+            const lineIndex = stanza.startLineIndex + localIndex;
+            if (isInstrumentalLine(line) || isAnchorLine(line)) return null;
+            if (isNoteLine(line)) {
+              return (
+                <KaraokeNote
+                  key={`note-${lineIndex}`}
+                  since={line.time}
+                  until={noteEndTimes[lineIndex] ?? null}
+                  bpm={bpm}
+                  isLaptop={isLaptop}
+                  lineRef={(element) => registerRef(lineIndex, element)}
+                />
+              );
+            }
+            return (
               <p
-                key={`${stanza.startLineIndex}-extra-${index}`}
+                key={`extra-${lineIndex}`}
                 className="mx-auto max-w-3xl text-center text-sm leading-snug text-slate-600 dark:text-slate-400"
               >
                 {line.text}
               </p>
-            ))}
+            );
+          })}
         </>
       ) : (
         <div className={`flex flex-col ${isLaptop ? "gap-1" : "gap-1.5"}`}>
           {stanza.lines.map((line, localIndex) => {
             const lineIndex = stanza.startLineIndex + localIndex;
+            if (isAnchorLine(line)) return null;
+
+            if (isNoteLine(line)) {
+              return (
+                <KaraokeNote
+                  key={`note-${lineIndex}`}
+                  since={line.time}
+                  until={noteEndTimes[lineIndex] ?? null}
+                  bpm={bpm}
+                  isLaptop={isLaptop}
+                  lineRef={(element) => registerRef(lineIndex, element)}
+                />
+              );
+            }
+
             const isActive = synced && lineIndex === focusIndex;
             const isPast = lineIndex < focusIndex;
             const distance = Math.round(Math.abs(lineIndex - focusIndex));
 
             return (
-              <React.Fragment key={lineIndex}>
-                <LyricRow
-                  text={line.text}
-                  time={line.time}
-                  isActive={isActive}
-                  distance={distance}
-                  isPast={isPast}
-                  userScrolling={userScrolling}
-                  synced={synced}
-                  isLaptop={isLaptop}
-                  lyricColor={lyricColor}
-                  onSeek={onSeek}
-                  lineIndex={lineIndex}
-                  registerRef={registerRef}
-                />
-                {noteLineIndex === lineIndex && (
-                  <KaraokeNote
-                    since={noteSince}
-                    bpm={noteBpm}
-                    isLaptop={isLaptop}
-                    lineRef={(element) => {
-                      noteRef.current = element;
-                    }}
-                  />
-                )}
-              </React.Fragment>
+              <LyricRow
+                key={lineIndex}
+                text={line.text}
+                time={line.time}
+                isActive={isActive}
+                distance={distance}
+                isPast={isPast}
+                userScrolling={userScrolling}
+                synced={synced}
+                isLaptop={isLaptop}
+                lyricColor={lyricColor}
+                onSeek={onSeek}
+                lineIndex={lineIndex}
+                registerRef={registerRef}
+              />
             );
           })}
         </div>

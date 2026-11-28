@@ -114,7 +114,7 @@ src/
 │   ├── explorer/            # ExplorerView, grouping, sessionState, CoverArtImage, ArtistPortrait, ImagePreviewModal, ArtistAvatar
 │   ├── track-table/         # TrackTable, grouping, TableColumns, FolderQuickScrubber
 │   ├── inspector/           # MetadataEditor, fieldUtils, CoverArtDropzone, ExpandedTextModal
-│   ├── player/              # PlayerView, KaraokeStage, karaokeUtils, stanzaUtils, instrumentalGap, KaraokeNote, KaraokeAuroraBackground
+│   ├── player/              # PlayerView, KaraokeStage, karaokeUtils, stanzaUtils, noteAnimation, KaraokeNote, KaraokeAuroraBackground
 │   ├── equalizer/           # EqualizerModal
 │   ├── discrepancy-analyzer/# Modal + discrepancyService
 │   ├── batch-renamer/       # Modal, PatternInput, DiffPreview

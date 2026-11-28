@@ -1,4 +1,9 @@
-import type { LyricLine } from "../../services/lyricsService";
+import {
+  isAnchorLine,
+  isInstrumentalLine,
+  isNoteLine,
+  type LyricLine,
+} from "../../services/lyricsService";
 
 export interface Stanza {
   /** Índice 0-based dentro de la canción. */
@@ -24,10 +29,6 @@ const MAX_STANZA_LINES = 6;
 const GAP_MULTIPLIER = 1.8;
 const MIN_GAP_SECONDS = 2.5;
 
-function isInstrumentalLine(line: LyricLine): boolean {
-  return line.text.trim() === "♪";
-}
-
 function median(values: number[]): number {
   if (values.length === 0) return 0;
   const sorted = [...values].sort((a, b) => a - b);
@@ -38,19 +39,30 @@ function median(values: number[]): number {
 }
 
 function hasExplicitStanzaStarts(lines: LyricLine[]): boolean {
-  return lines.some((line) => line.isStanzaStart === true);
+  return lines.some(
+    (line) =>
+      line.isStanzaStart === true &&
+      !isAnchorLine(line) &&
+      !isNoteLine(line)
+  );
 }
 
 /**
  * Divide una estrofa demasiado larga por su mayor hueco interno.
- * Si no hay un hueco útil, corta a las 6 líneas.
+ * Solo cuentan como contenido los versos e instrumentales; las anclas y las
+ * notas no consumen el tope de 6 líneas.
  */
 function splitLongGroup(
   group: number[],
   lines: LyricLine[],
   output: number[][]
 ): void {
-  if (group.length <= MAX_STANZA_LINES) {
+  const content = group.filter((index) => {
+    const line = lines[index];
+    return !isAnchorLine(line) && !isNoteLine(line);
+  });
+
+  if (content.length <= MAX_STANZA_LINES) {
     output.push(group);
     return;
   }
@@ -58,24 +70,30 @@ function splitLongGroup(
   let bestGap = -1;
   let bestSplit = -1;
 
-  for (let i = 1; i < group.length; i++) {
-    const prev = lines[group[i - 1]];
-    const next = lines[group[i]];
+  for (let i = 1; i < content.length; i++) {
+    const prev = lines[content[i - 1]];
+    const next = lines[content[i]];
     if (prev.time >= 0 && next.time >= 0) {
       const gap = next.time - prev.time;
       if (gap > bestGap) {
         bestGap = gap;
-        bestSplit = i;
+        bestSplit = content[i];
       }
     }
   }
 
+  const fallbackSplit = content[Math.ceil(content.length / 2)];
   const splitAt =
     bestGap >= MIN_GAP_SECONDS &&
-    bestSplit >= 2 &&
-    bestSplit <= group.length - 2
+    bestSplit > 0 &&
+    bestSplit < group.length
       ? bestSplit
-      : Math.ceil(group.length / 2);
+      : fallbackSplit;
+
+  if (!splitAt || splitAt <= 0 || splitAt >= group.length) {
+    output.push(group);
+    return;
+  }
 
   splitLongGroup(group.slice(0, splitAt), lines, output);
   splitLongGroup(group.slice(splitAt), lines, output);
@@ -117,6 +135,7 @@ export function groupStanzas(
     let previousTimedIndex = -1;
     for (let i = 0; i < lines.length; i++) {
       if (lines[i].time < 0) continue;
+      if (isAnchorLine(lines[i]) || isNoteLine(lines[i])) continue;
       if (previousTimedIndex >= 0) {
         const gap = lines[i].time - lines[previousTimedIndex].time;
         if (gap > 0) gaps.push(gap);
@@ -131,6 +150,13 @@ export function groupStanzas(
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
+
+    // Las anclas de tiempo se conservan en el grupo para no romper los
+    // índices, pero no cuentan como contenido ni disparan cortes.
+    if (isAnchorLine(line)) {
+      current.push(i);
+      continue;
+    }
 
     // Cada pasaje instrumental es su propio bloque. Las líneas sin tiempo
     // que lo siguen se quedan dentro del pasaje hasta que entra una línea cantada.
@@ -151,13 +177,22 @@ export function groupStanzas(
       instrumentalOpen = false;
     }
 
+    const contentCount = current.filter((index) => {
+      const currentLine = lines[index];
+      return !isAnchorLine(currentLine) && !isNoteLine(currentLine);
+    }).length;
+
     const explicitCut =
-      explicit && line.isStanzaStart === true && current.length > 0;
-    const chunkCut =
-      !synced && !explicit && current.length >= MAX_STANZA_LINES;
+      explicit &&
+      line.isStanzaStart === true &&
+      !isNoteLine(line) &&
+      current.length > 0;
+    const chunkCut = !synced && !explicit && contentCount >= MAX_STANZA_LINES;
     const gapCut =
       synced &&
       !explicit &&
+      !isNoteLine(line) &&
+      !isInstrumentalLine(line) &&
       line.time >= 0 &&
       lastTimedTime >= 0 &&
       line.time - lastTimedTime > threshold &&
@@ -198,7 +233,10 @@ export function groupStanzas(
       startTime,
       endTime: null,
       isInstrumental: group.some((i) => isInstrumentalLine(lines[i])),
-      hasExplicitStart: lines[startLineIndex]?.isStanzaStart === true,
+      hasExplicitStart:
+        !isAnchorLine(lines[startLineIndex]) &&
+        !isNoteLine(lines[startLineIndex]) &&
+        lines[startLineIndex]?.isStanzaStart === true,
     };
   });
 
