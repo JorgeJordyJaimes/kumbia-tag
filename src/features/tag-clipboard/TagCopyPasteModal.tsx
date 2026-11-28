@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import {
   ClipboardCopy,
   ClipboardPaste,
@@ -51,7 +51,10 @@ export const TagCopyPasteModal: React.FC<TagCopyPasteModalProps> = ({
     orderedVisiblePaths,
     updateTracksFromUpdates,
     updateSingleTrackCover,
+    clearCopiedTagsClipboard,
   } = useLibraryStore();
+
+  const justPastedRef = useRef(false);
 
   const [sourceItems, setSourceItems] = useState<CopiedTrackSnapshot[]>([]);
   const [targetItems, setTargetItems] = useState<AudioMetadata[]>([]);
@@ -79,7 +82,14 @@ export const TagCopyPasteModal: React.FC<TagCopyPasteModalProps> = ({
 
   // Inicializar listas ordenadas al abrir el modal
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      justPastedRef.current = false;
+      return;
+    }
+    if (justPastedRef.current && copiedTagsClipboard.length === 0) {
+      justPastedRef.current = false;
+      return;
+    }
     setSourceItems(copiedTagsClipboard);
     setTargetItems(
       sortItemsForClipboard(targetTracks, (t) => t, "table", orderedVisiblePaths)
@@ -194,6 +204,12 @@ export const TagCopyPasteModal: React.FC<TagCopyPasteModalProps> = ({
         setSuccessMessage(
           `¡Listo! Se pegaron todas las etiquetas en orden sobre ${successfulUpdates.length} pista(s) destino.`
         );
+
+        // El portapapeles es de un solo uso: tras pegar con éxito se vacía para
+        // evitar que un segundo clic sobrescriba archivos equivocados.
+        justPastedRef.current = true;
+        setSourceItems([]);
+        clearCopiedTagsClipboard();
       }
     } catch (err) {
       console.error("Error al pegar etiquetas en orden:", err);
