@@ -112,7 +112,7 @@ src/
 │   ├── Modal.tsx, Input.tsx, Button.tsx, FormatBadge.tsx
 │   └── SpectrumVisualizer.tsx, PerfDebugPanel.tsx
 ├── features/                # Módulos por dominio funcional
-│   ├── explorer/            # ExplorerView, grouping, sessionState, CoverArtImage, ArtistPortrait, ImagePreviewModal, ArtistAvatar
+│   ├── explorer/            # ExplorerView, grouping, facets, libraryStats, sessionState, CoverArtImage, ArtistPortrait, ImagePreviewModal, ArtistAvatar
 │   ├── track-table/         # TrackTable, grouping, TableColumns, FolderQuickScrubber
 │   ├── inspector/           # MetadataEditor, fieldUtils, CoverArtDropzone, ExpandedTextModal
 │   ├── player/              # PlayerView, KaraokeStage, karaokeUtils, stanzaUtils, noteAnimation, KaraokeNote, KaraokeAuroraBackground
@@ -139,7 +139,7 @@ src/
 ### 3.3. Reglas de dependencia
 
 1. **Un único puente IPC:** solo [`src/lib/ipc.ts`](../../src/lib/ipc.ts) importa `@tauri-apps/api/core` para `invoke`. Los componentes y stores consumen `ipc.*`; los eventos se nombran con `IPC_EVENTS`.
-2. **Lógica pura separada de React:** `explorer/grouping.ts`, `track-table/grouping.ts`, `inspector/fieldUtils.ts` y `player/karaokeUtils.ts` no importan React ni stores. Pueden probarse o reutilizarse de forma aislada.
+2. **Lógica pura separada de React:** `explorer/grouping.ts`, `explorer/facets.ts`, `explorer/libraryStats.ts`, `track-table/grouping.ts`, `inspector/fieldUtils.ts` y `player/karaokeUtils.ts` no importan React ni stores. Pueden probarse o reutilizarse de forma aislada.
 3. **Estado de sesión explícito:** la navegación del Explorador vive en `explorer/sessionState.ts`, no en variables sueltas del módulo.
 4. **Dirección de dependencias:** `features` y `components` → `stores`, `services`, `lib`, `types`. Nunca al revés.
 5. **Espejo de tipos:** todo tipo que cruce el IPC se declara primero en Rust y se replica en `src/types/bindings.ts`; `interfaces.md` es el contrato canónico.

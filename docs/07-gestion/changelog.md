@@ -19,6 +19,13 @@
 - **Datos reales:** calibrado con 8 letras sincronizadas de la biblioteca (Grupo Celeste, Agrupación 2000, Juaneco y su Combo). En la muestra, las estrofas de una sola línea bajaron de 17 a 8 y ninguna supera las 6 líneas. «Recuerdos» quedó en `[4, 3, 4, 3, 1, 4, 3, 4, 3]`.
 - **Pruebas:** 17 archivos, 105 casos. `stanzaUtils.test.ts` incluye una letra real completa y un caso de estrofa larga que empieza después de otra estrofa.
 
+### 📊 Estadísticas por Categoría
+
+- **Nuevo panel en la subpestaña Estadísticas:** cinco dimensiones (`Géneros`, `Cantantes`, `Grupos`, `Años`, `Sellos`), conmutador **Reproducciones / Pistas únicas**, búsqueda por nombre y límite **Top 10/20/50**.
+- **Cálculo sin duplicar almacenamiento:** se deriva de `trackStats` y de la biblioteca actual. Una pista con varios valores separados por `;` suma su reproducción a cada categoría.
+- **Acceso rápido:** el icono de gráfico de la cabecera **Top Más Reproducidas** abre la subpestaña Estadísticas.
+- **Pruebas:** `libraryStats.test.ts`; el bloque queda en 18 archivos y 111 casos.
+
 ---
 
 ## [0.6.0] — 2026-11-28

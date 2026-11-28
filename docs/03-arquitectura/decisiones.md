@@ -319,6 +319,14 @@
 
 ---
 
+### `DEC-039` - Estadísticas de Biblioteca por Categoría
+- **Fecha:** 2026-11-28 · **Estado:** `CONFIRMADA · IMPLEMENTADO`
+- **Contexto:** La subpestaña Estadísticas solo mostraba el resumen del artista activo y sus canciones más escuchadas. El propietario quería ver también qué géneros, cantantes, grupos, años y sellos acumulan más reproducciones.
+- **Decisión:** Se añade un panel de estadísticas de toda la biblioteca derivado de `trackStats`, sin almacenar agregados nuevos. Ofrece cinco dimensiones, métrica de **Reproducciones** o **Pistas únicas**, búsqueda y límite Top 10/20/50. Los valores separados por `;` se cuentan por separado. El icono de gráfico de la barra lateral derecha abre la subpestaña.
+- **Consecuencias:** Los agregados respetan los filtros multivalor y se actualizan al reproducir pistas. Solo se consideran pistas de la biblioteca actual con al menos una reproducción; las pistas eliminadas dejan de aparecer en los agregados. No hay migración de datos porque `trackStats` ya existía.
+
+---
+
 ## 2. Actualizar cuando
 
 - Se tome una nueva decisión técnica, de arquitectura o de diseño de interfaz.

@@ -18,7 +18,12 @@ import {
   Calendar,
   Laptop,
   Monitor,
+  Music2,
+  Mic2,
+  Building2,
+  BarChart3,
 } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { useLibraryStore } from "../../stores/useLibraryStore";
 import { usePlayerStore } from "../../stores/usePlayerStore";
 import { useNavigationStore } from "../../stores/useNavigationStore";
@@ -29,6 +34,12 @@ import { AudioMetadata } from "../../types";
 import { LyricMatchesView } from "./LyricMatchesView";
 import { FormatBadge } from "../../components/FormatBadge";
 import { HoverMarqueeText } from "../../components/HoverMarqueeText";
+import {
+  buildCategoryStats,
+  getLibraryTotals,
+  type StatDimension,
+  type StatMetric,
+} from "./libraryStats";
 
 import {
   type GroupByField,
@@ -55,6 +66,38 @@ import {
   type FacetFilters,
 } from "./facets";
 import { formatMultiValue } from "../../lib/multiValue";
+
+const STAT_DIMENSIONS: Array<{
+  key: StatDimension;
+  label: string;
+  icon: LucideIcon;
+}> = [
+  { key: "genre", label: "Géneros", icon: Music2 },
+  { key: "singer", label: "Cantantes", icon: Mic2 },
+  { key: "group", label: "Grupos", icon: Users },
+  { key: "year", label: "Años", icon: Calendar },
+  { key: "publisher", label: "Sellos", icon: Building2 },
+];
+
+const STAT_COLORS: Record<
+  StatDimension,
+  { bar: string; text: string }
+> = {
+  genre: {
+    bar: "bg-emerald-500",
+    text: "text-emerald-600 dark:text-emerald-400",
+  },
+  singer: { bar: "bg-sky-500", text: "text-sky-600 dark:text-sky-400" },
+  group: {
+    bar: "bg-violet-500",
+    text: "text-violet-600 dark:text-violet-400",
+  },
+  year: { bar: "bg-amber-500", text: "text-amber-600 dark:text-amber-400" },
+  publisher: {
+    bar: "bg-orange-500",
+    text: "text-orange-600 dark:text-orange-400",
+  },
+};
 
 
 export const ExplorerView: React.FC = () => {
@@ -131,6 +174,12 @@ export const ExplorerView: React.FC = () => {
 
   // Selected Release for Vinyl Hero Stage & Tracklist
   const [selectedReleaseId, setSelectedReleaseIdState] = useState<string | null>(explorerSession.selectedReleaseId);
+
+  // Estadísticas de la biblioteca: dimensión, métrica y filtros
+  const [statDimension, setStatDimension] = useState<StatDimension>("genre");
+  const [statMetric, setStatMetric] = useState<StatMetric>("plays");
+  const [statQuery, setStatQuery] = useState("");
+  const [statLimit, setStatLimit] = useState(10);
 
   // Sincronizadores con la memoria de sesión
   const setGroupBy = (val: GroupByField) => {
@@ -727,6 +776,38 @@ export const ExplorerView: React.FC = () => {
       .sort((a, b) => b.playCount - a.playCount)
       .slice(0, 10);
   }, [activeArtist, trackStats]);
+
+  // 6. Estadísticas de la biblioteca por dimensión
+  const categoryStats = useMemo(
+    () => buildCategoryStats(explorerTracks, trackStats, statDimension),
+    [explorerTracks, trackStats, statDimension]
+  );
+
+  const libraryTotals = useMemo(
+    () => getLibraryTotals(explorerTracks, trackStats),
+    [explorerTracks, trackStats]
+  );
+
+  const visibleCategoryStats = useMemo(() => {
+    const query = statQuery.trim().toLocaleLowerCase();
+    const filtered = query
+      ? categoryStats.filter((item) =>
+          item.name.toLocaleLowerCase().includes(query)
+        )
+      : categoryStats;
+    return filtered.slice(0, statLimit);
+  }, [categoryStats, statQuery, statLimit]);
+
+  const maxCategoryValue = useMemo(
+    () =>
+      Math.max(
+        1,
+        ...visibleCategoryStats.map((item) =>
+          statMetric === "plays" ? item.plays : item.uniqueTracks
+        )
+      ),
+    [visibleCategoryStats, statMetric]
+  );
 
   // Helper Actions
   const handlePlayAllArtist = () => {
@@ -1873,6 +1954,167 @@ export const ExplorerView: React.FC = () => {
                   </div>
                 </div>
 
+                {/* Estadísticas de la biblioteca por categoría */}
+                <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-lg dark:bg-[#0b1016] dark:border-white/[0.08]">
+                  <div className="p-3.5 border-b border-slate-200 dark:border-white/[0.08] bg-slate-50 dark:bg-black/30 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                        <BarChart3 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                        <span>Estadísticas de la biblioteca</span>
+                      </h3>
+                      <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
+                        Basado en tus reproducciones. Una pista con varios valores suma en cada categoría.
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-3 font-mono text-[10px] text-slate-500 dark:text-slate-400">
+                      <span>
+                        <strong className="text-emerald-600 dark:text-emerald-400 tabular-nums">
+                          {libraryTotals.plays}
+                        </strong>{" "}
+                        reproducciones
+                      </span>
+                      <span>
+                        <strong className="text-sky-600 dark:text-sky-400 tabular-nums">
+                          {libraryTotals.uniqueTracks}
+                        </strong>{" "}
+                        pistas
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="p-3.5 space-y-3">
+                    <div className="flex flex-wrap gap-1">
+                      {STAT_DIMENSIONS.map((dimension) => {
+                        const Icon = dimension.icon;
+                        const isActive = statDimension === dimension.key;
+                        return (
+                          <button
+                            key={dimension.key}
+                            type="button"
+                            onClick={() => setStatDimension(dimension.key)}
+                            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10.5px] font-mono font-semibold border transition ${
+                              isActive
+                                ? "bg-emerald-500 text-slate-950 border-emerald-400 shadow-sm"
+                                : "bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200 dark:bg-white/5 dark:text-slate-300 dark:border-white/10 dark:hover:bg-white/10"
+                            }`}
+                          >
+                            <Icon className="w-3 h-3" />
+                            <span>{dimension.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <div className="inline-flex items-center rounded-lg border border-slate-200 dark:border-white/10 bg-slate-100 dark:bg-white/5 p-0.5">
+                        <button
+                          type="button"
+                          onClick={() => setStatMetric("plays")}
+                          className={`px-2 py-1 rounded-md text-[10px] font-mono font-semibold transition ${
+                            statMetric === "plays"
+                              ? "bg-white text-slate-900 shadow-sm dark:bg-white/15 dark:text-white"
+                              : "text-slate-500 dark:text-slate-400"
+                          }`}
+                        >
+                          Reproducciones
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setStatMetric("uniqueTracks")}
+                          className={`px-2 py-1 rounded-md text-[10px] font-mono font-semibold transition ${
+                            statMetric === "uniqueTracks"
+                              ? "bg-white text-slate-900 shadow-sm dark:bg-white/15 dark:text-white"
+                              : "text-slate-500 dark:text-slate-400"
+                          }`}
+                        >
+                          Pistas únicas
+                        </button>
+                      </div>
+
+                      <div className="relative flex-1 min-w-[150px]">
+                        <Search className="w-3.5 h-3.5 absolute left-2.5 top-2 text-slate-500" />
+                        <input
+                          type="text"
+                          value={statQuery}
+                          onChange={(e) => setStatQuery(e.target.value)}
+                          placeholder="Buscar categoría..."
+                          className="w-full bg-white dark:bg-black/50 border border-slate-200 dark:border-white/10 rounded-lg pl-8 pr-2.5 py-1.5 text-[11px] text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400/40"
+                        />
+                      </div>
+
+                      <select
+                        value={statLimit}
+                        onChange={(e) => setStatLimit(Number(e.target.value))}
+                        className="bg-white dark:bg-black/50 border border-slate-200 dark:border-white/10 rounded-lg px-2 py-1.5 text-[10.5px] font-mono text-slate-700 dark:text-slate-300 cursor-pointer focus:outline-none focus:border-emerald-400"
+                      >
+                        <option value={10}>Top 10</option>
+                        <option value={20}>Top 20</option>
+                        <option value={50}>Top 50</option>
+                      </select>
+                    </div>
+
+                    {visibleCategoryStats.length === 0 ? (
+                      <div className="p-6 text-center text-xs text-slate-500 italic">
+                        {libraryTotals.plays === 0
+                          ? "Aún no hay reproducciones registradas."
+                          : "Ninguna categoría coincide con la búsqueda."}
+                      </div>
+                    ) : (
+                      <div className="space-y-2">
+                        {visibleCategoryStats.map((item, idx) => {
+                          const value =
+                            statMetric === "plays"
+                              ? item.plays
+                              : item.uniqueTracks;
+                          const percentage = Math.max(
+                            2,
+                            Math.round((value / maxCategoryValue) * 100)
+                          );
+                          const colors = STAT_COLORS[statDimension];
+                          return (
+                            <div key={item.name}>
+                              <div className="flex items-center justify-between gap-2 text-xs">
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <span className="w-5 text-right font-mono text-[10px] text-slate-500 tabular-nums">
+                                    {idx + 1}
+                                  </span>
+                                  <span
+                                    className="truncate font-semibold text-slate-900 dark:text-white"
+                                    title={item.name}
+                                  >
+                                    {item.name}
+                                  </span>
+                                </div>
+                                <div className="flex items-center gap-2 flex-shrink-0 font-mono text-[10px] tabular-nums">
+                                  <span className={colors.text}>
+                                    {value}{" "}
+                                    {statMetric === "plays"
+                                      ? "plays"
+                                      : value === 1
+                                      ? "pista"
+                                      : "pistas"}
+                                  </span>
+                                  <span className="text-slate-500 dark:text-slate-400">
+                                    {statMetric === "plays"
+                                      ? `${item.uniqueTracks} pistas`
+                                      : `${item.plays} plays`}
+                                  </span>
+                                </div>
+                              </div>
+                              <div className="mt-1 h-1.5 rounded-full bg-slate-100 dark:bg-white/5 overflow-hidden">
+                                <div
+                                  className={`h-full rounded-full ${colors.bar}`}
+                                  style={{ width: `${percentage}%` }}
+                                />
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
                 {/* Top 10 Canciones Más Reproducidas de este Artista */}
                 <div className="bg-gradient-to-b from-white to-slate-50 border border-slate-200 rounded-xl overflow-hidden shadow-lg dark:from-[#0e141c] dark:to-[#070a0e] dark:border-white/[0.08]">
                   <div className="p-3 bg-slate-100 border-b border-slate-200 dark:bg-black/40 dark:border-white/[0.08] flex justify-between items-center text-xs">
@@ -1954,7 +2196,18 @@ export const ExplorerView: React.FC = () => {
             <span className="text-[10px] font-mono uppercase text-emerald-600 dark:text-emerald-400 font-bold tracking-wider">
               Top Más Reproducidas
             </span>
-            <span className="text-[10px] font-mono text-slate-500">Del Artista</span>
+            <div className="flex items-center gap-1.5">
+              <span className="text-[10px] font-mono text-slate-500">Del Artista</span>
+              <button
+                type="button"
+                onClick={() => setActiveArtistTab("metricas")}
+                className="p-1 rounded text-slate-500 hover:text-emerald-600 dark:text-slate-400 dark:hover:text-emerald-400 hover:bg-slate-100 dark:hover:bg-white/10 transition"
+                title="Ver estadísticas de la biblioteca"
+                aria-label="Ver estadísticas de la biblioteca"
+              >
+                <BarChart3 className="w-3.5 h-3.5" />
+              </button>
+            </div>
           </div>
 
           {/* Top Scroll List - Ocupa todo el alto disponible */}
