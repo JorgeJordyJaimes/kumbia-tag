@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { AudioMetadata } from "../../types";
 import {
   buildCategoryStats,
+  getEntityDimensions,
   getLibraryTotals,
   getStatValues,
 } from "./libraryStats";
@@ -94,8 +95,24 @@ describe("buildCategoryStats", () => {
   });
 });
 
-describe("getLibraryTotals", () => {
-  it("suma reproducciones y pistas únicas con plays", () => {
+describe("getEntityDimensions", () => {
+  it("oculta la dimensión que representa el filtro actual", () => {
+    expect(getEntityDimensions("album_artist")).not.toContain("singer");
+    expect(getEntityDimensions("artist")).not.toContain("group");
+    expect(getEntityDimensions("genre")).not.toContain("genre");
+    expect(getEntityDimensions("year")).not.toContain("year");
+    expect(getEntityDimensions("publisher")).not.toContain("publisher");
+    expect(getEntityDimensions("album")).toEqual([
+      "genre",
+      "singer",
+      "group",
+      "year",
+      "publisher",
+    ]);
+  });
+});
+
+describe("getLibraryTotals", () => {  it("suma reproducciones y pistas únicas con plays", () => {
     expect(
       getLibraryTotals(tracks, {
         "C:/musica/1.mp3": { playCount: 3 },

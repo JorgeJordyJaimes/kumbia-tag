@@ -11,6 +11,49 @@ export type GroupByField =
 
 export type SortCriteria = "name" | "count" | "plays";
 
+export interface ExplorerEntityLabels {
+  contentTab: "Discografía" | "Contenido" | "Producciones";
+  singular: string;
+  plural: string;
+}
+
+const ENTITY_LABELS: Record<GroupByField, ExplorerEntityLabels> = {
+  album_artist: {
+    contentTab: "Discografía",
+    singular: "Cantante",
+    plural: "Cantantes",
+  },
+  artist: {
+    contentTab: "Discografía",
+    singular: "Grupo",
+    plural: "Grupos",
+  },
+  album: {
+    contentTab: "Contenido",
+    singular: "Álbum",
+    plural: "Álbumes",
+  },
+  genre: {
+    contentTab: "Producciones",
+    singular: "Género",
+    plural: "Géneros",
+  },
+  year: {
+    contentTab: "Producciones",
+    singular: "Año",
+    plural: "Años",
+  },
+  publisher: {
+    contentTab: "Producciones",
+    singular: "Sello",
+    plural: "Sellos",
+  },
+};
+
+export function getEntityLabels(kind: GroupByField): ExplorerEntityLabels {
+  return ENTITY_LABELS[kind];
+}
+
 export type ReleaseFormat = "LP" | "Single" | "EP" | "Cassette" | "CD";
 
 export const FORMAT_PRIORITY_ORDER: Record<ReleaseFormat, number> = {

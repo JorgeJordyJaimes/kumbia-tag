@@ -5,6 +5,7 @@ import {
   getSingleNumberPrefix,
   getTrackGroup,
   getTrackGroupValues,
+  getEntityLabels,
 } from "./grouping";
 import type { AudioMetadata } from "../../types";
 
@@ -56,8 +57,18 @@ describe("cleanSideSuffix", () => {
   });
 });
 
-describe("getTrackGroupValues", () => {
-  it("separa géneros, cantantes, grupos y sellos por punto y coma", () => {
+describe("getEntityLabels", () => {
+  it("etiqueta la pestaña de contenido según la entidad", () => {
+    expect(getEntityLabels("album_artist").contentTab).toBe("Discografía");
+    expect(getEntityLabels("artist").contentTab).toBe("Discografía");
+    expect(getEntityLabels("album").contentTab).toBe("Contenido");
+    expect(getEntityLabels("genre").contentTab).toBe("Producciones");
+    expect(getEntityLabels("year").contentTab).toBe("Producciones");
+    expect(getEntityLabels("publisher").contentTab).toBe("Producciones");
+  });
+});
+
+describe("getTrackGroupValues", () => {  it("separa géneros, cantantes, grupos y sellos por punto y coma", () => {
     expect(
       getTrackGroupValues(track({ genre: "Cumbia; Chicha" }), "genre")
     ).toEqual(["Cumbia", "Chicha"]);

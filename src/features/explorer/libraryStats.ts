@@ -1,5 +1,6 @@
 import type { AudioMetadata } from "../../types";
 import { splitMultiValue } from "../../lib/multiValue";
+import type { GroupByField } from "./grouping";
 
 export type StatDimension =
   | "genre"
@@ -9,6 +10,31 @@ export type StatDimension =
   | "publisher";
 
 export type StatMetric = "plays" | "uniqueTracks";
+
+const ALL_STAT_DIMENSIONS: StatDimension[] = [
+  "genre",
+  "singer",
+  "group",
+  "year",
+  "publisher",
+];
+
+const HIDDEN_DIMENSION: Record<GroupByField, StatDimension | null> = {
+  album_artist: "singer",
+  artist: "group",
+  album: null,
+  genre: "genre",
+  year: "year",
+  publisher: "publisher",
+};
+
+/** Dimensiones de estadística que tienen sentido para el filtro activo. */
+export function getEntityDimensions(kind: GroupByField): StatDimension[] {
+  const hidden = HIDDEN_DIMENSION[kind];
+  return hidden
+    ? ALL_STAT_DIMENSIONS.filter((dimension) => dimension !== hidden)
+    : [...ALL_STAT_DIMENSIONS];
+}
 
 export interface CategoryStat {
   name: string;
