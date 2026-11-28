@@ -53,6 +53,7 @@ import {
   isGenericSingleAlbum,
   getTrackGroup,
   getTrackGroupValues,
+  getEntityLabels,
 } from "./grouping";
 import { explorerSession, type ExplorerDensityMode } from "./sessionState";
 import { CoverArtImage } from "./CoverArtImage";
@@ -300,7 +301,7 @@ export const ExplorerView: React.FC = () => {
   );
 
   // 3. Agrupar pistas según el Criterio Principal.
-  const artistGroups = useMemo(() => {
+  const entityGroups = useMemo(() => {
     const map = new Map<string, AudioMetadata[]>();
 
     for (const track of filteredTracks) {
@@ -339,8 +340,8 @@ export const ExplorerView: React.FC = () => {
   }, [filteredTracks, groupBy, trackStats]);
 
   // Filter & Sort Artists for Left Directory Panel
-  const sortedArtistGroups = useMemo(() => {
-    let list = artistGroups;
+  const sortedEntityGroups = useMemo(() => {
+    let list = entityGroups;
     if (artistSearchQuery.trim()) {
       const q = artistSearchQuery.toLowerCase();
       list = list.filter((g) => g.key.toLowerCase().includes(q));
@@ -359,26 +360,45 @@ export const ExplorerView: React.FC = () => {
       }
       return 0;
     });
-  }, [artistGroups, artistSearchQuery, sortCriteria, sortAscending]);
+  }, [entityGroups, artistSearchQuery, sortCriteria, sortAscending]);
 
-  // Active Artist selection (mantiene la clave seleccionada si sigue existiendo)
-  const activeArtist = useMemo(() => {
-    if (selectedArtistKey) {
-      const found = sortedArtistGroups.find((g) => g.key === selectedArtistKey);
-      if (found) return found;
+  // Todas las pistas de una entidad, sin facetas, para el perfil de afinidad.
+  const allTracksByKey = useMemo(() => {
+    const map = new Map<string, AudioMetadata[]>();
+    for (const track of explorerTracks) {
+      for (const key of getTrackGroupValues(track, groupBy)) {
+        const list = map.get(key);
+        if (list) list.push(track);
+        else map.set(key, [track]);
+      }
     }
-    return sortedArtistGroups[0] || null;
-  }, [sortedArtistGroups, selectedArtistKey]);
+    return map;
+  }, [explorerTracks, groupBy]);
+
+  // Active entity selection (mantiene la clave seleccionada si sigue existiendo)
+  const activeEntity = useMemo(() => {
+    const group = selectedArtistKey
+      ? sortedEntityGroups.find((g) => g.key === selectedArtistKey) ??
+        sortedEntityGroups[0] ??
+        null
+      : sortedEntityGroups[0] || null;
+    if (!group) return null;
+    return {
+      ...group,
+      kind: groupBy,
+      allTracks: allTracksByKey.get(group.key) ?? group.tracks,
+    };
+  }, [sortedEntityGroups, selectedArtistKey, groupBy, allTracksByKey]);
 
   // Foto o pista representativa con carátula del artista activo
   const artistPhotoTrack = useMemo(() => {
-    if (!activeArtist) return null;
-    return activeArtist.tracks.find((t) => t.has_cover) || activeArtist.tracks[0];
-  }, [activeArtist]);
+    if (!activeEntity) return null;
+    return activeEntity.tracks.find((t) => t.has_cover) || activeEntity.tracks[0];
+  }, [activeEntity]);
 
   // 3. Classify Artist's Tracks into Releases (LPs vs Singles 45 RPM)
   const artistReleases = useMemo(() => {
-    if (!activeArtist) return [];
+    if (!activeEntity) return [];
 
     // Paso 1: Agrupar preliminarmente por disco físico / producción
     // Un LP o Single se identifica por su álbum + grupo, o por su número de catálogo,
@@ -394,10 +414,10 @@ export const ExplorerView: React.FC = () => {
       hasExplicitSingleFormat?: boolean;
     }>();
 
-    for (const t of activeArtist.tracks) {
+    for (const t of activeEntity.tracks) {
       const rawAlb = t.album && t.album.trim() ? t.album.trim() : "";
       const isGeneric = isGenericSingleAlbum(rawAlb);
-      const group = getTrackGroup(t, activeArtist.key, groupBy);
+      const group = getTrackGroup(t, activeEntity.key, groupBy);
       const catalog = t.catalog_number?.trim() || "";
       const folder = getTrackParentFolder(t.path);
 
@@ -649,21 +669,21 @@ export const ExplorerView: React.FC = () => {
     });
 
     return releases;
-  }, [activeArtist, trackStats, groupBy]);
+  }, [activeEntity, trackStats, groupBy]);
 
   // Release sintético con todos los temas del artista (primera tarjeta del carrusel)
   const allTracksRelease = useMemo<ReleaseContainer | null>(() => {
-    if (!activeArtist) return null;
+    if (!activeEntity) return null;
     return {
       id: "ALL",
       isSingle: false,
       displayTitle: "Toda la discografía",
-      badgeText: `${activeArtist.count} temas`,
-      tracks: activeArtist.tracks,
-      totalPlays: activeArtist.totalPlays,
-      repTrack: artistPhotoTrack || activeArtist.tracks[0],
+      badgeText: `${activeEntity.count} temas`,
+      tracks: activeEntity.tracks,
+      totalPlays: activeEntity.totalPlays,
+      repTrack: artistPhotoTrack || activeEntity.tracks[0],
     };
-  }, [activeArtist, artistPhotoTrack]);
+  }, [activeEntity, artistPhotoTrack]);
 
   // Carrusel de producciones virtualizado: solo se montan las tarjetas
   // visibles más un margen de seguridad. Con artistas de 50+ discos evita
@@ -736,13 +756,13 @@ export const ExplorerView: React.FC = () => {
       el.removeEventListener("scroll", onScroll);
       if (frame) cancelAnimationFrame(frame);
     };
-  }, [activeArtist?.key, activeArtistTab, isLaptop, carouselStride, carouselTotalItems]);
+  }, [activeEntity?.key, activeArtistTab, isLaptop, carouselStride, carouselTotalItems]);
 
   // Al cambiar de artista o de densidad, el carrusel vuelve al inicio.
   useEffect(() => {
     setCarouselWindowStart(0);
     if (carouselRef.current) carouselRef.current.scrollLeft = 0;
-  }, [activeArtist?.key, isLaptop]);
+  }, [activeEntity?.key, isLaptop]);
 
   // Active Release for Vinyl Hero Stage
   const currentRelease = useMemo<ReleaseContainer | null>(() => {
@@ -756,26 +776,26 @@ export const ExplorerView: React.FC = () => {
 
   // 4. Similar Artists calculation (100% Offline via similarityService)
   const similarArtists = useMemo(() => {
-    if (!activeArtist) return [];
+    if (!activeEntity) return [];
     return calculateSimilarArtists(
-      activeArtist.key,
+      activeEntity.key,
       explorerTracks,
       8,
       groupBy === "album_artist" ? "album_artist" : "artist"
     );
-  }, [activeArtist, explorerTracks, groupBy]);
+  }, [activeEntity, explorerTracks, groupBy]);
 
   // 5. Top Played Tracks for this Artist (for Right Panel and Tab 3)
   const topTracksForArtist = useMemo(() => {
-    if (!activeArtist) return [];
-    return [...activeArtist.tracks]
+    if (!activeEntity) return [];
+    return [...activeEntity.tracks]
       .map((t) => ({
         track: t,
         playCount: trackStats[t.path]?.playCount || 0,
       }))
       .sort((a, b) => b.playCount - a.playCount)
       .slice(0, 10);
-  }, [activeArtist, trackStats]);
+  }, [activeEntity, trackStats]);
 
   // 6. Estadísticas de la biblioteca por dimensión
   const categoryStats = useMemo(
@@ -811,8 +831,8 @@ export const ExplorerView: React.FC = () => {
 
   // Helper Actions
   const handlePlayAllArtist = () => {
-    if (activeArtist && activeArtist.tracks.length > 0) {
-      playTrack(activeArtist.tracks[0], activeArtist.tracks);
+    if (activeEntity && activeEntity.tracks.length > 0) {
+      playTrack(activeEntity.tracks[0], activeEntity.tracks);
     }
   };
 
@@ -865,7 +885,7 @@ export const ExplorerView: React.FC = () => {
                   <SlidersHorizontal className="w-3 h-3" />
                   <span>Navegar Por:</span>
                 </span>
-                <span className="text-slate-400 font-normal">{sortedArtistGroups.length}</span>
+                <span className="text-slate-400 font-normal">{sortedEntityGroups.length}</span>
               </label>
               <div className="relative">
                 <select
@@ -1066,13 +1086,13 @@ export const ExplorerView: React.FC = () => {
 
           {/* Artists Scroll List */}
           <div className="flex-1 overflow-y-auto divide-y divide-white/[0.03] explorer-list">
-            {sortedArtistGroups.length === 0 ? (
+            {sortedEntityGroups.length === 0 ? (
               <div className="p-6 text-center text-xs text-slate-500 italic">
                 No se encontraron resultados para "{artistSearchQuery}".
               </div>
             ) : (
-              sortedArtistGroups.map((g) => {
-                const isSelected = activeArtist?.key === g.key;
+              sortedEntityGroups.map((g) => {
+                const isSelected = activeEntity?.key === g.key;
                 const artistPlays = getArtistPlayCount(g.key) || g.totalPlays;
 
                 // Extract initials for avatar
@@ -1141,7 +1161,7 @@ export const ExplorerView: React.FC = () => {
       {/* COLUMNA 2: ÁREA CENTRAL DEL ARTISTA & ESTILO VINILO SHOWCASE */}
       {/* ========================================================================= */}
       <main className="flex-1 min-w-0 flex flex-col overflow-hidden bg-slate-100 dark:bg-[#050505]">
-        {activeArtist ? (
+        {activeEntity ? (
           <>
             {/* =================================================================== */}
             {/* HEADER DEL ARTISTA: NOMBRE GRANDE + FOTO/AVATAR + STATS DESTACADAS  */}
@@ -1169,8 +1189,8 @@ export const ExplorerView: React.FC = () => {
                   {/* Retrato del artista/grupo: foto local con respaldo a la portada del primer disco */}
                   <div className={`${isLaptop ? "w-14 h-14" : "w-20 h-20"} group rounded-lg overflow-hidden ring-2 ring-emerald-500/40 shadow-xl relative bg-slate-200 dark:bg-black/60 flex-shrink-0 flex items-center justify-center`}>
                     <ArtistPortrait
-                      key={activeArtist.key}
-                      artistKey={activeArtist.key}
+                      key={activeEntity.key}
+                      artistKey={activeEntity.key}
                       fallbackTrack={artistPhotoTrack}
                       isLaptop={isLaptop}
                     />
@@ -1180,7 +1200,7 @@ export const ExplorerView: React.FC = () => {
                   <div className="min-w-0">
                     <div className="flex items-center gap-2.5">
                       <h2 className={`${isLaptop ? "text-2xl sm:text-3xl" : "text-3xl sm:text-4xl"} font-black text-slate-900 dark:text-white tracking-tight truncate max-w-lg lg:max-w-2xl`}>
-                        {activeArtist.key}
+                        {activeEntity.key}
                       </h2>
                       <button
                         type="button"
@@ -1195,7 +1215,7 @@ export const ExplorerView: React.FC = () => {
                     {/* Estadísticas Visibles y Legibles debajo del nombre */}
                     <div className={`flex items-center gap-2 ${isLaptop ? "text-xs mt-1" : "text-sm mt-1.5"} text-slate-600 dark:text-slate-300 font-mono truncate`}>
                       <span className="text-emerald-600 dark:text-emerald-400 font-bold">
-                        ▶ {getArtistPlayCount(activeArtist.key) || activeArtist.totalPlays} reproducciones
+                        ▶ {getArtistPlayCount(activeEntity.key) || activeEntity.totalPlays} reproducciones
                       </span>
                       <span>·</span>
                       <span className="text-slate-800 dark:text-slate-200">
@@ -1205,7 +1225,7 @@ export const ExplorerView: React.FC = () => {
                           : "producciones"}
                       </span>
                       <span>·</span>
-                      <span className="text-slate-500 dark:text-slate-400">{activeArtist.count} temas locales</span>
+                      <span className="text-slate-500 dark:text-slate-400">{activeEntity.count} temas locales</span>
                     </div>
                   </div>
                 </div>
@@ -1244,7 +1264,7 @@ export const ExplorerView: React.FC = () => {
 
                   <button
                     type="button"
-                    onClick={() => handleSendToEditor(activeArtist.tracks)}
+                    onClick={() => handleSendToEditor(activeEntity.tracks)}
                     className="px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#0e141c] hover:bg-slate-100 dark:hover:bg-[#151e2a] border border-slate-200 dark:border-white/[0.08] text-xs font-medium text-slate-700 dark:text-slate-200 transition active:scale-95 flex items-center gap-1.5 shadow-sm"
                     title="Editar metadatos de este artista en el Editor"
                   >
@@ -1279,7 +1299,7 @@ export const ExplorerView: React.FC = () => {
                   }`}
                 >
                   <Disc className="w-4 h-4" />
-                  <span>Discografía</span>
+                  <span>{getEntityLabels(groupBy).contentTab}</span>
                   <span className="px-1.5 py-0.2 rounded bg-slate-200 text-[11px] font-mono text-slate-600 dark:bg-white/[0.06] dark:text-slate-300">
                     {artistReleases.length}
                   </span>
@@ -1295,7 +1315,7 @@ export const ExplorerView: React.FC = () => {
                   }`}
                 >
                   <Sparkles className="w-4 h-4" />
-                  <span>Voces Similares / Artistas Afines</span>
+                  <span>Afinidad Musical</span>
                   <span className="px-1.5 py-0.2 rounded bg-slate-200 text-[11px] font-mono text-slate-600 dark:bg-white/[0.06] dark:text-slate-300">
                     {similarArtists.length}
                   </span>
@@ -1346,8 +1366,8 @@ export const ExplorerView: React.FC = () => {
                       <div className={`${isLaptop ? "w-36 h-36 sm:w-40 sm:h-40" : "w-56 h-56 sm:w-60 sm:h-60"} rounded-lg overflow-hidden shadow-[0_20px_45px_rgba(0,0,0,0.95)] ring-1 ring-slate-200 dark:ring-white/[0.14] border border-slate-200 dark:border-white/[0.05] bg-slate-200 dark:bg-[#0c1016] relative flex-shrink-0 group`}>
                         {currentRelease.id === "ALL" ? (
                           <ArtistPortrait
-                            key={activeArtist.key}
-                            artistKey={activeArtist.key}
+                            key={activeEntity.key}
+                            artistKey={activeEntity.key}
                             fallbackTrack={currentRelease.repTrack}
                             isLaptop={isLaptop}
                             interactive={false}
@@ -1401,11 +1421,11 @@ export const ExplorerView: React.FC = () => {
                         {/* 2. Cantante / Artista Principal */}
                         <div className={`flex items-center justify-center gap-1.5 ${isLaptop ? "text-xs" : "text-sm mt-0.5"} text-emerald-300 font-medium`}>
                           <User className="w-4 h-4 text-emerald-400 flex-shrink-0" />
-                          <span className="truncate">{activeArtist.key}</span>
+                          <span className="truncate">{activeEntity.key}</span>
                         </div>
 
                         {/* 3. Grupo (si difiere del cantante) */}
-                        {currentRelease.groupName && currentRelease.groupName.toLowerCase() !== activeArtist.key.toLowerCase() && (
+                        {currentRelease.groupName && currentRelease.groupName.toLowerCase() !== activeEntity.key.toLowerCase() && (
                           <div className={`flex items-center justify-center gap-1.5 ${isLaptop ? "text-xs" : "text-sm"} text-slate-600 dark:text-slate-300 font-semibold`}>
                             <Users className="w-4 h-4 text-teal-400 flex-shrink-0" />
                             <span className="truncate">{currentRelease.groupName}</span>
@@ -1691,7 +1711,7 @@ export const ExplorerView: React.FC = () => {
                       >
                         <div className={`aspect-square rounded-md bg-slate-200 dark:bg-black border border-slate-200 dark:border-white/[0.08] relative overflow-hidden flex flex-col items-center justify-center text-center ${isLaptop ? "mb-1" : "mb-2"}`}>
                           <ArtistPortrait
-                            artistKey={activeArtist.key}
+                            artistKey={activeEntity.key}
                             fallbackTrack={artistPhotoTrack}
                             isLaptop={isLaptop}
                             interactive={false}
@@ -1711,12 +1731,12 @@ export const ExplorerView: React.FC = () => {
                           Toda la discografía
                         </h5>
                         <p className={`${isLaptop ? "text-[10px]" : "text-[11px]"} text-emerald-600 dark:text-emerald-400 truncate font-mono mt-0.5`}>
-                          {activeArtist.count} temas · Reproducir todo
+                          {activeEntity.count} temas · Reproducir todo
                         </p>
                         <div className={`flex items-center justify-between ${isLaptop ? "text-[10px] mt-1 pt-0.5" : "text-[11px] mt-1.5 pt-1"} text-slate-500 dark:text-slate-400 font-mono tabular-nums border-t border-slate-200 dark:border-white/[0.04]`}>
                           <span>Todos</span>
                           <span className="text-emerald-600 dark:text-emerald-400 font-bold">
-                            ▶ {activeArtist.totalPlays}
+                            ▶ {activeEntity.totalPlays}
                           </span>
                         </div>
                       </div>
@@ -1776,7 +1796,7 @@ export const ExplorerView: React.FC = () => {
                             {rel.displayTitle}
                           </h5>
 
-                          {rel.groupName && rel.groupName.toLowerCase() !== activeArtist.key.toLowerCase() && (
+                          {rel.groupName && rel.groupName.toLowerCase() !== activeEntity.key.toLowerCase() && (
                             <p
                               className={`${isLaptop ? "text-[10px]" : "text-[11px]"} text-emerald-400/90 truncate font-mono mt-0.5`}
                               title={rel.groupName}
@@ -1901,8 +1921,8 @@ export const ExplorerView: React.FC = () => {
                       Total Reproducciones
                     </span>
                     <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums">
-                      {getArtistPlayCount(activeArtist.key) ||
-                        activeArtist.totalPlays}
+                      {getArtistPlayCount(activeEntity.key) ||
+                        activeEntity.totalPlays}
                     </div>
                     <span className="text-[10px] text-slate-500 dark:text-slate-400">
                       Historial persistido en PC
@@ -1915,7 +1935,7 @@ export const ExplorerView: React.FC = () => {
                     </span>
                     <div className="text-2xl font-black text-sky-600 dark:text-sky-400 mt-1 tabular-nums">
                       {(() => {
-                        const bpms = activeArtist.tracks
+                        const bpms = activeEntity.tracks
                           .map((t) => t.bpm)
                           .filter(Boolean) as number[];
                         if (bpms.length === 0) return "—";
@@ -1935,7 +1955,7 @@ export const ExplorerView: React.FC = () => {
                     </span>
                     <div className="text-2xl font-black text-amber-600 dark:text-amber-400 mt-1">
                       {(() => {
-                        const keys = activeArtist.tracks
+                        const keys = activeEntity.tracks
                           .map((t) => t.initial_key)
                           .filter(Boolean) as string[];
                         if (keys.length === 0) return "—";
@@ -2119,7 +2139,7 @@ export const ExplorerView: React.FC = () => {
                 <div className="bg-gradient-to-b from-white to-slate-50 border border-slate-200 rounded-xl overflow-hidden shadow-lg dark:from-[#0e141c] dark:to-[#070a0e] dark:border-white/[0.08]">
                   <div className="p-3 bg-slate-100 border-b border-slate-200 dark:bg-black/40 dark:border-white/[0.08] flex justify-between items-center text-xs">
                     <span className="font-bold text-slate-900 dark:text-white">
-                      Top Canciones Más Escuchadas de {activeArtist.key}
+                      Top Canciones Más Escuchadas de {activeEntity.key}
                     </span>
                     <span className="text-[10px] font-mono text-emerald-600 dark:text-emerald-400">
                       Contabilizado automáticamente
@@ -2131,7 +2151,7 @@ export const ExplorerView: React.FC = () => {
                       <div
                         key={track.path}
                         onDoubleClick={() =>
-                          playTrack(track, activeArtist.tracks)
+                          playTrack(track, activeEntity.tracks)
                         }
                         className="p-2.5 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-white/[0.03] cursor-pointer transition active:scale-[0.99]"
                       >
@@ -2221,7 +2241,7 @@ export const ExplorerView: React.FC = () => {
                 <div
                   key={track.path}
                   onDoubleClick={() =>
-                    playTrack(track, activeArtist?.tracks || [track])
+                    playTrack(track, activeEntity?.tracks || [track])
                   }
                   className="p-2 rounded-lg bg-white hover:bg-slate-50 border border-slate-200 dark:bg-black/40 dark:hover:bg-white/[0.03] dark:border-white/[0.04] flex items-center justify-between cursor-pointer transition active:scale-[0.98] group"
                   title="Doble clic para reproducir"
