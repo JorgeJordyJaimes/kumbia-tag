@@ -18,6 +18,7 @@ import {
   Sliders,
   Paintbrush,
   Highlighter,
+  Flag,
 } from "lucide-react";
 import {
   LyricLine,
@@ -32,7 +33,15 @@ import { SpectrumVisualizer } from "../../components/SpectrumVisualizer";
 import { KaraokeAuroraBackground, KARAOKE_PALETTES } from "./KaraokeAuroraBackground";
 import { useSettingsStore, KaraokeGradientPalette } from "../../stores/useSettingsStore";
 import { KARAOKE_LYRIC_COLORS } from "./lyricColors";
-import { formatMmSsCc, type KaraokeStageMode as StageMode } from "./karaokeUtils";
+import {
+  findEndAnchorIndex,
+  formatMmSsCc,
+  getLineEndInfos,
+  LINE_END_MARGIN,
+  parseTimestampInput,
+  type KaraokeStageMode as StageMode,
+  type LineEndInfo,
+} from "./karaokeUtils";
 import { groupStanzas } from "./stanzaUtils";
 import { StanzaLyricsView } from "./StanzaLyricsView";
 
@@ -50,10 +59,27 @@ interface KaraokeStageProps {
   isLaptop?: boolean;
 }
 
+function describeLineEnd(info: LineEndInfo | undefined, lineTime: number): string {
+  const end = formatMmSsCc(info?.end ?? lineTime);
+  if (info?.source === "manual") {
+    return `Fin manual: ${end}. Clic para editarlo.`;
+  }
+  if (info?.source === "duration") {
+    return `Fin automático: ${end} (duración de la pista). Clic para fijar uno manual.`;
+  }
+  if (info?.source === "fallback") {
+    return `Fin automático: ${end} (reserva de 10 s). Clic para fijar uno manual.`;
+  }
+  return `Fin automático: ${end} (siguiente línea − ${Math.round(
+    LINE_END_MARGIN * 1000
+  )} ms). Clic para fijar uno manual.`;
+}
+
 const KaraokeStageComponent: React.FC<KaraokeStageProps> = ({
   lines,
   activeIndex,
   synced,
+  duration,
   bpm = null,
   onSeek,
   onFetchOnline,
@@ -78,6 +104,10 @@ const KaraokeStageComponent: React.FC<KaraokeStageProps> = ({
   // Edición Manual Fina de Timestamps
   const [editingLineIndex, setEditingLineIndex] = useState<number | null>(null);
   const [manualTimeInput, setManualTimeInput] = useState<string>("");
+  const [editingEndLineIndex, setEditingEndLineIndex] = useState<number | null>(
+    null
+  );
+  const [manualEndInput, setManualEndInput] = useState<string>("");
 
   const saveSyncedLyrics = usePlayerStore((s) => s.saveSyncedLyrics);
   const seekAndPlay = usePlayerStore((s) => s.seekAndPlay);
@@ -198,26 +228,27 @@ const KaraokeStageComponent: React.FC<KaraokeStageProps> = ({
     return ends;
   }, [currentLines]);
 
-  // Inicio del siguiente verso con tiempo, para el barrido progresivo.
-  // Las anclas no cuentan y el último verso queda sin fin (tope en el barrido).
-  const lineEndTimes = useMemo(() => {
-    const ends: (number | null)[] = new Array(currentLines.length).fill(null);
-    for (let i = 0; i < currentLines.length; i++) {
-      const line = currentLines[i];
-      if (line.time < 0) continue;
-      if (isNoteLine(line) || isInstrumentalLine(line) || isAnchorLine(line)) {
-        continue;
-      }
-      for (let j = i + 1; j < currentLines.length; j++) {
-        if (isAnchorLine(currentLines[j])) continue;
-        if (currentLines[j].time > line.time) {
-          ends[i] = currentLines[j].time;
-          break;
-        }
-      }
-    }
-    return ends;
-  }, [currentLines]);
+  // Fin de cada verso: ancla manual o inicio del siguiente menos 20 ms.
+  // El último verso usa la duración de la pista como reserva.
+  const lineEndInfos = useMemo(
+    () => getLineEndInfos(currentLines, duration),
+    [currentLines, duration]
+  );
+  const lineEndTimes = useMemo(
+    () => lineEndInfos.map((info) => info.end),
+    [lineEndInfos]
+  );
+
+  // Anclas que cierran el verso anterior, para etiquetarlas con claridad.
+  const endAnchorIndexes = useMemo(() => {
+    const indexes = new Set<number>();
+    lineEndInfos.forEach((info, index) => {
+      if (info.source !== "manual") return;
+      const anchorIndex = findEndAnchorIndex(currentLines, index);
+      if (anchorIndex >= 0) indexes.add(anchorIndex);
+    });
+    return indexes;
+  }, [lineEndInfos, currentLines]);
 
   const focusIndex = activeIndex;
   const stanzaFocusIndex = activeIndex;
@@ -476,21 +507,7 @@ const KaraokeStageComponent: React.FC<KaraokeStageProps> = ({
 
   // 10. Asignar manualmente un valor escrito (ej. "01:23.40" o "83.4")
   const applyManualTimestamp = (idx: number, timeString: string) => {
-    let seconds = -1;
-    const trimmed = timeString.trim();
-    if (trimmed.includes(":")) {
-      const parts = trimmed.split(":");
-      if (parts.length === 2) {
-        const mins = parseFloat(parts[0]);
-        const secs = parseFloat(parts[1]);
-        if (!isNaN(mins) && !isNaN(secs)) {
-          seconds = mins * 60 + secs;
-        }
-      }
-    } else {
-      const secs = parseFloat(trimmed);
-      if (!isNaN(secs)) seconds = secs;
-    }
+    const seconds = parseTimestampInput(timeString);
 
     if (seconds >= 0) {
       const newTime = parseFloat(seconds.toFixed(2));
@@ -499,6 +516,61 @@ const KaraokeStageComponent: React.FC<KaraokeStageProps> = ({
       updateLyricLinesDraft(updated);
     }
     setEditingLineIndex(null);
+  };
+
+  // 10b. Asignar un fin de barrido: actualiza el ancla existente o la inserta.
+  const applyLineEndSeconds = (idx: number, seconds: number) => {
+    const line = syncDraftLines[idx];
+    if (!line || line.time < 0 || !Number.isFinite(seconds)) return;
+
+    const info = lineEndInfos[idx];
+    const minEnd = parseFloat((line.time + 0.02).toFixed(2));
+    let end = Math.max(minEnd, seconds);
+    if (info?.next != null) {
+      const maxEnd = Math.max(minEnd, info.next - LINE_END_MARGIN);
+      end = Math.min(end, maxEnd);
+    }
+    end = parseFloat(end.toFixed(2));
+
+    const anchorIndex = findEndAnchorIndex(syncDraftLines, idx);
+    let updated: LyricLine[];
+    if (anchorIndex >= 0) {
+      updated = syncDraftLines.map((item, i) =>
+        i === anchorIndex
+          ? { ...item, time: end, text: "", kind: "anchor" }
+          : item
+      );
+    } else {
+      updated = [...syncDraftLines];
+      updated.splice(idx + 1, 0, {
+        time: end,
+        text: "",
+        kind: "anchor",
+        isStanzaStart: false,
+      });
+    }
+    setSyncDraftLines(updated);
+    updateLyricLinesDraft(updated);
+  };
+
+  const applyManualLineEnd = (idx: number, timeString: string) => {
+    const seconds = parseTimestampInput(timeString);
+    if (seconds >= 0) applyLineEndSeconds(idx, seconds);
+    setEditingEndLineIndex(null);
+  };
+
+  const snapLineEndToNow = (idx: number, e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
+    applyLineEndSeconds(idx, usePlayerStore.getState().currentTime);
+  };
+
+  const clearManualLineEnd = (idx: number, e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
+    const anchorIndex = findEndAnchorIndex(syncDraftLines, idx);
+    if (anchorIndex < 0) return;
+    const updated = syncDraftLines.filter((_, i) => i !== anchorIndex);
+    setSyncDraftLines(updated);
+    updateLyricLinesDraft(updated);
   };
 
   // 11. Fijar en el segundo exacto que suena ahora
@@ -1105,7 +1177,9 @@ const KaraokeStageComponent: React.FC<KaraokeStageProps> = ({
                       </span>
                     ) : isAnchorLine(line) ? (
                       <span className="inline-flex items-center justify-center gap-2 px-3 py-1 rounded-full bg-slate-500/10 dark:bg-white/5 text-slate-500 dark:text-slate-400 text-[10px] sm:text-xs font-mono tracking-wider border border-slate-400/20 mx-auto">
-                        Ancla de tiempo
+                        {endAnchorIndexes.has(idx)
+                          ? "Fin de la línea anterior"
+                          : "Ancla de tiempo"}
                       </span>
                     ) : (
                       line.text
@@ -1163,6 +1237,7 @@ const KaraokeStageComponent: React.FC<KaraokeStageProps> = ({
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   setEditingLineIndex(idx);
+                                  setEditingEndLineIndex(null);
                                   setManualTimeInput(formatMmSsCc(line.time));
                                 }}
                                 className="font-mono text-sky-400 hover:text-sky-300 font-bold flex items-center gap-1 cursor-pointer bg-sky-950/40 px-2 py-0.5 rounded border border-sky-500/30"
@@ -1184,6 +1259,117 @@ const KaraokeStageComponent: React.FC<KaraokeStageProps> = ({
                               <span>Sin marca (Fijar)</span>
                             </button>
                           )}
+
+                          {/* Fin del barrido: manual o automático */}
+                          {!isAnchorLine(line) &&
+                            !isNoteLine(line) &&
+                            !isInstrumentalLine(line) &&
+                            line.time >= 0 && (
+                              <div
+                                onClick={(e) => e.stopPropagation()}
+                                className="flex items-center gap-1"
+                              >
+                                {editingEndLineIndex === idx ? (
+                                  <div className="flex items-center gap-1 bg-black/90 p-1 rounded border border-fuchsia-400 shadow-md">
+                                    <input
+                                      type="text"
+                                      value={manualEndInput}
+                                      autoFocus
+                                      onChange={(e) =>
+                                        setManualEndInput(e.target.value)
+                                      }
+                                      onKeyDown={(e) => {
+                                        if (e.key === "Enter") {
+                                          applyManualLineEnd(
+                                            idx,
+                                            manualEndInput
+                                          );
+                                        } else if (e.key === "Escape") {
+                                          setEditingEndLineIndex(null);
+                                        }
+                                      }}
+                                      placeholder="00:21.95"
+                                      className="w-20 px-1.5 py-0.5 rounded bg-black text-fuchsia-300 font-mono text-xs font-bold border border-white/20 focus:outline-none focus:border-fuchsia-400"
+                                    />
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        applyManualLineEnd(idx, manualEndInput)
+                                      }
+                                      className="p-1 text-fuchsia-400 hover:text-fuchsia-300"
+                                      title="Guardar fin (Enter)"
+                                    >
+                                      <Check className="w-3.5 h-3.5" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setEditingEndLineIndex(null)
+                                      }
+                                      className="p-1 text-slate-400 hover:text-white"
+                                      title="Cancelar (Esc)"
+                                    >
+                                      <X className="w-3.5 h-3.5" />
+                                    </button>
+                                  </div>
+                                ) : (
+                                  <>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setEditingLineIndex(null);
+                                        setEditingEndLineIndex(idx);
+                                        setManualEndInput(
+                                          formatMmSsCc(
+                                            lineEndInfos[idx]?.end ?? line.time
+                                          )
+                                        );
+                                      }}
+                                      className={`font-mono font-bold flex items-center gap-1 px-2 py-0.5 rounded border text-[10.5px] transition ${
+                                        lineEndInfos[idx]?.source === "manual"
+                                          ? "text-fuchsia-300 bg-fuchsia-950/40 border-fuchsia-500/40 hover:text-fuchsia-200"
+                                          : "text-slate-400 bg-black/40 border-white/10 hover:text-fuchsia-300"
+                                      }`}
+                                      title={describeLineEnd(
+                                        lineEndInfos[idx],
+                                        line.time
+                                      )}
+                                    >
+                                      <Flag className="w-3 h-3" />
+                                      <span>
+                                        {lineEndInfos[idx]?.source === "manual"
+                                          ? `Fin ${formatMmSsCc(
+                                              lineEndInfos[idx]?.end ??
+                                                line.time
+                                            )}`
+                                          : "Fin Auto"}
+                                      </span>
+                                    </button>
+                                    {lineEndInfos[idx]?.source === "manual" ? (
+                                      <button
+                                        type="button"
+                                        onClick={(e) =>
+                                          clearManualLineEnd(idx, e)
+                                        }
+                                        className="text-slate-500 hover:text-red-400 p-0.5 rounded transition"
+                                        title="Quitar el fin manual y volver al automático"
+                                      >
+                                        <X className="w-3.5 h-3.5" />
+                                      </button>
+                                    ) : (
+                                      <button
+                                        type="button"
+                                        onClick={(e) => snapLineEndToNow(idx, e)}
+                                        className="text-slate-500 hover:text-fuchsia-300 p-0.5 rounded transition"
+                                        title="Fijar el fin de este verso en el tiempo que suena ahora"
+                                      >
+                                        <Clock className="w-3.5 h-3.5" />
+                                      </button>
+                                    )}
+                                  </>
+                                )}
+                              </div>
+                            )}
 
                           {/* Botonera de micro-ajuste milimétrico */}
                           <div

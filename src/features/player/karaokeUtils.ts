@@ -1,3 +1,6 @@
+import type { LyricLine } from "../../services/lyricsService";
+import { isAnchorLine } from "../../services/lyricsService";
+
 export type KaraokeStageMode = "normal" | "edit" | "tap_record";
 
 /**
@@ -78,8 +81,106 @@ export function getInstrumentalTimelineState(
   };
 }
 
-/** Tope del barrido cuando la línea no tiene un fin cercano. */
+/** Tope de reserva cuando un verso no tiene fin ni duración de pista. */
 export const MAX_WIPE_SECONDS = 10;
+
+/** Separación entre el fin automático y el inicio de la siguiente línea. */
+export const LINE_END_MARGIN = 0.02;
+
+export type LineEndSource = "manual" | "auto" | "duration" | "fallback" | "none";
+
+export interface LineEndInfo {
+  /** Inicio de la siguiente línea con tiempo, sin margen. */
+  next: number | null;
+  /** Fin efectivo del barrido. */
+  end: number | null;
+  source: LineEndSource;
+}
+
+/**
+ * Convierte `MM:SS.cc`, `MM:SS,cc` o segundos a segundos. Devuelve `-1` si el
+ * texto no es un tiempo válido.
+ */
+export function parseTimestampInput(value: string): number {
+  const trimmed = value.trim();
+  if (!trimmed) return -1;
+
+  const parts = trimmed.split(":");
+  if (parts.length === 2) {
+    const mins = parseFloat(parts[0]);
+    const secs = parseFloat(parts[1].replace(",", "."));
+    if (!isNaN(mins) && !isNaN(secs)) {
+      return parseFloat((mins * 60 + secs).toFixed(2));
+    }
+    return -1;
+  }
+  if (parts.length > 2) return -1;
+
+  const secs = parseFloat(trimmed.replace(",", "."));
+  return !isNaN(secs) ? parseFloat(secs.toFixed(2)) : -1;
+}
+
+/**
+ * Índice del ancla que cierra un verso: la primera línea sin texto que lo
+ * sigue antes de la siguiente línea con contenido. Devuelve `-1` si no hay.
+ */
+export function findEndAnchorIndex(
+  lines: LyricLine[],
+  lineIndex: number
+): number {
+  const line = lines[lineIndex];
+  if (!line || line.time < 0) return -1;
+
+  for (let index = lineIndex + 1; index < lines.length; index++) {
+    const candidate = lines[index];
+    if (!isAnchorLine(candidate)) break;
+    if (candidate.time > line.time) return index;
+  }
+  return -1;
+}
+
+/**
+ * Resuelve el fin del barrido de cada línea:
+ * 1. ancla manual entre el verso y la siguiente línea;
+ * 2. siguiente línea − `LINE_END_MARGIN`;
+ * 3. duración de la pista para el último verso;
+ * 4. `MAX_WIPE_SECONDS` como reserva.
+ */
+export function getLineEndInfos(
+  lines: LyricLine[],
+  duration?: number | null
+): LineEndInfo[] {
+  return lines.map((line, index) => {
+    const empty: LineEndInfo = { next: null, end: null, source: "none" };
+    if (!line || line.time < 0 || isAnchorLine(line)) return empty;
+
+    let next: number | null = null;
+    for (let cursor = index + 1; cursor < lines.length; cursor++) {
+      const candidate = lines[cursor];
+      if (isAnchorLine(candidate)) continue;
+      if (candidate.time > line.time) {
+        next = candidate.time;
+        break;
+      }
+    }
+
+    const anchorIndex = findEndAnchorIndex(lines, index);
+    if (anchorIndex >= 0) {
+      return { next, end: lines[anchorIndex].time, source: "manual" };
+    }
+    if (next != null) {
+      return {
+        next,
+        end: Math.max(line.time + 0.01, next - LINE_END_MARGIN),
+        source: "auto",
+      };
+    }
+    if (duration != null && duration > line.time) {
+      return { next, end: duration, source: "duration" };
+    }
+    return { next, end: line.time + MAX_WIPE_SECONDS, source: "fallback" };
+  });
+}
 
 export interface WipeSegment {
   text: string;
@@ -112,8 +213,7 @@ export function splitWipeSegments(text: string): WipeSegment[] {
 
 /**
  * Progreso del barrido entre el inicio y el fin efectivo del verso, en `0..1`.
- * Sin fin válido, o con un silencio más largo que `MAX_WIPE_SECONDS`, se usa
- * el tope para que el borde no se arrastre por el pasaje instrumental.
+ * Si no hay fin válido se usa `MAX_WIPE_SECONDS` como reserva.
  */
 export function getWipeProgress(
   time: number,
@@ -121,11 +221,9 @@ export function getWipeProgress(
   end?: number | null
 ): number {
   if (start < 0) return 0;
-  const cappedEnd =
-    end != null && end > start
-      ? Math.min(end, start + MAX_WIPE_SECONDS)
-      : start + MAX_WIPE_SECONDS;
-  const span = cappedEnd - start;
+  const effectiveEnd =
+    end != null && end > start ? end : start + MAX_WIPE_SECONDS;
+  const span = effectiveEnd - start;
   if (span <= 0) return 1;
   return Math.min(1, Math.max(0, (time - start) / span));
 }

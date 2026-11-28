@@ -1,14 +1,26 @@
 import { describe, expect, it } from "vitest";
 import {
+  findEndAnchorIndex,
   formatArchiveTimestamp,
   formatMmSsCc,
   getInstrumentalBarScale,
   getInstrumentalTimelineState,
+  getLineEndInfos,
   getSegmentFill,
   getWipeProgress,
+  LINE_END_MARGIN,
   MAX_WIPE_SECONDS,
+  parseTimestampInput,
   splitWipeSegments,
 } from "./karaokeUtils";
+import type { LyricLine } from "../../services/lyricsService";
+import { parseLrc } from "../../services/lyricsService";
+
+const line = (
+  time: number,
+  text: string,
+  kind?: LyricLine["kind"]
+): LyricLine => ({ time, text, kind });
 
 describe("formatMmSsCc", () => {
   it("formatea segundos como MM:SS.cc", () => {
@@ -128,12 +140,12 @@ describe("getWipeProgress", () => {
     expect(getWipeProgress(25, 10, 20)).toBe(1);
   });
 
-  it("aplica el tope cuando el fin está en un silencio largo", () => {
-    expect(getWipeProgress(15, 10, 40)).toBeCloseTo(0.5);
-    expect(getWipeProgress(10 + MAX_WIPE_SECONDS, 10, 40)).toBe(1);
+  it("respeta el fin recibido aunque el silencio sea largo", () => {
+    expect(getWipeProgress(25, 10, 40)).toBe(0.5);
+    expect(getWipeProgress(40, 10, 40)).toBe(1);
   });
 
-  it("usa el tope cuando no hay fin válido", () => {
+  it("usa el tope solo cuando no hay fin válido", () => {
     expect(getWipeProgress(10 + MAX_WIPE_SECONDS / 2, 10, null)).toBe(0.5);
     expect(getWipeProgress(10 + MAX_WIPE_SECONDS, 10, 9)).toBe(1);
   });
@@ -162,5 +174,104 @@ describe("getSegmentFill", () => {
     expect(
       getSegmentFill(0.5, { start: 0, end: 3, isSpace: true }, 10)
     ).toBe(0);
+  });
+});
+
+describe("parseTimestampInput", () => {
+  it("acepta MM:SS.cc y segundos", () => {
+    expect(parseTimestampInput("01:23.45")).toBe(83.45);
+    expect(parseTimestampInput("01:23,45")).toBe(83.45);
+    expect(parseTimestampInput("83.4")).toBe(83.4);
+    expect(parseTimestampInput(" 12 ")).toBe(12);
+  });
+
+  it("devuelve -1 para entradas inválidas", () => {
+    expect(parseTimestampInput("")).toBe(-1);
+    expect(parseTimestampInput("abc")).toBe(-1);
+    expect(parseTimestampInput("01:xx")).toBe(-1);
+    expect(parseTimestampInput("01:02:03")).toBe(-1);
+  });
+});
+
+describe("findEndAnchorIndex", () => {
+  it("encuentra el ancla inmediatamente posterior", () => {
+    const lines = [line(10, "Hola"), line(14, "", "anchor"), line(18, "Mundo")];
+    expect(findEndAnchorIndex(lines, 0)).toBe(1);
+  });
+
+  it("ignora un ancla anterior o con el mismo tiempo", () => {
+    const lines = [line(10, "Hola"), line(9, "", "anchor"), line(15, "", "anchor")];
+    expect(findEndAnchorIndex(lines, 0)).toBe(2);
+    expect(findEndAnchorIndex([line(10, "Hola"), line(10, "", "anchor")], 0)).toBe(
+      -1
+    );
+  });
+
+  it("no cruza a la siguiente línea cantada", () => {
+    const lines = [line(10, "Hola"), line(12, "Mundo"), line(14, "", "anchor")];
+    expect(findEndAnchorIndex(lines, 0)).toBe(-1);
+  });
+});
+
+describe("getLineEndInfos", () => {
+  it("usa la siguiente línea menos el margen cuando no hay ancla", () => {
+    const infos = getLineEndInfos([
+      line(10, "Uno"),
+      line(14, "Dos"),
+    ]);
+    expect(infos[0].source).toBe("auto");
+    expect(infos[0].next).toBe(14);
+    expect(infos[0].end).toBeCloseTo(14 - LINE_END_MARGIN);
+    expect(infos[1].end).toBe(14 + MAX_WIPE_SECONDS);
+  });
+
+  it("prioriza el ancla manual sobre el fin automático", () => {
+    const infos = getLineEndInfos([
+      line(10, "Uno"),
+      line(12, "", "anchor"),
+      line(20, "Dos"),
+    ]);
+    expect(infos[0]).toMatchObject({ source: "manual", end: 12, next: 20 });
+  });
+
+  it("acepta un ancla igual al inicio de la siguiente línea", () => {
+    const infos = getLineEndInfos([
+      line(10, "Uno"),
+      line(20, "", "anchor"),
+      line(20, "Dos"),
+    ]);
+    expect(infos[0]).toMatchObject({ source: "manual", end: 20 });
+  });
+
+  it("usa la duración para el último verso", () => {
+    const infos = getLineEndInfos([line(10, "Uno")], 180);
+    expect(infos[0]).toMatchObject({ source: "duration", end: 180 });
+  });
+
+  it("no resuelve fin para anclas ni líneas sin tiempo", () => {
+    const infos = getLineEndInfos([
+      line(-1, "Sin tiempo"),
+      line(10, "", "anchor"),
+    ]);
+    expect(infos[0]).toMatchObject({ source: "none", end: null });
+    expect(infos[1]).toMatchObject({ source: "none", end: null });
+  });
+
+  it("respeta el instrumental como siguiente línea", () => {
+    const infos = getLineEndInfos([
+      line(10, "Uno"),
+      line(16, "♪", "instrumental"),
+      line(30, "Dos"),
+    ]);
+    expect(infos[0].end).toBeCloseTo(16 - LINE_END_MARGIN);
+  });
+
+  it("lee el ancla de un LRC parseado como fin manual", () => {
+    const parsed = parseLrc(
+      ["[00:10.00] Uno", "[00:14.00]", "[00:30.00] Dos"].join("\n")
+    );
+    const infos = getLineEndInfos(parsed.lines, 180);
+    expect(infos[0]).toMatchObject({ source: "manual", end: 14 });
+    expect(infos[2]).toMatchObject({ source: "duration", end: 180 });
   });
 });
