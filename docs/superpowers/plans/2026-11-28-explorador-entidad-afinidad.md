@@ -10,6 +10,8 @@
 
 **Spec:** `docs/superpowers/specs/2026-11-28-explorador-entidad-afinidad-diseno.md`
 
+> **Estado:** EJECUTADO en `main` · 2026-11-28
+
 ## Global Constraints
 
 - No añadir dependencias nuevas.

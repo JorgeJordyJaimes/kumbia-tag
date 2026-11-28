@@ -327,6 +327,14 @@
 
 ---
 
+### `DEC-040` - Explorador por Entidad y Afinidad Musical Genérica
+- **Fecha:** 2026-11-28 · **Estado:** `CONFIRMADA · IMPLEMENTADO`
+- **Contexto:** Las pestañas del Explorador asumían un artista/grupo. Con álbum, género, año o sello, “Voces Similares” no encontraba perfiles y las estadísticas contaban toda la biblioteca. El panel derecho se mantiene fuera de alcance por decisión del propietario.
+- **Decisión:** Se introduce `ExplorerEntity` (`kind`, `key`, `tracks` filtrados, `allTracks` sin facetas). Las estadísticas se calculan sobre `tracks` y ocultan la dimensión equivalente al filtro. La pestaña “Afinidad Musical” compara entidades del mismo tipo con un servicio genérico; los candidatos salen de la biblioteca completa y el perfil objetivo usa `allTracks`, para que una faceta de género no colapse la distribución. Para álbumes se usa similitud coseno de la distribución de géneros, más cantantes/grupos, sello, época y BPM. Los factores ausentes se descartan y los pesos se renormalizan.
+- **Consecuencias:** Las cuatro pestañas siguen presentes y cambian de etiqueta; las estadísticas y los totales quedan alineados con la entidad; la afinidad es útil en todos los filtros. El panel derecho no cambia. No se añade almacenamiento nuevo: todo se deriva de `trackStats` y de la biblioteca.
+
+---
+
 ## 2. Actualizar cuando
 
 - Se tome una nueva decisión técnica, de arquitectura o de diseño de interfaz.

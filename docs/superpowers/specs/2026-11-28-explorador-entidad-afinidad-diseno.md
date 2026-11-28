@@ -1,7 +1,7 @@
 # Explorador por Entidad, Afinidad Musical y Estadísticas Dinámicas
 
 > **Fecha:** 2026-11-28  
-> **Estado:** APROBADO · pendiente de implementación  
+> **Estado:** APROBADO · IMPLEMENTADO
 > **Alcance:** pestañas del Explorador, estadísticas y afinidad entre entidades. El panel derecho queda fuera de alcance y se mantiene como está.
 
 ## 1. Intención

@@ -112,7 +112,7 @@ src/
 │   ├── Modal.tsx, Input.tsx, Button.tsx, FormatBadge.tsx
 │   └── SpectrumVisualizer.tsx, PerfDebugPanel.tsx
 ├── features/                # Módulos por dominio funcional
-│   ├── explorer/            # ExplorerView, grouping, facets, libraryStats, sessionState, CoverArtImage, ArtistPortrait, ImagePreviewModal, ArtistAvatar
+│   ├── explorer/            # ExplorerView, grouping, facets, libraryStats, entityAffinity, sessionState, CoverArtImage, ArtistPortrait, ImagePreviewModal, ArtistAvatar
 │   ├── track-table/         # TrackTable, grouping, TableColumns, FolderQuickScrubber
 │   ├── inspector/           # MetadataEditor, fieldUtils, CoverArtDropzone, ExpandedTextModal
 │   ├── player/              # PlayerView, KaraokeStage, karaokeUtils, stanzaUtils, noteAnimation, KaraokeNote, KaraokeAuroraBackground

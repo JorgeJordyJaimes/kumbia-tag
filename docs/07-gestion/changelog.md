@@ -26,6 +26,14 @@
 - **Acceso rápido:** el icono de gráfico de la cabecera **Top Más Reproducidas** abre la subpestaña Estadísticas.
 - **Pruebas:** `libraryStats.test.ts`; el bloque queda en 18 archivos y 111 casos.
 
+### 🧭 Explorador por Entidad y Afinidad Musical
+
+- **Entidad activa:** cantante, grupo, álbum, género, año o sello. Las cuatro subpestañas se mantienen; la primera se etiqueta como Discografía, Contenido o Producciones según el filtro.
+- **Estadísticas dinámicas:** se calculan solo sobre las pistas de la entidad y ocultan la dimensión equivalente al filtro (por ejemplo, Cantantes al filtrar por cantante). Los totales de cabecera, directorio y tarjetas usan la misma cifra.
+- **Afinidad Musical:** compara entidades del mismo tipo. Para álbumes usa similitud coseno de la distribución de géneros, además de cantantes/grupos compartidos, sello, época y BPM. Los candidatos salen de la biblioteca completa; el perfil objetivo usa todas las pistas de la entidad, no las facetas activas.
+- **Panel derecho:** se mantiene sin cambios, tal como pidió el propietario.
+- **Pruebas:** `entityAffinity.test.ts`; el bloque queda en 18 archivos y 118 casos.
+
 ---
 
 ## [0.6.0] — 2026-11-28
