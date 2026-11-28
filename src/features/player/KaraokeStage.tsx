@@ -167,6 +167,11 @@ const KaraokeStageComponent: React.FC<KaraokeStageProps> = ({
     }
   }, [karaokeStageMode]);
 
+  // Cerrar el editor de fin al cambiar de modo.
+  useEffect(() => {
+    setEditingEndLineIndex(null);
+  }, [stageMode]);
+
   // Asegurar que al desmontar se desactive la grabación de tap sync
   useEffect(() => {
     return () => {
@@ -537,7 +542,7 @@ const KaraokeStageComponent: React.FC<KaraokeStageProps> = ({
     if (anchorIndex >= 0) {
       updated = syncDraftLines.map((item, i) =>
         i === anchorIndex
-          ? { ...item, time: end, text: "", kind: "anchor" }
+          ? { ...item, time: end, text: "", kind: "anchor", isStanzaStart: false }
           : item
       );
     } else {
