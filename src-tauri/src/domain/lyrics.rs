@@ -14,6 +14,17 @@ fn metadata_regex() -> &'static Regex {
     RE.get_or_init(|| Regex::new(r"(?i)^\[[a-zA-Z]{2,8}:").unwrap())
 }
 
+/// Tipo de línea: el texto plano es letra; `♪` y `♫` son marcadores explícitos;
+/// un timestamp sin texto es un ancla de tiempo.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum LyricLineKind {
+    Lyric,
+    Instrumental,
+    Note,
+    Anchor,
+}
+
 /// Una línea de letra tal como la consume el frontend.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -22,6 +33,16 @@ pub struct LyricLine {
     pub time: f64,
     pub text: String,
     pub is_stanza_start: bool,
+    pub kind: LyricLineKind,
+}
+
+fn classify_line(text: &str) -> LyricLineKind {
+    match text.trim() {
+        "♪" => LyricLineKind::Instrumental,
+        "♫" => LyricLineKind::Note,
+        "" => LyricLineKind::Anchor,
+        _ => LyricLineKind::Lyric,
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -74,6 +95,7 @@ pub fn parse_lrc(content: &str, track_duration: Option<f64>) -> ParsedLyrics {
                 time: -1.0,
                 text: trimmed.to_string(),
                 is_stanza_start: pending_stanza_break,
+                kind: classify_line(trimmed),
             });
             pending_stanza_break = false;
             continue;
@@ -81,10 +103,11 @@ pub fn parse_lrc(content: &str, track_duration: Option<f64>) -> ParsedLyrics {
 
         has_valid_timestamps = true;
         let text = timestamp_regex().replace_all(trimmed, "").trim().to_string();
-        let text = if text.is_empty() {
-            "♪".to_string()
+        let kind = classify_line(&text);
+        let mut stanza_start = if kind == LyricLineKind::Anchor {
+            false
         } else {
-            text
+            pending_stanza_break
         };
 
         for capture in captures {
@@ -115,8 +138,14 @@ pub fn parse_lrc(content: &str, track_duration: Option<f64>) -> ParsedLyrics {
             lines.push(LyricLine {
                 time: total,
                 text: text.clone(),
-                is_stanza_start: pending_stanza_break,
+                is_stanza_start: stanza_start,
+                kind: kind.clone(),
             });
+            stanza_start = false;
+        }
+
+        // Un ancla de tiempo no consume el corte de estrofa pendiente.
+        if kind != LyricLineKind::Anchor {
             pending_stanza_break = false;
         }
     }
@@ -220,5 +249,35 @@ mod tests {
         assert_eq!(parsed.lines.len(), 3);
         assert_eq!(parsed.lines[1].time, -1.0);
         assert_eq!(parsed.lines[1].text, "Sin tiempo");
+    }
+
+    #[test]
+    fn timestamp_only_lines_are_anchors_not_instrumentals() {
+        let parsed = parse_lrc(
+            "[00:19.41] Óyeme Leticia, óyeme Leticia\n\
+             [00:21.95]\n\
+             [00:21.95] Óyeme Leticia esta canción\n\
+             [00:24.10]\n\
+             [00:24.10] Óyeme Leticia, óyeme Leticia",
+            Some(180.0),
+        );
+
+        assert_eq!(parsed.lines.len(), 5);
+        assert_eq!(parsed.lines[1].kind, LyricLineKind::Anchor);
+        assert_eq!(parsed.lines[1].text, "");
+        assert_eq!(parsed.lines[3].kind, LyricLineKind::Anchor);
+        assert!(!parsed
+            .lines
+            .iter()
+            .any(|line| line.kind == LyricLineKind::Instrumental));
+    }
+
+    #[test]
+    fn classifies_note_and_instrumental_markers() {
+        let parsed = parse_lrc("[00:01.00] ♪\n[00:05.00] ♫", Some(20.0));
+        assert_eq!(parsed.lines[0].kind, LyricLineKind::Instrumental);
+        assert_eq!(parsed.lines[1].kind, LyricLineKind::Note);
+        assert_eq!(parsed.lines[0].text, "♪");
+        assert_eq!(parsed.lines[1].text, "♫");
     }
 }
