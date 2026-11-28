@@ -354,7 +354,9 @@ const KaraokeStageComponent: React.FC<KaraokeStageProps> = ({
   // 5. Reiniciar todos los timestamps a cero (Reset All)
   const handleResetAllTimestamps = () => {
     if (window.confirm("¿Deseas reiniciar todos los timestamps de esta canción a cero para calibrar desde el inicio?")) {
-      const reset = (lines.length > 0 ? lines : syncDraftLines).map((l) => ({ ...l, time: -1 }));
+      const reset = (lines.length > 0 ? lines : syncDraftLines)
+        .filter((l) => !isAnchorLine(l))
+        .map((l) => ({ ...l, time: -1 }));
       setSyncDraftLines(reset);
       updateLyricLinesDraft(reset);
       setCurrentSyncIndex(0);
