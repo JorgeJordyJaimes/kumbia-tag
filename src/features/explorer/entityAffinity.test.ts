@@ -150,17 +150,40 @@ describe("calculateEntityAffinity", () => {
       undefined,
       undefined
     );
+    const mismatch = albumTracks(
+      "F",
+      [["Cumbia Costeña", 8]],
+      "Oscar",
+      "Otra",
+      undefined,
+      undefined
+    );
     const results = calculateEntityAffinity(
       "album",
       "A",
-      [...allTracks, ...sparse],
+      [...allTracks, ...sparse, ...mismatch],
       albumA,
       8
     );
     const e = results.find((result) => result.key === "E")!;
+    const f = results.find((result) => result.key === "F")!;
 
     expect(Number.isFinite(e.score)).toBe(true);
-    expect(e.score).toBeGreaterThan(0);
+    expect(e.score).toBeGreaterThan(80);
+    expect(e.score).toBeGreaterThan(f.score);
+  });
+
+  it("devuelve los géneros compartidos con su texto original", () => {
+    const results = calculateEntityAffinity(
+      "album",
+      "A",
+      allTracks,
+      albumA,
+      8
+    );
+    const b = results.find((result) => result.key === "B")!;
+
+    expect(b.sharedGenres).toContain("Cumbia Costeña");
   });
 
   it("respeta el límite y excluye la entidad objetivo", () => {

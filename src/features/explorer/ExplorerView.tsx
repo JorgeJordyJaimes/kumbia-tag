@@ -55,6 +55,7 @@ import {
   getTrackGroup,
   getTrackGroupValues,
   getEntityLabels,
+  buildAllTracksByKey,
 } from "./grouping";
 import { explorerSession, type ExplorerDensityMode } from "./sessionState";
 import { CoverArtImage } from "./CoverArtImage";
@@ -363,17 +364,10 @@ export const ExplorerView: React.FC = () => {
   }, [entityGroups, artistSearchQuery, sortCriteria, sortAscending]);
 
   // Todas las pistas de una entidad, sin facetas, para el perfil de afinidad.
-  const allTracksByKey = useMemo(() => {
-    const map = new Map<string, AudioMetadata[]>();
-    for (const track of explorerTracks) {
-      for (const key of getTrackGroupValues(track, groupBy)) {
-        const list = map.get(key);
-        if (list) list.push(track);
-        else map.set(key, [track]);
-      }
-    }
-    return map;
-  }, [explorerTracks, groupBy]);
+  const allTracksByKey = useMemo(
+    () => buildAllTracksByKey(explorerTracks, groupBy),
+    [explorerTracks, groupBy]
+  );
 
   // Active entity selection (mantiene la clave seleccionada si sigue existiendo)
   const activeEntity = useMemo(() => {

@@ -189,6 +189,24 @@ export function getTrackGroupValues(
   return [];
 }
 
+/** Índice clave → pistas de la entidad, con bucket “(Sin especificar)”. */
+export function buildAllTracksByKey(
+  tracks: AudioMetadata[],
+  kind: GroupByField
+): Map<string, AudioMetadata[]> {
+  const map = new Map<string, AudioMetadata[]>();
+  for (const track of tracks) {
+    const values = getTrackGroupValues(track, kind);
+    const keys = values.length > 0 ? values : ["(Sin especificar)"];
+    for (const key of keys) {
+      const list = map.get(key);
+      if (list) list.push(track);
+      else map.set(key, [track]);
+    }
+  }
+  return map;
+}
+
 export function getTrackGroup(
   track: AudioMetadata,
   currentArtistKey: string,

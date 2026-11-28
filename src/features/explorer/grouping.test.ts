@@ -6,6 +6,7 @@ import {
   getTrackGroup,
   getTrackGroupValues,
   getEntityLabels,
+  buildAllTracksByKey,
 } from "./grouping";
 import type { AudioMetadata } from "../../types";
 
@@ -68,7 +69,21 @@ describe("getEntityLabels", () => {
   });
 });
 
-describe("getTrackGroupValues", () => {  it("separa géneros, cantantes, grupos y sellos por punto y coma", () => {
+describe("getTrackGroupValues", () => {
+  it("incluye el bucket Sin especificar cuando falta el dato", () => {
+    const map = buildAllTracksByKey(
+      [
+        track({ path: "C:/sin-anio.mp3", year: undefined }),
+        track({ path: "C:/con-anio.mp3", year: 1980 }),
+      ],
+      "year"
+    );
+
+    expect(map.get("(Sin especificar)")).toHaveLength(1);
+    expect(map.get("1980")).toHaveLength(1);
+  });
+
+  it("separa géneros, cantantes, grupos y sellos por punto y coma", () => {
     expect(
       getTrackGroupValues(track({ genre: "Cumbia; Chicha" }), "genre")
     ).toEqual(["Cumbia", "Chicha"]);

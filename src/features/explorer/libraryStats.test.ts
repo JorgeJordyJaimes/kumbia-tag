@@ -112,7 +112,8 @@ describe("getEntityDimensions", () => {
   });
 });
 
-describe("getLibraryTotals", () => {  it("suma reproducciones y pistas únicas con plays", () => {
+describe("getLibraryTotals", () => {
+  it("suma reproducciones y pistas únicas con plays", () => {
     expect(
       getLibraryTotals(tracks, {
         "C:/musica/1.mp3": { playCount: 3 },

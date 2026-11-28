@@ -23,6 +23,7 @@ export interface EntityProfile {
   albums: Set<string>;
   years: number[];
   bpms: number[];
+  displayValues: Map<string, string>;
 }
 
 export interface EntityAffinityResult {
@@ -116,31 +117,44 @@ function emptyProfile(
     albums: new Set(),
     years: [],
     bpms: [],
+    displayValues: new Map(),
   };
+}
+
+function addDisplayValue(
+  profile: EntityProfile,
+  rawValue: string
+): string | null {
+  const key = normalizeAffinityKey(rawValue);
+  if (!key) return null;
+  if (!profile.displayValues.has(key)) {
+    profile.displayValues.set(key, rawValue.trim());
+  }
+  return key;
 }
 
 function addTrack(profile: EntityProfile, track: AudioMetadata): void {
   profile.trackCount += 1;
 
   for (const genre of splitMultiValue(track.genre)) {
-    const key = normalizeAffinityKey(genre);
+    const key = addDisplayValue(profile, genre);
     if (!key) continue;
     profile.genreCounts.set(key, (profile.genreCounts.get(key) || 0) + 1);
   }
   for (const singer of splitMultiValue(track.album_artist)) {
-    const key = normalizeAffinityKey(singer);
+    const key = addDisplayValue(profile, singer);
     if (key) profile.singers.add(key);
   }
   for (const group of splitMultiValue(track.artist)) {
-    const key = normalizeAffinityKey(group);
+    const key = addDisplayValue(profile, group);
     if (key) profile.groups.add(key);
   }
   for (const publisher of splitMultiValue(track.publisher)) {
-    const key = normalizeAffinityKey(publisher);
+    const key = addDisplayValue(profile, publisher);
     if (key) profile.publishers.add(key);
   }
   for (const album of splitMultiValue(track.album)) {
-    const key = normalizeAffinityKey(album);
+    const key = addDisplayValue(profile, album);
     if (key) profile.albums.add(key);
   }
 
@@ -222,7 +236,7 @@ function jaccard(
   first: Set<string>,
   second: Set<string>
 ): number | null {
-  if (first.size === 0 && second.size === 0) return null;
+  if (first.size === 0 || second.size === 0) return null;
 
   let intersection = 0;
   for (const value of first) {
@@ -232,18 +246,25 @@ function jaccard(
   return union === 0 ? null : intersection / union;
 }
 
-function intersection(first: Set<string>, second: Set<string>): string[] {
+function setIntersection(
+  first: Set<string>,
+  second: Set<string>,
+  display?: Map<string, string>
+): string[] {
   return Array.from(first)
     .filter((value) => second.has(value))
+    .map((value) => display?.get(value) ?? value)
     .sort((a, b) => a.localeCompare(b));
 }
 
 function mapIntersection(
   first: Map<string, number>,
-  second: Map<string, number>
+  second: Map<string, number>,
+  display?: Map<string, string>
 ): string[] {
   return Array.from(first.keys())
     .filter((value) => second.has(value))
+    .map((value) => display?.get(value) ?? value)
     .sort((a, b) => a.localeCompare(b));
 }
 
@@ -318,10 +339,14 @@ export function calculateEntityAffinity(
 ): EntityAffinityResult[] {
   const profiles = buildEntityProfiles(allTracks, kind);
   const normalizedTarget = normalizeAffinityKey(targetKey);
+  const libraryTarget = profiles.find(
+    (profile) => profile.key === normalizedTarget
+  );
   const target =
-    targetTracks && targetTracks.length > 0
+    libraryTarget ??
+    (targetTracks && targetTracks.length > 0
       ? groupProfile(kind, normalizedTarget, targetKey, targetTracks)
-      : profiles.find((profile) => profile.key === normalizedTarget);
+      : undefined);
 
   if (!target) return [];
 
@@ -337,15 +362,28 @@ export function calculateEntityAffinity(
       normalizedKey: candidate.key,
       score,
       trackCount: candidate.trackCount,
-      sharedGenres: mapIntersection(target.genreCounts, candidate.genreCounts),
-      sharedPublishers: intersection(
+      sharedGenres: mapIntersection(
+        target.genreCounts,
+        candidate.genreCounts,
+        candidate.displayValues
+      ),
+      sharedPublishers: setIntersection(
         target.publishers,
-        candidate.publishers
+        candidate.publishers,
+        candidate.displayValues
       ),
       sharedArtists: Array.from(
         new Set([
-          ...intersection(target.singers, candidate.singers),
-          ...intersection(target.groups, candidate.groups),
+          ...setIntersection(
+            target.singers,
+            candidate.singers,
+            candidate.displayValues
+          ),
+          ...setIntersection(
+            target.groups,
+            candidate.groups,
+            candidate.displayValues
+          ),
         ])
       ).sort((a, b) => a.localeCompare(b)),
     });
