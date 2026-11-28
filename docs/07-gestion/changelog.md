@@ -27,7 +27,7 @@
 ### 🧪 Medición de Rendimiento
 
 - **RN-D-0002 (EQ-D01, nivel C):** `E17` en perfil `full` durante 3 minutos dio **240 FPS, p95 4,2 ms, 0 tareas largas** y 62,9 MB de heap. `E3` dio 240 FPS / 4,3 ms con una tarea larga aislada de 53 ms. La fase 2 canvas/WebGL **no se justifica** en este equipo (`DEC-035`); se reevaluará solo si `E17` falla en una laptop nivel A/B.
-- **RN-L-0004 (EQ-L01, laptop nivel B):** réplica dirigida de `RN-D-0002`. `E17` en perfil `full` durante 3 minutos dio **60 FPS, p95 17,1 ms, 0 tareas largas** y 44,2 MB de heap: satura el refresco de 60 Hz. La fase 2 **tampoco se justifica en la laptop** (`DEC-035` ampliada). Además: `E1` 77 ms de mediana, `E2a` ≈30 pistas/s sobre el USB (informativo), `E2b` 1,17 s, `E3` 45 FPS con A/B sin mejora visual (`P-L-05`/`P-L-06`). Bloque de batería no medido (equipo enchufado).
+- **RN-L-0004 (EQ-L01, laptop nivel B):** réplica dirigida de `RN-D-0002`. `E17` en perfil `full` durante 3 minutos dio **60 FPS enchufada y 59 FPS a batería**, con **p95 17,1 / 17,3 ms**, **0 tareas largas** y heap de **44,2 / 65,4 MB**: satura el refresco de 60 Hz en ambas condiciones. La fase 2 **tampoco se justifica en la laptop** (`DEC-035` ampliada). Además: `E1` 77 ms de mediana, `E2a` ≈30 pistas/s sobre el USB (informativo), `E2b` 1,17 s y `E3` **45 FPS enchufada / 28 FPS a batería**, con A/B sin mejora visual (`P-L-05`/`P-L-06`). El bloque a batería se midió al 75 % de carga.
 - **Nivel `A-` (piso extendido):** el protocolo clasifica ahora por el componente que más limita. Una máquina con **RAM ≤ 8 GB** se trata como piso aunque tenga GPU dedicada antigua, en lugar de asignarle el nivel C por la etiqueta de la tarjeta.
 
 ### 🧪 Pruebas
