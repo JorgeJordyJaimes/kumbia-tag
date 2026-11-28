@@ -310,6 +310,15 @@
 
 ---
 
+### `DEC-038` - Calibración de `groupStanzas` con Letras Reales
+- **Fecha:** 2026-11-28 · **Estado:** `CONFIRMADA · IMPLEMENTADO` · **Resuelve:** PEND-005
+- **Contexto:** Los umbrales originales (`1.8 × mediana`, mínimo 2.5 s, tope 6) se eligieron con datos sintéticos. Con letras reales, pausas musicales de 4–5 s partían estrofas y el corte de grupos largos podía aislar una sola línea. Además, el split usaba el índice absoluto de la línea en lugar de su posición dentro del grupo.
+- **Decisión:** Una pausa abre estrofa cuando supera `max(2.5 × mediana, 5 s)`. El tope sigue en 6 líneas. Al partir un grupo largo se elige el mayor hueco que deje al menos dos versos a cada lado; si no hay, se parte por la mitad. `groupStanzas` acepta opciones (`maxStanzaLines`, `gapMultiplier`, `minGapSeconds`) para pruebas y calibraciones futuras; los valores por defecto son 6, 2.5 y 5.0.
+- **Evidencia:** 8 letras sincronizadas de la biblioteca. Las estrofas de una sola línea bajaron de 17 a 8 y ninguna supera 6 líneas. «Recuerdos» de Grupo Celeste quedó con tamaños `[4, 3, 4, 3, 1, 4, 3, 4, 3]`; la única línea suelta es el intermedio «Y es el Grupo Celeste…».
+- **Consecuencias:** Menos cortes falsos por respiración musical y ningún fragmento de una línea generado por el tope de 6. Los cortes explícitos (`isStanzaStart`) siguen teniendo prioridad. PEND-005 se cierra; la calibración se puede repetir con opciones si aparecen letras nuevas.
+
+---
+
 ## 2. Actualizar cuando
 
 - Se tome una nueva decisión técnica, de arquitectura o de diseño de interfaz.

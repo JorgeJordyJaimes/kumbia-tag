@@ -45,6 +45,7 @@
 - [x] **Visualizador de Letras — Estrofa Fija (Fases 1–4):** agrupación de estrofas, cabecera con tiempo, realce del verso activo sobre el escenario Aurora de `main` y pasaje instrumental con cuenta de entrada. Medición `E17` completada en EQ-D01 y EQ-L01; fase 2 descartada (`DEC-035`).
 - [x] **Rendimiento del Explorador:** carrusel de producciones virtualizado (solo tarjetas visibles más margen), reagrupaciones diferidas hasta `finishLoading` y descarte explícito del retrato como portada de álbum ([`DEC-032`](../03-arquitectura/decisiones.md)).
 - [x] **Editor de letras con marcadores manuales:** anclas de tiempo, pasajes `♪` y notas `♫` insertables desde el editor; la nota dejó de calcularse por mediana (`DEC-036`).
+- [x] **Calibración de estrofas con letras reales:** umbral `max(2.5 × mediana, 5 s)`, tope de 6 líneas y cortes largos equilibrados; validado con 8 letras sincronizadas (`DEC-038`, cierra PEND-005).
 - [x] **Metadatos multivalor:** género, sello, cantantes, grupos, compositores y voz se separan por `;` para contar, agrupar y comparar; el valor original se conserva en el tag (`DEC-037`).
 - [ ] **Efectos de Audio Complementarios en AIMP:** Implementación de simulación acústica de sala/reverberación para vinilos históricos mediante convolución Web Audio.
 - [ ] **Control de Pitch / Velocidad Fina:** Ajuste de velocidad de reproducción para corregir transferencias de 45 RPM aceleradas o ralentizadas.

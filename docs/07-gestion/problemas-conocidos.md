@@ -42,9 +42,9 @@
 | **`PEND-002`** | **Alcance de OGG y Opus**<br>Decisión tomada: retirarlos del escaneo y de la allowlist. | **RESUELTO** ([`DEC-014`](../03-arquitectura/decisiones.md)) |
 | **`PEND-003`** | **Alcance de WMA/ASF**<br>Decisión tomada: declarar soporte básico oficial y aceptar `.asf` en la allowlist. | **RESUELTO** ([`DEC-015`](../03-arquitectura/decisiones.md)) |
 | **`PEND-004`** | **Módulos de red MusicBrainz/AcoustID**<br>Decisión tomada: retirarlos junto con `reqwest`; se reevaluarán cuando exista una función real de enriquecimiento. | **RESUELTO** ([`DEC-016`](../03-arquitectura/decisiones.md)) |
-| **`PEND-005`** | **Primera tanda de letras sincronizadas para calibrar `groupStanzas`**<br>No hay LRC externos; el propietario construye las letras en la app. Las letras reales ya están disponibles y las anclas de Amazon dejaron de generar pasajes falsos (`DEC-036`); queda ajustar los umbrales de pausa y el tratamiento de estrofas con 3–4 letras. | **ABIERTO · no bloqueante** |
+| **`PEND-005`** | **Primera tanda de letras sincronizadas para calibrar `groupStanzas`**<br>Calibrado con 8 letras reales: umbral `max(2.5 × mediana, 5 s)`, tope de 6 líneas y cortes largos equilibrados. | **RESUELTO** ([`DEC-038`](../03-arquitectura/decisiones.md)) |
 
-> El único pendiente abierto no bloqueante es `PEND-005` (letras sincronizadas para calibrar la agrupación de estrofas). El instalador sigue diferido por decisión expresa del propietario.
+> No quedan pendientes abiertos no bloqueantes; el instalador sigue diferido por decisión expresa del propietario.
 
 ### 3.1. Pendientes de la Auditoría de Perfil cerrados en v0.5.0
 

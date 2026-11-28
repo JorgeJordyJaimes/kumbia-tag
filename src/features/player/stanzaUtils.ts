@@ -25,9 +25,15 @@ export interface StanzaGrouping {
   lineToStanza: number[];
 }
 
+export interface StanzaGroupingOptions {
+  maxStanzaLines?: number;
+  gapMultiplier?: number;
+  minGapSeconds?: number;
+}
+
 const MAX_STANZA_LINES = 6;
-const GAP_MULTIPLIER = 1.8;
-const MIN_GAP_SECONDS = 2.5;
+const GAP_MULTIPLIER = 2.5;
+const MIN_GAP_SECONDS = 5.0;
 
 function median(values: number[]): number {
   if (values.length === 0) return 0;
@@ -55,14 +61,17 @@ function hasExplicitStanzaStarts(lines: LyricLine[]): boolean {
 function splitLongGroup(
   group: number[],
   lines: LyricLine[],
-  output: number[][]
+  output: number[][],
+  maxStanzaLines: number
 ): void {
-  const content = group.filter((index) => {
-    const line = lines[index];
-    return !isAnchorLine(line) && !isNoteLine(line);
-  });
+  const content = group
+    .map((lineIndex, position) => ({ lineIndex, position }))
+    .filter(({ lineIndex }) => {
+      const line = lines[lineIndex];
+      return !isAnchorLine(line) && !isNoteLine(line);
+    });
 
-  if (content.length <= MAX_STANZA_LINES) {
+  if (content.length <= maxStanzaLines) {
     output.push(group);
     return;
   }
@@ -70,19 +79,21 @@ function splitLongGroup(
   let bestGap = -1;
   let bestSplit = -1;
 
-  for (let i = 1; i < content.length; i++) {
-    const prev = lines[content[i - 1]];
-    const next = lines[content[i]];
+  // No partir en un hueco que deje una sola línea a un lado: el corte debe
+  // repartir el contenido en dos bloques con al menos dos versos cada uno.
+  for (let i = 2; i <= content.length - 2; i++) {
+    const prev = lines[content[i - 1].lineIndex];
+    const next = lines[content[i].lineIndex];
     if (prev.time >= 0 && next.time >= 0) {
       const gap = next.time - prev.time;
       if (gap > bestGap) {
         bestGap = gap;
-        bestSplit = content[i];
+        bestSplit = content[i].position;
       }
     }
   }
 
-  const fallbackSplit = content[Math.ceil(content.length / 2)];
+  const fallbackSplit = content[Math.ceil(content.length / 2)].position;
   const splitAt =
     bestGap >= MIN_GAP_SECONDS &&
     bestSplit > 0 &&
@@ -95,8 +106,8 @@ function splitLongGroup(
     return;
   }
 
-  splitLongGroup(group.slice(0, splitAt), lines, output);
-  splitLongGroup(group.slice(splitAt), lines, output);
+  splitLongGroup(group.slice(0, splitAt), lines, output, maxStanzaLines);
+  splitLongGroup(group.slice(splitAt), lines, output, maxStanzaLines);
 }
 
 /**
@@ -104,19 +115,24 @@ function splitLongGroup(
  *
  * Reglas:
  * 1. Si hay `isStanzaStart` explícito, se respeta.
- * 2. Si no, se corta en huecos mayores que `max(1.8 × mediana, 2.5 s)`.
+ * 2. Si no, se corta en huecos mayores que `max(gapMultiplier × mediana, minGapSeconds)`.
  * 3. Toda línea `♪` forma su propia estrofa instrumental.
- * 4. Las estrofas se limitan a 6 líneas, cortando por el mayor hueco interno.
+ * 4. Las estrofas se limitan a `maxStanzaLines` líneas, cortando por el mayor hueco interno.
  * 5. Las líneas sin tiempo (`time < 0`) pertenecen a la estrofa anterior.
- * 6. Sin sincronización, se agrupa por cortes explícitos o en bloques de 6.
+ * 6. Sin sincronización, se agrupa por cortes explícitos o en bloques de `maxStanzaLines`.
  */
 export function groupStanzas(
   lines: LyricLine[],
-  synced = true
+  synced = true,
+  options: StanzaGroupingOptions = {}
 ): StanzaGrouping {
   if (!lines || lines.length === 0) {
     return { stanzas: [], lineToStanza: [] };
   }
+
+  const maxStanzaLines = options.maxStanzaLines ?? MAX_STANZA_LINES;
+  const gapMultiplier = options.gapMultiplier ?? GAP_MULTIPLIER;
+  const minGapSeconds = options.minGapSeconds ?? MIN_GAP_SECONDS;
 
   const explicit = hasExplicitStanzaStarts(lines);
   const groups: number[][] = [];
@@ -143,7 +159,7 @@ export function groupStanzas(
       previousTimedIndex = i;
     }
   }
-  const threshold = Math.max(GAP_MULTIPLIER * median(gaps), MIN_GAP_SECONDS);
+  const threshold = Math.max(gapMultiplier * median(gaps), minGapSeconds);
 
   let lastTimedTime = -1;
   let instrumentalOpen = false;
@@ -187,7 +203,7 @@ export function groupStanzas(
       line.isStanzaStart === true &&
       !isNoteLine(line) &&
       current.length > 0;
-    const chunkCut = !synced && !explicit && contentCount >= MAX_STANZA_LINES;
+    const chunkCut = !synced && !explicit && contentCount >= maxStanzaLines;
     const gapCut =
       synced &&
       !explicit &&
@@ -209,7 +225,7 @@ export function groupStanzas(
 
   const splitGroups: number[][] = [];
   for (const group of groups) {
-    splitLongGroup(group, lines, splitGroups);
+    splitLongGroup(group, lines, splitGroups, maxStanzaLines);
   }
 
   const lineToStanza: number[] = new Array(lines.length).fill(-1);

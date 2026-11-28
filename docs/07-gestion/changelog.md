@@ -10,6 +10,17 @@
 
 ---
 
+## [Unreleased] — 2026-11-28
+
+### 🎤 Calibración de Estrofas con Letras Reales (PEND-005)
+
+- **Umbrales calibrados:** una pausa abre estrofa cuando supera `max(2.5 × mediana, 5 s)`; el tope sigue en 6 líneas. Antes era `max(1.8 × mediana, 2.5 s)`, demasiado sensible a pausas musicales de 4–5 s.
+- **Cortes largos equilibrados:** al partir una estrofa de más de 6 líneas se elige el mayor hueco que deje al menos dos versos a cada lado; si no existe, se parte por la mitad. Se corrigió un error que usaba el índice absoluto de la línea en lugar de su posición dentro del grupo.
+- **Datos reales:** calibrado con 8 letras sincronizadas de la biblioteca (Grupo Celeste, Agrupación 2000, Juaneco y su Combo). En la muestra, las estrofas de una sola línea bajaron de 17 a 8 y ninguna supera las 6 líneas. «Recuerdos» quedó en `[4, 3, 4, 3, 1, 4, 3, 4, 3]`.
+- **Pruebas:** 17 archivos, 105 casos. `stanzaUtils.test.ts` incluye una letra real completa y un caso de estrofa larga que empieza después de otra estrofa.
+
+---
+
 ## [0.6.0] — 2026-11-28
 
 > Incluye las dos recomendaciones del [backlog de producto](./backlog-producto.md), la nueva semántica de marcadores manuales de letra y la separación de metadatos multivalor por punto y coma.

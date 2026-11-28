@@ -1,6 +1,46 @@
 import { describe, expect, it } from "vitest";
-import type { LyricLine } from "../../services/lyricsService";
+import {
+  isAnchorLine,
+  isNoteLine,
+  parseLrc,
+  type LyricLine,
+} from "../../services/lyricsService";
 import { getStanzaIndexForLine, groupStanzas } from "./stanzaUtils";
+
+const contentSize = (stanza: { lines: LyricLine[] }): number =>
+  stanza.lines.filter(
+    (line) => !isAnchorLine(line) && !isNoteLine(line)
+  ).length;
+
+const RECUERDOS_GRUPO_CELESTE = `[00:28.25] Cuando por la mañana se oye un lamento
+[00:32.67] Y mis ojos me dicen que es solo el viento
+[00:36.92] Cuando por la mañana se oye un lamento
+[00:41.46] Y mis ojos me dicen que es solo el viento
+[00:45.99] Me acuerdo de las tardes
+[00:48.11] Esas tardes hermosas
+[00:50.50] Junto a tu bello cuerpo
+[00:52.78] Y tus ojos de diosa
+[00:55.02] Tiene que volver
+[00:57.03] El tiempo aquel
+[00:59.28] En que éramos uno los dos
+[01:02.74] Y tiene que volver
+[01:04.73] El tiempo aquel
+[01:07.26] En que éramos uno los dos
+[01:18.93] Y es el Grupo Celeste para todo el Perú
+[01:45.81] Cuando por la mañana se oye un lamento
+[01:50.06] Y mis ojos me dicen que es solo el viento
+[01:54.59] Cuando por la mañana se oye un lamento
+[01:59.15] Y mis ojos me dicen que es solo el viento
+[02:03.43] Me acuerdo de las tardes
+[02:05.79] Esas tardes hermosas
+[02:07.95] Junto a tu bello cuerpo
+[02:10.03] Y tus ojos de diosa
+[02:12.21] Tiene que volver
+[02:14.28] El tiempo aquel
+[02:16.74] En que éramos uno los dos
+[02:19.93] Y tiene que volver
+[02:21.99] El tiempo aquel
+[02:24.46] En que éramos uno los dos`;
 
 const line = (
   time: number,
@@ -189,5 +229,30 @@ describe("groupStanzas", () => {
 
     expect(grouping.stanzas).toHaveLength(1);
     expect(grouping.stanzas[0].lines).toHaveLength(10);
+  });
+
+  it("calibra una letra real sin fragmentos de una línea en mitad de una estrofa", () => {
+    const parsed = parseLrc(RECUERDOS_GRUPO_CELESTE);
+    const grouping = groupStanzas(parsed.lines, parsed.synced);
+
+    expect(grouping.stanzas.map(contentSize)).toEqual([
+      4, 3, 4, 3, 1, 4, 3, 4, 3,
+    ]);
+    expect(grouping.stanzas.every((stanza) => contentSize(stanza) <= 6)).toBe(
+      true
+    );
+  });
+
+  it("parte una estrofa larga aunque empiece después de otra estrofa", () => {
+    const lines = [
+      line(0, "Intro"),
+      line(1, "Intro 2", true),
+      ...Array.from({ length: 9 }, (_, i) => line(10 + i * 2, `L${i}`)),
+    ];
+    const grouping = groupStanzas(lines);
+
+    expect(grouping.stanzas.every((stanza) => stanza.lines.length <= 6)).toBe(
+      true
+    );
   });
 });
