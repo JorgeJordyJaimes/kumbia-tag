@@ -29,7 +29,7 @@ import { usePlayerStore } from "../../stores/usePlayerStore";
 import { useNavigationStore } from "../../stores/useNavigationStore";
 import { useStatsStore } from "../../stores/useStatsStore";
 import { useShallow } from "zustand/react/shallow";
-import { calculateSimilarArtists } from "./similarityService";
+import { calculateEntityAffinity } from "./entityAffinity";
 import { AudioMetadata } from "../../types";
 import { LyricMatchesView } from "./LyricMatchesView";
 import { FormatBadge } from "../../components/FormatBadge";
@@ -774,16 +774,17 @@ export const ExplorerView: React.FC = () => {
     return artistReleases[0] || null;
   }, [artistReleases, selectedReleaseId, allTracksRelease]);
 
-  // 4. Similar Artists calculation (100% Offline via similarityService)
-  const similarArtists = useMemo(() => {
+  // 4. Afinidad musical entre entidades del mismo tipo
+  const affinityResults = useMemo(() => {
     if (!activeEntity) return [];
-    return calculateSimilarArtists(
+    return calculateEntityAffinity(
+      activeEntity.kind,
       activeEntity.key,
       explorerTracks,
-      8,
-      groupBy === "album_artist" ? "album_artist" : "artist"
+      activeEntity.allTracks,
+      8
     );
-  }, [activeEntity, explorerTracks, groupBy]);
+  }, [activeEntity, explorerTracks]);
 
   // 5. Top Played Tracks for this Artist (for Right Panel and Tab 3)
   const topTracksForArtist = useMemo(() => {
@@ -1330,7 +1331,7 @@ export const ExplorerView: React.FC = () => {
                   <Sparkles className="w-4 h-4" />
                   <span>Afinidad Musical</span>
                   <span className="px-1.5 py-0.2 rounded bg-slate-200 text-[11px] font-mono text-slate-600 dark:bg-white/[0.06] dark:text-slate-300">
-                    {similarArtists.length}
+                    {affinityResults.length}
                   </span>
                 </button>
 
@@ -1844,7 +1845,7 @@ export const ExplorerView: React.FC = () => {
             )}
 
             {/* =================================================================== */}
-            {/* PESTAÑA 2: VOCES SIMILARES / ARTISTAS AFINES */}
+            {/* PESTAÑA 2: AFINIDAD MUSICAL */}
             {/* =================================================================== */}
             {activeArtistTab === "similares" && (
               <div className="flex-1 overflow-y-auto p-5 space-y-4">
@@ -1852,28 +1853,31 @@ export const ExplorerView: React.FC = () => {
                   <div>
                     <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
                       <Sparkles className="w-4 h-4 text-emerald-400" />
-                      <span>Motor de Afinidad y Similaridad Sonora Local</span>
+                      <span>Afinidad Musical</span>
                     </h3>
                     <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                      Calculado en tu PC analizando coincidencia de época, géneros compartidos, sello discográfico y tempo (100% offline).
+                      {activeEntity
+                        ? `${getEntityLabels(activeEntity.kind).plural} afines a ${activeEntity.key}.`
+                        : "Calculado en tu PC."}{" "}
+                      Combina distribución de géneros, artistas, sello, época y BPM (100% offline).
                     </p>
                   </div>
                 </div>
 
-                {similarArtists.length === 0 ? (
+                {affinityResults.length === 0 ? (
                   <div className="p-8 text-center text-xs text-slate-500 italic">
-                    No se encontraron artistas afines en la biblioteca cargada actualmente.
+                    No hay suficientes datos para calcular afinidad.
                   </div>
                 ) : (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    {similarArtists.map((sim) => (
+                    {affinityResults.map((result) => (
                       <div
-                        key={sim.artistName}
+                        key={result.normalizedKey}
                         className="bg-gradient-to-b from-white to-slate-50 border border-slate-200 hover:border-emerald-500/40 p-3.5 rounded-xl flex items-center justify-between transition group dark:from-[#0e141c] dark:to-[#070a0e] dark:border-white/[0.08]"
                       >
                         <div className="flex items-center gap-3 min-w-0">
                           <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-slate-100 to-slate-200 border border-slate-200 flex items-center justify-center font-bold text-emerald-600 text-sm flex-shrink-0 dark:from-[#1c2633] dark:to-[#090d12] dark:border-white/[0.1] dark:text-emerald-400">
-                            {sim.artistName
+                            {result.key
                               .split(" ")
                               .map((w) => w[0])
                               .filter(Boolean)
@@ -1883,21 +1887,21 @@ export const ExplorerView: React.FC = () => {
                           </div>
                           <div className="min-w-0">
                             <h4 className="text-xs font-bold text-slate-900 truncate group-hover:text-emerald-700 dark:text-white dark:group-hover:text-emerald-300">
-                              {sim.artistName}
+                              {result.key}
                             </h4>
-                            <div className="text-[10px] text-slate-500 dark:text-slate-400 dark:text-slate-400 font-mono mt-0.5 truncate">
-                              {sim.eraRange ? `Época: ${sim.eraRange}` : ""}{" "}
-                              {sim.sharedPublishers.length > 0
-                                ? ` · Sello: ${sim.sharedPublishers[0]}`
+                            <div className="text-[10px] text-slate-500 dark:text-slate-400 font-mono mt-0.5 truncate capitalize">
+                              {result.sharedGenres.slice(0, 2).join(" · ")}
+                              {result.sharedPublishers.length > 0
+                                ? ` · Sello: ${result.sharedPublishers[0]}`
                                 : ""}
                             </div>
                             <div className="text-[10px] text-emerald-600 dark:text-emerald-400 font-mono mt-1 flex items-center gap-1.5">
                               <span className="font-bold">
-                                {sim.affinityScore}% Afinidad
+                                {result.score.toFixed(1)}% Afinidad
                               </span>
                               <span>·</span>
                               <span className="text-slate-500 dark:text-slate-400">
-                                {sim.trackCount} pistas locales
+                                {result.trackCount} pistas locales
                               </span>
                             </div>
                           </div>
@@ -1906,7 +1910,9 @@ export const ExplorerView: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => {
-                            setSelectedArtistKey(sim.artistName);
+                            clearFacetFilters();
+                            setArtistSearchQuery("");
+                            setSelectedArtistKey(result.key);
                             setActiveArtistTab("disco");
                             setSelectedReleaseId(null);
                           }}
