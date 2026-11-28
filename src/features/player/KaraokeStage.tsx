@@ -16,6 +16,8 @@ import {
   Check,
   Zap,
   Sliders,
+  Paintbrush,
+  Highlighter,
 } from "lucide-react";
 import {
   LyricLine,
@@ -95,6 +97,8 @@ const KaraokeStageComponent: React.FC<KaraokeStageProps> = ({
   const setKaraokeGradientPalette = useSettingsStore((s) => s.setKaraokeGradientPalette);
   const karaokeLyricColor = useSettingsStore((s) => s.karaokeLyricColor);
   const setKaraokeLyricColor = useSettingsStore((s) => s.setKaraokeLyricColor);
+  const karaokeLyricStyle = useSettingsStore((s) => s.karaokeLyricStyle);
+  const setKaraokeLyricStyle = useSettingsStore((s) => s.setKaraokeLyricStyle);
 
   const lyricColor =
     KARAOKE_LYRIC_COLORS[karaokeLyricColor] ?? KARAOKE_LYRIC_COLORS.emerald;
@@ -108,8 +112,14 @@ const KaraokeStageComponent: React.FC<KaraokeStageProps> = ({
     setKaraokeLyricColor(nextColor);
   };
 
-  const palettesList = Object.keys(KARAOKE_PALETTES) as KaraokeGradientPalette[];
-  const handleCyclePalette = (e: React.MouseEvent) => {
+  const handleToggleLyricStyle = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setKaraokeLyricStyle(
+      karaokeLyricStyle === "wipe" ? "highlight" : "wipe"
+    );
+  };
+
+  const palettesList = Object.keys(KARAOKE_PALETTES) as KaraokeGradientPalette[];  const handleCyclePalette = (e: React.MouseEvent) => {
     e.stopPropagation();
     const currIdx = palettesList.indexOf(karaokeGradientPalette);
     const nextPal = palettesList[(currIdx + 1) % palettesList.length];
@@ -180,6 +190,27 @@ const KaraokeStageComponent: React.FC<KaraokeStageProps> = ({
       for (let j = i + 1; j < currentLines.length; j++) {
         if (isAnchorLine(currentLines[j])) continue;
         if (currentLines[j].time > currentLines[i].time) {
+          ends[i] = currentLines[j].time;
+          break;
+        }
+      }
+    }
+    return ends;
+  }, [currentLines]);
+
+  // Inicio del siguiente verso con tiempo, para el barrido progresivo.
+  // Las anclas no cuentan y el último verso queda sin fin (tope en el barrido).
+  const lineEndTimes = useMemo(() => {
+    const ends: (number | null)[] = new Array(currentLines.length).fill(null);
+    for (let i = 0; i < currentLines.length; i++) {
+      const line = currentLines[i];
+      if (line.time < 0) continue;
+      if (isNoteLine(line) || isInstrumentalLine(line) || isAnchorLine(line)) {
+        continue;
+      }
+      for (let j = i + 1; j < currentLines.length; j++) {
+        if (isAnchorLine(currentLines[j])) continue;
+        if (currentLines[j].time > line.time) {
           ends[i] = currentLines[j].time;
           break;
         }
@@ -634,6 +665,30 @@ const KaraokeStageComponent: React.FC<KaraokeStageProps> = ({
             {/* Separador */}
             <span className="h-3 w-[1px] bg-slate-300 dark:bg-white/15" />
 
+            {/* Alternar estilo del verso: resaltado o barrido */}
+            <button
+              type="button"
+              onClick={handleToggleLyricStyle}
+              className="px-2 py-1 text-slate-700 dark:text-slate-200 hover:text-emerald-600 dark:hover:text-emerald-400 flex items-center gap-1 transition"
+              title={
+                karaokeLyricStyle === "wipe"
+                  ? "Letra con barrido progresivo. Clic para volver al resaltado completo."
+                  : "Letra resaltada por línea. Clic para pintarla de izquierda a derecha."
+              }
+            >
+              {karaokeLyricStyle === "wipe" ? (
+                <Paintbrush className="w-3 h-3" />
+              ) : (
+                <Highlighter className="w-3 h-3" />
+              )}
+              <span className="hidden sm:inline font-mono text-[10px] uppercase">
+                {karaokeLyricStyle === "wipe" ? "Barrido" : "Resalte"}
+              </span>
+            </button>
+
+            {/* Separador */}
+            <span className="h-3 w-[1px] bg-slate-300 dark:bg-white/15" />
+
             {/* Alternar Animación Pausa/Play */}
             <button
               type="button"
@@ -961,10 +1016,12 @@ const KaraokeStageComponent: React.FC<KaraokeStageProps> = ({
                 focusIndex={focusIndex}
                 stanzaFocusIndex={stanzaFocusIndex}
                 noteEndTimes={noteEndTimes}
+                lineEndTimes={lineEndTimes}
                 bpm={bpm}
                 synced={synced}
                 isLaptop={isLaptop}
                 userScrolling={userScrolling}
+                lyricStyle={karaokeLyricStyle}
                 lyricColor={lyricColor}
                 onSeek={onSeek}
                 lineRefs={lineRefs}

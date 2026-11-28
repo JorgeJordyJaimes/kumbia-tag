@@ -77,3 +77,75 @@ export function getInstrumentalTimelineState(
     remainingLabel: `${Math.max(0, Math.ceil(remaining))} s`,
   };
 }
+
+/** Tope del barrido cuando la línea no tiene un fin cercano. */
+export const MAX_WIPE_SECONDS = 10;
+
+export interface WipeSegment {
+  text: string;
+  /** Índice del primer carácter del segmento en el texto original. */
+  start: number;
+  /** Índice exclusivo del último carácter del segmento. */
+  end: number;
+  isSpace: boolean;
+}
+
+/**
+ * Divide el texto en palabras y espacios, conservando su posición original.
+ * Permite pintar una línea partida en varias filas en orden de lectura.
+ */
+export function splitWipeSegments(text: string): WipeSegment[] {
+  const segments: WipeSegment[] = [];
+  const pattern = /\S+|\s+/g;
+  let match: RegExpExecArray | null;
+  while ((match = pattern.exec(text)) !== null) {
+    const segment = match[0];
+    segments.push({
+      text: segment,
+      start: match.index,
+      end: match.index + segment.length,
+      isSpace: /^\s+$/.test(segment),
+    });
+  }
+  return segments;
+}
+
+/**
+ * Progreso del barrido entre el inicio y el fin efectivo del verso, en `0..1`.
+ * Sin fin válido, o con un silencio más largo que `MAX_WIPE_SECONDS`, se usa
+ * el tope para que el borde no se arrastre por el pasaje instrumental.
+ */
+export function getWipeProgress(
+  time: number,
+  start: number,
+  end?: number | null
+): number {
+  if (start < 0) return 0;
+  const cappedEnd =
+    end != null && end > start
+      ? Math.min(end, start + MAX_WIPE_SECONDS)
+      : start + MAX_WIPE_SECONDS;
+  const span = cappedEnd - start;
+  if (span <= 0) return 1;
+  return Math.min(1, Math.max(0, (time - start) / span));
+}
+
+/** Fracción pintada de una palabra para el progreso global del verso. */
+export function getSegmentFill(
+  progress: number,
+  segment: Pick<WipeSegment, "start" | "end" | "isSpace">,
+  totalLength: number
+): number {
+  if (
+    segment.isSpace ||
+    segment.end <= segment.start ||
+    totalLength <= 0
+  ) {
+    return 0;
+  }
+  const painted = progress * totalLength;
+  return Math.min(
+    1,
+    Math.max(0, (painted - segment.start) / (segment.end - segment.start))
+  );
+}

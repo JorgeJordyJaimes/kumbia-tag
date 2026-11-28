@@ -1,9 +1,13 @@
 import React from "react";
 import type { LyricColorConfig } from "./lyricColors";
+import type { KaraokeLyricStyle } from "../../stores/useSettingsStore";
+import { LyricWipeText } from "./LyricWipeText";
 
 export interface LyricRowProps {
   text: string;
   time: number;
+  /** Inicio del siguiente verso; delimita el barrido. */
+  endTime?: number | null;
   isActive: boolean;
   /** Distancia en líneas respecto al verso enfocado. */
   distance: number;
@@ -12,6 +16,7 @@ export interface LyricRowProps {
   userScrolling: boolean;
   synced: boolean;
   isLaptop: boolean;
+  lyricStyle: KaraokeLyricStyle;
   lyricColor: LyricColorConfig;
   onSeek: (time: number) => void;
   lineIndex: number;
@@ -28,18 +33,28 @@ export const LyricRow = React.memo(
   ({
     text,
     time,
+    endTime,
     isActive,
     distance,
     isPast,
     userScrolling,
     synced,
     isLaptop,
+    lyricStyle,
     lyricColor,
     onSeek,
     lineIndex,
     registerRef,
   }: LyricRowProps) => {
     const canSeek = synced && time >= 0;
+    const isWipe =
+      synced && isActive && lyricStyle === "wipe" && time >= 0;
+
+    const glowStyle: React.CSSProperties = {
+      filter: `drop-shadow(0 ${isLaptop ? 4 : 6}px ${
+        isLaptop ? 24 : 32
+      }px ${lyricColor.glow})`,
+    };
 
     const sizeClass = !synced
       ? isLaptop
@@ -105,18 +120,21 @@ export const LyricRow = React.memo(
         disabled={!canSeek}
         aria-current={isActive ? "true" : undefined}
         title={canSeek ? "Saltar a este verso" : undefined}
-        style={
-          isActive
-            ? {
-                filter: `drop-shadow(0 ${isLaptop ? 4 : 6}px ${
-                  isLaptop ? 24 : 32
-                }px ${lyricColor.glow})`,
-              }
-            : undefined
-        }
+        style={isActive && !isWipe ? glowStyle : undefined}
         className={`relative block w-full origin-center select-none text-center font-sans leading-tight tracking-tight transition-[color,opacity,transform] duration-300 ease-out motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 dark:focus-visible:outline-emerald-400 disabled:cursor-default ${sizeClass} ${emphasis}`}
       >
-        <span className="mx-auto block break-words">{text}</span>
+        {isWipe ? (
+          <LyricWipeText
+            text={text}
+            start={time}
+            end={endTime}
+            paintedClass={lyricColor.textClass}
+            pendingClass="text-slate-500"
+            glowStyle={glowStyle}
+          />
+        ) : (
+          <span className="mx-auto block break-words">{text}</span>
+        )}
       </button>
     );
   }

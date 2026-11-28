@@ -18,6 +18,9 @@ export type KaraokeLyricColor =
   | "rose"
   | "violet";
 
+/** Resaltado de línea completa o barrido progresivo de izquierda a derecha. */
+export type KaraokeLyricStyle = "highlight" | "wipe";
+
 interface SettingsState {
   densityMode: ScreenDensityMode;
   setDensityMode: (mode: ScreenDensityMode) => void;
@@ -34,6 +37,10 @@ interface SettingsState {
   // Color del verso activo en el karaoke
   karaokeLyricColor: KaraokeLyricColor;
   setKaraokeLyricColor: (color: KaraokeLyricColor) => void;
+
+  // Animación del verso activo: resaltado completo o barrido
+  karaokeLyricStyle: KaraokeLyricStyle;
+  setKaraokeLyricStyle: (style: KaraokeLyricStyle) => void;
 }
 
 export const DENSITY_STORAGE_KEY = "kumbia_app_density";
@@ -41,6 +48,7 @@ export const GRADIENT_ENABLED_KEY = "kumbia_karaoke_gradient_enabled";
 export const GRADIENT_ANIMATED_KEY = "kumbia_karaoke_gradient_animated";
 export const GRADIENT_PALETTE_KEY = "kumbia_karaoke_gradient_palette";
 export const LYRIC_COLOR_KEY = "kumbia_karaoke_lyric_color";
+export const LYRIC_STYLE_KEY = "kumbia_karaoke_lyric_style";
 
 export function getStoredDensity(): ScreenDensityMode {
   if (typeof window === "undefined") return "monitor";
@@ -115,6 +123,19 @@ export function getStoredLyricColor(): KaraokeLyricColor {
     // ignore
   }
   return "emerald";
+}
+
+export function getStoredLyricStyle(): KaraokeLyricStyle {
+  if (typeof window === "undefined") return "highlight";
+  try {
+    const val = localStorage.getItem(LYRIC_STYLE_KEY);
+    if (val === "highlight" || val === "wipe") {
+      return val as KaraokeLyricStyle;
+    }
+  } catch {
+    // ignore
+  }
+  return "highlight";
 }
 
 export function applyDensityToDOM(mode: ScreenDensityMode) {
@@ -192,5 +213,14 @@ export const useSettingsStore = create<SettingsState>((set) => ({
       localStorage.setItem(LYRIC_COLOR_KEY, color);
     } catch {}
     set({ karaokeLyricColor: color });
+  },
+
+  karaokeLyricStyle: getStoredLyricStyle(),
+
+  setKaraokeLyricStyle: (style: KaraokeLyricStyle) => {
+    try {
+      localStorage.setItem(LYRIC_STYLE_KEY, style);
+    } catch {}
+    set({ karaokeLyricStyle: style });
   },
 }));

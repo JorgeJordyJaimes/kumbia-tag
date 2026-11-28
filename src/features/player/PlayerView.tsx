@@ -31,7 +31,7 @@ import { ConfirmModal } from "../../components/ConfirmModal";
 import { AudioMetadata } from "../../types";
 import { ipc } from "../../lib/ipc";
 import { formatDuration } from "../../lib/format";
-import { useSettingsStore, KaraokeGradientPalette, KaraokeLyricColor } from "../../stores/useSettingsStore";
+import { useSettingsStore, KaraokeGradientPalette, KaraokeLyricColor, KaraokeLyricStyle } from "../../stores/useSettingsStore";
 import { KARAOKE_PALETTES } from "./KaraokeAuroraBackground";
 import { KARAOKE_LYRIC_COLORS } from "./lyricColors";
 import { useShallow } from "zustand/react/shallow";
@@ -102,6 +102,8 @@ export const PlayerView: React.FC = () => {
     setKaraokeGradientPalette,
     karaokeLyricColor,
     setKaraokeLyricColor,
+    karaokeLyricStyle,
+    setKaraokeLyricStyle,
   } = useSettingsStore();
   const isLaptop = densityMode === "laptop";
 
@@ -1076,6 +1078,62 @@ export const PlayerView: React.FC = () => {
                       );
                     }
                   )}
+                </div>
+              </div>
+
+              {/* Bloque: Animación del Verso Activo */}
+              <div>
+                <h4 className="text-[11px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold mb-2">
+                  Animación de la Letra
+                </h4>
+                <div className="grid grid-cols-2 gap-2">
+                  {(
+                    [
+                      {
+                        id: "highlight",
+                        emoji: "✨",
+                        label: "Resaltado",
+                        hint: "Línea completa",
+                        description:
+                          "Ilumina el verso entero mientras se canta",
+                      },
+                      {
+                        id: "wipe",
+                        emoji: "🖌️",
+                        label: "Barrido",
+                        hint: "Se pinta al cantar",
+                        description:
+                          "Pinta la letra de izquierda a derecha al ritmo de la canción",
+                      },
+                    ] as const
+                  ).map((option) => {
+                    const isSelected = karaokeLyricStyle === option.id;
+                    return (
+                      <button
+                        key={option.id}
+                        type="button"
+                        onClick={() =>
+                          setKaraokeLyricStyle(option.id as KaraokeLyricStyle)
+                        }
+                        title={option.description}
+                        className={`p-2 rounded-xl border flex items-center gap-2 text-left transition ${
+                          isSelected
+                            ? "bg-emerald-50 dark:bg-emerald-950/30 border-emerald-500 text-slate-900 dark:text-white font-bold shadow-sm"
+                            : "bg-white dark:bg-black/40 border-slate-200 dark:border-white/10 hover:border-slate-300 dark:hover:border-white/20 text-slate-600 dark:text-slate-300"
+                        }`}
+                      >
+                        <span className="text-base">{option.emoji}</span>
+                        <div className="truncate">
+                          <div className="text-xs font-bold truncate leading-tight">
+                            {option.label}
+                          </div>
+                          <div className="text-[10px] text-slate-400 dark:text-slate-500 truncate leading-tight">
+                            {option.hint}
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 

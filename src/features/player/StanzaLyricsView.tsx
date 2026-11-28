@@ -2,6 +2,7 @@ import React, { useCallback } from "react";
 import type { StanzaGrouping } from "./stanzaUtils";
 import { StanzaView } from "./StanzaView";
 import type { LyricColorConfig } from "./lyricColors";
+import type { KaraokeLyricStyle } from "../../stores/useSettingsStore";
 
 interface StanzaLyricsViewProps {
   grouping: StanzaGrouping;
@@ -11,10 +12,13 @@ interface StanzaLyricsViewProps {
   stanzaFocusIndex: number;
   /** Fin de cada nota manual, por índice de línea. */
   noteEndTimes: (number | null)[];
+  /** Inicio del siguiente verso, para el barrido progresivo. */
+  lineEndTimes: (number | null)[];
   bpm?: number | null;
   synced: boolean;
   isLaptop: boolean;
   userScrolling: boolean;
+  lyricStyle: KaraokeLyricStyle;
   lyricColor: LyricColorConfig;
   onSeek: (time: number) => void;
   lineRefs: React.MutableRefObject<(HTMLElement | null)[]>;
@@ -30,10 +34,12 @@ export const StanzaLyricsView: React.FC<StanzaLyricsViewProps> = ({
   focusIndex,
   stanzaFocusIndex,
   noteEndTimes,
+  lineEndTimes,
   bpm,
   synced,
   isLaptop,
   userScrolling,
+  lyricStyle,
   lyricColor,
   onSeek,
   lineRefs,
@@ -64,10 +70,12 @@ export const StanzaLyricsView: React.FC<StanzaLyricsViewProps> = ({
           focusIndex={focusIndex}
           stanzaFocusIndex={stanzaFocusIndex}
           noteEndTimes={noteEndTimes}
+          lineEndTimes={lineEndTimes}
           bpm={bpm}
           synced={synced}
           isLaptop={isLaptop}
           userScrolling={userScrolling}
+          lyricStyle={lyricStyle}
           lyricColor={lyricColor}
           onSeek={handleSeek}
           registerRef={registerRef}
