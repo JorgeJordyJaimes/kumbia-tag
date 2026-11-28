@@ -6,7 +6,7 @@
 > **No contiene (ver):** Historial cronológico de cambios pasados → [07-gestion/changelog.md](./changelog.md); Backlog de recomendaciones de producto → [07-gestion/backlog-producto.md](./backlog-producto.md); Problemas conocidos y deuda técnica → [07-gestion/problemas-conocidos.md](./problemas-conocidos.md).
 > **Depende de:** [02-requisitos/requisitos.md](../02-requisitos/requisitos.md).  
 > **Entregar a otra IA para:** Planificar la siguiente iteración de desarrollo, estimar esfuerzos o alinear prioridades con el propietario.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.6.0
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.7.0
 
 ---
 

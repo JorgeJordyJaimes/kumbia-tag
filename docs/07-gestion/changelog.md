@@ -6,11 +6,11 @@
 > **No contiene (ver):** Hitos futuros y roadmap → [07-gestion/roadmap.md](./roadmap.md); Decisiones técnicas consolidadas → [03-arquitectura/decisiones.md](../03-arquitectura/decisiones.md).  
 > **Depende de:** [07-gestion/git.md](./git.md).  
 > **Entregar a otra IA para:** Conocer el historial de cambios recientes, redactar notas de lanzamiento o auditar la evolución del código.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-28 · **Describe la versión:** v0.6.0
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-28 · **Describe la versión:** v0.7.0
 
 ---
 
-## [Unreleased] — 2026-11-28
+## [0.7.0] — 2026-11-28
 
 ### 🎤 Calibración de Estrofas con Letras Reales (PEND-005)
 
@@ -33,6 +33,12 @@
 - **Afinidad Musical:** compara entidades del mismo tipo. Para álbumes usa similitud coseno de la distribución de géneros, además de cantantes/grupos compartidos, sello, época y BPM. Los candidatos salen de la biblioteca completa; el perfil objetivo usa todas las pistas de la entidad, no las facetas activas.
 - **Panel derecho:** se mantiene sin cambios, tal como pidió el propietario.
 - **Pruebas:** `entityAffinity.test.ts`; el bloque queda en 18 archivos y 120 casos.
+
+### 📋 Portapapeles de Etiquetas de un Solo Uso
+
+- **Se vacía tras pegar:** después de pegar metadatos en las pistas destino, el portapapeles interno se limpia y el botón **Pegar** queda deshabilitado. Ya no es posible volver a pegar por accidente las mismas etiquetas.
+- **Deshacer sigue disponible:** la acción **Deshacer pegado** conserva el respaldo de los metadatos anteriores de las pistas destino.
+- **Si el pegado falla por completo**, el portapapeles se conserva para reintentar; si al menos una pista se escribió, se limpia para evitar una segunda aplicación accidental.
 
 ---
 

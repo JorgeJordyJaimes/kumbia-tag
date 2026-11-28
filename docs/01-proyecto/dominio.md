@@ -6,7 +6,7 @@
 > **No contiene (ver):** Glosario de términos → [01-proyecto/glosario.md](./glosario.md); Metodología de catalogación física → [01-proyecto/catalogacion-y-metodologia.md](./catalogacion-y-metodologia.md); Esquema de datos y tags → [03-arquitectura/modelo-de-datos.md](../03-arquitectura/modelo-de-datos.md).  
 > **Depende de:** [01-proyecto/glosario.md](./glosario.md).  
 > **Entregar a otra IA para:** Auditar o implementar validaciones de datos, catalogación automatizada o resolución de discrepancias fonográficas.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.6.0
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.7.0
 
 ---
 

@@ -6,7 +6,7 @@
 > **No contiene (ver):** Resultados medidos → [registro-mediciones/bitacora-laptops.md](./registro-mediciones/bitacora-laptops.md) y [registro-mediciones/bitacora-pc-escritorio.md](./registro-mediciones/bitacora-pc-escritorio.md); Definición de perfiles `FULL/REDUCED/MIN` → [03-arquitectura/perfiles-de-hardware.md](../03-arquitectura/perfiles-de-hardware.md); Pruebas funcionales → [pruebas.md](./pruebas.md).
 > **Depende de:** [02-requisitos/requisitos.md](../02-requisitos/requisitos.md), [05-entorno-y-operacion/instalacion-y-entorno.md](../05-entorno-y-operacion/instalacion-y-entorno.md).
 > **Entregar a otra IA para:** Ejecutar una corrida de medición, replicarla en otro equipo, auditar regresiones o proponer optimizaciones.
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-27 · **Describe la versión:** v0.6.0
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-27 · **Describe la versión:** v0.7.0
 
 > **Nota de vigencia:** el protocolo no cambió en v0.3.1; solo se actualizó la versión de referencia. Las mediciones siguen siendo evidencia inmutable en `registro-mediciones/`.
 
