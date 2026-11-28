@@ -18,11 +18,12 @@
 
 ## Tarea 3 — Edición del fin
 
-- [x] Chip **Fin Auto / Fin MM:SS.cc** en la fila de edición.
+- [x] Botón destacado **Finalizar verso** en la franja de edición (verso que suena o seleccionado).
+- [x] Botón **Finalizar** en cada fila y chip **Fin MM:SS.cc** para ajuste manual.
 - [x] Campo manual con Enter/Escape y acotación al rango válido.
-- [x] Botón para fijar el fin al tiempo actual.
-- [x] × para eliminar el ancla y volver a automático.
+- [x] **Auto** para eliminar el ancla y volver al fin automático.
 - [x] Etiquetar el ancla asociada como **Fin de la línea anterior**.
+- [x] Renombrar el botón de salida a **Salir** para evitar la ambigüedad con **Finalizar verso**.
 
 ## Tarea 4 — Documentación y cierre
 

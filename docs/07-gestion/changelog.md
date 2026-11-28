@@ -16,9 +16,9 @@
 
 - **Fin manual:** cada verso puede fijar su final con un ancla de tiempo (`[mm:ss.xx]` sin texto). El barrido se detiene ahí y no sigue pintando durante un pasaje instrumental.
 - **Fin automático:** sin ancla, el fin es el inicio de la siguiente línea menos 20 ms. El último verso usa la duración de la pista. Así las líneas consecutivas no necesitan configuración.
-- **Editor:** chip **Fin Auto / Fin MM:SS.cc** en cada verso, captura del tiempo actual, entrada manual y × para borrar el fin. El ancla asociada se etiqueta **Fin de la línea anterior**.
+- **Editor:** con el estilo **Barrido** activo, botón destacado **Finalizar verso** en la franja de edición para cerrar el verso que suena (o el seleccionado), **Finalizar** en cada fila para ese verso concreto, chip **Fin MM:SS.cc** para ajustarlo a mano y **Auto** para volver al automático. El botón que cierra la edición pasa a llamarse **Salir**. El ancla asociada se etiqueta **Fin de la línea anterior**.
 - **Compatibilidad:** se reutiliza el formato LRC existente; no hay campos nuevos, migración ni cambios en el parser de Rust.
-- **Pruebas:** `karaokeUtils.test.ts` cubre resolución de fin, anclas y entrada de tiempo; el bloque queda en 18 archivos y 143 casos.
+- **Pruebas:** `karaokeUtils.test.ts` cubre resolución de fin, anclas, entrada de tiempo y selección del verso a finalizar; el bloque queda en 18 archivos y 146 casos.
 
 ### 🖌️ Karaoke — Barrido Progresivo de la Letra
 

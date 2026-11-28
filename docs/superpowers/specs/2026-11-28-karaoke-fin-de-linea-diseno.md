@@ -52,15 +52,14 @@ Las líneas sin tiempo (`-1`) y las anclas no reciben fin propio. El tope de 10 
 
 ## 6. Editor
 
-En el modo edición, cada verso sincronizado muestra junto a su inicio un chip de fin:
+En el modo edición, con el estilo **Barrido** activo, la franja superior muestra un botón destacado **Finalizar verso** que fija el final del verso que está sonando (o del seleccionado) en el tiempo actual. Además, cada verso ofrece:
 
-- **Fin Auto** cuando no hay ancla; el tooltip indica el valor calculado.
-- **Fin 00:21.95** cuando hay ancla manual, con una × para volver a automático.
-- Un botón de reloj fija el fin en el tiempo actual de reproducción.
-- Al pulsar el chip se abre un campo `MM:SS.cc` o segundos; Enter guarda y Escape cancela.
+- **Finalizar** cuando no hay ancla; el tooltip indica el fin automático calculado.
+- **Fin 00:21.95** cuando hay ancla manual; **Auto** vuelve al fin automático.
+- Al pulsar el chip de fin se abre un campo `MM:SS.cc` o segundos; Enter guarda y Escape cancela.
 - El valor se acota entre `inicio + 0.02 s` y `siguiente − 0.02 s` si existe siguiente línea.
 
-El ancla asociada se etiqueta como **Fin de la línea anterior** en el editor para que no se confunda con un ancla suelta.
+El botón que cierra la edición se llama **Salir** para no confundirlo con **Finalizar verso**. El ancla asociada se etiqueta como **Fin de la línea anterior** en el editor para que no se confunda con un ancla suelta.
 
 ## 7. Invariantes
 
@@ -76,4 +75,4 @@ El ancla asociada se etiqueta como **Fin de la línea anterior** en el editor pa
 - `findEndAnchorIndex`: ancla inmediata, ancla inválida anterior al inicio y ausencia de ancla.
 - `parseTimestampInput`: `MM:SS.cc`, segundos y entradas inválidas.
 - `getWipeProgress`: usa el fin recibido sin recortarlo a 10 s.
-- Verificación manual: fijar un fin con el reloj, guardar, recargar y comprobar que el barrido se detiene.
+- Verificación manual: fijar un fin con **Finalizar verso**, guardar, recargar y comprobar que el barrido se detiene.
