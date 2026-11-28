@@ -1044,6 +1044,10 @@ const KaraokeStageComponent: React.FC<KaraokeStageProps> = ({
                         <Music2 className="w-4 h-4" />
                         <span>Nota musical</span>
                       </span>
+                    ) : isAnchorLine(line) ? (
+                      <span className="inline-flex items-center justify-center gap-2 px-3 py-1 rounded-full bg-slate-500/10 dark:bg-white/5 text-slate-500 dark:text-slate-400 text-[10px] sm:text-xs font-mono tracking-wider border border-slate-400/20 mx-auto">
+                        Ancla de tiempo
+                      </span>
                     ) : (
                       line.text
                     )}
@@ -1182,7 +1186,9 @@ const KaraokeStageComponent: React.FC<KaraokeStageProps> = ({
                             <X className="w-3.5 h-3.5" />
                           </button>
 
-                          {(isInstrumentalLine(line) || isNoteLine(line)) && (
+                          {(isInstrumentalLine(line) ||
+                            isNoteLine(line) ||
+                            isAnchorLine(line)) && (
                             <button
                               type="button"
                               onClick={(e) => removeDraftLine(idx, e)}
@@ -1219,7 +1225,9 @@ const KaraokeStageComponent: React.FC<KaraokeStageProps> = ({
                           >
                             ✏️ Escribir
                           </button>
-                          {(isInstrumentalLine(line) || isNoteLine(line)) && (
+                          {(isInstrumentalLine(line) ||
+                            isNoteLine(line) ||
+                            isAnchorLine(line)) && (
                             <button
                               type="button"
                               onClick={(e) => removeDraftLine(idx, e)}
