@@ -52,13 +52,13 @@ El efecto sería exacto, pero exige ampliar el modelo de letras, los parsers y l
 - Estado y acción en `useSettingsStore` (`karaokeLyricStyle`, `setKaraokeLyricStyle`).
 
 ### 6.2 Fin de cada verso
-`KaraokeStage` calcula `lineEndTimes`: el inicio de la siguiente línea con tiempo mayor, saltando anclas. Si no existe, el fin queda nulo y el barrido usa un tope de `MAX_WIPE_SECONDS = 10` desde el inicio; el mismo tope evita que un silencio largo deje el borde arrastrándose.
+`KaraokeStage` calcula `lineEndInfos` con `getLineEndInfos`: si el verso tiene un ancla de tiempo inmediatamente después, esa ancla es su fin manual; si no, el fin es el inicio de la siguiente línea menos `LINE_END_MARGIN` (20 ms). El último verso usa la duración de la pista y, como reserva, `MAX_WIPE_SECONDS = 10`. El detalle vive en [la spec del fin de línea](./2026-11-28-karaoke-fin-de-linea-diseno.md).
 
 ### 6.3 Progreso
 `getWipeProgress(time, start, end)` devuelve `0..1`:
 - `time <= start` → `0`.
-- `time >= fin efectivo` → `1`.
-- Fin efectivo = `min(end, start + MAX_WIPE_SECONDS)` cuando hay fin válido.
+- `time >= fin` → `1`.
+- El fin se respeta tal cual, por largo que sea el silencio; el tope de 10 s solo actúa cuando no hay fin ni duración.
 
 ### 6.4 Relleno por palabra
 `splitWipeSegments(text)` divide el texto en palabras y espacios con sus índices de carácter. Para cada palabra, `getSegmentFill(progress, segmento, total)` calcula qué fracción de esa palabra está pintada. Así una línea partida en dos filas se pinta en orden de lectura.
@@ -84,13 +84,14 @@ Con `prefers-reduced-motion: reduce`, el verso activo se pinta completo de inmed
 
 ## 7. Decisiones del constructor
 
-- Tope de 10 s por verso para silencios largos.
+- El tope de 10 s queda solo como reserva del último verso sin duración; no recorta silencios intermedios.
 - El texto pendiente usa gris neutro, no una versión translúcida del acento, para que el contraste no dependa del color elegido.
 - El resplandor del verso activo se mantiene en el contenedor; no se intenta que siga el borde del barrido.
 
 ## 8. Pruebas
 
 - `splitWipeSegments` conserva índices y separa espacios.
-- `getWipeProgress` recorta antes, durante y después, y aplica el tope.
+- `getWipeProgress` recorta antes, durante y después, y usa el tope solo como reserva.
+- `getLineEndInfos` resuelve fin manual, automático y por duración.
 - `getSegmentFill` devuelve 0, fracción y 1 según el avance.
 - Verificación manual del barrido en reproducción, pausa, seek y línea partida en dos filas.

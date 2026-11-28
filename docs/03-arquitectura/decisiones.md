@@ -338,8 +338,16 @@
 ### `DEC-041` - Barrido Progresivo de la Letra como Estilo Alternativo
 - **Fecha:** 2026-11-28 · **Estado:** `CONFIRMADA · IMPLEMENTADO`
 - **Contexto:** El karaoke iluminaba la línea activa completa. El propietario pidió una alternativa donde la letra se pinte de izquierda a derecha al ritmo de la canción, sin abandonar el resaltado actual.
-- **Decisión:** Se añade `karaokeLyricStyle` (`highlight` | `wipe`) a `useSettingsStore`, persistido en `localStorage` y con `highlight` por defecto. `KaraokeStage` calcula `lineEndTimes`; `getWipeProgress` limita el avance a `MAX_WIPE_SECONDS` (10 s) y `getSegmentFill` reparte el progreso por palabra para que una línea partida en dos filas se pinte en orden de lectura. `LyricWipeText` superpone dos capas y recorta la pintada con `clip-path`, animando por `requestAnimationFrame` anclado al reloj de audio, sin re-render de React. El control está en los ajustes del Reproductor y en la barra flotante del escenario.
+- **Decisión:** Se añade `karaokeLyricStyle` (`highlight` | `wipe`) a `useSettingsStore`, persistido en `localStorage` y con `highlight` por defecto. `KaraokeStage` calcula `lineEndTimes`; `getWipeProgress` calcula el avance hasta el fin resuelto (el fin por verso se detalla en `DEC-042`) y `getSegmentFill` reparte el progreso por palabra para que una línea partida en dos filas se pinte en orden de lectura. `LyricWipeText` superpone dos capas y recorta la pintada con `clip-path`, animando por `requestAnimationFrame` anclado al reloj de audio, sin re-render de React. El control está en los ajustes del Reproductor y en la barra flotante del escenario.
 - **Consecuencias:** El efecto respeta pausa, seek y velocidad sin desincronizarse; con `prefers-reduced-motion` se pinta completo. El resaltado sigue siendo el predeterminado y ninguna letra guardada cambia. No hay timestamps por palabra: el barrido es lineal dentro de cada verso.
+
+---
+
+### `DEC-042` - Fin de Barrido por Verso con Anclas de Tiempo
+- **Fecha:** 2026-11-28 · **Estado:** `CONFIRMADA · IMPLEMENTADO`
+- **Contexto:** El barrido terminaba en el inicio de la siguiente línea. Con un pasaje instrumental largo, el borde seguía avanzando durante el silencio. El propietario pidió un fin opcional por verso y un fin automático cuando las líneas son consecutivas.
+- **Decisión:** El fin se guarda como un **ancla de tiempo** (`[mm:ss.xx]` sin texto) inmediatamente después del verso, reutilizando el formato que ya parsean TypeScript y Rust. `getLineEndInfos` resuelve: ancla manual → su tiempo; sin ancla → siguiente línea − `LINE_END_MARGIN` (20 ms); último verso → duración de la pista; reserva → 10 s. El editor de karaoke incorpora un chip **Fin Auto / Fin MM:SS.cc**, captura del tiempo actual, entrada manual y limpieza con ×. El ancla asociada se etiqueta **Fin de la línea anterior**.
+- **Consecuencias:** No hay cambios en Rust, en el IPC ni en el formato persistido; los LRC existentes con anclas ganan fines manuales sin migración. El fin manual manda sobre el automático y se acota entre el inicio y la siguiente línea. El resaltado de línea completa sigue rigiéndose por el inicio de la siguiente línea; el fin solo gobierna el barrido.
 
 ---
 

@@ -149,7 +149,7 @@ Los adaptadores aceptan alias históricos al leer: `RELEASE_FORMAT`, `PHYSICAL_S
 4. **Camelot:** `initial_key` se valida con `^(1[0-2]|[1-9])[AB]$` antes de exportar (`INV-004`).
 5. **Campos ausentes:** `None` significa “no tocar”; cadena vacía significa “limpiar la etiqueta”.
 6. **Letras:** se guardan en el contenedor del audio; no se crean archivos `.lrc` hermanos al guardar.
-7. **Marcadores de letra:** `♪` indica un pasaje instrumental y `♫` una nota manual. Un timestamp sin texto es un ancla de tiempo: no se renderiza ni cuenta como estrofa, pero se conserva al guardar.
+7. **Marcadores de letra:** `♪` indica un pasaje instrumental y `♫` una nota manual. Un timestamp sin texto es un ancla de tiempo: no se renderiza ni cuenta como estrofa, pero se conserva al guardar. Si sigue a un verso, define su **fin de barrido**; el editor la muestra como *Fin de la línea anterior* y el karaoke calcula el fin automático cuando no existe.
 8. **Metadatos multivalor:** los campos categóricos (`genre`, `publisher`, `artist`, `album_artist`, `composer`, `vocal_lead`) pueden contener varios valores separados por `;`. La app los separa para contar, agrupar y comparar; el valor almacenado en el tag no se altera. Álbum y año son valores únicos.
 
 ---
