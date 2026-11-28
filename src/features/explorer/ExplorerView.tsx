@@ -41,6 +41,7 @@ import {
   getSingleNumberPrefix,
   isGenericSingleAlbum,
   getTrackGroup,
+  getTrackGroupValues,
 } from "./grouping";
 import { explorerSession, type ExplorerDensityMode } from "./sessionState";
 import { CoverArtImage } from "./CoverArtImage";
@@ -53,6 +54,7 @@ import {
   withActiveFacet,
   type FacetFilters,
 } from "./facets";
+import { formatMultiValue } from "../../lib/multiValue";
 
 
 export const ExplorerView: React.FC = () => {
@@ -253,20 +255,15 @@ export const ExplorerView: React.FC = () => {
     const map = new Map<string, AudioMetadata[]>();
 
     for (const track of filteredTracks) {
-      let val: string | undefined | null = null;
-      if (groupBy === "album_artist") val = track.album_artist;
-      else if (groupBy === "artist") val = track.artist;
-      else if (groupBy === "album") val = track.album;
-      else if (groupBy === "genre") val = track.genre;
-      else if (groupBy === "year") val = track.year ? String(track.year) : null;
-      else if (groupBy === "publisher") val = track.publisher;
+      const values = getTrackGroupValues(track, groupBy);
+      const groupNames = values.length > 0 ? values : ["(Sin especificar)"];
 
-      const groupName = val && val.trim() ? val.trim() : "(Sin especificar)";
-
-      if (!map.has(groupName)) {
-        map.set(groupName, []);
+      for (const groupName of groupNames) {
+        if (!map.has(groupName)) {
+          map.set(groupName, []);
+        }
+        map.get(groupName)!.push(track);
       }
-      map.get(groupName)!.push(track);
     }
 
     const result: {
@@ -1349,7 +1346,7 @@ export const ExplorerView: React.FC = () => {
                               title={`Sello discográfico: ${currentRelease.publisher}`}
                             >
                               <Disc className="w-3 h-3 text-sky-400 flex-shrink-0" />
-                              <span className="truncate">{currentRelease.publisher}</span>
+                              <span className="truncate">{formatMultiValue(currentRelease.publisher)}</span>
                             </span>
                           )}
 
@@ -1501,14 +1498,14 @@ export const ExplorerView: React.FC = () => {
 
                                   <td className="py-1.5 px-2.5 text-slate-800 dark:text-slate-200 overflow-hidden">
                                     <HoverMarqueeText
-                                      text={groupBy === "artist" ? track.album_artist || "-" : track.artist || "-"}
+                                      text={groupBy === "artist" ? formatMultiValue(track.album_artist) || "-" : formatMultiValue(track.artist) || "-"}
                                       className="text-slate-800 dark:text-slate-200 text-xs font-medium"
                                     />
                                   </td>
 
                                   <td className="py-1.5 px-2.5 text-slate-600 dark:text-slate-300 overflow-hidden">
                                     <span className="block truncate" title={track.genre || undefined}>
-                                      {track.genre || "—"}
+                                      {formatMultiValue(track.genre) || "—"}
                                     </span>
                                   </td>
 

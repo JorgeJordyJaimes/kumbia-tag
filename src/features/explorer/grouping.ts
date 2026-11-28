@@ -1,4 +1,5 @@
 import type { AudioMetadata } from "../../types";
+import { splitMultiValue } from "../../lib/multiValue";
 
 export type GroupByField =
   | "album_artist" // Cantantes
@@ -132,28 +133,49 @@ export function isGenericSingleAlbum(albumName?: string | null): boolean {
   return /^(single|singles|45\s*rpm|45rpm|desconocido|sin\s*t[ií]tulo|in[eé]dito|in[eé]ditos)$/i.test(trimmed);
 }
 
+export function getTrackGroupValues(
+  track: AudioMetadata,
+  groupBy: GroupByField
+): string[] {
+  if (groupBy === "album_artist") return splitMultiValue(track.album_artist);
+  if (groupBy === "artist") return splitMultiValue(track.artist);
+  if (groupBy === "album") return track.album?.trim() ? [track.album.trim()] : [];
+  if (groupBy === "genre") return splitMultiValue(track.genre);
+  if (groupBy === "year") return track.year ? [String(track.year)] : [];
+  if (groupBy === "publisher") return splitMultiValue(track.publisher);
+  return [];
+}
+
 export function getTrackGroup(
   track: AudioMetadata,
   currentArtistKey: string,
   currentGroupBy: GroupByField
 ): string {
   const normKey = currentArtistKey.trim().toLowerCase();
-  const art = (track.artist || "").trim();
-  const albArt = (track.album_artist || "").trim();
+  const artists = splitMultiValue(track.artist);
+  const albumArtists = splitMultiValue(track.album_artist);
+
+  const pickOther = (primary: string[], secondary: string[]): string => {
+    const primaryOther = primary.find(
+      (value) => value.toLowerCase() !== normKey
+    );
+    if (primaryOther) return primaryOther;
+    const secondaryOther = secondary.find(
+      (value) => value.toLowerCase() !== normKey
+    );
+    if (secondaryOther) return secondaryOther;
+    return primary[0] || secondary[0] || "";
+  };
 
   if (currentGroupBy === "album_artist") {
     // Si estamos agrupados por Cantante (album_artist), el grupo está en track.artist
-    if (art && art.toLowerCase() !== normKey) return art;
-    if (albArt && albArt.toLowerCase() !== normKey) return albArt;
-    return art || albArt;
+    return pickOther(artists, albumArtists);
   }
 
   if (currentGroupBy === "artist") {
     // Si estamos agrupados por Grupo (artist), el cantante o grupo secundario
-    if (albArt && albArt.toLowerCase() !== normKey) return albArt;
-    if (art && art.toLowerCase() !== normKey) return art;
-    return art || albArt;
+    return pickOther(albumArtists, artists);
   }
 
-  return art || albArt;
+  return artists[0] || albumArtists[0] || "";
 }

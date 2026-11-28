@@ -1,4 +1,5 @@
 import type { AudioMetadata } from "../../types";
+import { splitMultiValue } from "../../lib/multiValue";
 
 /** Valor que representa "sin filtrar" en cualquiera de las facetas. */
 export const FACET_ALL = "ALL";
@@ -28,10 +29,13 @@ export function decadeOf(year?: number | null): string | null {
   return `${start}s`;
 }
 
-function trackFacetValue(track: AudioMetadata, key: FacetKey): string | null {
-  if (key === "genre") return track.genre?.trim() || null;
-  if (key === "decade") return decadeOf(track.year);
-  return track.publisher?.trim() || null;
+function trackFacetValues(track: AudioMetadata, key: FacetKey): string[] {
+  if (key === "genre") return splitMultiValue(track.genre);
+  if (key === "decade") {
+    const decade = decadeOf(track.year);
+    return decade ? [decade] : [];
+  }
+  return splitMultiValue(track.publisher);
 }
 
 /**
@@ -47,7 +51,7 @@ export function matchesFacetFilters(
     if (key === skip) continue;
     const selected = filters[key];
     if (selected === FACET_ALL) continue;
-    if (trackFacetValue(track, key) !== selected) return false;
+    if (!trackFacetValues(track, key).includes(selected)) return false;
   }
   return true;
 }
@@ -66,9 +70,9 @@ export function buildFacetCounts(
 
   for (const track of tracks) {
     if (!matchesFacetFilters(track, filters, key)) continue;
-    const value = trackFacetValue(track, key);
-    if (!value) continue;
-    counts.set(value, (counts.get(value) || 0) + 1);
+    for (const value of trackFacetValues(track, key)) {
+      counts.set(value, (counts.get(value) || 0) + 1);
+    }
   }
 
   const list = Array.from(counts, ([name, count]) => ({ name, count }));

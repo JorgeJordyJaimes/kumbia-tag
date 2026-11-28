@@ -302,6 +302,14 @@
 
 ---
 
+### `DEC-037` - Separación de Metadatos Multivalor por Punto y Coma
+- **Fecha:** 2026-11-28 · **Estado:** `CONFIRMADA · IMPLEMENTADO`
+- **Contexto:** El propietario separa varios valores dentro de un mismo campo con `;` (por ejemplo `Cumbia; Chicha`, `Carlos; Juan`, `Infopesa; Sono Radio`). El Explorador trataba el texto completo como un único valor: una pista con dos géneros contaba como “Cumbia; Chicha” y no aparecía al filtrar por “Chicha”, y los cantantes múltiples no se separaban en el listado.
+- **Decisión:** `splitMultiValue` divide por `;` o `；`, recorta espacios, descarta vacíos y elimina duplicados dentro del mismo campo sin distinguir mayúsculas. Se aplica a las facetas de género y sello, a las agrupaciones de cantantes, grupos, géneros y sellos, al grupo secundario de las producciones, a los perfiles de artistas similares y a las estadísticas de reproducción. Las tablas muestran los valores unidos con `·`; el Inspector conserva el texto original con `;` para editarlo. Álbum y año siguen siendo valores únicos.
+- **Consecuencias:** Una pista con varios valores aparece en cada grupo y cuenta en cada faceta; los totales por grupo pueden superar el número de pistas. La deduplicación por campo evita que una misma pista se cuente dos veces por un valor repetido. Un `;` literal dentro de un nombre no se puede representar con esta convención. Los compositores se muestran separados en las tablas, pero no se añadió un criterio “Navegar por compositor”.
+
+---
+
 ## 2. Actualizar cuando
 
 - Se tome una nueva decisión técnica, de arquitectura o de diseño de interfaz.

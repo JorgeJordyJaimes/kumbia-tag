@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import { AudioMetadata } from "../types";
+import { splitMultiValue } from "../lib/multiValue";
 
 export interface TrackPlayStats {
   playCount: number;
@@ -55,9 +56,10 @@ export const useStatsStore = create<StatsState>()(
         if (!track || !track.path) return;
         const now = Date.now();
         const path = track.path;
-        const singer = (track.album_artist || "").trim();
-        const group = (track.artist || "").trim();
-        const primaryArtist = singer || group || "Desconocido";
+        const singerValues = splitMultiValue(track.album_artist);
+        const groupValues = splitMultiValue(track.artist);
+        const primaryArtist =
+          singerValues[0] || groupValues[0] || "Desconocido";
 
         set((state) => {
           // 1. Update Track Stats
@@ -77,15 +79,34 @@ export const useStatsStore = create<StatsState>()(
             },
           };
 
-          // 2. Update Artist Stats (both Singer and Group)
+          // 2. Update Artist Stats (cada cantante y grupo separado por `;`)
           const updatedArtistStats = { ...state.artistStats };
-          if (singer) {
-            const prevSinger = updatedArtistStats[singer] || { totalPlays: 0, lastPlayed: now };
-            updatedArtistStats[singer] = { totalPlays: prevSinger.totalPlays + 1, lastPlayed: now };
+          const counted = new Set<string>();
+          for (const singer of singerValues) {
+            const key = singer.toLocaleLowerCase();
+            if (counted.has(key)) continue;
+            counted.add(key);
+            const prevSinger = updatedArtistStats[singer] || {
+              totalPlays: 0,
+              lastPlayed: now,
+            };
+            updatedArtistStats[singer] = {
+              totalPlays: prevSinger.totalPlays + 1,
+              lastPlayed: now,
+            };
           }
-          if (group && group !== singer) {
-            const prevGroup = updatedArtistStats[group] || { totalPlays: 0, lastPlayed: now };
-            updatedArtistStats[group] = { totalPlays: prevGroup.totalPlays + 1, lastPlayed: now };
+          for (const group of groupValues) {
+            const key = group.toLocaleLowerCase();
+            if (counted.has(key)) continue;
+            counted.add(key);
+            const prevGroup = updatedArtistStats[group] || {
+              totalPlays: 0,
+              lastPlayed: now,
+            };
+            updatedArtistStats[group] = {
+              totalPlays: prevGroup.totalPlays + 1,
+              lastPlayed: now,
+            };
           }
 
           // 3. Append to History (Keep last 500)

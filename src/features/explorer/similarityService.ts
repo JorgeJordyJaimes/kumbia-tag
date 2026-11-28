@@ -1,4 +1,5 @@
 import { AudioMetadata } from "../../types";
+import { splitMultiValue } from "../../lib/multiValue";
 
 export interface SimilarArtist {
   artistName: string;
@@ -46,38 +47,40 @@ export function calculateSimilarArtists(
       preferredField === "album_artist"
         ? track.album_artist || track.artist
         : track.artist || track.album_artist;
-    const artistRaw = (rawVal || "").trim();
-    if (!artistRaw) continue;
+    const artistValues = splitMultiValue(rawVal);
+    if (artistValues.length === 0) continue;
 
-    if (!profiles.has(artistRaw)) {
-      profiles.set(artistRaw, {
-        artist: artistRaw,
-        genres: new Set(),
-        publishers: new Set(),
-        years: [],
-        bpms: [],
-        albums: new Set(),
-        trackCount: 0,
-      });
-    }
+    for (const artistRaw of artistValues) {
+      if (!profiles.has(artistRaw)) {
+        profiles.set(artistRaw, {
+          artist: artistRaw,
+          genres: new Set(),
+          publishers: new Set(),
+          years: [],
+          bpms: [],
+          albums: new Set(),
+          trackCount: 0,
+        });
+      }
 
-    const prof = profiles.get(artistRaw)!;
-    prof.trackCount++;
+      const prof = profiles.get(artistRaw)!;
+      prof.trackCount++;
 
-    if (track.genre && track.genre.trim()) {
-      prof.genres.add(track.genre.trim().toLowerCase());
-    }
-    if (track.publisher && track.publisher.trim()) {
-      prof.publishers.add(track.publisher.trim().toLowerCase());
-    }
-    if (track.year && track.year > 1900 && track.year < 2100) {
-      prof.years.push(track.year);
-    }
-    if (track.bpm && track.bpm > 40 && track.bpm < 220) {
-      prof.bpms.push(track.bpm);
-    }
-    if (track.album && track.album.trim()) {
-      prof.albums.add(track.album.trim().toLowerCase());
+      for (const genre of splitMultiValue(track.genre)) {
+        prof.genres.add(genre.toLowerCase());
+      }
+      for (const publisher of splitMultiValue(track.publisher)) {
+        prof.publishers.add(publisher.toLowerCase());
+      }
+      if (track.year && track.year > 1900 && track.year < 2100) {
+        prof.years.push(track.year);
+      }
+      if (track.bpm && track.bpm > 40 && track.bpm < 220) {
+        prof.bpms.push(track.bpm);
+      }
+      if (track.album && track.album.trim()) {
+        prof.albums.add(track.album.trim().toLowerCase());
+      }
     }
   }
 

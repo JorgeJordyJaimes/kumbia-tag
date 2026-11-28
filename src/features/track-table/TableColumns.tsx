@@ -3,6 +3,7 @@ import { Activity, Image as ImageIcon, ScrollText, Zap } from "lucide-react";
 import { AudioMetadata } from "../../types";
 import { FormatBadge } from "../../components/FormatBadge";
 import { getCamelotColor } from "./camelotColors";
+import { formatMultiValue } from "../../lib/multiValue";
 
 function getEnergyBadgeStyle(level: number): string {
   if (level <= 3) {
@@ -115,7 +116,7 @@ export const columns: ColumnDef[] = [
     minWidth: 80,
     renderCell: (track) => (
       <div className="truncate pr-2 text-sky-700 dark:text-sky-400 font-sans text-xs font-medium" title={track.album_artist}>
-        {track.album_artist || <span className="text-slate-600 italic">-</span>}
+        {formatMultiValue(track.album_artist) || <span className="text-slate-600 italic">-</span>}
       </div>
     ),
   },
@@ -196,7 +197,7 @@ export const columns: ColumnDef[] = [
       <div className="truncate pr-2">
         {track.genre ? (
           <span className="rounded px-1.5 py-0.5 bg-purple-100 dark:bg-purple-400/10 text-purple-800 dark:text-purple-300 border border-purple-300 dark:border-purple-400/25 font-sans text-[10.5px] font-semibold">
-            {track.genre}
+            {formatMultiValue(track.genre)}
           </span>
         ) : (
           <span className="text-slate-600 italic">-</span>
@@ -211,7 +212,7 @@ export const columns: ColumnDef[] = [
     minWidth: 70,
     renderCell: (track) => (
       <div className="truncate pr-2 text-slate-600 dark:text-slate-400 text-[11px]" title={track.composer}>
-        {track.composer || <span className="text-slate-600 italic">-</span>}
+        {formatMultiValue(track.composer) || <span className="text-slate-600 italic">-</span>}
       </div>
     ),
   },
@@ -233,7 +234,7 @@ export const columns: ColumnDef[] = [
     minWidth: 70,
     renderCell: (track) => (
       <div className="truncate pr-2 text-orange-700 dark:text-orange-400 font-semibold font-sans text-xs" title={track.publisher}>
-        {track.publisher || <span className="text-slate-600 italic">-</span>}
+        {formatMultiValue(track.publisher) || <span className="text-slate-600 italic">-</span>}
       </div>
     ),
   },
@@ -408,7 +409,7 @@ export const columns: ColumnDef[] = [
             val.toLowerCase() === "instrumental" ? (
               <span className="text-amber-500 font-semibold italic">Instrumental</span>
             ) : (
-              <span>{val}</span>
+              <span>{formatMultiValue(val)}</span>
             )
           ) : (
             <span className="text-slate-600 italic">-</span>
@@ -426,7 +427,7 @@ export const columns: ColumnDef[] = [
       const val = track.real_composer || track.composer;
       return (
         <div className="truncate pr-2 text-xs text-slate-700 dark:text-slate-300" title={val}>
-          {val || <span className="text-slate-600 italic">-</span>}
+          {formatMultiValue(val) || <span className="text-slate-600 italic">-</span>}
         </div>
       );
     },
@@ -440,7 +441,7 @@ export const columns: ColumnDef[] = [
       const val = track.support_credit || track.composer;
       return (
         <div className="truncate pr-2 text-xs text-slate-500" title={val}>
-          {val || <span className="text-slate-600 italic">-</span>}
+          {formatMultiValue(val) || <span className="text-slate-600 italic">-</span>}
         </div>
       );
     },

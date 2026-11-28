@@ -102,6 +102,7 @@ src/
 │   ├── constants.ts         # Marcadores compartidos (VARIOS_SIN_CAMBIAR)
 │   ├── perf.ts              # Telemetría de frames, long tasks y flags A/B
 │   ├── format.ts            # Formateo de duración compartido
+│   ├── multiValue.ts        # Separación de metadatos multivalor por `;`
 │   ├── fileEncoding.ts      # Detección de codificación para letras .lrc/.txt
 │   └── useScrollingClass.ts # Estado de scroll para la tabla virtual
 ├── components/              # Componentes transversales

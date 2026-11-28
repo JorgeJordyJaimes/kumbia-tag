@@ -31,6 +31,14 @@
 - **Nota manual, no calculada:** la nota empieza en su timestamp y dura hasta la siguiente línea con tiempo, o hasta el final. Se elimina la detección automática por `max(8 s, 2.5 × mediana)`; `instrumentalGap.ts` se sustituye por `noteAnimation.ts`, que solo conserva la entrada y el latido.
 - **Persistencia:** `formatLinesToLrc` guarda `[mm:ss.xx]` para anclas, `[mm:ss.xx] ♪` y `[mm:ss.xx] ♫` para marcadores; el parser nativo de Rust y el de TypeScript comparten la misma semántica.
 
+### 🔗 Metadatos Multivalor
+
+- **Separador `;`:** los campos como género, sello, cantante, grupo, compositor y voz pueden contener varios valores separados por punto y coma (`;` o `；`). La app los separa, recorta espacios y elimina duplicados dentro del mismo campo para no contar dos veces la misma pista.
+- **Filtros y agrupaciones:** una pista con `Cumbia; Chicha` cuenta en las dos facetas y aparece en los dos grupos. Lo mismo ocurre con `album_artist`, `artist`, `publisher` y los perfiles de artistas similares.
+- **Estadísticas:** al reproducir una pista con varios cantantes o grupos, el play se suma a cada nombre, no al texto compuesto.
+- **Tablas:** las columnas muestran los valores separados con `·`; el Inspector conserva el texto original con `;` para editarlo. Álbum y año siguen siendo valores únicos.
+- **Pruebas:** `lib/multiValue.test.ts`, casos nuevos en `facets.test.ts`, `grouping.test.ts` y `similarityService.test.ts`.
+
 ### 🧪 Medición de Rendimiento
 
 - **RN-D-0002 (EQ-D01, nivel C):** `E17` en perfil `full` durante 3 minutos dio **240 FPS, p95 4,2 ms, 0 tareas largas** y 62,9 MB de heap. `E3` dio 240 FPS / 4,3 ms con una tarea larga aislada de 53 ms. La fase 2 canvas/WebGL **no se justifica** en este equipo (`DEC-035`); se reevaluará solo si `E17` falla en una laptop nivel A/B.
@@ -39,7 +47,7 @@
 
 ### 🧪 Pruebas
 
-- 15 archivos de prueba de frontend, 92 casos. Se añadieron `explorer/facets`, `services/lyricsService` y `player/noteAnimation`; se retiró `player/instrumentalGap`.
+- 17 archivos de prueba de frontend, 103 casos. Se añadieron `lib/multiValue`, `explorer/facets`, `explorer/similarityService`, `services/lyricsService` y `player/noteAnimation`; se retiró `player/instrumentalGap`.
 - 26 pruebas de Rust, incluidas 9 del parser LRC nativo (anclas, `♪` y `♫`).
 
 ### 📚 Documentación

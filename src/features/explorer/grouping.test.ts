@@ -4,6 +4,7 @@ import {
   detectFormatType,
   getSingleNumberPrefix,
   getTrackGroup,
+  getTrackGroupValues,
 } from "./grouping";
 import type { AudioMetadata } from "../../types";
 
@@ -55,6 +56,33 @@ describe("cleanSideSuffix", () => {
   });
 });
 
+describe("getTrackGroupValues", () => {
+  it("separa géneros, cantantes, grupos y sellos por punto y coma", () => {
+    expect(
+      getTrackGroupValues(track({ genre: "Cumbia; Chicha" }), "genre")
+    ).toEqual(["Cumbia", "Chicha"]);
+    expect(
+      getTrackGroupValues(
+        track({ album_artist: "Carlos; Juan" }),
+        "album_artist"
+      )
+    ).toEqual(["Carlos", "Juan"]);
+    expect(
+      getTrackGroupValues(track({ artist: "Los Destellos; Los Mirlos" }), "artist")
+    ).toEqual(["Los Destellos", "Los Mirlos"]);
+    expect(
+      getTrackGroupValues(track({ publisher: "Infopesa; Sono Radio" }), "publisher")
+    ).toEqual(["Infopesa", "Sono Radio"]);
+  });
+
+  it("mantiene un solo valor para álbum y año", () => {
+    expect(getTrackGroupValues(track({ album: "Corazoncito" }), "album")).toEqual([
+      "Corazoncito",
+    ]);
+    expect(getTrackGroupValues(track({ year: 1987 }), "year")).toEqual(["1987"]);
+  });
+});
+
 describe("getTrackGroup", () => {
   const t = track({
     artist: "Los Destellos",
@@ -71,5 +99,16 @@ describe("getTrackGroup", () => {
 
   it("devuelve el valor disponible si falta uno de los dos", () => {
     expect(getTrackGroup(track({ artist: "Los Mirlos" }), "", "artist")).toBe("Los Mirlos");
+  });
+
+  it("separa varios artistas y cantantes por punto y coma", () => {
+    const multi = track({
+      artist: "Los Destellos; Los Mirlos",
+      album_artist: "Carlos; Juan",
+    });
+
+    expect(getTrackGroup(multi, "los mirlos", "artist")).toBe("Carlos");
+    expect(getTrackGroup(multi, "juan", "album_artist")).toBe("Los Destellos");
+    expect(getTrackGroup(multi, "carlos", "album_artist")).toBe("Los Destellos");
   });
 });

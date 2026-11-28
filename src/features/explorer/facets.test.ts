@@ -91,6 +91,42 @@ describe("facets", () => {
     expect(buildFacetCounts(tracks, filters, "publisher")).toEqual([]);
   });
 
+  it("separa valores múltiples por punto y coma en género y sello", () => {
+    const tracks = [
+      track({
+        genre: "Cumbia; Chicha",
+        year: 1974,
+        publisher: "Infopesa; Sono Radio",
+      }),
+      track({ genre: "Cumbia", year: 1974, publisher: "Infopesa" }),
+    ];
+
+    expect(buildFacetCounts(tracks, filters, "genre")).toEqual([
+      { name: "Cumbia", count: 2 },
+      { name: "Chicha", count: 1 },
+    ]);
+    expect(buildFacetCounts(tracks, filters, "publisher")).toEqual([
+      { name: "Infopesa", count: 2 },
+      { name: "Sono Radio", count: 1 },
+    ]);
+
+    const multi = tracks[0];
+    expect(
+      matchesFacetFilters(multi, {
+        genre: "Chicha",
+        decade: FACET_ALL,
+        publisher: FACET_ALL,
+      })
+    ).toBe(true);
+    expect(
+      matchesFacetFilters(multi, {
+        genre: "Chicha",
+        decade: FACET_ALL,
+        publisher: "Sono Radio",
+      })
+    ).toBe(true);
+  });
+
   it("conserva la opción activa aunque quede en cero", () => {
     expect(withActiveFacet([{ name: "1970s", count: 2 }], "1980s")).toEqual([
       { name: "1980s", count: 0 },
