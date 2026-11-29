@@ -21,6 +21,7 @@ import {
 } from "../services/equalizerService";
 import { useEqualizerStore } from "./useEqualizerStore";
 import { isSamePath } from "../lib/pathMatch";
+import { getAudioMimeType } from "../services/audioSource";
 
 let hasCountedCurrentPlay = false;
 let lyricsFetchController: AbortController | null = null;
@@ -55,32 +56,6 @@ function revokeCurrentBlob() {
   if (currentBlobUrl) {
     URL.revokeObjectURL(currentBlobUrl);
     currentBlobUrl = null;
-  }
-}
-
-function getAudioMimeType(filePath: string): string {
-  const ext = filePath.split(".").pop()?.toLowerCase();
-  switch (ext) {
-    case "mp3":
-      return "audio/mpeg";
-    case "flac":
-      return "audio/flac";
-    case "wav":
-      return "audio/wav";
-    case "ogg":
-      return "audio/ogg";
-    case "m4a":
-    case "aac":
-      return "audio/mp4";
-    case "wma":
-      return "audio/x-ms-wma";
-    case "aiff":
-    case "aif":
-      return "audio/aiff";
-    case "opus":
-      return "audio/opus";
-    default:
-      return "audio/mpeg";
   }
 }
 
