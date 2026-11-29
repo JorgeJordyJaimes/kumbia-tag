@@ -82,15 +82,21 @@ impl BatchTagger {
             }
 
             // En Windows, si el archivo tiene el atributo de 'solo lectura', lo removemos para permitir guardar tags
-            if let Ok(metadata) = std::fs::metadata(path) {
-                let mut perms = metadata.permissions();
-                if perms.readonly() {
-                    perms.set_readonly(false);
-                    let _ = std::fs::set_permissions(path, perms);
-                }
+            let was_readonly = std::fs::metadata(path)
+                .map(|m| m.permissions().readonly())
+                .unwrap_or(false);
+            if was_readonly {
+                set_readonly(path, false);
             }
 
-            match self.registry.write_tags(path, update) {
+            let write_result = self.registry.write_tags(path, update);
+
+            // Restaurar el atributo original aunque la escritura haya fallado.
+            if was_readonly {
+                set_readonly(path, true);
+            }
+
+            match write_result {
                 Ok(_) => {
                     report.succeeded += 1;
                 }
@@ -110,6 +116,16 @@ impl BatchTagger {
     }
 }
 
+fn set_readonly(path: &Path, readonly: bool) {
+    if let Ok(metadata) = std::fs::metadata(path) {
+        let mut perms = metadata.permissions();
+        if perms.readonly() != readonly {
+            perms.set_readonly(readonly);
+            let _ = std::fs::set_permissions(path, perms);
+        }
+    }
+}
+
 fn emit_save_progress(window: Option<&tauri::Window>, current: usize, total: usize, path: &str) {
     if let Some(w) = window {
         let is_last = current == total;
@@ -124,5 +140,28 @@ fn emit_save_progress(window: Option<&tauri::Window>, current: usize, total: usi
                 },
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+
+    #[test]
+    fn restaura_el_atributo_de_solo_lectura() {
+        let path = std::env::temp_dir().join(format!(
+            "kumbia-readonly-{}.tmp",
+            std::process::id()
+        ));
+        fs::write(&path, b"x").unwrap();
+
+        set_readonly(&path, true);
+        assert!(fs::metadata(&path).unwrap().permissions().readonly());
+
+        set_readonly(&path, false);
+        assert!(!fs::metadata(&path).unwrap().permissions().readonly());
+
+        let _ = fs::remove_file(&path);
     }
 }

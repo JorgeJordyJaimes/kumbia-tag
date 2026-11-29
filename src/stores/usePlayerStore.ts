@@ -99,9 +99,13 @@ async function loadViaBlob(filePath: string, audio: HTMLAudioElement): Promise<v
     console.warn("Lectura binaria con plugin-fs falló, intentando read_audio_file:", fsErr);
   }
 
-  // Respaldo secundario mediante comando Tauri
-  const bytes = await ipc.library.readAudioFile(filePath);
-  const blob = new Blob([new Uint8Array(bytes)], { type: mime });
+  // Respaldo secundario mediante comando Tauri (respuesta binaria cruda).
+  const payload = await ipc.library.readAudioFile(filePath);
+  const bytes =
+    payload instanceof ArrayBuffer
+      ? new Uint8Array(payload)
+      : new Uint8Array(payload);
+  const blob = new Blob([bytes], { type: mime });
   currentBlobUrl = URL.createObjectURL(blob);
   audio.src = currentBlobUrl;
 }

@@ -392,12 +392,6 @@ impl TagRepository for WmaAdapter {
             if let Some(ref cover_b64) = update.cover_bytes_base64 {
                 if cover_b64 == "REMOVE" {
                     tag.remove_all_pictures();
-                    if let Some(parent) = path.parent() {
-                        let _ = std::fs::remove_file(parent.join("cover.jpg"));
-                        let _ = std::fs::remove_file(parent.join("folder.jpg"));
-                        let _ = std::fs::remove_file(parent.join("cover.png"));
-                        let _ = std::fs::remove_file(parent.join("folder.png"));
-                    }
                 } else if let Ok((data, mime)) = super::decode_image_data(cover_b64) {
                     tag.remove_all_pictures();
                     let pic_frame = id3::frame::Frame::with_content(

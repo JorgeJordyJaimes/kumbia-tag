@@ -4,6 +4,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::SystemTime;
 use rayon::prelude::*;
 use serde::Serialize;
+use tauri::ipc::Response;
 use tauri::Emitter;
 use walkdir::WalkDir;
 
@@ -138,12 +139,20 @@ pub async fn load_library_stream(path: String, window: tauri::Window) -> Result<
     .map_err(|e| e.to_string())?
 }
 
+/// D1: el escaneo masivo no retiene ni emite letras ni carátulas embebidas.
+/// Se conservan `has_lyrics`/`has_cover` para que la UI sepa que existen.
+fn sanitize_scan_metadata(metas: &mut [AudioMetadata]) {
+    for meta in metas.iter_mut() {
+        meta.lyrics = None;
+        meta.cover_base64 = None;
+    }
+}
+
 fn run_full_scan(
     root: &Path,
     window: &tauri::Window,
     start_time: std::time::Instant,
-) -> Result<(), String> {
-    let scan_res = LibraryScanner::scan(root)?;
+) -> Result<(), String> {    let scan_res = LibraryScanner::scan(root)?;
     let total = scan_res.tracks.len();
 
     let _ = window.emit("library-folder-stats", &scan_res.folder_stats);
@@ -199,6 +208,10 @@ fn run_full_scan(
                 .collect()
         });
 
+        // D1: el lote y el índice no retienen letras ni carátulas embebidas.
+        let mut metas = metas;
+        sanitize_scan_metadata(&mut metas);
+
         // Heurística de detección de disco tras el primer lote: si pasa de 500 archivos/s es SSD rápido
         if idx == 0 {
             let elapsed_ms = chunk_start.elapsed().as_millis();
@@ -213,7 +226,7 @@ fn run_full_scan(
         }
 
         // Agregar al índice en memoria
-        for mut meta in metas.clone() {
+        for meta in metas.iter() {
             let p = Path::new(&meta.path);
             let (size, mtime) = if let Ok(m) = p.metadata() {
                 let mtime_secs = m.modified()
@@ -230,9 +243,6 @@ fn run_full_scan(
                 .map(|r| r.to_string_lossy().to_string())
                 .unwrap_or_default();
 
-            // D1: No almacenar ni enviar letras en streaming masivo para no inflar la memoria
-            meta.lyrics = None;
-
             index.tracks.insert(
                 rel.clone(),
                 IndexedTrack {
@@ -241,7 +251,7 @@ fn run_full_scan(
                     file_size_bytes: size,
                     mtime_secs: mtime,
                     bpm_analyzed: meta.bpm.is_some() && meta.bpm.unwrap_or(0.0) > 0.0,
-                    metadata: meta,
+                    metadata: meta.clone(),
                 },
             );
         }
@@ -335,6 +345,7 @@ fn run_incremental_rescan(
                 let (size, mtime) = current_disk_files.get(&rel).cloned().unwrap_or((0, 0));
                 // D1: No enviar letras completas en streaming masivo
                 meta.lyrics = None;
+                meta.cover_base64 = None;
                 cached_index.tracks.insert(
                     rel.clone(),
                     IndexedTrack {
@@ -371,7 +382,7 @@ fn run_incremental_rescan(
 }
 
 #[tauri::command]
-pub async fn read_audio_file(path: String) -> Result<Vec<u8>, String> {
+pub async fn read_audio_file(path: String) -> Result<Response, String> {
     let p = Path::new(&path);
     crate::infrastructure::fs::validate_audio_file_path(p)?;
 
@@ -386,7 +397,31 @@ pub async fn read_audio_file(path: String) -> Result<Vec<u8>, String> {
         ));
     }
 
-    tokio::fs::read(p)
+    let bytes = tokio::fs::read(p)
         .await
-        .map_err(|e| format!("Error al leer archivo de audio: {}", e))
+        .map_err(|e| format!("Error al leer archivo de audio: {}", e))?;
+    Ok(Response::new(bytes))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sanitize_scan_metadata_quita_campos_pesados_y_conserva_flags() {
+        let mut metas = vec![AudioMetadata {
+            lyrics: Some("[00:01.00] Hola".to_string()),
+            cover_base64: Some("AAAA".to_string()),
+            has_lyrics: true,
+            has_cover: true,
+            ..Default::default()
+        }];
+
+        sanitize_scan_metadata(&mut metas);
+
+        assert!(metas[0].lyrics.is_none());
+        assert!(metas[0].cover_base64.is_none());
+        assert!(metas[0].has_lyrics);
+        assert!(metas[0].has_cover);
+    }
 }

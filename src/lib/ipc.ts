@@ -32,7 +32,7 @@ export const ipc = {
     cancelLibraryScan: () =>
       invoke<void>("cancel_library_scan"),
     readAudioFile: (path: string) =>
-      invoke<number[]>("read_audio_file", { path }),
+      invoke<ArrayBuffer | number[]>("read_audio_file", { path }),
   },
 
   tags: {
