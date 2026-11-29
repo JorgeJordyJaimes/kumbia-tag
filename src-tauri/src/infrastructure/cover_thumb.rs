@@ -1,12 +1,29 @@
 use std::fs;
+use std::io::Cursor;
 use std::path::Path;
 
 use base64::{engine::general_purpose::STANDARD, Engine as _};
 use image::codecs::jpeg::JpegEncoder;
-use image::{GenericImageView, ImageEncoder};
+use image::{GenericImageView, ImageEncoder, ImageReader, Limits};
+
+use crate::infrastructure::fs::MAX_COVER_BYTES;
 
 /// Dimensión máxima (lado mayor) de la miniatura generada.
 const THUMB_MAX_DIM: u32 = 256;
+
+/// Tope de dimensión de la imagen de origen (no de la miniatura).
+const MAX_COVER_DIMENSION: u32 = 8192;
+
+/// Tope de memoria que el decodificador puede reservar para una carátula.
+const MAX_COVER_ALLOC_BYTES: u64 = 128 * 1024 * 1024;
+
+fn cover_limits() -> Limits {
+    let mut limits = Limits::default();
+    limits.max_image_width = Some(MAX_COVER_DIMENSION);
+    limits.max_image_height = Some(MAX_COVER_DIMENSION);
+    limits.max_alloc = Some(MAX_COVER_ALLOC_BYTES);
+    limits
+}
 
 fn fnv1a64(bytes: &[u8]) -> u64 {
     let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
@@ -30,6 +47,13 @@ pub fn cover_thumbnail_base64(
         return Ok(None);
     }
 
+    if cover_bytes.len() > MAX_COVER_BYTES {
+        return Err(format!(
+            "La carátula supera el máximo de {} MB",
+            MAX_COVER_BYTES / (1024 * 1024)
+        ));
+    }
+
     fs::create_dir_all(covers_dir).map_err(|e| e.to_string())?;
     let key = format!("{:016x}", fnv1a64(cover_bytes));
     let path = covers_dir.join(format!("{key}.jpg"));
@@ -39,7 +63,12 @@ pub fn cover_thumbnail_base64(
         return Ok(Some(STANDARD.encode(cached)));
     }
 
-    let img = image::load_from_memory(cover_bytes)
+    let mut reader = ImageReader::new(Cursor::new(cover_bytes))
+        .with_guessed_format()
+        .map_err(|e| format!("No se pudo detectar el formato de la carátula: {e}"))?;
+    reader.limits(cover_limits());
+    let img = reader
+        .decode()
         .map_err(|e| format!("No se pudo decodificar la carátula: {e}"))?;
     let (width, height) = img.dimensions();
 
@@ -96,5 +125,26 @@ mod tests {
         assert_eq!(fs::read_dir(&dir).unwrap().count(), 1);
 
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn rechaza_caratulas_por_encima_del_tope() {
+        let dir = std::env::temp_dir().join("kumbia-thumb-too-big");
+        let _ = fs::remove_dir_all(&dir);
+
+        let oversized = vec![0u8; MAX_COVER_BYTES + 1];
+        let result = cover_thumbnail_base64(&dir, &oversized);
+        assert!(result.is_err());
+        assert!(result.unwrap_err().contains("supera el máximo"));
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn limites_de_caratula_acotados() {
+        let limits = cover_limits();
+        assert_eq!(limits.max_image_width, Some(MAX_COVER_DIMENSION));
+        assert_eq!(limits.max_image_height, Some(MAX_COVER_DIMENSION));
+        assert_eq!(limits.max_alloc, Some(MAX_COVER_ALLOC_BYTES));
     }
 }

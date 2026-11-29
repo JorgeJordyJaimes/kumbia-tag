@@ -324,6 +324,12 @@ impl TagRepository for Mp4Adapter {
     fn read_cover_base64(&self, path: &Path) -> Result<Option<String>, String> {
         let tag = Tag::read_from_path(path).map_err(|e| e.to_string())?;
         if let Some((_ident, img)) = tag.images().next() {
+            if img.data.len() > crate::infrastructure::fs::MAX_COVER_BYTES {
+                return Err(format!(
+                    "La carátula supera el máximo de {} MB",
+                    crate::infrastructure::fs::MAX_COVER_BYTES / (1024 * 1024)
+                ));
+            }
             return Ok(Some(BASE64.encode(img.data)));
         }
         Ok(None)

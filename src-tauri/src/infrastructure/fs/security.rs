@@ -6,6 +6,7 @@ pub const SUPPORTED_AUDIO_EXTENSIONS: &[&str] = &[
 
 pub const MAX_AUDIO_READ_BYTES: u64 = 350 * 1024 * 1024; // 350 MB límite para lectura en memoria
 pub const MAX_IMAGE_BASE64_BYTES: usize = 25 * 1024 * 1024; // 25 MB límite de base64 (~18MB binario)
+pub const MAX_COVER_BYTES: usize = 16 * 1024 * 1024; // 16 MB límite de la carátula embebida
 pub const MAX_VDJ_XML_BYTES: u64 = 250 * 1024 * 1024; // 250 MB límite para base de datos XML
 
 /// Comprueba si la extensión corresponde a un formato de audio soportado

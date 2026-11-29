@@ -214,13 +214,87 @@ export function formatLinesToLrc(lines: LyricLine[]): string {
 }
 
 /**
+ * Tope de la letra remota aceptada. Una letra normal ronda 2-8 KB; 64 KB deja
+ * margen para temas largos sin permitir que una respuesta remota amplifique la
+ * cardinalidad del parser ni el tamaño de la etiqueta.
+ */
+export const MAX_REMOTE_LYRICS_CHARS = 64 * 1024;
+
+/** Tope del cuerpo JSON de LRCLIB (2 MB). */
+export const MAX_REMOTE_JSON_BYTES = 2 * 1024 * 1024;
+
+export function isRemoteLyricsWithinLimit(text: string): boolean {
+  return text.length <= MAX_REMOTE_LYRICS_CHARS;
+}
+
+/**
+ * Lee un cuerpo JSON con tope de bytes, `Content-Type` validado y corte durante
+ * la lectura del stream. Evita que `res.json()` bufferice una respuesta enorme.
+ */
+export async function readJsonWithLimit(
+  response: Response,
+  maxBytes: number = MAX_REMOTE_JSON_BYTES
+): Promise<unknown> {
+  const contentType = (response.headers.get("content-type") || "").toLowerCase();
+  if (!contentType.includes("application/json")) {
+    throw new Error("Respuesta remota sin Content-Type JSON");
+  }
+
+  const contentLength = response.headers.get("content-length");
+  if (contentLength && Number(contentLength) > maxBytes) {
+    throw new Error("Respuesta remota demasiado grande");
+  }
+
+  if (!response.body) {
+    const text = await response.text();
+    if (new TextEncoder().encode(text).byteLength > maxBytes) {
+      throw new Error("Respuesta remota demasiado grande");
+    }
+    return JSON.parse(text);
+  }
+
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value) continue;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel().catch(() => undefined);
+        throw new Error("Respuesta remota demasiado grande");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    try {
+      reader.releaseLock();
+    } catch {
+      // El lector ya quedó cancelado.
+    }
+  }
+
+  const merged = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return JSON.parse(new TextDecoder().decode(merged));
+}
+
+/**
  * Searches and fetches synchronized or plain lyrics from LRCLIB (free open API).
  */
 export async function fetchLyricsFromLrclib(
   artist: string,
   title: string,
   album?: string,
-  trackDuration?: number
+  trackDuration?: number,
+  signal?: AbortSignal
 ): Promise<LyricsResult | null> {
   const cleanTitle = (title || "").trim();
   const cleanArtist = (artist || "").trim();
@@ -235,12 +309,20 @@ export async function fetchLyricsFromLrclib(
     if (album) params.append("album_name", album.trim());
 
     const directUrl = `https://lrclib.net/api/get?${params.toString()}`;
-    const directRes = await fetch(directUrl);
+    const directRes = await fetch(directUrl, { signal });
 
     if (directRes.ok) {
-      const data = await directRes.json();
-      const lrcContent = data.syncedLyrics || data.plainLyrics;
-      if (lrcContent) {
+      const data = (await readJsonWithLimit(directRes)) as {
+        syncedLyrics?: unknown;
+        plainLyrics?: unknown;
+      } | null;
+      const lrcContent =
+        typeof data?.syncedLyrics === "string"
+          ? data.syncedLyrics
+          : typeof data?.plainLyrics === "string"
+          ? data.plainLyrics
+          : null;
+      if (lrcContent && isRemoteLyricsWithinLimit(lrcContent)) {
         return parseLrcNative(lrcContent, trackDuration);
       }
     }
@@ -248,15 +330,30 @@ export async function fetchLyricsFromLrclib(
     // 2. Fallback to search if exact match returned 404
     const query = `${cleanArtist} ${cleanTitle}`.trim();
     const searchUrl = `https://lrclib.net/api/search?q=${encodeURIComponent(query)}`;
-    const searchRes = await fetch(searchUrl);
+    const searchRes = await fetch(searchUrl, { signal });
 
     if (searchRes.ok) {
-      const results = await searchRes.json();
+      const results = await readJsonWithLimit(searchRes);
       if (Array.isArray(results) && results.length > 0) {
         // Pick the first result that has synced or plain lyrics
-        const best = results.find((r: any) => r.syncedLyrics) || results[0];
-        const lrcContent = best.syncedLyrics || best.plainLyrics;
-        if (lrcContent) {
+        const best =
+          results.find(
+            (r) =>
+              typeof r === "object" &&
+              r !== null &&
+              typeof (r as { syncedLyrics?: unknown }).syncedLyrics === "string"
+          ) || results[0];
+        const candidate = best as {
+          syncedLyrics?: unknown;
+          plainLyrics?: unknown;
+        };
+        const lrcContent =
+          typeof candidate?.syncedLyrics === "string"
+            ? candidate.syncedLyrics
+            : typeof candidate?.plainLyrics === "string"
+            ? candidate.plainLyrics
+            : null;
+        if (lrcContent && isRemoteLyricsWithinLimit(lrcContent)) {
           return parseLrcNative(lrcContent, trackDuration);
         }
       }

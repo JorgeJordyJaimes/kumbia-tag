@@ -1,12 +1,22 @@
 use std::path::Path;
+use std::sync::{Arc, OnceLock};
 use rayon::prelude::*;
 use tauri::Manager;
+use tokio::sync::Semaphore;
 use base64::Engine as _;
 use crate::app::BatchTagger;
 use crate::domain::metadata::{AudioMetadata, MetadataUpdate};
 use crate::domain::track::BatchOperationReport;
 use crate::infrastructure::tags::TagRepositoryRegistry;
 use crate::commands::perf::record_save;
+
+/// Máximo de miniaturas que se decodifican a la vez.
+const MAX_CONCURRENT_THUMBNAILS: usize = 2;
+
+fn thumbnail_semaphore() -> &'static Arc<Semaphore> {
+    static SEM: OnceLock<Arc<Semaphore>> = OnceLock::new();
+    SEM.get_or_init(|| Arc::new(Semaphore::new(MAX_CONCURRENT_THUMBNAILS)))
+}
 
 #[tauri::command]
 pub async fn read_tracks_metadata(paths: Vec<String>) -> Result<Vec<AudioMetadata>, String> {
@@ -76,6 +86,11 @@ pub async fn read_track_cover_thumbnail(
     app: tauri::AppHandle,
     path: String,
 ) -> Result<Option<String>, String> {
+    let _permit = thumbnail_semaphore()
+        .acquire()
+        .await
+        .map_err(|e| format!("No se pudo limitar la decodificación de carátulas: {e}"))?;
+
     let covers_dir = app
         .path()
         .app_data_dir()
@@ -92,6 +107,12 @@ pub async fn read_track_cover_thumbnail(
                 let bytes = base64::engine::general_purpose::STANDARD
                     .decode(&b64)
                     .map_err(|e| e.to_string())?;
+                if bytes.len() > crate::infrastructure::fs::MAX_COVER_BYTES {
+                    return Err(format!(
+                        "La carátula supera el máximo de {} MB",
+                        crate::infrastructure::fs::MAX_COVER_BYTES / (1024 * 1024)
+                    ));
+                }
                 crate::infrastructure::cover_thumb::cover_thumbnail_base64(&covers_dir, &bytes)
             }
             None => Ok(None),

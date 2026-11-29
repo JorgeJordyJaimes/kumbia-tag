@@ -19,8 +19,20 @@ import {
   resumeAudioContext,
 } from "../services/equalizerService";
 import { useEqualizerStore } from "./useEqualizerStore";
+import { isSamePath } from "../lib/pathMatch";
 
 let hasCountedCurrentPlay = false;
+let lyricsFetchController: AbortController | null = null;
+let lyricsFetchToken = 0;
+const LYRICS_FETCH_TIMEOUT_MS = 15_000;
+
+function cancelPendingLyricsFetch() {
+  lyricsFetchToken += 1;
+  if (lyricsFetchController) {
+    lyricsFetchController.abort();
+    lyricsFetchController = null;
+  }
+}
 
 // Audio Engine Singleton
 let globalAudio: HTMLAudioElement | null = null;
@@ -129,7 +141,7 @@ interface PlayerState {
   seekAndPlay: (time: number) => void;
   updateLyricLinesDraft: (lines: LyricLine[]) => void;
   fetchLyricsOnline: () => Promise<void>;
-  saveSyncedLyrics: (lines: LyricLine[]) => Promise<boolean>;
+  saveSyncedLyrics: (lines: LyricLine[], targetPath?: string) => Promise<boolean>;
   loadLyricsForTrack: (track: AudioMetadata) => Promise<void>;
   syncTrackMetadata: (updatedTrack: Partial<AudioMetadata> & { path: string }) => void;
   playTrack: (track: AudioMetadata, newQueue?: AudioMetadata[]) => Promise<void>;
@@ -241,6 +253,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
     isRecordingTapSync: false,
 
     playTrack: async (track: AudioMetadata, newQueue?: AudioMetadata[]) => {
+      cancelPendingLyricsFetch();
       const state = get();
       const queue = newQueue || (state.queue.length > 0 ? state.queue : [track]);
       let qIdx = queue.findIndex((t) => t.path === track.path);
@@ -255,6 +268,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
         queueIndex: qIdx,
         currentTime: 0,
         activeLyricIndex: -1,
+        isLoadingLyrics: false,
         // reset play count flag
         ...(() => { hasCountedCurrentPlay = false; return {}; })(),
         rating: 0,
@@ -508,10 +522,6 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
     syncTrackMetadata: (updatedTrack: Partial<AudioMetadata> & { path: string }) => {
       const { currentTrack, queue, currentTime } = get();
 
-      const normalize = (p?: string) => (p ? p.replace(/\\/g, "/").toLowerCase() : "");
-      const isPathMatch = (p1?: string, p2?: string) =>
-        Boolean(p1 && p2 && normalize(p1) === normalize(p2));
-
       // Limpiar campos undefined o null para nunca sobreescribir datos válidos en memoria
       const cleanUpdate: Record<string, any> = {};
       for (const [k, v] of Object.entries(updatedTrack)) {
@@ -521,12 +531,12 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
       }
 
       // Actualizar también la cola si contiene esta pista
-      const hasInQueue = queue.some((t) => isPathMatch(t.path, updatedTrack.path));
+      const hasInQueue = queue.some((t) => isSamePath(t.path, updatedTrack.path));
       const nextQueue = hasInQueue
-        ? queue.map((t) => (isPathMatch(t.path, updatedTrack.path) ? { ...t, ...cleanUpdate } : t))
+        ? queue.map((t) => (isSamePath(t.path, updatedTrack.path) ? { ...t, ...cleanUpdate } : t))
         : queue;
 
-      if (!currentTrack || !isPathMatch(currentTrack.path, updatedTrack.path)) {
+      if (!currentTrack || !isSamePath(currentTrack.path, updatedTrack.path)) {
         if (hasInQueue) {
           set({ queue: nextQueue });
         }
@@ -568,35 +578,98 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
       const { currentTrack } = get();
       if (!currentTrack) return;
 
+      cancelPendingLyricsFetch();
+      const controller = new AbortController();
+      const requestToken = ++lyricsFetchToken;
+      lyricsFetchController = controller;
+      const sourcePath = currentTrack.path;
+      const timeoutId = window.setTimeout(
+        () => controller.abort(),
+        LYRICS_FETCH_TIMEOUT_MS
+      );
+
       set({ isLoadingLyrics: true });
       try {
         const artist = currentTrack.artist || currentTrack.album_artist || "";
         const title = currentTrack.title || currentTrack.filename || "";
         const album = currentTrack.album || undefined;
-        const result = await fetchLyricsFromLrclib(artist, title, album, currentTrack.duration_secs);
+        const result = await fetchLyricsFromLrclib(
+          artist,
+          title,
+          album,
+          currentTrack.duration_secs,
+          controller.signal
+        );
 
-        if (result && result.lines.length > 0) {
-          set({ lyrics: result, activeLyricIndex: 0 });
-          // Si obtuvimos letras con timestamps, guardarlas automáticamente en el archivo
-          if (result.synced) {
-            await get().saveSyncedLyrics(result.lines);
-          }
-        } else {
-          alert(`No se encontraron letras en línea para "${title}" de "${artist}".`);
+        if (controller.signal.aborted) return;
+
+        // La pista pudo cambiar durante la espera: no aplicar ni escribir en otra.
+        const latestTrack = get().currentTrack;
+        if (!isSamePath(latestTrack?.path, sourcePath)) {
+          console.warn(
+            "Se descartó la letra descargada porque cambió la pista activa."
+          );
+          return;
+        }
+
+        if (!result || result.lines.length === 0) {
+          alert(
+            `No se encontraron letras en línea para "${title}" de "${artist}".`
+          );
+          return;
+        }
+
+        const alreadyHasLyrics = Boolean(
+          latestTrack?.lyrics?.trim() || get().lyrics?.lines.length
+        );
+        if (
+          alreadyHasLyrics &&
+          !window.confirm(
+            `Ya existe una letra para "${title}". ¿Reemplazarla por la descargada?`
+          )
+        ) {
+          return;
+        }
+
+        set({ lyrics: result, activeLyricIndex: 0 });
+        // Solo persistir si la respuesta trae timestamps y sigue siendo la pista origen.
+        if (result.synced) {
+          await get().saveSyncedLyrics(result.lines, sourcePath);
         }
       } catch (err) {
+        if (controller.signal.aborted) return;
         console.error("Error al buscar letras en línea:", err);
       } finally {
-        set({ isLoadingLyrics: false });
+        window.clearTimeout(timeoutId);
+        if (requestToken === lyricsFetchToken) {
+          lyricsFetchController = null;
+          set({ isLoadingLyrics: false });
+        }
       }
     },
 
-    saveSyncedLyrics: async (lines: LyricLine[]) => {
+    saveSyncedLyrics: async (lines: LyricLine[], targetPath?: string) => {
       const { currentTrack, currentTime } = get();
       if (!currentTrack || lines.length === 0) return false;
 
+      // Nunca escribir la letra de una pista en otra si el destino no coincide.
+      if (targetPath && !isSamePath(currentTrack.path, targetPath)) {
+        console.warn(
+          "Se rechazó el guardado de letras: la pista activa no coincide con la consultada."
+        );
+        return false;
+      }
+
       const lrcContent = formatLinesToLrc(lines);
       const parsed = await parseLrcNative(lrcContent, currentTrack.duration_secs);
+
+      // El parseo es asíncrono: la pista pudo cambiar durante la espera.
+      if (!isSamePath(get().currentTrack?.path, currentTrack.path)) {
+        console.warn(
+          "Se descartó el guardado de letras porque la pista activa cambió."
+        );
+        return false;
+      }
 
       // 1. Actualizar estado reactivo de forma inmediata en el reproductor preservando la posición actual
       const activeIdx = findActiveLineIndex(parsed.lines, currentTime, 0.15);

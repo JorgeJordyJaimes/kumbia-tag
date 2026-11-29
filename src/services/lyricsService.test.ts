@@ -3,7 +3,10 @@ import {
   classifyLyricText,
   findActiveLineIndex,
   formatLinesToLrc,
+  isRemoteLyricsWithinLimit,
+  MAX_REMOTE_LYRICS_CHARS,
   parseLrc,
+  readJsonWithLimit,
 } from "./lyricsService";
 
 describe("parseLrc — marcadores y anclas", () => {
@@ -92,5 +95,48 @@ describe("formatLinesToLrc", () => {
       "instrumental",
       "note",
     ]);
+  });
+});
+
+describe("isRemoteLyricsWithinLimit", () => {
+  it("acepta una letra normal y rechaza una desproporcionada", () => {
+    expect(isRemoteLyricsWithinLimit("[00:01.00] Hola")).toBe(true);
+    expect(isRemoteLyricsWithinLimit("x".repeat(MAX_REMOTE_LYRICS_CHARS))).toBe(
+      true
+    );
+    expect(
+      isRemoteLyricsWithinLimit("x".repeat(MAX_REMOTE_LYRICS_CHARS + 1))
+    ).toBe(false);
+  });
+});
+
+describe("readJsonWithLimit", () => {
+  it("lee un JSON pequeño y válido", async () => {
+    const response = new Response(
+      JSON.stringify({ syncedLyrics: "[00:01.00] Hola" }),
+      { headers: { "content-type": "application/json" } }
+    );
+
+    await expect(readJsonWithLimit(response)).resolves.toEqual({
+      syncedLyrics: "[00:01.00] Hola",
+    });
+  });
+
+  it("rechaza un Content-Type que no es JSON", async () => {
+    const response = new Response("<html></html>", {
+      headers: { "content-type": "text/html" },
+    });
+
+    await expect(readJsonWithLimit(response)).rejects.toThrow(/Content-Type/);
+  });
+
+  it("corta un cuerpo que excede el tope de bytes", async () => {
+    const response = new Response("x".repeat(1024), {
+      headers: { "content-type": "application/json" },
+    });
+
+    await expect(readJsonWithLimit(response, 128)).rejects.toThrow(
+      /demasiado grande/
+    );
   });
 });
