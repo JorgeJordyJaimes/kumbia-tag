@@ -1,10 +1,17 @@
 import { useCallback, useEffect, useRef } from "react";
-import { AlertCircle, Pause, Play, Tag } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 import { useLyricsCalibrationStore } from "../../stores/useLyricsCalibrationStore";
 import { formatCalibrationTimestamp } from "./calibrationUtils";
 import { isTextInputTarget, resolveCalibrationKey } from "./calibrationKeyboard";
 import { CalibrationHeader } from "./CalibrationHeader";
+import { CalibrationLineRow } from "./CalibrationLineRow";
+import { CalibrationTransportPanel } from "./CalibrationTransport";
+import type { CalibrationLoopRange } from "./CalibrationTransport";
+import { CalibrationQueue } from "./CalibrationQueuePanel";
 import type { CalibrationSession, CalibrationTransport } from "./types";
+
+/** Aviso antes de abandonar una pista con cambios sin guardar. */
+const CONFIRM_LEAVE_DIRTY = "Hay cambios sin guardar en esta pista. ¿Cambiar de pista de todos modos?";
 
 export interface LyricsCalibrationWorkspaceProps {
   session: CalibrationSession;
@@ -18,15 +25,19 @@ export interface LyricsCalibrationWorkspaceProps {
   error: string | null;
   onSave: () => void;
   onClose: () => void;
+  /**
+   * Cambia la pista abierta en la cola. Task 9 lo conecta a
+   * `loadCalibrationEntry`; mientras falte, la navegación de la cola queda
+   * deshabilitada.
+   */
+  onNavigate?: (index: number) => void;
 }
 
 /**
- * Superficie compartida del estudio de calibración: cabecera, lista de versos y
- * transporte. Es presentacional respecto al host: recibe el transporte y los
- * valores reactivos de audio, y lee el borrador y las acciones del store.
- *
- * Task 8 sustituye las filas y el transporte provisionales por los componentes
- * editables; Task 9 conecta la apertura real desde el editor y el reproductor.
+ * Superficie compartida del estudio de calibración: cabecera, filas editables,
+ * transporte completo y cola. Es presentacional respecto al host: recibe el
+ * transporte y los valores reactivos de audio, y lee el borrador y las acciones
+ * del store.
  */
 export function LyricsCalibrationWorkspace({
   session,
@@ -39,6 +50,7 @@ export function LyricsCalibrationWorkspace({
   error,
   onSave,
   onClose,
+  onNavigate,
 }: LyricsCalibrationWorkspaceProps) {
   const lines = useLyricsCalibrationStore((s) => s.lines);
   const mode = useLyricsCalibrationStore((s) => s.mode);
@@ -46,6 +58,7 @@ export function LyricsCalibrationWorkspace({
   const dirty = useLyricsCalibrationStore((s) => s.dirty);
   const setMode = useLyricsCalibrationStore((s) => s.setMode);
   const setActiveLine = useLyricsCalibrationStore((s) => s.setActiveLine);
+  const setPlayback = useLyricsCalibrationStore((s) => s.setPlayback);
   const stamp = useLyricsCalibrationStore((s) => s.stamp);
   const nudge = useLyricsCalibrationStore((s) => s.nudge);
   const undo = useLyricsCalibrationStore((s) => s.undo);
@@ -65,21 +78,45 @@ export function LyricsCalibrationWorkspace({
     }
   }, [isPlaying, transport]);
 
+  const handleSeek = useCallback(
+    (time: number) => {
+      transport.seek(time);
+    },
+    [transport]
+  );
+
+  /** Aplica la velocidad en el motor y la guarda en la sesión. */
+  const handleRateChange = useCallback(
+    (nextRate: number) => {
+      transport.setRate?.(nextRate);
+      setPlayback({ rate: nextRate });
+    },
+    [setPlayback, transport]
+  );
+
+  /** El transporte es dueño del bucle activo; el workspace solo lo persiste. */
+  const handleLoopChange = useCallback(
+    (loop: CalibrationLoopRange) => {
+      setPlayback({ loop });
+    },
+    [setPlayback]
+  );
+
   /** Marca la línea activa con el tiempo vivo del transporte (sobrescribe). */
   const stampActiveLine = useCallback(() => {
     commitTextEdit();
     if (activeLineIndex < 0 || !lines[activeLineIndex]) return;
-    stamp(activeLineIndex, transport.currentTime, true);
-  }, [activeLineIndex, commitTextEdit, lines, stamp, transport]);
+    stamp(activeLineIndex, currentTime, true);
+  }, [activeLineIndex, commitTextEdit, currentTime, lines, stamp]);
 
   /** Ajusta la línea activa ±`delta` segundos; sin tiempo, usa el actual. */
   const nudgeActiveLine = useCallback(
     (delta: number) => {
       commitTextEdit();
       if (activeLineIndex < 0 || !lines[activeLineIndex]) return;
-      nudge(activeLineIndex, delta, transport.currentTime);
+      nudge(activeLineIndex, delta, currentTime);
     },
-    [activeLineIndex, commitTextEdit, lines, nudge, transport]
+    [activeLineIndex, commitTextEdit, currentTime, lines, nudge]
   );
 
   const handleUndo = useCallback(() => {
@@ -91,6 +128,81 @@ export function LyricsCalibrationWorkspace({
     commitTextEdit();
     redo();
   }, [commitTextEdit, redo]);
+
+  /**
+   * Alterna el bucle A-B: si ya hay uno lo quita; si no, lo crea desde el verso
+   * activo hasta el siguiente verso con tiempo (o 4 s como respaldo).
+   */
+  const toggleLoop = useCallback(() => {
+    commitTextEdit();
+    if (session.playback.loop) {
+      setPlayback({ loop: null });
+      return;
+    }
+
+    const line = activeLine;
+    const start = line && line.time >= 0 ? line.time : Math.max(0, currentTime);
+    let end = 0;
+    for (let i = (line ? activeLineIndex : -1) + 1; i < lines.length; i++) {
+      if (lines[i].time > start) {
+        end = lines[i].time;
+        break;
+      }
+    }
+    if (end <= start) {
+      end = duration > start ? Math.min(start + 4, duration) : start + 4;
+    }
+    if (end - start < 0.2) end = start + 0.2;
+
+    setPlayback({ loop: { start, end } });
+  }, [
+    activeLine,
+    activeLineIndex,
+    commitTextEdit,
+    currentTime,
+    duration,
+    lines,
+    session.playback.loop,
+    setPlayback,
+  ]);
+
+  /** Cambia de pista en la cola, confirmando antes si hay cambios sin guardar. */
+  const requestNavigate = useCallback(
+    (target: number) => {
+      if (!onNavigate) return;
+      if (target < 0 || target >= session.queue.length) return;
+      if (target === session.index) return;
+
+      commitTextEdit();
+      if (dirty && !window.confirm(CONFIRM_LEAVE_DIRTY)) return;
+      onNavigate(target);
+    },
+    [commitTextEdit, dirty, onNavigate, session.index, session.queue.length]
+  );
+
+  const handleQueueSelect = useCallback(
+    (target: number) => {
+      if (target === session.index) return;
+      requestNavigate(target);
+    },
+    [requestNavigate, session.index]
+  );
+
+  const handleQueuePrev = useCallback(() => {
+    requestNavigate(session.index - 1);
+  }, [requestNavigate, session.index]);
+
+  const handleQueueNext = useCallback(() => {
+    requestNavigate(session.index + 1);
+  }, [requestNavigate, session.index]);
+
+  const handleSaveAndNext = useCallback(() => {
+    const target = session.index + 1;
+    if (!onNavigate || target >= session.queue.length) return;
+    commitTextEdit();
+    onSave();
+    onNavigate(target);
+  }, [commitTextEdit, onNavigate, onSave, session.index, session.queue.length]);
 
   // Al abrir, el foco entra en el portal. Si el usuario venía escribiendo en el
   // editor de fondo, sus teclas deben llegar al estudio y no a un campo oculto.
@@ -109,13 +221,11 @@ export function LyricsCalibrationWorkspace({
       const action = resolveCalibrationKey(event);
       if (!action) return;
 
-      // Escape dentro de un campo de texto sale del campo (lo resuelve la fila
-      // editable en Task 8); el estudio solo cierra desde fuera del input.
+      // Escape dentro de un campo de texto solo sale del campo; Enter y F2 los
+      // resuelve la fila editable para marcar la línea que tiene el foco.
       if (action === "close" && isTextInputTarget(event.target)) return;
-
-      // Enter confirma y avanza desde la fila (Task 8); el loop llega con el
-      // transporte completo. El workspace no debe interceptarlos todavía.
-      if (action === "commitAndAdvance" || action === "toggleLoop") return;
+      if (action === "commitAndAdvance") return;
+      if (action === "stampOverwrite" && isTextInputTarget(event.target)) return;
 
       event.preventDefault();
       event.stopPropagation();
@@ -148,6 +258,9 @@ export function LyricsCalibrationWorkspace({
         case "nudgeForward200":
           nudgeActiveLine(0.2);
           break;
+        case "toggleLoop":
+          toggleLoop();
+          break;
         case "close":
           onClose();
           break;
@@ -164,9 +277,11 @@ export function LyricsCalibrationWorkspace({
     onClose,
     onSave,
     stampActiveLine,
+    toggleLoop,
   ]);
 
   const title = session.track.title?.trim() || session.track.filename;
+  const canNavigate = Boolean(onNavigate);
 
   return (
     <div
@@ -200,7 +315,7 @@ export function LyricsCalibrationWorkspace({
       )}
 
       <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 overflow-y-auto p-3 min-[1100px]:grid-cols-[minmax(0,3fr)_minmax(320px,2fr)] min-[1100px]:overflow-hidden">
-        {/* Columna izquierda: letra. Task 8 reemplaza estas filas de solo lectura. */}
+        {/* Columna izquierda: letra editable. */}
         <section
           aria-label="Letra de la pista"
           className="flex min-h-[320px] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-white/[0.08] dark:bg-[#0a0e13] min-[1100px]:min-h-0"
@@ -220,92 +335,43 @@ export function LyricsCalibrationWorkspace({
                 Aún no hay letra para esta pista. Pega o escribe la letra para empezar.
               </p>
             ) : (
-              <ul className="space-y-0.5">
-                {lines.map((line, lineIndex) => {
-                  const isActive = lineIndex === activeLineIndex;
-                  return (
-                    <li key={lineIndex}>
-                      <button
-                        type="button"
-                        onClick={() => setActiveLine(lineIndex)}
-                        aria-current={isActive ? "true" : undefined}
-                        className={`flex w-full items-center gap-2.5 rounded-lg border px-2 py-1.5 text-left transition ${
-                          isActive
-                            ? "border-emerald-500/40 bg-emerald-500/10"
-                            : "border-transparent hover:bg-slate-100 dark:hover:bg-white/[0.04]"
-                        }`}
-                      >
-                        <span className="w-6 shrink-0 text-right font-mono text-[11px] tabular-nums text-slate-400 dark:text-slate-500">
-                          {String(lineIndex + 1).padStart(2, "0")}
-                        </span>
-                        <span className="shrink-0 rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-slate-600 dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-slate-300">
-                          {formatCalibrationTimestamp(line.time)}
-                        </span>
-                        <span
-                          aria-label={line.time >= 0 ? "Marcada" : "Sin marcar"}
-                          className={`w-4 shrink-0 text-center text-[11px] ${
-                            line.time >= 0
-                              ? "text-emerald-500"
-                              : "text-slate-300 dark:text-slate-600"
-                          }`}
-                        >
-                          {line.time >= 0 ? "✓" : "·"}
-                        </span>
-                        <span
-                          className={`min-w-0 flex-1 truncate text-[13px] ${
-                            line.text
-                              ? "text-slate-800 dark:text-slate-200"
-                              : "italic text-slate-400 dark:text-slate-500"
-                          }`}
-                        >
-                          {line.text || "Sin texto"}
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
+              <ul className="space-y-1">
+                {lines.map((line, lineIndex) => (
+                  <CalibrationLineRow
+                    key={lineIndex}
+                    line={line}
+                    index={lineIndex}
+                    isActive={lineIndex === activeLineIndex}
+                    mode={mode}
+                    currentTime={currentTime}
+                    transport={transport}
+                    onSelect={setActiveLine}
+                  />
+                ))}
               </ul>
             )}
           </div>
         </section>
 
-        {/* Columna derecha: transporte provisional. Task 8 lo reemplaza. */}
+        {/* Columna derecha: transporte, verso activo y cola. */}
         <aside
           aria-label="Transporte"
           className="flex flex-col gap-3 overflow-y-auto rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-white/[0.08] dark:bg-[#0a0e13] min-[1100px]:min-h-0"
         >
-          <div className="flex items-center justify-between">
-            <h2 className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">
-              Transporte
-            </h2>
-            <span className="rounded border border-slate-200 px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-slate-500 dark:border-white/[0.08] dark:text-slate-400">
-              {rate.toFixed(2)}×
-            </span>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={handlePlayPause}
-              aria-label={isPlaying ? "Pausar" : "Reproducir"}
-              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-emerald-950 shadow-emerald-glow transition hover:bg-emerald-400 active:scale-95"
-            >
-              {isPlaying ? (
-                <Pause className="h-5 w-5" aria-hidden="true" />
-              ) : (
-                <Play className="ml-0.5 h-5 w-5" aria-hidden="true" />
-              )}
-            </button>
-
-            <div className="min-w-0">
-              <p className="font-mono text-lg leading-tight tabular-nums text-slate-900 dark:text-slate-100">
-                {formatCalibrationTimestamp(currentTime)}
-              </p>
-              <p className="font-mono text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
-                de {formatCalibrationTimestamp(duration)}
-              </p>
-            </div>
-          </div>
+          <CalibrationTransportPanel
+            transport={transport}
+            currentTime={currentTime}
+            duration={duration}
+            isPlaying={isPlaying}
+            rate={rate}
+            loop={session.playback.loop}
+            canStamp={Boolean(activeLine)}
+            onTogglePlay={handlePlayPause}
+            onSeek={handleSeek}
+            onRateChange={handleRateChange}
+            onLoopChange={handleLoopChange}
+            onStamp={stampActiveLine}
+          />
 
           <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-white/[0.08] dark:bg-white/[0.02]">
             <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">
@@ -327,20 +393,19 @@ export function LyricsCalibrationWorkspace({
             )}
           </div>
 
-          <button
-            type="button"
-            onClick={stampActiveLine}
-            disabled={!activeLine}
-            title="Marcar la línea activa con el tiempo actual (F2)"
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-500 px-4 py-2.5 text-sm font-bold text-emerald-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <Tag className="h-4 w-4" aria-hidden="true" />
-            Marcar
-          </button>
+          <CalibrationQueue
+            queue={session.queue}
+            index={session.index}
+            canNavigate={canNavigate}
+            onSelect={handleQueueSelect}
+            onPrev={handleQueuePrev}
+            onNext={handleQueueNext}
+            onSaveAndNext={handleSaveAndNext}
+          />
 
           <p className="mt-auto text-[11px] leading-relaxed text-slate-400 dark:text-slate-500">
             Espacio reproduce o pausa · F2 / Ctrl+Espacio marcan · [ y ] ajustan 50 ms · Shift + [ y ]
-            ajustan 200 ms · Esc cierra.
+            ajustan 200 ms · L alterna el bucle · Esc cierra.
           </p>
         </aside>
       </div>

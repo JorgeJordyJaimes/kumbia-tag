@@ -1,0 +1,367 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { KeyboardEvent as ReactKeyboardEvent } from "react";
+import { Eraser, Minus, Music, Play, Plus, StickyNote, Tag, Trash2 } from "lucide-react";
+import type { LyricLine, LyricLineKind } from "../../services/lyricsService";
+import { useLyricsCalibrationStore } from "../../stores/useLyricsCalibrationStore";
+import { parseTimestampInput } from "../player/karaokeUtils";
+import { formatCalibrationTimestamp } from "./calibrationUtils";
+import type { CalibrationMode, CalibrationTransport } from "./types";
+
+/** Ajuste fino de cada botón de nudge, en segundos. */
+const NUDGE_STEP = 0.05;
+
+const TOOL_BUTTON =
+  "inline-flex items-center gap-1 rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 transition hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900 dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-slate-300 dark:hover:bg-white/[0.07] dark:hover:text-white";
+
+/** Etiqueta corta del estado de la línea dentro de la lista. */
+function lineStatusLabel(line: LyricLine): string {
+  if (line.kind === "instrumental") return "Instrumental";
+  if (line.kind === "note") return "Nota";
+  if (line.kind === "anchor") return "Ancla";
+  return line.time >= 0 ? "Marcada" : "Sin marcar";
+}
+
+export interface CalibrationLineRowProps {
+  line: LyricLine;
+  index: number;
+  isActive: boolean;
+  mode: CalibrationMode;
+  /** Tiempo reactivo del hook de audio; el transporte solo se usa para comandos. */
+  currentTime: number;
+  transport: CalibrationTransport;
+  onSelect: (index: number) => void;
+}
+
+/**
+ * Fila editable del estudio: número, chip de tiempo, texto, estado y las
+ * acciones de marcado/ajuste. Toda la lógica de líneas vive en el store y en
+ * `calibrationUtils`; la fila solo orquesta y mantiene el foco en la lista.
+ */
+export function CalibrationLineRow({
+  line,
+  index,
+  isActive,
+  mode,
+  currentTime,
+  transport,
+  onSelect,
+}: CalibrationLineRowProps) {
+  const beginTextEdit = useLyricsCalibrationStore((s) => s.beginTextEdit);
+  const updateLineText = useLyricsCalibrationStore((s) => s.updateLineText);
+  const commitTextEdit = useLyricsCalibrationStore((s) => s.commitTextEdit);
+  const setLines = useLyricsCalibrationStore((s) => s.setLines);
+  const stamp = useLyricsCalibrationStore((s) => s.stamp);
+  const nudge = useLyricsCalibrationStore((s) => s.nudge);
+  const clearTime = useLyricsCalibrationStore((s) => s.clearTime);
+  const removeLine = useLyricsCalibrationStore((s) => s.removeLine);
+
+  const rowRef = useRef<HTMLLIElement | null>(null);
+  const timeInputRef = useRef<HTMLInputElement | null>(null);
+  const [editingTime, setEditingTime] = useState(false);
+  const [timeDraft, setTimeDraft] = useState("");
+
+  useEffect(() => {
+    if (!editingTime) return;
+    timeInputRef.current?.focus();
+    timeInputRef.current?.select();
+  }, [editingTime]);
+
+  const selectThisLine = useCallback(() => {
+    if (!isActive) onSelect(index);
+  }, [index, isActive, onSelect]);
+
+  // --- Edición del texto ---------------------------------------------------
+
+  const handleTextKeyDown = useCallback(
+    (event: ReactKeyboardEvent<HTMLInputElement>) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        event.currentTarget.blur();
+        return;
+      }
+
+      const isStampKey = event.key === "F2" || (event.ctrlKey && event.key === " ");
+      if (isStampKey) {
+        event.preventDefault();
+        event.stopPropagation();
+        selectThisLine();
+        commitTextEdit();
+        stamp(index, currentTime, true);
+        return;
+      }
+
+      const isPlainEnter =
+        event.key === "Enter" &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.altKey &&
+        !event.shiftKey;
+      if (!isPlainEnter) return;
+
+      event.preventDefault();
+      event.stopPropagation();
+      commitTextEdit();
+
+      // En modo sincronizar, confirmar una línea sin tiempo la marca con el
+      // tiempo vivo del transporte sin pisar un tiempo ya asignado.
+      if (mode === "sync" && line.time < 0) {
+        stamp(index, currentTime, false);
+      }
+
+      const total = useLyricsCalibrationStore.getState().lines.length;
+      onSelect(Math.min(index + 1, Math.max(total - 1, 0)));
+
+      // El foco avanza con la selección para poder marcar en cadena con Enter.
+      const nextRow = rowRef.current?.nextElementSibling as HTMLElement | null;
+      const nextInput = nextRow?.querySelector<HTMLInputElement>(
+        'input[data-calibration-text="true"]'
+      );
+      if (nextInput) {
+        nextInput.focus();
+        nextInput.select();
+      }
+    },
+    [commitTextEdit, currentTime, index, line.time, mode, onSelect, selectThisLine, stamp]
+  );
+
+  // --- Edición del tiempo --------------------------------------------------
+
+  const startTimeEdit = useCallback(() => {
+    commitTextEdit();
+    selectThisLine();
+    setTimeDraft(line.time >= 0 ? formatCalibrationTimestamp(line.time) : "");
+    setEditingTime(true);
+  }, [commitTextEdit, line.time, selectThisLine]);
+
+  const applyTimeDraft = useCallback(() => {
+    const seconds = parseTimestampInput(timeDraft);
+    if (seconds >= 0) {
+      commitTextEdit();
+      stamp(index, seconds, true);
+    }
+    setEditingTime(false);
+  }, [commitTextEdit, index, stamp, timeDraft]);
+
+  const handleTimeKeyDown = useCallback(
+    (event: ReactKeyboardEvent<HTMLInputElement>) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        event.stopPropagation();
+        applyTimeDraft();
+        return;
+      }
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        setEditingTime(false);
+      }
+    },
+    [applyTimeDraft]
+  );
+
+  // --- Acciones de marcado y estructura ------------------------------------
+
+  const handleMark = useCallback(() => {
+    selectThisLine();
+    commitTextEdit();
+    stamp(index, currentTime, true);
+  }, [commitTextEdit, currentTime, index, selectThisLine, stamp]);
+
+  const handleNudge = useCallback(
+    (delta: number) => {
+      selectThisLine();
+      commitTextEdit();
+      nudge(index, delta, currentTime);
+    },
+    [commitTextEdit, currentTime, index, nudge, selectThisLine]
+  );
+
+  const handleClearTime = useCallback(() => {
+    selectThisLine();
+    commitTextEdit();
+    clearTime(index);
+  }, [clearTime, commitTextEdit, index, selectThisLine]);
+
+  const handleListen = useCallback(() => {
+    selectThisLine();
+    commitTextEdit();
+    transport.seek(Math.max(0, line.time));
+    transport.play();
+  }, [commitTextEdit, line.time, selectThisLine, transport]);
+
+  /** Inserta un marcador (♪ pasaje, ♫ nota) en orden cronológico. */
+  const insertMarker = useCallback(
+    (kind: LyricLineKind) => {
+      commitTextEdit();
+      const marker: LyricLine = {
+        time: currentTime,
+        text: kind === "instrumental" ? "♪" : "♫",
+        kind,
+        isStanzaStart: false,
+      };
+      const current = useLyricsCalibrationStore.getState().lines;
+      const insertAt = current.findIndex((item) => item.time > currentTime);
+      const next =
+        insertAt < 0
+          ? [...current, marker]
+          : [...current.slice(0, insertAt), marker, ...current.slice(insertAt)];
+      setLines(next, true);
+    },
+    [commitTextEdit, currentTime, setLines]
+  );
+
+  const handleRemove = useCallback(() => {
+    commitTextEdit();
+    const total = useLyricsCalibrationStore.getState().lines.length;
+    removeLine(index);
+    const remaining = total - 1;
+    onSelect(remaining <= 0 ? -1 : Math.min(index, remaining - 1));
+  }, [commitTextEdit, index, onSelect, removeLine]);
+
+  return (
+    <li
+      ref={rowRef}
+      data-calibration-line={index}
+      aria-current={isActive ? "true" : undefined}
+      onMouseDown={selectThisLine}
+      className={`rounded-lg border px-2 py-1.5 transition ${
+        isActive
+          ? "border-emerald-500/40 bg-emerald-500/[0.07]"
+          : "border-transparent hover:bg-slate-100 dark:hover:bg-white/[0.04]"
+      }`}
+    >
+      <div className="flex items-center gap-2">
+        <span className="w-6 shrink-0 text-right font-mono text-[11px] tabular-nums text-slate-400 dark:text-slate-500">
+          {String(index + 1).padStart(2, "0")}
+        </span>
+
+        {editingTime ? (
+          <input
+            ref={timeInputRef}
+            type="text"
+            inputMode="decimal"
+            value={timeDraft}
+            onChange={(event) => setTimeDraft(event.target.value)}
+            onKeyDown={handleTimeKeyDown}
+            onBlur={() => setEditingTime(false)}
+            aria-label={`Tiempo de la línea ${index + 1} (MM:SS.cc)`}
+            className="w-[86px] shrink-0 rounded border border-emerald-500/60 bg-white px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-slate-800 outline-none dark:bg-[#121820] dark:text-slate-100"
+          />
+        ) : (
+          <button
+            type="button"
+            onClick={startTimeEdit}
+            title="Editar tiempo a mano (MM:SS.cc)"
+            className="shrink-0 rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-slate-600 transition hover:border-emerald-500/50 hover:text-emerald-600 dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-slate-300 dark:hover:text-emerald-300"
+          >
+            {formatCalibrationTimestamp(line.time)}
+          </button>
+        )}
+
+        <span
+          title={`Estado: ${lineStatusLabel(line)}`}
+          className={`w-[70px] shrink-0 truncate text-[10px] font-semibold uppercase tracking-wide ${
+            line.time >= 0
+              ? "text-emerald-600 dark:text-emerald-400"
+              : "text-slate-400 dark:text-slate-600"
+          }`}
+        >
+          {lineStatusLabel(line)}
+        </span>
+
+        <input
+          type="text"
+          data-calibration-text="true"
+          value={line.text}
+          placeholder="Sin texto"
+          aria-label={`Texto de la línea ${index + 1}`}
+          onFocus={() => {
+            selectThisLine();
+            beginTextEdit(index);
+          }}
+          onChange={(event) => updateLineText(index, event.target.value)}
+          onBlur={commitTextEdit}
+          onKeyDown={handleTextKeyDown}
+          className="min-w-0 flex-1 rounded border border-transparent bg-transparent px-1.5 py-0.5 text-[13px] text-slate-800 outline-none transition placeholder:italic placeholder:text-slate-400 focus:border-emerald-500/50 focus:bg-white dark:text-slate-200 dark:placeholder:text-slate-500 dark:focus:bg-[#121820]"
+        />
+      </div>
+
+      <div className="mt-1 flex flex-wrap items-center gap-1 pl-8">
+        <button
+          type="button"
+          onClick={handleListen}
+          title="Reproducir desde el tiempo de esta línea"
+          className={TOOL_BUTTON}
+        >
+          <Play className="h-3 w-3" aria-hidden="true" />
+          Escuchar desde aquí
+        </button>
+        <button
+          type="button"
+          onClick={handleMark}
+          title="Marcar esta línea con el tiempo actual (F2)"
+          className="inline-flex items-center gap-1 rounded border border-emerald-500/50 bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 transition hover:bg-emerald-500/25 dark:text-emerald-300"
+        >
+          <Tag className="h-3 w-3" aria-hidden="true" />
+          Marcar
+        </button>
+        <button
+          type="button"
+          onClick={() => handleNudge(-NUDGE_STEP)}
+          title="Adelantar 50 ms"
+          className={TOOL_BUTTON}
+        >
+          <Minus className="h-3 w-3" aria-hidden="true" />
+          −50 ms
+        </button>
+        <button
+          type="button"
+          onClick={() => handleNudge(NUDGE_STEP)}
+          title="Atrasar 50 ms"
+          className={TOOL_BUTTON}
+        >
+          <Plus className="h-3 w-3" aria-hidden="true" />
+          +50 ms
+        </button>
+        <button
+          type="button"
+          onClick={handleClearTime}
+          disabled={line.time < 0}
+          title="Quitar el tiempo de esta línea"
+          className={`${TOOL_BUTTON} disabled:cursor-not-allowed disabled:opacity-40`}
+        >
+          <Eraser className="h-3 w-3" aria-hidden="true" />
+          Borrar tiempo
+        </button>
+        <button
+          type="button"
+          onClick={() => insertMarker("instrumental")}
+          title="Insertar un pasaje instrumental (♪) en el tiempo actual"
+          className={TOOL_BUTTON}
+        >
+          <Music className="h-3 w-3" aria-hidden="true" />
+          Insertar pasaje
+        </button>
+        <button
+          type="button"
+          onClick={() => insertMarker("note")}
+          title="Insertar una nota (♫) en el tiempo actual"
+          className={TOOL_BUTTON}
+        >
+          <StickyNote className="h-3 w-3" aria-hidden="true" />
+          Insertar nota
+        </button>
+        <button
+          type="button"
+          onClick={handleRemove}
+          title="Eliminar esta línea de la letra"
+          className={`${TOOL_BUTTON} hover:border-red-500/50 hover:bg-red-500/10 hover:text-red-600 dark:hover:text-red-300`}
+        >
+          <Trash2 className="h-3 w-3" aria-hidden="true" />
+          Eliminar línea
+        </button>
+      </div>
+    </li>
+  );
+}
