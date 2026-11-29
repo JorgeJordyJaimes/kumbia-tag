@@ -18,7 +18,11 @@
 - **Ingesta acotada:** `AbortController` con 15 s de timeout, `Content-Type` JSON obligatorio, cuerpo máximo de 2 MB leído por stream y letra máxima de 64 KB. Si la pista ya tiene letra, se pide confirmación antes de reemplazarla.
 - **Carátulas acotadas:** los adaptadores ID3/FLAC/MP4 rechazan carátulas de más de 16 MB antes de codificarlas; `cover_thumbnail_base64` impone 8192 px por lado y 128 MB de asignación al decodificador, y limita a 2 las miniaturas concurrentes.
 - **CSP:** se añaden `object-src`, `base-uri`, `frame-ancestors` y `form-action` en `'none'`; `connect-src` deja de permitir `asset:`; se elimina la hoja de Google Fonts de `index.html` (ya estaba bloqueada por la CSP).
-- **Pruebas:** 19 archivos y 153 casos de frontend; 28 de Rust.
+- **Escaneo por lotes:** el lote se sanea una sola vez (`lyrics` y `cover_base64` a `None`) antes de emitirse y de entrar al índice; se conservan `has_lyrics`/`has_cover`. El índice deja de persistir carátulas embebidas.
+- **Audio de respaldo:** `read_audio_file` devuelve bytes crudos (`tauri::ipc::Response`) en lugar de `number[]`; la webview ya no materializa un arreglo JSON gigante.
+- **Solo lectura:** el guardado restaura el atributo original del archivo aunque la escritura falle.
+- **Carátula de carpeta:** quitar la portada incrustada ya no borra `cover.jpg`, `folder.jpg`, `cover.png` ni `folder.png` del directorio; solo se retira el arte embebido, para no destruir archivos compartidos que la app no creó.
+- **Pruebas:** 19 archivos y 153 casos de frontend; 30 de Rust.
 
 ### 🎯 Karaoke — Fin de Barrido por Verso
 

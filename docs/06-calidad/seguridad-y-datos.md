@@ -64,7 +64,7 @@ A raíz de la auditoría de seguridad del codebase, se formalizaron las siguient
 2. **Prevención de Traversal y Renombrado Atómico Seguro (`validate_safe_rename`):**
    - Validación nativa e independiente antes de tocar disco. Se exige que el archivo de destino resida exactamente en el mismo directorio contenedor del archivo origen, bloqueando cualquier intento de Directory Traversal (`../`), movimiento cross-directory o colisión/sobreescritura no autorizada.
 3. **Límites de Carga en Memoria (Defensa contra DoS / OOM):**
-   - `read_audio_file`: límite estricto de 350 MB para lecturas binarias en memoria.
+   - `read_audio_file`: límite estricto de 350 MB para lecturas binarias en memoria y respuesta cruda (`tauri::ipc::Response`), sin arreglo JSON intermedio.
    - `decode_image_data`: límite de 25 MB para cadenas base64 de carátulas (~18 MB binario decodificado).
    - `cover_thumbnail_base64`: tope de 16 MB de bytes de carátula, límite estricto de 8192 px por lado y 128 MB de asignación del decodificador; además solo se decodifican 2 miniaturas a la vez. Los adaptadores ID3/FLAC/MP4 rechazan la carátula antes de codificarla en base64, por lo que `read_track_cover` también queda acotado.
    - `parse_virtualdj_database`: validación de extensión `.xml`, verificación de archivo regular y tope de 250 MB de tamaño.
@@ -78,6 +78,12 @@ A raíz de la auditoría de seguridad del codebase, se formalizaron las siguient
    - La descarga de LRCLIB usa un `AbortController` con 15 s de timeout, valida `Content-Type: application/json`, corta el cuerpo a 2 MB durante la lectura del stream y rechaza letras de más de 64 KB.
    - La respuesta se aplica y se guarda solo si la pista activa sigue siendo la misma que originó la consulta (`isSamePath`); cambiar de pista aborta la petición y descarta el resultado.
    - Si la pista ya tiene letra local, se pide confirmación antes de reemplazarla. El guardado revalida la pista después del parseo asíncrono y rechaza el destino si no coincide.
+8. **Escaneo por Lotes sin Metadatos Pesados (`commands/library.rs`):**
+   - Antes de emitir el lote y de insertarlo en el índice se limpian `lyrics` y `cover_base64` en una sola pasada; `has_lyrics` y `has_cover` se conservan para que la UI sepa que existen. El índice y el evento IPC dejan de duplicar letras y carátulas embebidas.
+9. **Restauración del Atributo de Solo Lectura (`app/batch_tagger.rs`):**
+   - Si el archivo estaba marcado como solo lectura, se retira temporalmente para escribir y se restaura el atributo original después, incluso si la escritura falla.
+10. **Sin Borrado de Carátulas de Carpeta:**
+   - Al quitar la portada incrustada solo se elimina el arte del tag. La app ya no borra `cover.jpg`, `folder.jpg`, `cover.png` ni `folder.png` del directorio, porque pueden pertenecer a otros álbumes o al usuario.
 
 ---
 
