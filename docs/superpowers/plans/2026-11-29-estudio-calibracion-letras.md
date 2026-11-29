@@ -617,7 +617,7 @@ git commit -m "feat(calibracion): atajos de teclado del estudio"
 - Use `useCalibrationAudio(session.track.path)`.
 - Render `createPortal(<LyricsCalibrationWorkspace ... />, document.body)`.
 - `onClose`: if `dirty`, `window.confirm("Hay cambios sin guardar. ¿Cerrar el estudio?")`; if accepted, `close()`.
-- `onSave`: call `saveLyricsForTrack(session.track.path, lines)`; on success, `markSaved()` and emit a local event (Task 11); on failure, set the store error and keep the studio open.
+- `onSave`: call `saveLyricsForTrack(session.track.path, lines)`; on success, `markSaved()`; on failure, set the store error and keep the studio open. (Task 11 añade el evento y la actualización de la biblioteca/editor.)
 
 - [ ] **Step 2: Implement the workspace shell and header**
 
