@@ -1,6 +1,6 @@
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
-use crossbeam_channel::{unbounded, Receiver, Sender};
+use crossbeam_channel::{bounded, Receiver, Sender};
 use rayon::prelude::*;
 use serde::Serialize;
 use crate::domain::metadata::AudioAnalysisResult;
@@ -31,7 +31,7 @@ impl DspJobRunner {
         precision_mode: Option<String>,
     ) -> Receiver<AnalysisProgress> {
         CANCEL_DSP.store(false, Ordering::SeqCst);
-        let (tx, rx): (Sender<AnalysisProgress>, Receiver<AnalysisProgress>) = unbounded();
+        let (tx, rx): (Sender<AnalysisProgress>, Receiver<AnalysisProgress>) = bounded(64);
         let total = paths.len();
 
         std::thread::spawn(move || {

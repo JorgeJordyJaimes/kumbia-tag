@@ -14,6 +14,33 @@ pub struct DecodedAudio {
     pub duration_secs: f64,
 }
 
+/// Tope duro de audio decodificado por pista, incluso en modo `full`.
+/// 3 minutos bastan para BPM/tonalidad y acotan el heap por hilo.
+const MAX_ANALYSIS_SECONDS: f64 = 180.0;
+
+/// Tope absoluto de frames: protege frente a un header con sample rate enorme.
+const MAX_ANALYSIS_FRAMES: usize = 12_000_000;
+
+fn sane_sample_rate(value: Option<u32>) -> u32 {
+    value.unwrap_or(44100).clamp(8000, 384000)
+}
+
+fn sane_channels(value: Option<usize>) -> usize {
+    value.unwrap_or(2).clamp(1, 8)
+}
+
+fn analysis_limit_seconds(requested: Option<f64>) -> f64 {
+    requested
+        .unwrap_or(MAX_ANALYSIS_SECONDS)
+        .max(0.0)
+        .min(MAX_ANALYSIS_SECONDS)
+}
+
+fn effective_max_frames(sample_rate: u32, requested: Option<f64>) -> usize {
+    ((analysis_limit_seconds(requested) * sample_rate as f64) as usize)
+        .min(MAX_ANALYSIS_FRAMES)
+}
+
 /// Decodifica audio a mono y aplica decimación a ~11 kHz en una ventana central de audio
 /// Optimizaciones C1-C2 y R2-4:
 /// 1. Salto de intro (skip_secs, por defecto 30s) para analizar el cuerpo central de la pista.
@@ -71,8 +98,8 @@ fn decode_audio_mono_raw(
         .ok_or_else(|| "No se encontró pista de audio soportada".to_string())?;
 
     let track_id = track.id;
-    let original_sample_rate = track.codec_params.sample_rate.unwrap_or(44100);
-    let channels = track.codec_params.channels.map(|c| c.count()).unwrap_or(2);
+    let original_sample_rate = sane_sample_rate(track.codec_params.sample_rate);
+    let channels = sane_channels(track.codec_params.channels.map(|c| c.count()));
 
     let dec_opts = DecoderOptions::default();
     let mut decoder = symphonia::default::get_codecs()
@@ -85,12 +112,8 @@ fn decode_audio_mono_raw(
     let skip_frames = (skip_target * original_sample_rate as f64) as usize;
     let mut skipped_frames = 0;
 
-    let duration_limit = max_duration_secs.unwrap_or(f64::INFINITY);
-    let max_frames = if duration_limit.is_finite() {
-        (duration_limit * original_sample_rate as f64) as usize
-    } else {
-        usize::MAX
-    };
+    // Incluso el modo `full` se acota: una pista no puede reservar sin límite.
+    let max_frames = effective_max_frames(original_sample_rate, max_duration_secs);
 
     while let Ok(packet) = format.next_packet() {
         if packet.track_id() != track_id {
@@ -237,4 +260,35 @@ fn decode_audio_mono_raw(
         sample_rate: target_sample_rate,
         duration_secs,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn limita_la_ventana_incluso_en_modo_full() {
+        assert_eq!(analysis_limit_seconds(None), MAX_ANALYSIS_SECONDS);
+        assert_eq!(analysis_limit_seconds(Some(60.0)), 60.0);
+        assert_eq!(analysis_limit_seconds(Some(9999.0)), MAX_ANALYSIS_SECONDS);
+        assert_eq!(analysis_limit_seconds(Some(-1.0)), 0.0);
+        assert_eq!(
+            effective_max_frames(44100, None),
+            (44100.0 * MAX_ANALYSIS_SECONDS) as usize
+        );
+        assert_eq!(
+            effective_max_frames(384000, None),
+            MAX_ANALYSIS_FRAMES
+        );
+    }
+
+    #[test]
+    fn normaliza_sample_rate_y_canales() {
+        assert_eq!(sane_sample_rate(Some(0)), 8000);
+        assert_eq!(sane_sample_rate(Some(999999)), 384000);
+        assert_eq!(sane_sample_rate(None), 44100);
+        assert_eq!(sane_channels(Some(0)), 1);
+        assert_eq!(sane_channels(Some(99)), 8);
+        assert_eq!(sane_channels(None), 2);
+    }
 }

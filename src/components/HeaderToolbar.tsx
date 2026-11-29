@@ -40,6 +40,13 @@ import { ExportMetadataModal } from "../features/export/ExportMetadataModal";
 import { VirtualDjModal } from "../features/virtualdj/VirtualDjModal";
 import { TagCopyPasteModal } from "../features/tag-clipboard/TagCopyPasteModal";
 import { sortItemsForClipboard, type CopiedTrackSnapshot } from "../features/tag-clipboard/tagClipboardUtils";
+import {
+  base64Size,
+  formatLimitMb,
+  MAX_CLIPBOARD_BYTES,
+  MAX_CLIPBOARD_TRACKS,
+  textSize,
+} from "../features/tag-clipboard/clipboardLimits";
 import { getTrackCoverBase64 } from "../services/coverCache";
 import { ipc } from "../lib/ipc";
 import { useTaskQueueStore } from "../stores/useTaskQueueStore";
@@ -129,18 +136,38 @@ export const HeaderToolbar: React.FC = () => {
     try {
       const selectedList = tracks.filter((t) => selectedPaths.has(t.path));
       const ordered = sortItemsForClipboard(selectedList, (t) => t, "table", orderedVisiblePaths);
+
+      if (ordered.length > MAX_CLIPBOARD_TRACKS) {
+        alert(
+          `La selección supera el límite de ${MAX_CLIPBOARD_TRACKS} pistas para copiar etiquetas. Reduce la selección.`
+        );
+        return;
+      }
+
       const fullMetas = await ipc.tags.readTracksMetadata(ordered.map((t) => t.path));
       const metaMap = new Map(fullMetas.map((m) => [m.path, m]));
 
-      const snapshots: CopiedTrackSnapshot[] = await Promise.all(
-        ordered.map(async (t) => {
-          const meta = metaMap.get(t.path) ?? t;
-          const coverBase64 = meta.has_cover
-            ? t.cover_base64 ?? (await getTrackCoverBase64(t.path).catch(() => null))
-            : null;
-          return { metadata: meta, coverBase64 };
-        })
-      );
+      const snapshots: CopiedTrackSnapshot[] = [];
+      let payloadChars = 0;
+
+      for (const t of ordered) {
+        const meta = metaMap.get(t.path) ?? t;
+        const coverBase64 = meta.has_cover
+          ? t.cover_base64 ?? (await getTrackCoverBase64(t.path).catch(() => null))
+          : null;
+
+        payloadChars += base64Size(coverBase64) + textSize(meta.lyrics);
+        if (payloadChars > MAX_CLIPBOARD_BYTES) {
+          alert(
+            `La selección supera el límite de ${formatLimitMb(
+              MAX_CLIPBOARD_BYTES
+            )} para copiar etiquetas (carátulas y letras). Reduce la selección.`
+          );
+          return;
+        }
+
+        snapshots.push({ metadata: meta, coverBase64 });
+      }
 
       setCopiedTagsClipboard(snapshots);
       setCopyToast(`${snapshots.length} etiqueta(s) copiada(s) en orden`);

@@ -34,6 +34,13 @@ import {
   type CopiedTrackSnapshot,
   type TagPasteOptions,
 } from "./tagClipboardUtils";
+import {
+  base64Size,
+  formatLimitMb,
+  MAX_CLIPBOARD_BYTES,
+  MAX_PASTE_TARGETS,
+  textSize,
+} from "./clipboardLimits";
 
 interface TagCopyPasteModalProps {
   isOpen: boolean;
@@ -145,6 +152,13 @@ export const TagCopyPasteModal: React.FC<TagCopyPasteModalProps> = ({
   const handlePasteAll = async () => {
     if (pairCount === 0 || !anyBlockSelected) return;
 
+    if (pairCount > MAX_PASTE_TARGETS) {
+      alert(
+        `El pegado supera el límite de ${MAX_PASTE_TARGETS} pistas destino. Reduce la selección.`
+      );
+      return;
+    }
+
     setIsPasting(true);
     setSaveProgress({ current: 0, total: pairCount });
 
@@ -154,17 +168,63 @@ export const TagCopyPasteModal: React.FC<TagCopyPasteModalProps> = ({
 
       // Respaldo previo de metadatos y carátulas del destino para permitir Deshacer completo
       const previousMetas = await ipc.tags.readTracksMetadata(targetPaths);
-      const previousSnapshots: CopiedTrackSnapshot[] = await Promise.all(
-        targetSlice.map(async (t) => {
-          const meta = previousMetas.find((m) => m.path === t.path) ?? t;
-          const coverBase64 = meta.has_cover
-            ? t.cover_base64 ?? (await getTrackCoverBase64(t.path).catch(() => null))
-            : null;
-          return { metadata: meta, coverBase64 };
-        })
-      );
+      const previousSnapshots: CopiedTrackSnapshot[] = [];
+      let snapshotChars = 0;
+
+      for (const t of targetSlice) {
+        const meta = previousMetas.find((m) => m.path === t.path) ?? t;
+        const coverBase64 = meta.has_cover
+          ? t.cover_base64 ?? (await getTrackCoverBase64(t.path).catch(() => null))
+          : null;
+
+        snapshotChars += base64Size(coverBase64) + textSize(meta.lyrics);
+        if (snapshotChars > MAX_CLIPBOARD_BYTES) {
+          alert(
+            `El respaldo de deshacer supera el límite de ${formatLimitMb(
+              MAX_CLIPBOARD_BYTES
+            )} (carátulas y letras). Reduce la selección.`
+          );
+          return;
+        }
+
+        previousSnapshots.push({ metadata: meta, coverBase64 });
+      }
+
+      const estimatedChars = sourceItems
+        .slice(0, Math.min(sourceItems.length, targetSlice.length))
+        .reduce(
+          (sum, source) =>
+            sum +
+            (options.includeCover ? base64Size(source.coverBase64) : 0) +
+            (options.includeLyrics ? textSize(source.metadata.lyrics) : 0),
+          0
+        );
+      if (estimatedChars > MAX_CLIPBOARD_BYTES) {
+        alert(
+          `El pegado generaría más de ${formatLimitMb(
+            MAX_CLIPBOARD_BYTES
+          )} de carátulas/letras. Reduce la selección o desactiva la carátula.`
+        );
+        return;
+      }
 
       const updates = buildBatchPasteUpdates(sourceItems, targetSlice, options);
+      const payloadChars = updates.reduce(
+        (sum, update) =>
+          sum +
+          base64Size(update.cover_bytes_base64) +
+          textSize(update.lyrics),
+        0
+      );
+      if (payloadChars > MAX_CLIPBOARD_BYTES) {
+        alert(
+          `El pegado generaría más de ${formatLimitMb(
+            MAX_CLIPBOARD_BYTES
+          )} de carátulas/letras. Reduce la selección o desactiva la carátula.`
+        );
+        return;
+      }
+
       const report = await ipc.tags.saveTracksMetadata(updates);
 
       if (report && report.failed > 0) {
