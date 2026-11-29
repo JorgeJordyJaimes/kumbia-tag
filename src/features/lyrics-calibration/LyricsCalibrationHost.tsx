@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLyricsCalibrationStore } from "../../stores/useLyricsCalibrationStore";
 import { saveLyricsForTrack } from "../../services/lyricsPersistence";
@@ -27,6 +27,7 @@ export function LyricsCalibrationHost() {
   const setError = useLyricsCalibrationStore((s) => s.setError);
 
   const [isSaving, setIsSaving] = useState(false);
+  const savingRef = useRef(false);
 
   const { transport, currentTime, duration, isPlaying, rate, error: audioError } =
     useCalibrationAudio(session?.track.path ?? null);
@@ -37,9 +38,10 @@ export function LyricsCalibrationHost() {
   }, [close, dirty]);
 
   const handleSave = useCallback(async () => {
-    if (!session || isSaving) return;
+    const { session, dirty, lines } = useLyricsCalibrationStore.getState();
+    if (!session || !dirty || savingRef.current) return;
 
-    const lines = useLyricsCalibrationStore.getState().lines;
+    savingRef.current = true;
     setIsSaving(true);
     try {
       const result = await saveLyricsForTrack(session.track.path, lines);
@@ -49,10 +51,15 @@ export function LyricsCalibrationHost() {
       } else {
         setError(result.error ?? "No se pudo guardar la letra");
       }
+    } catch (saveError) {
+      // El servicio ya devuelve `ok: false` en fallos esperados; esto cubre
+      // cualquier rechazo inesperado sin cerrar el estudio.
+      setError(String(saveError));
     } finally {
+      savingRef.current = false;
       setIsSaving(false);
     }
-  }, [isSaving, markSaved, session, setError]);
+  }, [markSaved, setError]);
 
   if (!isOpen || !session) return null;
 

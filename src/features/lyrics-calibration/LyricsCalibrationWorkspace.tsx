@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { AlertCircle, Pause, Play, Tag } from "lucide-react";
 import { useLyricsCalibrationStore } from "../../stores/useLyricsCalibrationStore";
 import { formatCalibrationTimestamp } from "./calibrationUtils";
@@ -52,6 +52,8 @@ export function LyricsCalibrationWorkspace({
   const redo = useLyricsCalibrationStore((s) => s.redo);
   const commitTextEdit = useLyricsCalibrationStore((s) => s.commitTextEdit);
 
+  const rootRef = useRef<HTMLDivElement | null>(null);
+
   const activeLine =
     activeLineIndex >= 0 && activeLineIndex < lines.length ? lines[activeLineIndex] : null;
 
@@ -89,6 +91,12 @@ export function LyricsCalibrationWorkspace({
     commitTextEdit();
     redo();
   }, [commitTextEdit, redo]);
+
+  // Al abrir, el foco entra en el portal. Si el usuario venía escribiendo en el
+  // editor de fondo, sus teclas deben llegar al estudio y no a un campo oculto.
+  useEffect(() => {
+    rootRef.current?.focus();
+  }, []);
 
   // Atajos globales del estudio. Se registran en fase de captura para llegar
   // antes que los listeners de `window` del layout principal (Espacio de
@@ -162,10 +170,12 @@ export function LyricsCalibrationWorkspace({
 
   return (
     <div
+      ref={rootRef}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-label={`Estudio de calibración: ${title}`}
-      className="fixed inset-0 z-[9998] flex animate-fade-in flex-col overflow-hidden bg-slate-50 font-sans text-slate-900 dark:bg-[#050505] dark:text-slate-100"
+      className="fixed inset-0 z-[9998] flex animate-fade-in flex-col overflow-hidden bg-slate-50 font-sans text-slate-900 outline-none dark:bg-[#050505] dark:text-slate-100"
     >
       <CalibrationHeader
         track={session.track}
@@ -207,8 +217,7 @@ export function LyricsCalibrationWorkspace({
           <div className="flex-1 overflow-y-auto p-1.5">
             {lines.length === 0 ? (
               <p className="px-4 py-10 text-center text-sm text-slate-500 dark:text-slate-400">
-                Esta pista todavía no tiene letra. La edición y el pegado llegan con las filas
-                editables del estudio.
+                Aún no hay letra para esta pista. Pega o escribe la letra para empezar.
               </p>
             ) : (
               <ul className="space-y-0.5">
