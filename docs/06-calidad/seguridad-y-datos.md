@@ -90,6 +90,10 @@ A raíz de la auditoría de seguridad del codebase, se formalizaron las siguient
    - El protocolo de activos arranca sin scope estático. Al cargar una carpeta se amplía exclusivamente esa raíz con `allow_directory`; ya no se expone `**` ni `C:`–`H:` a la webview.
 13. **Validación del Índice (`app/library_index.rs`):**
    - Tope de 256 MB al deserializar, rechazo de rutas relativas absolutas o con `..`, guardado serializado con mutex (el temporal es fijo) y fallback a un directorio temporal del usuario si `LOCALAPPDATA` no está disponible.
+14. **Análisis DSP Acotado (`infrastructure/dsp`, `commands/dsp.rs`):**
+   - La ventana máxima es de 180 s incluso en modo `full`, con un tope absoluto de 12 millones de frames; `sample_rate` se acota a 8–384 kHz y los canales a 1–8. Solo puede ejecutarse una tanda de análisis a la vez (semáforo de 1) y el canal de progreso es acotado (64), aplicando contrapresión al productor.
+15. **Portapapeles de Etiquetas Acotado (`tag-clipboard/clipboardLimits.ts`):**
+   - Máximo 500 pistas y 64 MB de carátulas/letras al copiar, al respaldar el destino para Deshacer y al construir el pegado. Si se supera, se avisa y no se envía el lote por IPC.
 
 ---
 

@@ -25,7 +25,9 @@
 - **Raíces de biblioteca:** `scan_directory`/`load_library_stream` registran la raíz canónica; las lecturas, escrituras, renombrados y análisis fuera de las raíces cargadas se rechazan. Se conservan hasta 8 raíces para colas antiguas.
 - **Alcance `asset`:** el protocolo arranca sin scope estático y se amplía solo a la carpeta cargada (`allow_directory`), en lugar de `**` y `C:`–`H:`.
 - **Índice:** tope de 256 MB al cargar, rechazo de `relative_path` absolutos o con `..`, guardado serializado con mutex y fallback a un directorio temporal del usuario si falta `LOCALAPPDATA`.
-- **Pruebas:** 19 archivos y 153 casos de frontend; 32 de Rust.
+- **DSP:** la ventana de análisis se limita a 180 s incluso en modo `full` y a 12 millones de frames, el `sample_rate` se acota a 8–384 kHz y los canales a 1–8; solo puede correr una tanda de análisis a la vez y el canal de progreso es acotado (64).
+- **Portapapeles:** máximo 500 pistas y 64 MB de carátulas/letras al copiar, al respaldar el destino y al construir el pegado; si se supera, se avisa y no se envía nada por IPC.
+- **Pruebas:** 20 archivos y 155 casos de frontend; 34 de Rust.
 
 ### 🎯 Karaoke — Fin de Barrido por Verso
 
