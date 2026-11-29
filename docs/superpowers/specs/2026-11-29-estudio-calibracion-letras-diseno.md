@@ -2,7 +2,8 @@
 
 > **Fecha:** 2026-11-29  
 > **Estado:** APROBADO · 2026-11-29  
-> **Alcance:** nueva superficie de calibración de letras, con vista integrada a pantalla completa y ventana opcional en segunda pantalla. No cambia el formato LRC ni el render normal del karaoke.
+> **Alcance:** nueva superficie de calibración de letras, con vista integrada a pantalla completa y ventana opcional en segunda pantalla. No cambia el formato LRC ni el render normal del karaoke.  
+> **Estado de implementación (2026-11-29):** la **Fase 1 integrada está implementada** (host, workspace, filas, transporte, cola y guardado). La **ventana independiente y la segunda pantalla son diseño de Fase 2 y NO están implementadas**: no existen `LyricsCalibrationWindow`, comando Rust de ventana, capabilities ni eventos entre ventanas.
 
 ## 1. Intención
 
@@ -69,7 +70,7 @@ Se extrae un `LyricsCalibrationWorkspace` compartido. La vista integrada lo mont
 LyricsCalibrationWorkspace        ← UI compartida (lista de versos + transporte + cola)
 ├── CalibrationLineRow            ← texto editable + timestamp + acciones
 ├── CalibrationTransport          ← play/pause, seek, loop, velocidad, marcar
-├── CalibrationQueue              ← progreso, anterior/siguiente, filtros
+├── CalibrationQueuePanel          ← progreso, anterior/siguiente, filtros
 └── CalibrationHeader             ← título, guardar, abrir en ventana, cerrar
 
 useLyricsCalibrationStore         ← sesión, draft, modo, dirty, undo/redo
@@ -220,7 +221,9 @@ El modo **Texto** sirve para pegar, importar y corregir sin marcar. El modo **Si
 - Ventana: emite `lyrics-calibration-closed`; la ventana principal recupera el foco. El reproductor principal queda pausado en la pista y el tiempo que tenía antes de abrir el estudio; el estado de la sesión se conserva para reabrir en el mismo punto.
 - Si hay cambios sin guardar, se pide confirmación antes de cerrar o cambiar de pista.
 
-### 6.6. Ventana independiente y segunda pantalla
+### 6.6. Ventana independiente y segunda pantalla (Fase 2 — no implementado)
+
+Esta sección es diseño de Fase 2; la aplicación actual solo ofrece la vista integrada.
 
 - Nuevo comando Rust `open_lyrics_calibration_window`:
   - recibe la sesión (pista, cola, índice, borrador, tiempo, velocidad, loop y verso activo) y el monitor destino;
@@ -263,7 +266,7 @@ El modo **Texto** sirve para pegar, importar y corregir sin marcar. El modo **Si
   - `src/features/lyrics-calibration/LyricsCalibrationWindow.tsx`
   - `src/features/lyrics-calibration/CalibrationLineRow.tsx`
   - `src/features/lyrics-calibration/CalibrationTransport.tsx`
-  - `src/features/lyrics-calibration/CalibrationQueue.tsx`
+  - `src/features/lyrics-calibration/CalibrationQueuePanel.tsx`
   - `src/features/lyrics-calibration/calibrationQueue.ts`
   - `src/features/lyrics-calibration/calibrationUtils.ts`
   - `src/features/lyrics-calibration/calibrationKeyboard.ts`

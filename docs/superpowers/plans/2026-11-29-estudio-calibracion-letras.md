@@ -653,7 +653,7 @@ git commit -m "feat(calibracion): host integrado a pantalla completa"
 **Files:**
 - Create: `src/features/lyrics-calibration/CalibrationLineRow.tsx`
 - Create: `src/features/lyrics-calibration/CalibrationTransport.tsx`
-- Create: `src/features/lyrics-calibration/CalibrationQueue.tsx`
+- Create: `src/features/lyrics-calibration/CalibrationQueuePanel.tsx`
 - Modify: `LyricsCalibrationWorkspace.tsx`
 - Test: none (manual); line/store/queue logic is covered by Tasks 1, 2 and 4.
 
@@ -680,7 +680,7 @@ git commit -m "feat(calibracion): host integrado a pantalla completa"
 - When `loop` is set, `timeupdate` seeks to `loop.start` when `currentTime >= loop.end`.
 - The transport receives `transport`, `currentTime`, `duration`, `rate`, and callbacks.
 
-- [ ] **Step 3: Implement `CalibrationQueue`**
+- [ ] **Step 3: Implement `CalibrationQueuePanel`**
 
 - Compact list of `session.queue`; highlight `session.index`.
 - Buttons “Anterior”, “Siguiente”, and “Guardar y siguiente”.
@@ -689,7 +689,7 @@ git commit -m "feat(calibracion): host integrado a pantalla completa"
 
 - [ ] **Step 4: Wire the workspace**
 
-- Replace the placeholders with `CalibrationLineRow`, `CalibrationTransport` and `CalibrationQueue`.
+- Replace the placeholders with `CalibrationLineRow`, `CalibrationTransport` and `CalibrationQueuePanel`.
 - Active row follows `activeLineIndex`; when the user selects a row, set it.
 - The right column also shows the selected line text and the queue.
 
@@ -701,7 +701,7 @@ Expected: all controls update; no React warnings; the main window remains mounte
 - [ ] **Step 6: Commit**
 
 ```bash
-git add src/features/lyrics-calibration/CalibrationLineRow.tsx src/features/lyrics-calibration/CalibrationTransport.tsx src/features/lyrics-calibration/CalibrationQueue.tsx src/features/lyrics-calibration/LyricsCalibrationWorkspace.tsx
+git add src/features/lyrics-calibration/CalibrationLineRow.tsx src/features/lyrics-calibration/CalibrationTransport.tsx src/features/lyrics-calibration/CalibrationQueuePanel.tsx src/features/lyrics-calibration/LyricsCalibrationWorkspace.tsx
 git commit -m "feat(calibracion): filas, transporte y cola del estudio"
 ```
 
@@ -877,7 +877,7 @@ Expected: FAIL because the module does not exist.
   - Update `useLibraryStore.getState().updateTracksFromUpdates([{ path: track.path, lyrics: result.lrc }])`.
   - If `usePlayerStore.getState().currentTrack?.path === track.path`, call `usePlayerStore.getState().syncTrackMetadata({ path: track.path, lyrics: result.lrc })`.
 - In `MetadataEditor`, subscribe with `onCalibrationSaved` in a `useEffect`; if `payload.path === current?.path`, `setLyrics(payload.lrc)` and remove `"lyrics"` from `touchedFields`. Do not reset other fields.
-- “Guardar y siguiente”: guarda; si `index < queue.length - 1`, llama a `loadCalibrationEntry(session.queue, session.index + 1)`; si es la última, mantiene el estudio abierto y muestra “Última pista”.
+- “Guardar y siguiente”: guarda; si `index < queue.length - 1`, llama a `loadCalibrationEntry(session.queue, session.index + 1)`; en la última pista el botón queda deshabilitado y no se navega. El botón normal `Guardar` de la cabecera sigue disponible y el estudio permanece abierto.
 
 - [ ] **Step 4: Run tests and build**
 
@@ -903,6 +903,8 @@ git commit -m "feat(calibracion): guardado y aviso al editor"
 - Modify: `docs/06-calidad/pruebas.md`
 - Modify: `docs/07-gestion/changelog.md`
 - Modify: `docs/03-arquitectura/arquitectura.md` (tree/entry points)
+- Modify: `docs/07-gestion/roadmap.md` (hito 2)
+- Modify: `docs/superpowers/specs/2026-11-29-estudio-calibracion-letras-diseno.md` y este plan (nombre del panel y comportamiento de la última pista)
 
 **Interfaces:**
 - No new code; documents the studio, the removed embedded mode and the test coverage.
@@ -940,7 +942,7 @@ Expected: 0 errors; all tests pass.
 - [ ] **Step 4: Commit**
 
 ```bash
-git add docs/04-diseno/pantallas.md docs/03-arquitectura/decisiones.md docs/06-calidad/pruebas.md docs/07-gestion/changelog.md docs/03-arquitectura/arquitectura.md
+git add docs/04-diseno/pantallas.md docs/03-arquitectura/decisiones.md docs/06-calidad/pruebas.md docs/07-gestion/changelog.md docs/07-gestion/roadmap.md docs/03-arquitectura/arquitectura.md docs/superpowers/specs/2026-11-29-estudio-calibracion-letras-diseno.md docs/superpowers/plans/2026-11-29-estudio-calibracion-letras.md
 git commit -m "docs(calibracion): documentar el estudio de letras"
 ```
 

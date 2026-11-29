@@ -6,7 +6,7 @@
 > **No contiene (ver):** Protocolo de medición de FPS y benchmarking → [06-calidad/rendimiento.md](./rendimiento.md); Seguridad e integridad de archivos → [06-calidad/seguridad-y-datos.md](./seguridad-y-datos.md).  
 > **Depende de:** [02-requisitos/requisitos.md](../02-requisitos/requisitos.md).  
 > **Entregar a otra IA para:** Escribir nuevos tests unitarios, diseñar casos de prueba automatizados o validar un hito de entrega.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-22 · **Describe la versión:** v0.7.0
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-29 · **Describe la versión:** v0.7.0
 
 ---
 
@@ -36,15 +36,15 @@ cargo check --manifest-path src-tauri/Cargo.toml
   npm test          # ejecución única
   npm run test:watch
   ```
-  Cubre `lib/multiValue`, `lib/pathMatch`, `explorer/grouping`, `explorer/facets`, `explorer/libraryStats`, `explorer/entityAffinity`, `track-table/grouping`, `inspector/fieldUtils`, `player/karaokeUtils`, `player/stanzaUtils`, `player/noteAnimation`, `player/auroraEnergy`, `lib/format`, `services/artistPortrait`, `services/byteLruCache`, `services/lyricsService`, `discrepancy-analyzer/mikCommentCleaner`, `tag-clipboard/tagClipboardUtils`, `tag-clipboard/clipboardLimits`, `stores/usePlayerStore.security` y `services/kumbiaSoundExport`.
-  **Estado actual:** 21 archivos, 161 casos.
+  Cubre `lib/multiValue`, `lib/pathMatch`, `explorer/grouping`, `explorer/facets`, `explorer/libraryStats`, `explorer/entityAffinity`, `track-table/grouping`, `inspector/fieldUtils`, `player/karaokeUtils`, `player/stanzaUtils`, `player/noteAnimation`, `player/auroraEnergy`, `lib/format`, `services/artistPortrait`, `services/byteLruCache`, `services/lyricsService`, `services/lyricsPersistence`, `services/audioSource`, `discrepancy-analyzer/mikCommentCleaner`, `tag-clipboard/tagClipboardUtils`, `tag-clipboard/clipboardLimits`, `stores/usePlayerStore.security`, `stores/useLyricsCalibrationStore`, `lyrics-calibration/calibrationUtils`, `lyrics-calibration/calibrationQueue`, `lyrics-calibration/calibrationKeyboard`, `lyrics-calibration/calibrationEvents`, `lyrics-calibration/openCalibration` y `services/kumbiaSoundExport`.
+  **Estado actual:** 29 archivos, 199 casos.
 - **Backend (Rust):**
   ```powershell
   cargo test --manifest-path src-tauri/Cargo.toml
   ```
   Cubre `Bpm`, `MusicalKey`, la allowlist/validación de `security.rs` y el parser LRC nativo (`domain/lyrics.rs`), incluidos anclas, `♪` y `♫`.
   **Estado actual:** 35 casos.
-- **No hay pruebas de componentes React ni E2E**; eso requeriría una decisión adicional.
+- **No hay pruebas de componentes React ni E2E**; eso requeriría una decisión adicional. La interfaz del estudio de calibración (abrir/cerrar, navegación de la cola y sincronización del guardado con el inspector) queda como verificación manual.
 
 ### 1.3. Nivel 3: Verificación Manual
 Las recetas de la sección 2 siguen siendo obligatorias para todo cambio visual, de audio o de flujo de usuario.
@@ -61,6 +61,9 @@ Las recetas de la sección 2 siguen siendo obligatorias para todo cambio visual,
 | **Sincronizador VirtualDJ** | Abrir `database.xml` con temas de la sesión. | Los valores de BPM y clave Camelot se completan en la tabla con sus colores distintivos. |
 | **Carátulas HD** | Abrir modal de carátula en el inspector (icono de ojo). | Se abre el modal con zoom HD sin bloquear el hilo de la música. |
 | **Escenario de Karaoke y Telemetría** | Reproducir tema con letra sincronizada en Modo Laptop; abrir Profiler con `Ctrl+Shift+P` o desde *Herramientas*. | El teleprompter se desplaza a 60 FPS fijos sin micro-tirones; el profiler registra métricas estables con 0 tareas largas. |
+| **Estudio de Calibración de Letras** | Abrir desde el Editor (`Calibrar letra`), desde el Reproductor (`Editar Timestamps` y `Grabar con Espacio`) y desde el Karaoke (`Calibrar`). Escribir, marcar con `F2`, ajustar con `[`/`]`, usar bucle y velocidad, guardar y cerrar con cambios. | El estudio cubre la ventana sin desmontar el editor; la tabla y sus campos sin guardar siguen detrás; `Enter` solo marca en `Sincronizar` y no pisa tiempos existentes; la cola navega con confirmación; el guardado actualiza el tag y el campo de letra del inspector. |
+
+> **Brechas de verificación manual:** al no existir Testing Library ni E2E, las siguientes interacciones del estudio solo se validan a mano y **permanecen sin verificar en esta entrega**: (1) abrir el estudio con el editor de fondo y comprobar que sus campos sin guardar sobreviven; (2) `Anterior`/`Siguiente` de la cola con y sin cambios pendientes; (3) `Guardar` y comprobar que el tag y el campo de letra del inspector se actualizan. La lógica pura de líneas, cola, atajos, persistencia y eventos sí está cubierta por Vitest.
 
 ---
 

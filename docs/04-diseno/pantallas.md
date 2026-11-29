@@ -2,11 +2,11 @@
 
 > **Propósito:** Describir la composición visual, distribución de elementos, estados interactivos y ventanas modales de KumbiaTag.  
 > **Responde a:** ¿Cómo está organizada cada pantalla de la aplicación? ¿Qué elementos contiene la barra de herramientas y la consola de reproducción? ¿Cómo se comportan los modales?  
-> **Fuente principal de:** Especificación anatómica de las 3 vistas principales (Editor, Explorador, Reproductor), la consola inferior MusicBee y las 6 ventanas modales.  
+> **Fuente principal de:** Especificación anatómica de las 3 vistas principales (Editor, Explorador, Reproductor), la consola inferior MusicBee, las 6 ventanas modales y el estudio integrado de calibración de letras.  
 > **No contiene (ver):** Tokens de diseño y colores → [04-diseno/sistema-visual.md](./sistema-visual.md); Atajos de teclado y flujos → [02-requisitos/flujos-de-usuario.md](../02-requisitos/flujos-de-usuario.md).  
 > **Depende de:** [04-diseno/sistema-visual.md](./sistema-visual.md).  
 > **Entregar a otra IA para:** Maquetar nuevas vistas, refactorizar componentes de interfaz o diseñar pruebas de regresión visual.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-22 · **Describe la versión:** v0.7.0
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-29 · **Describe la versión:** v0.7.0
 
 ---
 
@@ -176,8 +176,89 @@ El Explorador ofrece cuatro sub-vistas que se adaptan al filtro activo:
 
 ---
 
-## 7. Actualizar cuando
+## 7. 🎼 Estudio de Calibración de Letras (Fase 1 integrada)
+
+Superficie de trabajo dedicada a escribir, marcar y ajustar la letra de una pista sin abandonar la ventana principal. **La ventana independiente y la segunda pantalla corresponden a la Fase 2 y NO están implementadas**; no existe hoy botón de “Abrir en ventana” ni “Abrir en segunda pantalla”.
+
+### 7.1. Puntos de Entrada
+| Origen | Control | Modo inicial |
+| :--- | :--- | :--- |
+| Inspector del Editor | Botón `[🎵 Calibrar letra]` junto a la cabecera de *Letra de la canción* | Se elige según la letra: `Texto` sin letra, `Sincronizar` si es plana y `Ajuste fino` si ya está sincronizada. Envía el borrador del campo aunque no esté guardado. |
+| Reproductor Inmersivo → Drawer *Herramientas* | `[✏️ Editar Timestamps]` | `Ajuste fino`. Deshabilitado si la pista no tiene líneas. |
+| Reproductor Inmersivo → Drawer *Herramientas* | `[⚡ Grabar con Espacio]` | `Sincronizar`. Deshabilitado si la pista no tiene líneas. |
+| Escenario de Karaoke | Botón `[✏️ Calibrar]` de la franja superior | Se elige según la letra disponible, igual que el Editor. |
+
+Al abrirse, el reproductor principal se pausa y el estudio usa su propio `HTMLAudioElement`: la pista, la cola y las estadísticas del reproductor principal no cambian.
+
+### 7.2. Contenedor a Pantalla Completa
+- **Portal sin desmontar el fondo:** la superficie se renderiza con `createPortal` en `document.body` como capa `fixed inset-0 z-[9998]` con `role="dialog"` y `aria-modal="true"`. La tabla y el inspector siguen montados detrás, de modo que sus campos sin guardar sobreviven al abrir y cerrar el estudio.
+- **Distribución:** dos columnas en ventanas de 1100 px o más (letra a la izquierda con proporción `3fr`, transporte y cola a la derecha con `2fr`); por debajo se apilan en una sola columna con scroll.
+- **Foco inicial:** al abrir, el foco entra en el contenedor para que las teclas no se pierdan en un campo oculto del editor de fondo.
+
+### 7.3. Cabecera
+- **Volver (`←`)**: cierra el estudio (`Esc`). Si hay cambios sin guardar, pide confirmación.
+- **Progreso y pista:** `n / total` de la cola y, debajo, título y artista de la pista abierta.
+- **Estado de guardado:** indicador `Pendiente` en ámbar con punto pulsante o `Guardado` en gris/esmeralda.
+- **Selector de modo:** botonera segmentada `Texto` · `Sincronizar` · `Ajuste fino`.
+- **Guardar:** botón esmeralda `Guardar` (atajo `Ctrl+S`), deshabilitado mientras no haya cambios o mientras se está guardando. Muestra `Guardando…` con spinner.
+
+### 7.4. Lista de Letra Editable
+Cada fila muestra, de izquierda a derecha:
+- **Número** de línea (`01`, `02`…).
+- **Chip de tiempo (`MM:SS.cc`):** muestra `--:--.--` cuando la línea no tiene tiempo. Al hacer clic se convierte en un campo en línea; `Enter` aplica el valor escrito y `Esc` cancela.
+- **Estado:** `Marcada`, `Sin marcar`, `Instrumental`, `Nota` o `Ancla`, en mayúsculas pequeñas; verde cuando la línea tiene tiempo.
+- **Texto editable:** campo de una línea. Al enfocar se selecciona la fila; al salir se confirma el borrador.
+- **Acciones por fila:** `Escuchar desde aquí` (busca el tiempo de la línea y reproduce), `Marcar` (sobrescribe con el tiempo actual), `−50 ms`, `+50 ms`, `Borrar tiempo`, `Insertar pasaje` (`♪`), `Insertar nota` (`♫`) y `Eliminar línea`. Los marcadores se insertan en orden cronológico en el tiempo actual.
+- **Fila activa:** borde y fondo esmeralda translúcido.
+- **Enter en el texto:** confirma el borrador y avanza el foco a la línea siguiente. En modo `Sincronizar`, si la línea no tenía tiempo, la marca con el tiempo vivo; si ya tenía tiempo, lo conserva. En `Texto` y `Ajuste fino` nunca marca al confirmar. `Mayús+Enter`, `Ctrl+Enter` y `Alt+Enter` conservan la edición nativa del campo.
+- **Vacío:** sin líneas muestra el mensaje «Aún no hay letra para esta pista. Pega o escribe la letra para empezar.»
+
+### 7.5. Transporte
+- **Play/Pausa (`Espacio`):** botón circular esmeralda de 48×48 px.
+- **Tiempo:** `MM:SS.cc` actual y duración total.
+- **Barra de búsqueda (seek):** rango de 0 a la duración con paso de 10 ms.
+- **Velocidad:** `0.5×`, `0.75×`, `1×`, `1.25×` y `1.5×`; la activa se resalta en esmeralda. Es una preferencia de la sesión, no cambia la velocidad del reproductor principal.
+- **Bucle A-B:** el botón del panel activa un tramo de 4 s desde el tiempo actual (o lo quita si ya existe); la tecla `L` crea el tramo desde el verso activo hasta el siguiente verso con tiempo (o 4 s de respaldo). `Fijar A`, `Fijar B` y `Limpiar` ajustan el rango. Muestra `A MM:SS.cc → B MM:SS.cc` o `Sin bucle`. El transporte vuelve a A al llegar a B.
+- **Marcar:** botón grande inferior que sobrescribe el tiempo del verso activo con el tiempo exacto del audio (`F2` o `Ctrl+Espacio`).
+- **Verso activo:** tarjeta con el texto y el tiempo de la línea seleccionada, o «Sin verso seleccionado».
+
+### 7.6. Panel de Cola
+- **Contenido:** lista compacta de la cola de calibración (la selección, las pistas visibles o, en su defecto, la biblioteca, sin cargar letras por adelantado), con número, título y artista; la pista abierta se resalta en esmeralda y las pistas sin letra llevan un punto ámbar.
+- **Progreso:** `n / total` en la cabecera del panel.
+- **Navegación:** `Anterior`, `Siguiente` y `Guardar y siguiente`. Antes de cambiar de pista se confirma si hay cambios sin guardar. La pista se carga bajo demanda con `loadCalibrationEntry`, sin leer las letras de toda la biblioteca.
+- **Última pista:** en la última entrada de la cola, `Guardar y siguiente` queda deshabilitado; `Anterior` sigue disponible y el botón normal `Guardar` de la cabecera permanece operativo. No hay un aviso especial de “Última pista”.
+- **Sin destino:** si el estudio se abriera sin navegación conectada, los controles quedan deshabilitados con el aviso «Disponible al abrir el estudio desde el editor o el reproductor».
+
+### 7.7. Modos de Trabajo
+- **Texto:** para pegar o escribir la letra; `Enter` solo confirma y avanza, sin marcar tiempos.
+- **Sincronizar:** para marcar en cadena; `Enter` estampa únicamente las líneas sin tiempo y `F2`/`Ctrl+Espacio`/`Marcar` sobrescriben cuando hace falta corregir.
+- **Ajuste fino:** para una letra ya sincronizada; se usan los ajustes de ±50 ms, el chip de tiempo, el bucle A-B y la velocidad reducida.
+
+### 7.8. Atajos de Teclado
+| Tecla | Acción |
+| :--- | :--- |
+| `Espacio` | Reproducir / pausar |
+| `F2` o `Ctrl+Espacio` | Marcar el verso activo con el tiempo actual (sobrescribe) |
+| `Enter` en el texto | Confirmar la línea y avanzar el foco |
+| `[` / `]` | Ajustar el verso activo −50 ms / +50 ms |
+| `Mayús+[` / `Mayús+]` | Ajustar −200 ms / +200 ms |
+| `L` | Activar o quitar el bucle A-B |
+| `Ctrl+S` | Guardar |
+| `Ctrl+Z` / `Ctrl+Mayús+Z` / `Ctrl+Y` | Deshacer / rehacer |
+| `Esc` | Cerrar el estudio (con confirmación si hay cambios) |
+
+Los corchetes se aceptan también con `AltGr`, porque en los teclados español y latinoamericano se escriben con esa combinación.
+
+### 7.9. Guardado y Confirmaciones
+- **Guardar:** serializa la lista de líneas (`LyricLine[]`) a LRC y la escribe en las etiquetas del archivo mediante `saveLyricsForTrack`. No usa la pista del reproductor principal.
+- **Sincronización con el editor:** tras un guardado correcto se emite `CALIBRATION_SAVED_EVENT`; el inspector actualiza su campo de letra si la pista coincide y la biblioteca y el reproductor refrescan su copia. Los demás campos del inspector no se tocan.
+- **Cambios sin guardar:** cerrar el estudio (`Esc` o `Volver`) o cambiar de pista en la cola pide confirmación. Un error de guardado muestra una banda roja bajo la cabecera y no cierra el estudio ni avanza la cola.
+
+---
+
+## 8. Actualizar cuando
 
 - Se agregue una nueva pestaña principal o ventana modal a la aplicación.
 - Se modifique la distribución de controles en la barra de herramientas o consola de audio.
 - Cambie la anatomía visual del inspector de metadatos o reproductor inmersivo.
+- Cambie el estudio de calibración de letras o se implemente la Fase 2 (ventana independiente y segunda pantalla).

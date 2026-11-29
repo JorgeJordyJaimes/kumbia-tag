@@ -51,6 +51,7 @@
 - [x] **Explorador por entidad y afinidad musical:** pestañas adaptativas, estadísticas filtradas y afinidad entre entidades del mismo tipo, con distribución de géneros para álbumes (`DEC-040`).
 - [x] **Barrido progresivo de la letra en karaoke:** estilo alternativo al resaltado, con avance anclado al audio, recorte por palabra y preferencia persistida (`DEC-041`).
 - [x] **Fin de barrido por verso:** ancla manual o automática (siguiente línea − 20 ms), con chip de edición y compatibilidad total con el LRC existente (`DEC-042`).
+- [x] **Estudio de Calibración de Letras (Fase 1 integrada):** superficie a pantalla completa en portal, filas editables con chip de tiempo, transporte con bucle y velocidad, cola con guardado, audio propio y aviso de guardado al editor; retira la calibración incrustada del karaoke (`DEC-044`). La ventana independiente y la segunda pantalla quedan planificadas para la Fase 2.
 - [ ] **Efectos de Audio Complementarios en AIMP:** Implementación de simulación acústica de sala/reverberación para vinilos históricos mediante convolución Web Audio.
 - [ ] **Control de Pitch / Velocidad Fina:** Ajuste de velocidad de reproducción para corregir transferencias de 45 RPM aceleradas o ralentizadas.
 - [x] **Refinamiento de Filtros Facetados:** filtros combinables de género, década y sello con conteos contextuales en el Explorador; estado de sesión y limpieza global. Ver [`backlog-producto.md`](./backlog-producto.md).
