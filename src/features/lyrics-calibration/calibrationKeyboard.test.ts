@@ -28,4 +28,36 @@ describe("calibrationKeyboard", () => {
     expect(resolveCalibrationKey({ key: "[" })).toBe("nudgeBack50");
     expect(resolveCalibrationKey({ key: "]", shiftKey: true })).toBe("nudgeForward200");
   });
+
+  it("los corchetes funcionan con AltGr en layouts latinoamericanos", () => {
+    expect(resolveCalibrationKey({ key: "[", ctrlKey: true, altKey: true })).toBe("nudgeBack50");
+    expect(resolveCalibrationKey({ key: "]", ctrlKey: true, altKey: true })).toBe("nudgeForward50");
+  });
+
+  it("cae al code físico cuando el layout no produce corchetes", () => {
+    expect(resolveCalibrationKey({ key: "÷", code: "BracketLeft" })).toBe("nudgeBack50");
+    expect(resolveCalibrationKey({ key: "x", code: "BracketRight" })).toBe("nudgeForward50");
+  });
+
+  it("completa el mapa de atajos fuera de inputs", () => {
+    expect(resolveCalibrationKey({ key: "z", ctrlKey: true, shiftKey: true })).toBe("redo");
+    expect(resolveCalibrationKey({ key: "y", ctrlKey: true })).toBe("redo");
+    expect(resolveCalibrationKey({ key: "L" })).toBe("toggleLoop");
+    expect(resolveCalibrationKey({ key: "Escape" })).toBe("close");
+    expect(resolveCalibrationKey({ key: "s", ctrlKey: true })).toBe("save");
+    expect(resolveCalibrationKey({ key: "]", shiftKey: true })).toBe("nudgeForward200");
+  });
+
+  it("solo Enter sin modificadores confirma dentro de un input", () => {
+    expect(resolveCalibrationKey({ key: "Enter", target: input })).toBe("commitAndAdvance");
+    expect(resolveCalibrationKey({ key: "Enter", shiftKey: true, target: input })).toBeNull();
+    expect(resolveCalibrationKey({ key: "Enter", ctrlKey: true, target: input })).toBeNull();
+    expect(resolveCalibrationKey({ key: "Enter", metaKey: true, target: input })).toBeNull();
+  });
+
+  it("Ctrl+Espacio marca aunque el foco esté en un input", () => {
+    expect(resolveCalibrationKey({ key: " ", ctrlKey: true, target: input })).toBe(
+      "stampOverwrite",
+    );
+  });
 });
