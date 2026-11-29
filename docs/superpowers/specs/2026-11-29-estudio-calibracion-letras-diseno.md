@@ -177,6 +177,7 @@ interface LyricsCalibrationState {
 - **Columna derecha:** transporte grande, tiempo actual, barra de búsqueda, loop A-B, velocidad (0.5×–1.5×), botón **Marcar**, “Escuchar desde el verso”, “Finalizar verso” cuando el estilo sea Barrido, y la cola.
 - **Cola:** lista compacta con la pista actual resaltada, anterior/siguiente, “Guardar y siguiente”, filtros “Todas / Con letra / Seleccionadas” según el origen. Si una pista no tiene letra, el estudio muestra el estado vacío y permite pegar/importar/escribir.
 - **Responsive:** ancho ≥ 1100 px, dos columnas 60/40; ancho menor, una columna con el transporte fijo arriba y la lista debajo. En la laptop se prioriza la lista y el transporte compacto.
+- **Host integrado:** se monta en un portal `fixed inset-0` sobre el layout principal, no lo desmonta. Así la tabla y el editor conservan sus cambios sin guardar. La ventana principal puede maximizarse al abrir y restaurarse al cerrar.
 
 ### 6.4. Escribir y sincronizar a la vez
 
@@ -242,6 +243,7 @@ El modo **Texto** sirve para pegar, importar y corregir sin marcar. El modo **Si
   - devuelve `{ ok, lrc, error? }`.
 - `usePlayerStore.saveSyncedLyrics` pasa a delegar en ese servicio y conserva su validación de pista activa.
 - La vista integrada actualiza `useLibraryStore` y `usePlayerStore` directamente.
+- La vista integrada emite un evento local `lyrics-calibration-saved`; `MetadataEditor` escucha y actualiza solo su campo de letra si la ruta coincide, sin recargar el resto del formulario ni perder otros cambios sin guardar.
 - La ventana nueva guarda con el servicio y emite `lyrics-calibration-saved` con `{ path, lrc }`; la ventana principal escucha y actualiza la pista y la biblioteca.
 - Si el guardado falla, el estudio mantiene `dirty` y muestra el error; no avanza de pista.
 - No se guarda automáticamente al cerrar: se pregunta.
@@ -265,6 +267,7 @@ El modo **Texto** sirve para pegar, importar y corregir sin marcar. El modo **Si
   - `src/features/lyrics-calibration/calibrationQueue.ts`
   - `src/features/lyrics-calibration/calibrationUtils.ts`
   - `src/features/lyrics-calibration/calibrationKeyboard.ts`
+  - `src/features/lyrics-calibration/calibrationEvents.ts`
   - `src/stores/useLyricsCalibrationStore.ts`
   - `src/services/lyricsPersistence.ts`
   - `src-tauri/src/commands/window.rs` (o ampliar `lyrics.rs`)
