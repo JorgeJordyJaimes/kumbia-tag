@@ -66,13 +66,18 @@ A raíz de la auditoría de seguridad del codebase, se formalizaron las siguient
 3. **Límites de Carga en Memoria (Defensa contra DoS / OOM):**
    - `read_audio_file`: límite estricto de 350 MB para lecturas binarias en memoria.
    - `decode_image_data`: límite de 25 MB para cadenas base64 de carátulas (~18 MB binario decodificado).
+   - `cover_thumbnail_base64`: tope de 16 MB de bytes de carátula, límite estricto de 8192 px por lado y 128 MB de asignación del decodificador; además solo se decodifican 2 miniaturas a la vez. Los adaptadores ID3/FLAC/MP4 rechazan la carátula antes de codificarla en base64, por lo que `read_track_cover` también queda acotado.
    - `parse_virtualdj_database`: validación de extensión `.xml`, verificación de archivo regular y tope de 250 MB de tamaño.
 4. **Content Security Policy Estricta (`tauri.conf.json`):**
-   - Configuración restrictiva de CSP que confina la ejecución de scripts al origen empaquetado (`'self'`), habilita la reproducción de audio/imágenes locales mediante el protocolo de activos seguro (`asset:`, `https://asset.localhost`), y limita las conexiones salientes exclusivamente a la API pública de letras (`https://lrclib.net`).
+   - Configuración restrictiva de CSP que confina la ejecución de scripts al origen empaquetado (`'self'`), habilita la reproducción de audio/imágenes locales mediante el protocolo de activos seguro (`asset:`, `https://asset.localhost`), limita las conexiones salientes exclusivamente a la API pública de letras (`https://lrclib.net`) y declara `object-src`, `base-uri`, `frame-ancestors` y `form-action` en `'none'`. `connect-src` ya no incluye `asset:`: solo los elementos de imagen/audio pueden usar el protocolo local.
 5. **Sanitización de Inyección de Fórmulas CSV (CWE-1236):**
    - En la exportación a hoja de cálculo (`escapeCsvField`), se neutralizan los caracteres de inicio que disparan ejecución de fórmulas en Microsoft Excel o Google Sheets (`=`, `+`, `-`, `@`, `\t`, `\r`) anteponiendo un apóstrofe escapador.
 6. **Salvaguarda de Límites de Canales en Decodificador DSP (`decoder.rs`):**
    - La decodificación mono acota dinámicamente el conteo de canales leyendo `buf.spec().channels.count().min(channels).max(1)`, eliminando cualquier panic por desbordamiento de búfer ante archivos de audio corruptos o maliciosamente alterados.
+7. **Ingesta Remota de Letras Acotada y Ligada a la Pista (`lyricsService.ts`, `usePlayerStore.ts`):**
+   - La descarga de LRCLIB usa un `AbortController` con 15 s de timeout, valida `Content-Type: application/json`, corta el cuerpo a 2 MB durante la lectura del stream y rechaza letras de más de 64 KB.
+   - La respuesta se aplica y se guarda solo si la pista activa sigue siendo la misma que originó la consulta (`isSamePath`); cambiar de pista aborta la petición y descarta el resultado.
+   - Si la pista ya tiene letra local, se pide confirmación antes de reemplazarla. El guardado revalida la pista después del parseo asíncrono y rechaza el destino si no coincide.
 
 ---
 

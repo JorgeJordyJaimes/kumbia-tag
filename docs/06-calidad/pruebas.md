@@ -36,14 +36,14 @@ cargo check --manifest-path src-tauri/Cargo.toml
   npm test          # ejecución única
   npm run test:watch
   ```
-  Cubre `lib/multiValue`, `explorer/grouping`, `explorer/facets`, `explorer/libraryStats`, `explorer/entityAffinity`, `track-table/grouping`, `inspector/fieldUtils`, `player/karaokeUtils`, `player/stanzaUtils`, `player/noteAnimation`, `player/auroraEnergy`, `lib/format`, `services/artistPortrait`, `services/byteLruCache`, `services/lyricsService`, `discrepancy-analyzer/mikCommentCleaner`, `tag-clipboard/tagClipboardUtils` y `services/kumbiaSoundExport`.
-  **Estado actual:** 18 archivos, 146 casos.
+  Cubre `lib/multiValue`, `lib/pathMatch`, `explorer/grouping`, `explorer/facets`, `explorer/libraryStats`, `explorer/entityAffinity`, `track-table/grouping`, `inspector/fieldUtils`, `player/karaokeUtils`, `player/stanzaUtils`, `player/noteAnimation`, `player/auroraEnergy`, `lib/format`, `services/artistPortrait`, `services/byteLruCache`, `services/lyricsService`, `discrepancy-analyzer/mikCommentCleaner`, `tag-clipboard/tagClipboardUtils` y `services/kumbiaSoundExport`.
+  **Estado actual:** 19 archivos, 153 casos.
 - **Backend (Rust):**
   ```powershell
   cargo test --manifest-path src-tauri/Cargo.toml
   ```
   Cubre `Bpm`, `MusicalKey`, la allowlist/validación de `security.rs` y el parser LRC nativo (`domain/lyrics.rs`), incluidos anclas, `♪` y `♫`.
-  **Estado actual:** 26 casos.
+  **Estado actual:** 28 casos.
 - **No hay pruebas de componentes React ni E2E**; eso requeriría una decisión adicional.
 
 ### 1.3. Nivel 3: Verificación Manual

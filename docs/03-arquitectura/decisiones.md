@@ -351,6 +351,14 @@
 
 ---
 
+### `DEC-043` - Endurecimiento de Letras Remotas y Carátulas
+- **Fecha:** 2026-11-28 · **Estado:** `CONFIRMADA · IMPLEMENTADO`
+- **Contexto:** Una auditoría de seguridad de solo fuente identificó dos riesgos de integridad y agotamiento: la letra descargada de LRCLIB podía escribirse en la pista activa si el usuario cambiaba de canción durante la espera, y la decodificación de carátulas embebidas no tenía límites propios del proyecto.
+- **Decisión:** La descarga de letras se liga al `path` de origen y se aborta al cambiar de pista (`AbortController`, timeout de 15 s); el cuerpo JSON se corta a 2 MB durante la lectura del stream, se exige `Content-Type` JSON y la letra se limita a 64 KB. Si ya hay letra local se pide confirmación. `saveSyncedLyrics` acepta un `targetPath` y revalida la pista antes y después del parseo. `cover_thumbnail_base64` impone 16 MB de entrada, 8192 px por lado y 128 MB de asignación con `image::Limits`, y el comando limita a 2 las decodificaciones concurrentes. La CSP añade `object-src`, `base-uri`, `frame-ancestors` y `form-action` en `'none'`; `connect-src` deja de permitir `asset:` y se elimina la hoja de Google Fonts de `index.html`.
+- **Consecuencias:** La letra de una pista ya no puede terminar en otra por una carrera de red; las respuestas y carátulas desproporcionadas se rechazan antes de asignar memoria. El alcance del protocolo `asset` sigue siendo amplio para permitir bibliotecas en cualquier unidad; se mantiene como riesgo aceptado y documentado. No hay migración de datos ni cambios en el formato de letras.
+
+---
+
 ## 2. Actualizar cuando
 
 - Se tome una nueva decisión técnica, de arquitectura o de diseño de interfaz.
