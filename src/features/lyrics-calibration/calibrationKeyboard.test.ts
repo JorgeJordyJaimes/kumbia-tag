@@ -60,4 +60,9 @@ describe("calibrationKeyboard", () => {
       "stampOverwrite",
     );
   });
+
+  it("los corchetes quedan para la edición nativa dentro de un input", () => {
+    expect(resolveCalibrationKey({ key: "]", target: input })).toBeNull();
+    expect(resolveCalibrationKey({ key: "[", ctrlKey: true, altKey: true, target: input })).toBeNull();
+  });
 });

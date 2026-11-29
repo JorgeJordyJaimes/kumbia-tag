@@ -90,6 +90,15 @@ export function resolveCalibrationKey(event: CalibrationKeyEvent): CalibrationKe
   const mod = Boolean(event.ctrlKey || event.metaKey);
   const shift = Boolean(event.shiftKey);
 
+  if (isTextInputTarget(event.target ?? null)) {
+    if (isF2(event) || (event.ctrlKey && isSpace(event))) return "stampOverwrite";
+    // Solo Enter pelado confirma: Shift/Ctrl/Meta+Enter son edición nativa.
+    if (isEnter(event) && !mod && !shift) return "commitAndAdvance";
+    if (isEscape(event)) return "close";
+    // El resto queda para la edición nativa del campo (Espacio, Ctrl+Z, corchetes…).
+    return null;
+  }
+
   // Los ajustes se resuelven antes del filtro de Alt para no perder AltGr.
   if (isBracketChordAllowed(event)) {
     const bracket = bracketSide(event);
@@ -99,15 +108,6 @@ export function resolveCalibrationKey(event: CalibrationKeyEvent): CalibrationKe
 
   // Fuera de los corchetes, con Alt se dejan pasar los atajos del sistema.
   if (event.altKey) return null;
-
-  if (isTextInputTarget(event.target ?? null)) {
-    if (isF2(event) || (event.ctrlKey && isSpace(event))) return "stampOverwrite";
-    // Solo Enter pelado confirma: Shift/Ctrl/Meta+Enter son edición nativa.
-    if (isEnter(event) && !mod && !shift) return "commitAndAdvance";
-    if (isEscape(event)) return "close";
-    // El resto queda para la edición nativa del campo (Espacio, Ctrl+Z, flechas…).
-    return null;
-  }
 
   if (isF2(event) || (event.ctrlKey && isSpace(event))) return "stampOverwrite";
 
