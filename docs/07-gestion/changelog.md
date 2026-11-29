@@ -10,16 +10,16 @@
 
 ---
 
-## [Unreleased] — 2026-11-29
+## [Unreleased] — 2026-11-28
 
 ### 🎼 Calibración de Letras
 
-- **Estudio integrado a pantalla completa:** nueva superficie para escribir, escuchar, marcar y ajustar cada verso en la misma fila, con chip de tiempo editable, transporte con play/pausa, búsqueda, velocidad de `0.5×` a `1.5×`, bucle A-B y botón **Marcar**. Los modos **Texto**, **Sincronizar** y **Ajuste fino** cambian el comportamiento de `Enter`: solo marca en Sincronizar y nunca pisa un tiempo existente. Atajos: `Espacio`, `F2`/`Ctrl+Espacio`, `[`/`]` (50 ms), `Mayús+[`/`]` (200 ms), `L`, `Ctrl+S`, `Ctrl+Z`/`Ctrl+Y` y `Esc`. Se abre desde el Editor (**Calibrar letra**), el Reproductor (**Editar Timestamps**, **Grabar con Espacio**) y el Karaoke (**Calibrar**).
+- **Estudio integrado a pantalla completa:** nueva superficie para escribir, escuchar, marcar y ajustar cada verso en la misma fila, con chip de tiempo editable, transporte con play/pausa, búsqueda, velocidad de `0.5×` a `1.5×`, bucle A-B y botón **Marcar**. Los modos **Texto**, **Sincronizar** y **Ajuste fino** cambian el comportamiento de `Enter`: solo marca en Sincronizar y nunca pisa un tiempo existente. Atajos: `Espacio`, `F2`/`Ctrl+Espacio`, `[`/`]` (50 ms), `Mayús+[`/`]` (200 ms), `L`, `Ctrl+S`/`Ctrl+Enter` (también dentro de una fila), `Ctrl+Z`/`Ctrl+Y` y `Esc`. Se abre desde el Editor (**Calibrar letra**), el Reproductor (**Editar Timestamps**, **Grabar con Espacio**) y el Karaoke (**Calibrar**).
 - **Audio propio y portal sin desmontar:** el estudio monta un `HTMLAudioElement` independiente y pausa el reproductor principal; la pista, la cola y las estadísticas no cambian. El portal `fixed inset-0` deja montados la tabla y el inspector, así que sus campos sin guardar sobreviven.
-- **Cola con guardado:** la cola usa la selección, las pistas visibles o, en su defecto, la biblioteca, navega con `loadCalibrationEntry` bajo demanda (sin leer letras por adelantado) y confirma antes de cambiar de pista con cambios pendientes. **Guardar y siguiente** queda deshabilitado en la última pista; el botón **Guardar** normal sigue disponible.
+- **Cola con guardado:** la cola usa la selección, las pistas visibles o, en su defecto, la biblioteca, navega con `loadCalibrationEntry` bajo demanda (sin leer letras por adelantado) y confirma antes de cambiar de pista con cambios pendientes. En la última pista, **Siguiente** y **Guardar y siguiente** quedan deshabilitados; el botón **Guardar** normal se habilita solo si hay cambios.
 - **Retiro del modo incrustado:** se elimina la calibración embebida de `KaraokeStage` (barra de edición y grabación al vuelo); el escenario normal conserva el render, el barrido y las preferencias sin cambios. `isRecordingTapSync` deja de usarse.
 - **Guardado y sincronización con el editor:** `saveLyricsForTrack` escribe el LRC en el tag sin depender del reproductor; tras guardar se emite `CALIBRATION_SAVED_EVENT`, el inspector actualiza su campo de letra y la biblioteca y el reproductor refrescan su copia. Un fallo de guardado muestra el error y no cierra ni avanza.
-- **Pruebas:** `calibrationUtils`, `calibrationQueue`, `calibrationKeyboard`, `calibrationEvents`, `openCalibration`, `lyricsPersistence`, `audioSource` y `useLyricsCalibrationStore`, además de la cobertura existente de `usePlayerStore.security`. El bloque queda en **29 archivos y 199 casos** de frontend; Rust se mantiene en **35 casos**.
+- **Pruebas:** `calibrationUtils`, `calibrationQueue`, `calibrationKeyboard`, `calibrationEvents`, `openCalibration`, `lyricsPersistence`, `audioSource` y `useLyricsCalibrationStore`, además de la cobertura existente de `usePlayerStore.security`. El bloque queda en **29 archivos y 201 casos** de frontend; Rust se mantiene en **35 casos**.
 - **Fase 2 pendiente:** la ventana independiente, la segunda pantalla, el comando Rust, las capabilities y los eventos entre ventanas **no están implementados**; quedan planificados en un documento aparte.
 
 ### 🔒 Seguridad — Letras Remotas y Carátulas

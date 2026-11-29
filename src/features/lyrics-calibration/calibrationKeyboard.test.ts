@@ -51,8 +51,15 @@ describe("calibrationKeyboard", () => {
   it("solo Enter sin modificadores confirma dentro de un input", () => {
     expect(resolveCalibrationKey({ key: "Enter", target: input })).toBe("commitAndAdvance");
     expect(resolveCalibrationKey({ key: "Enter", shiftKey: true, target: input })).toBeNull();
-    expect(resolveCalibrationKey({ key: "Enter", ctrlKey: true, target: input })).toBeNull();
     expect(resolveCalibrationKey({ key: "Enter", metaKey: true, target: input })).toBeNull();
+  });
+
+  it("Ctrl+S guarda con el foco en un input", () => {
+    expect(resolveCalibrationKey({ key: "s", ctrlKey: true, target: input })).toBe("save");
+  });
+
+  it("Ctrl+Enter guarda con el foco en un input", () => {
+    expect(resolveCalibrationKey({ key: "Enter", ctrlKey: true, target: input })).toBe("save");
   });
 
   it("Ctrl+Espacio marca aunque el foco esté en un input", () => {

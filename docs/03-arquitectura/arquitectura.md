@@ -131,6 +131,7 @@ src/
 │   ├── equalizerService.ts  # Grafo Web Audio de 20 bandas
 │   ├── lyricsService.ts     # Respaldo de parseo LRC y cliente LRCLIB
 │   ├── lyricsPersistence.ts # Guardado LRC en el tag sin depender del reproductor
+│   ├── audioSource.ts       # Resolución de la fuente de audio (protocolo asset o Blob)
 │   ├── kumbiaSoundExport.ts # CSV RFC 4180 de 31 columnas
 │   ├── imageOptimizer.ts    # Carátulas JPEG 2048 y retratos WebP 512
 │   └── virtualDjService.ts  # Orquestación de importación VirtualDJ

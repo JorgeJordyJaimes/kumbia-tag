@@ -91,8 +91,13 @@ export function resolveCalibrationKey(event: CalibrationKeyEvent): CalibrationKe
   const shift = Boolean(event.shiftKey);
 
   if (isTextInputTarget(event.target ?? null)) {
+    // Guardar es global del estudio: también con el cursor en una fila, para
+    // que Ctrl+S/Ctrl+Enter no lleguen al editor de metadatos de fondo.
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") return "save";
+    if (event.ctrlKey && isEnter(event)) return "save";
+
     if (isF2(event) || (event.ctrlKey && isSpace(event))) return "stampOverwrite";
-    // Solo Enter pelado confirma: Shift/Ctrl/Meta+Enter son edición nativa.
+    // Solo Enter pelado confirma: Shift/Meta+Enter son edición nativa.
     if (isEnter(event) && !mod && !shift) return "commitAndAdvance";
     if (isEscape(event)) return "close";
     // El resto queda para la edición nativa del campo (Espacio, Ctrl+Z, corchetes…).
