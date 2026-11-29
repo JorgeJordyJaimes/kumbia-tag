@@ -27,21 +27,7 @@
       "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: asset: https://asset.localhost; media-src 'self' data: blob: asset: https://asset.localhost; connect-src 'self' https://lrclib.net; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none';",
       "assetProtocol": {
         "enable": true,
-        "scope": [
-          "**",
-          "C:/**",
-          "C:\\**",
-          "D:/**",
-          "D:\\**",
-          "E:/**",
-          "E:\\**",
-          "F:/**",
-          "F:\\**",
-          "G:/**",
-          "G:\\**",
-          "H:/**",
-          "H:\\**"
-        ]
+        "scope": []
       }
     }
   },

@@ -1,12 +1,34 @@
 use std::collections::HashMap;
 use std::fs::{self, File};
 use std::io::{BufReader, BufWriter, Write};
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
+use std::sync::Mutex;
 use std::time::SystemTime;
 use serde::{Deserialize, Serialize};
 use crate::domain::metadata::{AudioMetadata, FolderStats};
 
 pub const INDEX_SCHEMA_VERSION: u32 = 3;
+
+/// Tope del archivo de índice para no deserializar un JSON desproporcionado.
+const MAX_INDEX_BYTES: u64 = 256 * 1024 * 1024;
+
+/// Serializa los guardados del índice dentro del proceso: el temporal es fijo.
+static INDEX_SAVE_LOCK: Mutex<()> = Mutex::new(());
+
+fn is_safe_relative_path(value: &str) -> bool {
+    if value.trim().is_empty() {
+        return false;
+    }
+    let path = Path::new(value);
+    !path.is_absolute()
+        && path
+            .components()
+            .all(|component| matches!(component, Component::Normal(_) | Component::CurDir))
+}
+
+fn is_safe_relative_root(value: &str) -> bool {
+    value.is_empty() || is_safe_relative_path(value)
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct VolumeInfo {
@@ -160,7 +182,7 @@ impl LibraryIndex {
         if let Ok(local_app_data) = std::env::var("LOCALAPPDATA") {
             PathBuf::from(local_app_data).join("KumbiaTag").join("indices")
         } else {
-            PathBuf::from(".").join(".kumbiatag").join("indices")
+            std::env::temp_dir().join("KumbiaTag").join("indices")
         }
     }
 
@@ -196,8 +218,16 @@ impl LibraryIndex {
             return None;
         }
 
+        let open_bounded = |candidate: &Path| -> Option<File> {
+            let metadata = fs::metadata(candidate).ok()?;
+            if metadata.len() > MAX_INDEX_BYTES {
+                return None;
+            }
+            File::open(candidate).ok()
+        };
+
         // 1. Intentar archivo principal
-        if let Ok(file) = File::open(path) {
+        if let Some(file) = open_bounded(path) {
             let reader = BufReader::new(file);
             if let Ok(index) = serde_json::from_reader::<_, Self>(reader) {
                 return Some(index);
@@ -207,7 +237,7 @@ impl LibraryIndex {
         // 2. Fallback a copia de seguridad .bak
         let bak_path = path.with_extension("json.bak");
         if bak_path.exists() {
-            if let Ok(file) = File::open(&bak_path) {
+            if let Some(file) = open_bounded(&bak_path) {
                 let reader = BufReader::new(file);
                 if let Ok(index) = serde_json::from_reader::<_, Self>(reader) {
                     eprintln!("Aviso: índice corrupto restaurado desde {}", bak_path.display());
@@ -264,6 +294,9 @@ impl LibraryIndex {
                         if let Some(mut candidate) = Self::load_file(&p) {
                             if let Some(ref serial) = candidate.volume_serial {
                                 if let Some(current_drive) = find_drive_by_volume_serial(serial) {
+                                    if !is_safe_relative_root(&candidate.relative_root) {
+                                        continue;
+                                    }
                                     let new_root = Path::new(&current_drive).join(&candidate.relative_root);
                                     if new_root.exists() {
                                         candidate.root_path = new_root.to_string_lossy().to_string();
@@ -305,6 +338,9 @@ impl LibraryIndex {
             }
 
             // Clave única en el hashmap: la ruta relativa
+            if !is_safe_relative_path(&track.relative_path) {
+                continue;
+            }
             let key = track.relative_path.clone();
             normalized_tracks.insert(key, track);
         }
@@ -314,6 +350,10 @@ impl LibraryIndex {
 
     /// Guarda el índice atómicamente con copia de seguridad .bak
     pub fn save(&self) -> Result<(), String> {
+        let _guard = INDEX_SAVE_LOCK
+            .lock()
+            .map_err(|_| "No se pudo bloquear el guardado del índice".to_string())?;
+
         let dir = Self::get_index_dir();
         fs::create_dir_all(&dir).map_err(|e| format!("Error creando directorio de índice: {}", e))?;
 
@@ -367,7 +407,9 @@ impl LibraryIndex {
 
     /// Reconstruye rutas absolutas basándose en la raíz actual montada y ordena por localidad física
     pub fn get_sorted_tracks(&self, current_root: &Path) -> Vec<AudioMetadata> {
-        let mut tracks: Vec<AudioMetadata> = self.tracks.values().map(|t| {
+        let mut tracks: Vec<AudioMetadata> = self.tracks.values()
+            .filter(|t| is_safe_relative_path(&t.relative_path))
+            .map(|t| {
             let mut m = t.metadata.clone();
             if !t.relative_path.is_empty() {
                 let remapped = current_root.join(&t.relative_path);
@@ -417,4 +459,21 @@ fn current_timestamp_secs() -> u64 {
         .duration_since(SystemTime::UNIX_EPOCH)
         .map(|d| d.as_secs())
         .unwrap_or(0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rechaza_rutas_relativas_peligrosas() {
+        assert!(is_safe_relative_path("Cumbia/tema.mp3"));
+        assert!(is_safe_relative_path("tema.mp3"));
+        assert!(!is_safe_relative_path("../fuera.mp3"));
+        assert!(!is_safe_relative_path("album/../../fuera.mp3"));
+        assert!(!is_safe_relative_path("/fuera.mp3"));
+        assert!(!is_safe_relative_path(""));
+        assert!(is_safe_relative_root(""));
+        assert!(is_safe_relative_root("Musica"));
+    }
 }

@@ -81,6 +81,16 @@ impl BatchTagger {
                 continue;
             }
 
+            if let Err(e) = crate::infrastructure::fs::require_within_library(path) {
+                report.failed += 1;
+                report.errors.push(FileError {
+                    path: update.path.clone(),
+                    error: format!("Archivo fuera de la biblioteca cargada: {}", e),
+                });
+                emit_save_progress(window, i + 1, total, &update.path);
+                continue;
+            }
+
             // En Windows, si el archivo tiene el atributo de 'solo lectura', lo removemos para permitir guardar tags
             let was_readonly = std::fs::metadata(path)
                 .map(|m| m.permissions().readonly())

@@ -13,6 +13,12 @@ pub async fn analyze_batch(
     window: tauri::Window,
     precision_mode: Option<String>,
 ) -> Result<(), String> {
+    for p in &paths {
+        let path = std::path::Path::new(p);
+        crate::infrastructure::fs::validate_audio_file_path(path)?;
+        crate::infrastructure::fs::require_within_library(path)?;
+    }
+
     tokio::task::spawn(async move {
         let start = std::time::Instant::now();
         let total = paths.len();

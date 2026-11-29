@@ -119,6 +119,9 @@ impl FileRenamer {
             let orig = Path::new(&item.original_path);
             let target = Path::new(&item.new_path);
 
+            crate::infrastructure::fs::require_within_library(orig)
+                .map_err(|e| format!("Validación de seguridad rechazada para '{}': {}", item.original_path, e))?;
+
             validate_safe_rename(orig, target)
                 .map_err(|e| format!("Validación de seguridad rechazada para '{}': {}", item.original_path, e))?;
 

@@ -17,6 +17,16 @@ pub fn preview_rename(paths: Vec<String>, pattern: String) -> Result<Vec<RenameP
     let metas: Vec<AudioMetadata> = paths
         .iter()
         .map(|p| {
+            if crate::infrastructure::fs::require_within_library(Path::new(p)).is_err() {
+                return AudioMetadata {
+                    path: p.clone(),
+                    filename: Path::new(p)
+                        .file_name()
+                        .map(|f| f.to_string_lossy().to_string())
+                        .unwrap_or_default(),
+                    ..Default::default()
+                };
+            }
             registry.read_tags(Path::new(p)).unwrap_or_else(|_| AudioMetadata {
                 path: p.clone(),
                 filename: Path::new(p)
@@ -50,6 +60,7 @@ pub async fn rename_single_file(
         if !old.exists() {
             return Err("El archivo de origen no existe en el disco.".to_string());
         }
+        crate::infrastructure::fs::require_within_library(old)?;
 
         let parent = old
             .parent()

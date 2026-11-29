@@ -26,7 +26,10 @@ pub async fn read_tracks_metadata(paths: Vec<String>) -> Result<Vec<AudioMetadat
             .par_iter()
             .map(|p| {
                 let path = Path::new(p);
-                if !crate::infrastructure::fs::is_valid_audio_path(path) || !path.exists() {
+                if !crate::infrastructure::fs::is_valid_audio_path(path)
+                    || !path.exists()
+                    || crate::infrastructure::fs::require_within_library(path).is_err()
+                {
                     return AudioMetadata {
                         path: p.clone(),
                         filename: path
@@ -74,6 +77,7 @@ pub async fn read_track_cover(path: String) -> Result<Option<String>, String> {
     tokio::task::spawn_blocking(move || {
         let p = Path::new(&path);
         crate::infrastructure::fs::validate_audio_file_path(p)?;
+        crate::infrastructure::fs::require_within_library(p)?;
         let registry = TagRepositoryRegistry::new();
         registry.read_cover_base64(p)
     })
@@ -100,6 +104,7 @@ pub async fn read_track_cover_thumbnail(
     tokio::task::spawn_blocking(move || {
         let p = Path::new(&path);
         crate::infrastructure::fs::validate_audio_file_path(p)?;
+        crate::infrastructure::fs::require_within_library(p)?;
         let registry = TagRepositoryRegistry::new();
         let b64 = registry.read_cover_base64(p)?;
         match b64 {

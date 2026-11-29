@@ -5,6 +5,7 @@ use std::time::SystemTime;
 use rayon::prelude::*;
 use serde::Serialize;
 use tauri::ipc::Response;
+use tauri::Manager;
 use tauri::Emitter;
 use walkdir::WalkDir;
 
@@ -39,6 +40,7 @@ pub async fn cancel_library_scan() -> Result<(), String> {
 #[tauri::command]
 pub async fn scan_directory(path: String) -> Result<Vec<TrackSummary>, String> {
     tokio::task::spawn_blocking(move || {
+        crate::infrastructure::fs::set_library_root(Path::new(&path))?;
         let scan_res = LibraryScanner::scan(Path::new(&path))?;
         Ok(scan_res.tracks)
     })
@@ -58,6 +60,8 @@ pub async fn reindex_library(path: String, window: tauri::Window) -> Result<(), 
 #[tauri::command]
 pub async fn load_library_stream(path: String, window: tauri::Window) -> Result<(), String> {
     CANCEL_SCAN.store(false, Ordering::SeqCst);
+    let _ = crate::infrastructure::fs::set_library_root(Path::new(&path));
+    allow_asset_root(&window, Path::new(&path));
 
     tokio::task::spawn_blocking(move || {
         let root = Path::new(&path);
@@ -72,6 +76,11 @@ pub async fn load_library_stream(path: String, window: tauri::Window) -> Result<
                 } else {
                     root.to_path_buf()
                 };
+
+                if effective_root.exists() {
+                    let _ = crate::infrastructure::fs::set_library_root(&effective_root);
+                    allow_asset_root(&window, &effective_root);
+                }
 
                 if effective_root.to_string_lossy() != path {
                     let _ = window.emit("library-path-remapped", effective_root.to_string_lossy().to_string());
@@ -139,6 +148,21 @@ pub async fn load_library_stream(path: String, window: tauri::Window) -> Result<
     .map_err(|e| e.to_string())?
 }
 
+/// Amplía el alcance del protocolo `asset` solo a la raíz elegida.
+fn allow_asset_root(window: &tauri::Window, root: &Path) {
+    if let Err(err) = window
+        .app_handle()
+        .asset_protocol_scope()
+        .allow_directory(root, true)
+    {
+        eprintln!(
+            "Aviso: no se pudo limitar el protocolo asset a {}: {}",
+            root.display(),
+            err
+        );
+    }
+}
+
 /// D1: el escaneo masivo no retiene ni emite letras ni carátulas embebidas.
 /// Se conservan `has_lyrics`/`has_cover` para que la UI sepa que existen.
 fn sanitize_scan_metadata(metas: &mut [AudioMetadata]) {
@@ -152,7 +176,10 @@ fn run_full_scan(
     root: &Path,
     window: &tauri::Window,
     start_time: std::time::Instant,
-) -> Result<(), String> {    let scan_res = LibraryScanner::scan(root)?;
+) -> Result<(), String> {
+    let _ = crate::infrastructure::fs::set_library_root(root);
+    allow_asset_root(window, root);
+    let scan_res = LibraryScanner::scan(root)?;
     let total = scan_res.tracks.len();
 
     let _ = window.emit("library-folder-stats", &scan_res.folder_stats);
@@ -385,6 +412,7 @@ fn run_incremental_rescan(
 pub async fn read_audio_file(path: String) -> Result<Response, String> {
     let p = Path::new(&path);
     crate::infrastructure::fs::validate_audio_file_path(p)?;
+    crate::infrastructure::fs::require_within_library(p)?;
 
     let meta = tokio::fs::metadata(p)
         .await
