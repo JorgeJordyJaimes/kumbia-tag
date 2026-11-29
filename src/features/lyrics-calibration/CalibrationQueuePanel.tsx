@@ -16,7 +16,8 @@ export interface CalibrationQueueProps {
   onSelect: (index: number) => void;
   onPrev: () => void;
   onNext: () => void;
-  onSaveAndNext: () => void;
+  /** Puede ser asíncrono: el workspace espera el guardado antes de navegar. */
+  onSaveAndNext: () => void | Promise<void>;
 }
 
 /**
@@ -114,7 +115,9 @@ export function CalibrationQueue({
         >
           <button
             type="button"
-            onClick={onSaveAndNext}
+            onClick={() => {
+              void onSaveAndNext();
+            }}
             disabled={!hasNext}
             className={`${NAV_BUTTON} border-emerald-500/40 bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-300`}
           >

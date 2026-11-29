@@ -26,8 +26,7 @@ export interface CalibrationLineRowProps {
   index: number;
   isActive: boolean;
   mode: CalibrationMode;
-  /** Tiempo reactivo del hook de audio; el transporte solo se usa para comandos. */
-  currentTime: number;
+  /** Fuente de comandos y del tiempo vivo al marcar; no se pinta tiempo aquí. */
   transport: CalibrationTransport;
   onSelect: (index: number) => void;
 }
@@ -42,7 +41,6 @@ export function CalibrationLineRow({
   index,
   isActive,
   mode,
-  currentTime,
   transport,
   onSelect,
 }: CalibrationLineRowProps) {
@@ -87,7 +85,7 @@ export function CalibrationLineRow({
         event.stopPropagation();
         selectThisLine();
         commitTextEdit();
-        stamp(index, currentTime, true);
+        stamp(index, transport.currentTime, true);
         return;
       }
 
@@ -106,7 +104,7 @@ export function CalibrationLineRow({
       // En modo sincronizar, confirmar una línea sin tiempo la marca con el
       // tiempo vivo del transporte sin pisar un tiempo ya asignado.
       if (mode === "sync" && line.time < 0) {
-        stamp(index, currentTime, false);
+        stamp(index, transport.currentTime, false);
       }
 
       const total = useLyricsCalibrationStore.getState().lines.length;
@@ -122,7 +120,7 @@ export function CalibrationLineRow({
         nextInput.select();
       }
     },
-    [commitTextEdit, currentTime, index, line.time, mode, onSelect, selectThisLine, stamp]
+    [commitTextEdit, index, line.time, mode, onSelect, selectThisLine, stamp, transport]
   );
 
   // --- Edición del tiempo --------------------------------------------------
@@ -165,16 +163,16 @@ export function CalibrationLineRow({
   const handleMark = useCallback(() => {
     selectThisLine();
     commitTextEdit();
-    stamp(index, currentTime, true);
-  }, [commitTextEdit, currentTime, index, selectThisLine, stamp]);
+    stamp(index, transport.currentTime, true);
+  }, [commitTextEdit, index, selectThisLine, stamp, transport]);
 
   const handleNudge = useCallback(
     (delta: number) => {
       selectThisLine();
       commitTextEdit();
-      nudge(index, delta, currentTime);
+      nudge(index, delta, transport.currentTime);
     },
-    [commitTextEdit, currentTime, index, nudge, selectThisLine]
+    [commitTextEdit, index, nudge, selectThisLine, transport]
   );
 
   const handleClearTime = useCallback(() => {
@@ -194,21 +192,23 @@ export function CalibrationLineRow({
   const insertMarker = useCallback(
     (kind: LyricLineKind) => {
       commitTextEdit();
+      // Un único instante para el tiempo del marcador y su posición.
+      const now = transport.currentTime;
       const marker: LyricLine = {
-        time: currentTime,
+        time: now,
         text: kind === "instrumental" ? "♪" : "♫",
         kind,
         isStanzaStart: false,
       };
       const current = useLyricsCalibrationStore.getState().lines;
-      const insertAt = current.findIndex((item) => item.time > currentTime);
+      const insertAt = current.findIndex((item) => item.time > now);
       const next =
         insertAt < 0
           ? [...current, marker]
           : [...current.slice(0, insertAt), marker, ...current.slice(insertAt)];
       setLines(next, true);
     },
-    [commitTextEdit, currentTime, setLines]
+    [commitTextEdit, setLines, transport]
   );
 
   const handleRemove = useCallback(() => {

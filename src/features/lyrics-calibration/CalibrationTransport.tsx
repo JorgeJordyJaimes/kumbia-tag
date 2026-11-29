@@ -56,7 +56,9 @@ export function CalibrationTransportPanel({
 }: CalibrationTransportPanelProps) {
   useEffect(() => {
     if (!loop) return;
-    if (currentTime >= loop.end) transport.seek(loop.start);
+    // El cierre se compara con el tiempo vivo del motor; `currentTime` solo
+    // dispara la comprobación en cada actualización reactiva.
+    if (transport.currentTime >= loop.end) transport.seek(loop.start);
   }, [currentTime, loop, transport]);
 
   const max = duration > 0 ? duration : 0;
@@ -68,14 +70,14 @@ export function CalibrationTransportPanel({
       onLoopChange(null);
       return;
     }
-    const start = Math.max(0, currentTime);
+    const start = Math.max(0, transport.currentTime);
     const end = duration > start ? Math.min(start + LOOP_SPAN, duration) : start + LOOP_SPAN;
     onLoopChange({ start, end: end > start ? end : start + LOOP_MIN_SPAN });
   };
 
   /** Fija A en el tiempo actual, conservando B si sigue por delante. */
   const handleSetLoopStart = () => {
-    const start = Math.max(0, currentTime);
+    const start = Math.max(0, transport.currentTime);
     const fallback = duration > start ? Math.min(start + LOOP_SPAN, duration) : start + LOOP_SPAN;
     const end = loop && loop.end > start ? loop.end : fallback;
     onLoopChange({ start, end: end > start ? end : start + LOOP_MIN_SPAN });
@@ -83,7 +85,7 @@ export function CalibrationTransportPanel({
 
   /** Fija B en el tiempo actual, conservando A si sigue por detrás. */
   const handleSetLoopEnd = () => {
-    const end = Math.max(LOOP_MIN_SPAN, currentTime);
+    const end = Math.max(LOOP_MIN_SPAN, transport.currentTime);
     const start = loop && loop.start < end ? loop.start : Math.max(0, end - LOOP_SPAN);
     onLoopChange({ start, end });
   };

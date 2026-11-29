@@ -23,7 +23,11 @@ export interface LyricsCalibrationWorkspaceProps {
   rate: number;
   isSaving: boolean;
   error: string | null;
-  onSave: () => void;
+  /**
+   * Guarda la letra actual. Puede devolver `false` para indicar que el guardado
+   * falló; en ese caso «Guardar y siguiente» no avanza de pista.
+   */
+  onSave: () => boolean | void | Promise<boolean | void>;
   onClose: () => void;
   /**
    * Cambia la pista abierta en la cola. Task 9 lo conecta a
@@ -66,6 +70,7 @@ export function LyricsCalibrationWorkspace({
   const commitTextEdit = useLyricsCalibrationStore((s) => s.commitTextEdit);
 
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const savingAndNextRef = useRef(false);
 
   const activeLine =
     activeLineIndex >= 0 && activeLineIndex < lines.length ? lines[activeLineIndex] : null;
@@ -106,17 +111,17 @@ export function LyricsCalibrationWorkspace({
   const stampActiveLine = useCallback(() => {
     commitTextEdit();
     if (activeLineIndex < 0 || !lines[activeLineIndex]) return;
-    stamp(activeLineIndex, currentTime, true);
-  }, [activeLineIndex, commitTextEdit, currentTime, lines, stamp]);
+    stamp(activeLineIndex, transport.currentTime, true);
+  }, [activeLineIndex, commitTextEdit, lines, stamp, transport]);
 
   /** Ajusta la línea activa ±`delta` segundos; sin tiempo, usa el actual. */
   const nudgeActiveLine = useCallback(
     (delta: number) => {
       commitTextEdit();
       if (activeLineIndex < 0 || !lines[activeLineIndex]) return;
-      nudge(activeLineIndex, delta, currentTime);
+      nudge(activeLineIndex, delta, transport.currentTime);
     },
-    [activeLineIndex, commitTextEdit, currentTime, lines, nudge]
+    [activeLineIndex, commitTextEdit, lines, nudge, transport]
   );
 
   const handleUndo = useCallback(() => {
@@ -141,7 +146,7 @@ export function LyricsCalibrationWorkspace({
     }
 
     const line = activeLine;
-    const start = line && line.time >= 0 ? line.time : Math.max(0, currentTime);
+    const start = line && line.time >= 0 ? line.time : Math.max(0, transport.currentTime);
     let end = 0;
     for (let i = (line ? activeLineIndex : -1) + 1; i < lines.length; i++) {
       if (lines[i].time > start) {
@@ -159,11 +164,11 @@ export function LyricsCalibrationWorkspace({
     activeLine,
     activeLineIndex,
     commitTextEdit,
-    currentTime,
     duration,
     lines,
     session.playback.loop,
     setPlayback,
+    transport,
   ]);
 
   /** Cambia de pista en la cola, confirmando antes si hay cambios sin guardar. */
@@ -196,12 +201,26 @@ export function LyricsCalibrationWorkspace({
     requestNavigate(session.index + 1);
   }, [requestNavigate, session.index]);
 
-  const handleSaveAndNext = useCallback(() => {
+  /**
+   * Guarda y avanza solo si el guardado no falla. `onSave()` puede devolver
+   * `false` (Task 9) para señalar un error; cualquier otro valor continúa.
+   */
+  const handleSaveAndNext = useCallback(async () => {
     const target = session.index + 1;
     if (!onNavigate || target >= session.queue.length) return;
-    commitTextEdit();
-    onSave();
-    onNavigate(target);
+    if (savingAndNextRef.current) return;
+
+    savingAndNextRef.current = true;
+    try {
+      commitTextEdit();
+      const saved = await onSave();
+      if (saved === false) return;
+      onNavigate(target);
+    } catch {
+      // Un guardado rechazado tampoco debe cambiar de pista.
+    } finally {
+      savingAndNextRef.current = false;
+    }
   }, [commitTextEdit, onNavigate, onSave, session.index, session.queue.length]);
 
   // Al abrir, el foco entra en el portal. Si el usuario venía escribiendo en el
@@ -343,7 +362,6 @@ export function LyricsCalibrationWorkspace({
                     index={lineIndex}
                     isActive={lineIndex === activeLineIndex}
                     mode={mode}
-                    currentTime={currentTime}
                     transport={transport}
                     onSelect={setActiveLine}
                   />
