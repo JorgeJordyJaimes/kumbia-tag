@@ -86,17 +86,56 @@ function createSession(
 }
 
 /**
+ * Garantiza que la pista actual esté en la cola. Si viene del reproductor pero
+ * quedó fuera de las pistas visibles (filtro activo), se antepone para que el
+ * índice de la sesión apunte a la misma pista que suena y la cola no muestre
+ * otra resaltada.
+ */
+export function ensureCurrentTrackInQueue(
+  queue: CalibrationQueueItem[],
+  startIndex: number,
+  track?: AudioMetadata | null,
+  currentPath?: string
+): { queue: CalibrationQueueItem[]; startIndex: number } {
+  if (!track) return { queue, startIndex };
+
+  const currentTrackPath = currentPath ?? track.path;
+  const alreadyQueued = queue.some(
+    (item) => item.path === track.path || item.path === currentTrackPath
+  );
+  if (alreadyQueued) return { queue, startIndex };
+
+  const entry: CalibrationQueueItem = {
+    path: track.path,
+    title: track.title || track.filename,
+    artist: track.album_artist || track.artist || "",
+    hasLyrics: Boolean(track.has_lyrics || track.lyrics?.trim()),
+    durationSecs: track.duration_secs || 0,
+  };
+
+  return { queue: [entry, ...queue], startIndex: 0 };
+}
+
+/**
  * Abre el estudio desde un punto de entrada (editor, reproductor o escenario).
  * Construye la cola, resuelve la pista y su letra, pausa el reproductor
  * principal y crea la sesión. Sin pistas no hay nada que abrir.
  */
 export async function openCalibration(opts: OpenCalibrationOptions): Promise<void> {
-  const { queue, startIndex } = buildCalibrationQueue(opts);
-  if (queue.length === 0) return;
+  const built = buildCalibrationQueue(opts);
+  if (built.queue.length === 0) return;
 
   const track =
-    opts.track ?? opts.tracks.find((item) => item.path === queue[startIndex].path);
+    opts.track ??
+    opts.tracks.find((item) => item.path === built.queue[built.startIndex].path);
   if (!track) return;
+
+  const { queue, startIndex } = ensureCurrentTrackInQueue(
+    built.queue,
+    built.startIndex,
+    track,
+    opts.currentPath
+  );
 
   const lyrics = await resolveLyrics(track, opts.initialLyrics);
   const session = createSession(
