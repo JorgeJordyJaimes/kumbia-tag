@@ -5,8 +5,6 @@ import {
   isNoteLine,
 } from "../../services/lyricsService";
 
-export type KaraokeStageMode = "normal" | "edit" | "tap_record";
-
 /**
  * Formatea segundos como `MM:SS.cc` para la edición fina de timestamps.
  */

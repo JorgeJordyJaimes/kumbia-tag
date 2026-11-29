@@ -42,7 +42,7 @@ export function App() {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.code === "Space") {
-        if (e.defaultPrevented || usePlayerStore.getState().isRecordingTapSync) {
+        if (e.defaultPrevented) {
           return;
         }
         const target = e.target as HTMLElement | null;

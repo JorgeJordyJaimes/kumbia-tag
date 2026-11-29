@@ -111,15 +111,10 @@ interface PlayerState {
   activeLyricIndex: number;
   isLoadingLyrics: boolean;
   viewMode: "info" | "karaoke";
-  karaokeStageMode: "normal" | "edit" | "tap_record";
-  isRecordingTapSync: boolean;
 
   // Actions
   setViewMode: (mode: "info" | "karaoke") => void;
-  setKaraokeStageMode: (mode: "normal" | "edit" | "tap_record") => void;
-  setIsRecordingTapSync: (isRecording: boolean) => void;
   seekAndPlay: (time: number) => void;
-  updateLyricLinesDraft: (lines: LyricLine[]) => void;
   fetchLyricsOnline: () => Promise<void>;
   saveSyncedLyrics: (lines: LyricLine[], targetPath?: string) => Promise<boolean>;
   loadLyricsForTrack: (track: AudioMetadata) => Promise<void>;
@@ -229,8 +224,6 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
     activeLyricIndex: -1,
     isLoadingLyrics: false,
     viewMode: "info",
-    karaokeStageMode: "normal",
-    isRecordingTapSync: false,
 
     playTrack: async (track: AudioMetadata, newQueue?: AudioMetadata[]) => {
       cancelPendingLyricsFetch();
@@ -359,27 +352,6 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
       }
     },
 
-    updateLyricLinesDraft: (lines: LyricLine[]) => {
-      const { currentTrack, currentTime } = get();
-      const hasSynced = lines.some((l) => l.time >= 0);
-      const lrcContent = formatLinesToLrc(lines);
-      const parsed: LyricsResult = {
-        synced: hasSynced,
-        lines,
-        raw: lrcContent,
-      };
-      const activeIdx = findActiveLineIndex(lines, currentTime, 0.15);
-      set({ lyrics: parsed, activeLyricIndex: activeIdx });
-      if (currentTrack) {
-        currentTrack.lyrics = lrcContent;
-        currentTrack.has_lyrics = hasSynced;
-      }
-    },
-
-    setIsRecordingTapSync: (isRecording: boolean) => {
-      set({ isRecordingTapSync: isRecording });
-    },
-
     setVolume: (volume: number) => {
       const vol = Math.max(0, Math.min(1, volume));
       audio.volume = vol;
@@ -466,10 +438,6 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
 
     setViewMode: (mode: "info" | "karaoke") => {
       set({ viewMode: mode });
-    },
-
-    setKaraokeStageMode: (mode: "normal" | "edit" | "tap_record") => {
-      set({ karaokeStageMode: mode });
     },
 
     loadLyricsForTrack: async (track: AudioMetadata) => {
