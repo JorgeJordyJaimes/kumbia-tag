@@ -187,13 +187,15 @@ Superficie de trabajo dedicada a escribir, marcar y ajustar la letra de una pist
 | Reproductor Inmersivo → Drawer *Herramientas* | `[✏️ Editar Timestamps]` | `Ajuste fino`. Deshabilitado si la pista no tiene líneas. |
 | Reproductor Inmersivo → Drawer *Herramientas* | `[⚡ Grabar con Espacio]` | `Sincronizar`. Deshabilitado si la pista no tiene líneas. |
 | Escenario de Karaoke | Botón `[✏️ Calibrar]` de la franja superior | Solo aparece cuando la pista tiene líneas (`lines.length > 0`). El modo se elige según la letra disponible, igual que el Editor. |
+| Estudio vacío (pista sin letra) | Botones `[+ Línea]` y `[Pegar letra]` en el encabezado de la columna *Letra* y en el estado vacío | `+ Línea` crea la primera línea y enfoca su campo. `Pegar letra` lee el portapapeles, lo interpreta como LRC o texto plano y selecciona la primera línea: modo `Ajuste fino` si trae tiempos, `Sincronizar` si es plana. Si hay cambios sin guardar, pide confirmación antes de reemplazar. |
 
 Al abrirse, el reproductor principal se pausa y el estudio usa su propio `HTMLAudioElement`: la pista, la cola y las estadísticas del reproductor principal no cambian.
 
 ### 7.2. Contenedor a Pantalla Completa
 - **Portal sin desmontar el fondo:** la superficie se renderiza con `createPortal` en `document.body` como capa `fixed inset-0 z-[9998]` con `role="dialog"` y `aria-modal="true"`. La tabla y el inspector siguen montados detrás, de modo que sus campos sin guardar sobreviven al abrir y cerrar el estudio.
 - **Distribución:** dos columnas en ventanas de 1100 px o más (letra a la izquierda con proporción `3fr`, transporte y cola a la derecha con `2fr`); por debajo se apilan en una sola columna con scroll.
-- **Foco inicial:** al abrir, el foco entra en el contenedor para que las teclas no se pierdan en un campo oculto del editor de fondo.
+- **Foco inicial y retorno:** al abrir, el foco entra en el contenedor para que las teclas no se pierdan en un campo oculto del editor de fondo. Al cerrar, vuelve al control que abrió el estudio.
+- **Trampa de foco:** `Tab` y `Mayús+Tab` recorren solo los controles del diálogo y vuelven al extremo opuesto; el foco no escapa al editor de fondo.
 
 ### 7.3. Cabecera
 - **Volver (`←`)**: cierra el estudio (`Esc`). Si hay cambios sin guardar, pide confirmación.
@@ -201,6 +203,7 @@ Al abrirse, el reproductor principal se pausa y el estudio usa su propio `HTMLAu
 - **Estado de guardado:** indicador `Pendiente` en ámbar con punto pulsante o `Guardado` en gris/esmeralda.
 - **Selector de modo:** botonera segmentada `Texto` · `Sincronizar` · `Ajuste fino`.
 - **Guardar:** botón esmeralda `Guardar` (atajos globales `Ctrl+S` y `Ctrl+Enter`, también mientras se escribe en una fila), deshabilitado mientras no haya cambios o mientras se está guardando. Muestra `Guardando…` con spinner.
+- **Acciones de la lista:** el encabezado de la columna *Letra* ofrece `+ Línea` y `Pegar letra`; no hay botón `Importar LRC` en la Fase 1.
 
 ### 7.4. Lista de Letra Editable
 Cada fila muestra, de izquierda a derecha:
@@ -210,8 +213,9 @@ Cada fila muestra, de izquierda a derecha:
 - **Texto editable:** campo de una línea. Al enfocar se selecciona la fila; al salir se confirma el borrador.
 - **Acciones por fila:** `Escuchar desde aquí` (busca el tiempo de la línea y reproduce), `Marcar` (sobrescribe con el tiempo actual), `−50 ms`, `+50 ms`, `Borrar tiempo`, `Insertar pasaje` (`♪`), `Insertar nota` (`♫`) y `Eliminar línea`. Los marcadores se insertan en orden cronológico en el tiempo actual.
 - **Fila activa:** borde y fondo esmeralda translúcido.
-- **Enter en el texto:** confirma el borrador y avanza el foco a la línea siguiente. En modo `Sincronizar`, si la línea no tenía tiempo, la marca con el tiempo vivo; si ya tenía tiempo, lo conserva. En `Texto` y `Ajuste fino` nunca marca al confirmar. `Ctrl+Enter` guarda (no confirma); `Mayús+Enter`, `Meta+Enter` y `Alt+Enter` conservan la edición nativa del campo. `Esc` dentro del campo solo lo desenfoca.
-- **Vacío:** sin líneas muestra el mensaje «Aún no hay letra para esta pista. Pega o escribe la letra para empezar.»
+- **Enter en el texto:** confirma el borrador y avanza el foco a la línea siguiente con el cursor al final (no selecciona el texto, así un `Espacio` posterior no lo borra). En modo `Sincronizar`, si la línea no tenía tiempo, la marca con el tiempo vivo; si ya tenía tiempo, lo conserva. En `Texto` y `Ajuste fino` nunca marca al confirmar. `Ctrl+Enter` guarda (no confirma); `Mayús+Enter` inserta una línea nueva debajo, la selecciona y enfoca su campo; `Meta+Enter` y `Alt+Enter` conservan la edición nativa. `Esc` dentro del campo solo lo desenfoca.
+- **Filas memoizadas:** cada fila es `React.memo`; el `timeupdate` del audio no vuelve a pintar toda la letra.
+- **Vacío:** sin líneas muestra «Escribe la primera línea con + Línea o pega la letra.» y los botones `+ Línea` y `Pegar letra`.
 
 ### 7.5. Transporte
 - **Play/Pausa (`Espacio`):** botón circular esmeralda de 48×48 px.
@@ -223,8 +227,8 @@ Cada fila muestra, de izquierda a derecha:
 - **Verso activo:** tarjeta con el texto y el tiempo de la línea seleccionada, o «Sin verso seleccionado».
 
 ### 7.6. Panel de Cola
-- **Contenido:** lista compacta de la cola de calibración (la selección, las pistas visibles o, en su defecto, la biblioteca, sin cargar letras por adelantado), con número, título y artista; la pista abierta se resalta en esmeralda y las pistas sin letra llevan un punto ámbar.
-- **Progreso:** `n / total` en la cabecera del panel.
+- **Contenido:** lista compacta de la cola de calibración (la selección, las pistas visibles o, en su defecto, la biblioteca, sin cargar letras por adelantado), con número, título y artista; la pista abierta se resalta en esmeralda y las pistas sin letra llevan un punto ámbar. La lista se ventanea a ±6 pistas alrededor de la actual y el panel está memoizado, de modo que el `timeupdate` no reconstruye miles de botones.
+- **Progreso:** `n / total` en la cabecera del panel y `Mostrando X–Y de N` sobre la lista.
 - **Navegación:** `Anterior`, `Siguiente` y `Guardar y siguiente`. Antes de cambiar de pista se confirma si hay cambios sin guardar. La pista se carga bajo demanda con `loadCalibrationEntry`, sin leer las letras de toda la biblioteca.
 - **Última pista:** en la última entrada de la cola, `Siguiente` y `Guardar y siguiente` quedan deshabilitados; `Anterior` sigue disponible. El botón normal `Guardar` de la cabecera permanece operativo y solo se habilita cuando hay cambios pendientes. No hay un aviso especial de “Última pista”.
 - **Sin destino:** si el estudio se abriera sin navegación conectada, los controles quedan deshabilitados con el aviso «Disponible al abrir el estudio desde el editor o el reproductor».
@@ -239,7 +243,8 @@ Cada fila muestra, de izquierda a derecha:
 | :--- | :--- |
 | `Espacio` | Reproducir / pausar |
 | `F2` o `Ctrl+Espacio` | Marcar el verso activo con el tiempo actual (sobrescribe) |
-| `Enter` en el texto | Confirmar la línea y avanzar el foco |
+| `Enter` en el texto | Confirmar la línea y avanzar el foco con el cursor al final |
+| `Mayús+Enter` en el texto | Insertar una línea nueva debajo, seleccionarla y enfocar su campo |
 | `Ctrl+S` o `Ctrl+Enter` | Guardar, también con el foco dentro de una fila |
 | `[` / `]` | Ajustar el verso activo −50 ms / +50 ms |
 | `Mayús+[` / `Mayús+]` | Ajustar −200 ms / +200 ms |

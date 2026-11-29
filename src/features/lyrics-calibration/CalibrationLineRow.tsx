@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import { Eraser, Minus, Music, Play, Plus, StickyNote, Tag, Trash2 } from "lucide-react";
 import type { LyricLine, LyricLineKind } from "../../services/lyricsService";
@@ -12,6 +12,17 @@ const NUDGE_STEP = 0.05;
 
 const TOOL_BUTTON =
   "inline-flex items-center gap-1 rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 transition hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900 dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-slate-300 dark:hover:bg-white/[0.07] dark:hover:text-white";
+
+/**
+ * Enfoca un campo de texto dejando el cursor al final. Nunca selecciona todo:
+ * un Espacio posterior debe insertarse, no reemplazar el texto de la fila.
+ */
+function focusInputAtEnd(input: HTMLInputElement | null): void {
+  if (!input) return;
+  input.focus();
+  const end = input.value.length;
+  input.setSelectionRange(end, end);
+}
 
 /** Etiqueta corta del estado de la línea dentro de la lista. */
 function lineStatusLabel(line: LyricLine): string {
@@ -36,7 +47,7 @@ export interface CalibrationLineRowProps {
  * acciones de marcado/ajuste. Toda la lógica de líneas vive en el store y en
  * `calibrationUtils`; la fila solo orquesta y mantiene el foco en la lista.
  */
-export function CalibrationLineRow({
+export const CalibrationLineRow = memo(function CalibrationLineRow({
   line,
   index,
   isActive,
@@ -51,6 +62,7 @@ export function CalibrationLineRow({
   const stamp = useLyricsCalibrationStore((s) => s.stamp);
   const nudge = useLyricsCalibrationStore((s) => s.nudge);
   const clearTime = useLyricsCalibrationStore((s) => s.clearTime);
+  const insertLine = useLyricsCalibrationStore((s) => s.insertLine);
   const removeLine = useLyricsCalibrationStore((s) => s.removeLine);
 
   const rowRef = useRef<HTMLLIElement | null>(null);
@@ -89,6 +101,30 @@ export function CalibrationLineRow({
         return;
       }
 
+      const isShiftEnter =
+        event.key === "Enter" &&
+        event.shiftKey &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.altKey;
+      if (isShiftEnter) {
+        event.preventDefault();
+        event.stopPropagation();
+        commitTextEdit();
+        insertLine(index);
+        onSelect(index + 1);
+
+        // La fila nueva aún no existe en el DOM: se enfoca tras el render.
+        window.requestAnimationFrame(() => {
+          const nextRow = rowRef.current?.nextElementSibling as HTMLElement | null;
+          const nextInput = nextRow?.querySelector<HTMLInputElement>(
+            'input[data-calibration-text="true"]'
+          );
+          focusInputAtEnd(nextInput ?? null);
+        });
+        return;
+      }
+
       const isPlainEnter =
         event.key === "Enter" &&
         !event.ctrlKey &&
@@ -111,16 +147,25 @@ export function CalibrationLineRow({
       onSelect(Math.min(index + 1, Math.max(total - 1, 0)));
 
       // El foco avanza con la selección para poder marcar en cadena con Enter.
+      // El cursor queda al final: seleccionar todo haría que un Espacio
+      // posterior borrase el texto de la línea siguiente.
       const nextRow = rowRef.current?.nextElementSibling as HTMLElement | null;
       const nextInput = nextRow?.querySelector<HTMLInputElement>(
         'input[data-calibration-text="true"]'
       );
-      if (nextInput) {
-        nextInput.focus();
-        nextInput.select();
-      }
+      focusInputAtEnd(nextInput ?? null);
     },
-    [commitTextEdit, index, line.time, mode, onSelect, selectThisLine, stamp, transport]
+    [
+      commitTextEdit,
+      index,
+      insertLine,
+      line.time,
+      mode,
+      onSelect,
+      selectThisLine,
+      stamp,
+      transport,
+    ]
   );
 
   // --- Edición del tiempo --------------------------------------------------
@@ -364,4 +409,4 @@ export function CalibrationLineRow({
       </div>
     </li>
   );
-}
+});

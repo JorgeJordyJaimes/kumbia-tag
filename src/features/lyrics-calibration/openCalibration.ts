@@ -7,6 +7,7 @@ import {
 } from "../../services/lyricsService";
 import { useLyricsCalibrationStore } from "../../stores/useLyricsCalibrationStore";
 import { usePlayerStore } from "../../stores/usePlayerStore";
+import { isSamePath } from "../../lib/pathMatch";
 import { buildCalibrationQueue } from "./calibrationQueue";
 import { loadCalibrationLines } from "./calibrationUtils";
 import type {
@@ -101,7 +102,7 @@ export function ensureCurrentTrackInQueue(
 
   const currentTrackPath = currentPath ?? track.path;
   const alreadyQueued = queue.some(
-    (item) => item.path === track.path || item.path === currentTrackPath
+    (item) => isSamePath(item.path, track.path) || isSamePath(item.path, currentTrackPath)
   );
   if (alreadyQueued) return { queue, startIndex };
 
@@ -127,7 +128,7 @@ export async function openCalibration(opts: OpenCalibrationOptions): Promise<voi
 
   const track =
     opts.track ??
-    opts.tracks.find((item) => item.path === built.queue[built.startIndex].path);
+    opts.tracks.find((item) => isSamePath(item.path, built.queue[built.startIndex].path));
   if (!track) return;
 
   const { queue, startIndex } = ensureCurrentTrackInQueue(

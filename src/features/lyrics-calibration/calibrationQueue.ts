@@ -1,4 +1,5 @@
 import type { AudioMetadata } from "../../types";
+import { isSamePath } from "../../lib/pathMatch";
 import type { CalibrationQueueItem } from "./types";
 
 interface BuildCalibrationQueueInput {
@@ -38,10 +39,28 @@ export function buildCalibrationQueue(input: BuildCalibrationQueueInput): {
     }));
 
   const startIndex = input.currentPath
-    ? queue.findIndex((item) => item.path === input.currentPath)
+    ? queue.findIndex((item) => isSamePath(item.path, input.currentPath))
     : -1;
 
   return { queue, startIndex: startIndex >= 0 ? startIndex : 0 };
+}
+
+/**
+ * Ventana de la cola alrededor de la pista actual. Devuelve índices
+ * `[start, end)` y nunca renderiza más de `radius * 2 + 1` entradas; cerca de
+ * los extremos desplaza la ventana para mantener el tamaño.
+ */
+export function getQueueWindow(
+  index: number,
+  length: number,
+  radius = 6
+): { start: number; end: number } {
+  if (length <= 0) return { start: 0, end: 0 };
+
+  const safeIndex = Math.min(Math.max(index, 0), length - 1);
+  const size = Math.min(length, radius * 2 + 1);
+  const start = Math.min(Math.max(0, safeIndex - radius), length - size);
+  return { start, end: start + size };
 }
 
 /** Avanza el índice de la cola sin salirse de los extremos. */

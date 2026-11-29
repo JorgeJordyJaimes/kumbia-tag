@@ -165,18 +165,18 @@ interface LyricsCalibrationState {
 │ 03  [--:--.--]    La tercera línea...    │  Verso actual            │
 │ 04  [--:--.--]    La cuarta línea...     │  "La tercera línea..."   │
 │ ...                                      │  [Marcar]  [Escuchar]    │
-│ [+ Línea]  [Pegar letra]  [Importar LRC] │  Cola: 12 / 80           │
+│ [+ Línea]  [Pegar letra]                 │  Cola: 12 / 80           │
 └──────────────────────────────────────────┴──────────────────────────┘
 ```
 
 - **Cabecera:** volver/cerrar, progreso de la cola, título y artista, estado `PENDIENTE` y botón Guardar (implementados). Los botones “Abrir en ventana” y “Abrir en segunda pantalla” son **Fase 2 y no están implementados**.
-- **Columna izquierda:** lista virtualizada de versos. Cada fila:
+- **Columna izquierda:** encabezado con `+ Línea` (añade una línea vacía al final y enfoca su campo) y `Pegar letra` (reemplaza el borrador desde el portapapeles), seguido de la lista de versos con filas memoizadas. Cada fila:
   - número y chip de tiempo (`--:--.--` si no tiene);
   - texto editable en una sola línea (o dos si el verso es largo);
   - estado (sin marcar / marcado / ancla / pasaje / nota);
   - acciones: escuchar desde este verso, marcar en el tiempo actual, ajustar ±50/±200 ms, borrar tiempo, insertar pasaje/nota, eliminar línea.
 - **Columna derecha:** transporte grande, tiempo actual, barra de búsqueda, loop A-B, velocidad (0.5×–1.5×), botón **Marcar**, “Escuchar desde aquí” y la cola. El botón “Finalizar verso” del diseño original quedó fuera de la Fase 1 y no está implementado.
-- **Cola:** lista compacta con la pista actual resaltada, anterior/siguiente y “Guardar y siguiente”. Los filtros “Todas / Con letra / Seleccionadas” del diseño original son **Fase 2 y no están implementados**; la cola actual usa la selección, las pistas visibles o la biblioteca como respaldo.
+- **Cola:** lista compacta con la pista actual resaltada, anterior/siguiente y “Guardar y siguiente”. La lista se ventanea a ±6 pistas alrededor de la actual (muestra `Mostrando X–Y de N` y el total) y el panel está memoizado para no reconstruir miles de botones en cada `timeupdate`. Los filtros “Todas / Con letra / Seleccionadas” del diseño original son **Fase 2 y no están implementados**; la cola actual usa la selección, las pistas visibles o la biblioteca como respaldo.
 - **Responsive:** ancho ≥ 1100 px, dos columnas 60/40; ancho menor, una columna con el transporte fijo arriba y la lista debajo. En la laptop se prioriza la lista y el transporte compacto.
 - **Host integrado:** se monta en un portal `fixed inset-0` sobre el layout principal, no lo desmonta. Así la tabla y el editor conservan sus cambios sin guardar. Maximizar/restaurar la ventana principal al abrir/cerrar es una mejora planificada y no está implementada.
 
@@ -188,7 +188,9 @@ La interacción principal combina texto y tiempo en la misma fila:
 - `Enter` en una fila: confirma el texto y pasa el foco a la siguiente. **No pisa un tiempo existente.**
 - En modo **Sincronizar**, si la fila no tiene tiempo, `Enter` además la marca con el tiempo actual y avanza. Si ya tiene tiempo, solo confirma el texto y avanza; para re-marcar se usa `F2`, `Ctrl+Espacio` o el botón **Marcar**, que sí sobrescriben de forma explícita.
 - En modo **Texto**, `Enter` solo confirma y avanza; no marca. En modo **Ajuste fino**, `Enter` confirma el texto; el tiempo se edita con el chip o los ±ms.
-- `Shift+Enter`: inserta una línea nueva debajo, sin tiempo.
+- `Shift+Enter`: inserta una línea nueva debajo, sin tiempo, la selecciona y enfoca su campo.
+- `+ Línea` (encabezado de la lista y estado vacío): añade una línea vacía al final y enfoca su campo; con la lista vacía crea la primera.
+- `Pegar letra` (encabezado y estado vacío): lee el portapapeles, lo interpreta como LRC o letra plana con `parseLrc`, reemplaza el borrador, selecciona la primera línea y pasa a modo `Ajuste fino` si trae tiempos o `Sincronizar` si es plana. Si hay cambios sin guardar, pide confirmación; un portapapeles vacío no hace nada.
 - `Ctrl+Enter`: guarda.
 - `Espacio`: play/pausa cuando el foco no está en un campo de texto.
 - `F2` o `Ctrl+Espacio`: marca/sobrescribe la línea seleccionada sin importar el foco; así se puede escribir y marcar sin soltar el teclado.
@@ -263,7 +265,7 @@ Esta sección es diseño de Fase 2; la aplicación actual solo ofrece la vista i
 - Nuevos:
   - `src/features/lyrics-calibration/LyricsCalibrationWorkspace.tsx`
   - `src/features/lyrics-calibration/LyricsCalibrationHost.tsx`
-  - `src/features/lyrics-calibration/LyricsCalibrationWindow.tsx`
+  - `src/features/lyrics-calibration/LyricsCalibrationWindow.tsx` (Fase 2, no implementado)
   - `src/features/lyrics-calibration/CalibrationLineRow.tsx`
   - `src/features/lyrics-calibration/CalibrationTransport.tsx`
   - `src/features/lyrics-calibration/CalibrationQueuePanel.tsx`
@@ -273,7 +275,7 @@ Esta sección es diseño de Fase 2; la aplicación actual solo ofrece la vista i
   - `src/features/lyrics-calibration/calibrationEvents.ts`
   - `src/stores/useLyricsCalibrationStore.ts`
   - `src/services/lyricsPersistence.ts`
-  - `src-tauri/src/commands/window.rs` (o ampliar `lyrics.rs`)
+  - `src-tauri/src/commands/window.rs` (o ampliar `lyrics.rs`; Fase 2, no implementado)
 - Modificados:
   - `src/App.tsx` (host integrado y rama `?calibration=1`)
   - `src/features/player/KaraokeStage.tsx` (el botón Calibrar abre el estudio y se retira el modo incrustado)
@@ -286,18 +288,18 @@ Esta sección es diseño de Fase 2; la aplicación actual solo ofrece la vista i
 
 ### 6.10. Casos límite
 
-- Pista sin letra: estado vacío con “Pegar letra”, “Importar .lrc” y transporte; se puede escribir desde cero.
+- Pista sin letra: estado vacío con `+ Línea`, `Pegar letra` y transporte; se puede escribir desde cero. El importador de archivos `.lrc` no forma parte de la Fase 1 (queda en la fase de pulido).
 - Letra plana sin timestamps: el parser actual interpola tiempos sintéticos (`synced === false`). El estudio debe tratarlos como **no marcados** (`time = -1` al cargar) para mostrar `--:--.--` y no guardar tiempos inventados; el botón “Distribuir automáticamente” es explícito (fase 3).
 - Letra con anclas, pasajes y notas: se conservan y se distinguen visualmente.
-- Letras muy largas: lista virtualizada; no se renderizan todas las filas.
+- Letras muy largas: las filas están memoizadas y la cola se ventanea alrededor de la pista actual; la virtualización fina de la letra queda para la fase de pulido.
 - Pista muy larga: transporte con seek; loop A-B; no se decodifica el audio completo en memoria.
 - Cambio de pista con cambios sin guardar: confirmación; opción “Descartar y seguir”.
-- Ventana cerrada con cambios sin guardar: confirmación; si se cierra la app, se pierde el borrador (fase 3 puede persistirlo).
-- Segunda pantalla desconectada: la ventana se mueve a la principal; no se pierde la sesión.
+- Ventana cerrada con cambios sin guardar (Fase 2): confirmación; si se cierra la app, se pierde el borrador (fase 3 puede persistirlo).
+- Segunda pantalla desconectada (Fase 2): la ventana se mueve a la principal; no se pierde la sesión.
 - Fallo de guardado o archivo de solo lectura: se mantiene `dirty` y se muestra el error.
 - Reproducción directa fallida: respaldo `read_audio_file` + Blob, igual que el reproductor.
 - Atajos: Espacio no debe capturarse dentro de un input; F2/Ctrl+Espacio sí deben funcionar en modo Sincronizar.
-- Una sola sesión: si se abre la ventana con la vista integrada abierta, se transfiere el borrador y se cierra la vista integrada.
+- Una sola sesión (Fase 2): si se abre la ventana con la vista integrada abierta, se transfiere el borrador y se cierra la vista integrada.
 
 ## 7. Pruebas
 

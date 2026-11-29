@@ -4,6 +4,7 @@ import { useLyricsCalibrationStore } from "../../stores/useLyricsCalibrationStor
 import { useLibraryStore } from "../../stores/useLibraryStore";
 import { usePlayerStore } from "../../stores/usePlayerStore";
 import { saveLyricsForTrack } from "../../services/lyricsPersistence";
+import { isSamePath } from "../../lib/pathMatch";
 import { useCalibrationAudio } from "./useCalibrationAudio";
 import { LyricsCalibrationWorkspace } from "./LyricsCalibrationWorkspace";
 import { emitCalibrationSaved } from "./calibrationEvents";
@@ -51,22 +52,33 @@ export function LyricsCalibrationHost() {
     setIsSaving(true);
     try {
       const result = await saveLyricsForTrack(session.track.path, lines);
-      if (result.ok) {
-        markSaved();
-        setError(null);
+      if (!result.ok) {
+        setError(result.error ?? "No se pudo guardar la letra");
+        return false;
+      }
+
+      markSaved();
+      setError(null);
+
+      // El archivo ya está escrito. Un fallo al refrescar la interfaz no debe
+      // convertir el guardado en un error ni bloquear «Guardar y siguiente».
+      try {
         emitCalibrationSaved({ path: session.track.path, lrc: result.lrc });
         useLibraryStore
           .getState()
           .updateTracksFromUpdates([{ path: session.track.path, lyrics: result.lrc }]);
-        if (usePlayerStore.getState().currentTrack?.path === session.track.path) {
+        if (isSamePath(usePlayerStore.getState().currentTrack?.path, session.track.path)) {
           usePlayerStore
             .getState()
             .syncTrackMetadata({ path: session.track.path, lyrics: result.lrc });
         }
-        return true;
+      } catch (sideEffectError) {
+        console.error(
+          "La letra se guardó, pero falló la actualización de la interfaz:",
+          sideEffectError
+        );
       }
-      setError(result.error ?? "No se pudo guardar la letra");
-      return false;
+      return true;
     } catch (saveError) {
       // El servicio ya devuelve `ok: false` en fallos esperados; esto cubre
       // cualquier rechazo inesperado sin cerrar el estudio.

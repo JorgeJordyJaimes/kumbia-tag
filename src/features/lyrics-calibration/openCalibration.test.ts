@@ -94,6 +94,14 @@ describe("ensureCurrentTrackInQueue", () => {
     expect(queue).toHaveLength(2);
   });
 
+  it("reconoce la pista actual con separadores normalizados", () => {
+    const queue = [queueItem("C:/musica/b.mp3")];
+    const result = ensureCurrentTrackInQueue(queue, 0, track("C:\\musica\\b.mp3"));
+
+    expect(result.queue).toBe(queue);
+    expect(result.startIndex).toBe(0);
+  });
+
   it("no toca la cola si no hay pista actual", () => {
     const queue = [queueItem("b")];
     const result = ensureCurrentTrackInQueue(queue, 0, undefined);

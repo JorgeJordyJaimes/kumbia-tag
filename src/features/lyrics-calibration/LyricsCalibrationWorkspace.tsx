@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef } from "react";
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, ClipboardPaste } from "lucide-react";
 import { useLyricsCalibrationStore } from "../../stores/useLyricsCalibrationStore";
-import { formatCalibrationTimestamp } from "./calibrationUtils";
+import { parseLrc } from "../../services/lyricsService";
+import { formatCalibrationTimestamp, loadCalibrationLines } from "./calibrationUtils";
+import { getFocusableElements, getNextFocusableIndex } from "./focusTrap";
 import { isTextInputTarget, resolveCalibrationKey } from "./calibrationKeyboard";
 import { CalibrationHeader } from "./CalibrationHeader";
 import { CalibrationLineRow } from "./CalibrationLineRow";
@@ -12,6 +14,14 @@ import type { CalibrationSession, CalibrationTransport } from "./types";
 
 /** Aviso antes de abandonar una pista con cambios sin guardar. */
 const CONFIRM_LEAVE_DIRTY = "Hay cambios sin guardar en esta pista. ¿Cambiar de pista de todos modos?";
+
+/** Aviso antes de reemplazar el borrador con la letra del portapapeles. */
+const CONFIRM_REPLACE_DIRTY =
+  "Hay cambios sin guardar en esta pista. ¿Reemplazar la letra con el texto del portapapeles?";
+
+/** Botón compacto del encabezado de la lista de letra. */
+const LIST_ACTION =
+  "inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-[10px] font-semibold text-slate-600 transition hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900 dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-slate-300 dark:hover:bg-white/[0.07] dark:hover:text-white";
 
 export interface LyricsCalibrationWorkspaceProps {
   session: CalibrationSession;
@@ -65,15 +75,78 @@ export function LyricsCalibrationWorkspace({
   const setPlayback = useLyricsCalibrationStore((s) => s.setPlayback);
   const stamp = useLyricsCalibrationStore((s) => s.stamp);
   const nudge = useLyricsCalibrationStore((s) => s.nudge);
+  const insertLine = useLyricsCalibrationStore((s) => s.insertLine);
+  const setLines = useLyricsCalibrationStore((s) => s.setLines);
   const undo = useLyricsCalibrationStore((s) => s.undo);
   const redo = useLyricsCalibrationStore((s) => s.redo);
   const commitTextEdit = useLyricsCalibrationStore((s) => s.commitTextEdit);
 
   const rootRef = useRef<HTMLDivElement | null>(null);
   const savingAndNextRef = useRef(false);
+  const openerRef = useRef<HTMLElement | null>(null);
 
   const activeLine =
     activeLineIndex >= 0 && activeLineIndex < lines.length ? lines[activeLineIndex] : null;
+
+  /**
+   * Enfoca el campo de texto de una fila en el siguiente frame, cuando React ya
+   * insertó la línea nueva en el DOM. El cursor queda al final, no seleccionado.
+   */
+  const focusLineInput = useCallback((index: number) => {
+    window.requestAnimationFrame(() => {
+      const input = rootRef.current?.querySelector<HTMLInputElement>(
+        `[data-calibration-line="${index}"] input[data-calibration-text="true"]`
+      );
+      if (!input) return;
+      input.focus();
+      const end = input.value.length;
+      input.setSelectionRange(end, end);
+    });
+  }, []);
+
+  /** Añade una línea vacía al final de la letra y la deja lista para escribir. */
+  const handleAddLine = useCallback(() => {
+    commitTextEdit();
+    const nextIndex = useLyricsCalibrationStore.getState().lines.length;
+    insertLine(nextIndex - 1);
+    setActiveLine(nextIndex);
+    focusLineInput(nextIndex);
+  }, [commitTextEdit, focusLineInput, insertLine, setActiveLine]);
+
+  /**
+   * Reemplaza el borrador con el texto del portapapeles. Acepta LRC con
+   * timestamps o letra plana; la plana queda sin marcar y en modo Sincronizar.
+   * Un portapapeles vacío (o ilegible) no cambia nada.
+   */
+  const handlePasteLyrics = useCallback(async () => {
+    if (dirty && !window.confirm(CONFIRM_REPLACE_DIRTY)) return;
+
+    let text = "";
+    try {
+      text = await navigator.clipboard.readText();
+    } catch {
+      return;
+    }
+    if (!text.trim()) return;
+
+    const parsed = parseLrc(text, duration);
+    const nextLines = loadCalibrationLines(parsed);
+    if (nextLines.length === 0) return;
+
+    commitTextEdit();
+    setLines(nextLines, true);
+    setMode(parsed.synced ? "fine" : "sync");
+    setActiveLine(0);
+    focusLineInput(0);
+  }, [
+    commitTextEdit,
+    dirty,
+    duration,
+    focusLineInput,
+    setActiveLine,
+    setLines,
+    setMode,
+  ]);
 
   const handlePlayPause = useCallback(() => {
     if (isPlaying) {
@@ -225,8 +298,16 @@ export function LyricsCalibrationWorkspace({
 
   // Al abrir, el foco entra en el portal. Si el usuario venía escribiendo en el
   // editor de fondo, sus teclas deben llegar al estudio y no a un campo oculto.
+  // Al cerrar, el foco vuelve al control que abrió el diálogo.
   useEffect(() => {
+    openerRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
     rootRef.current?.focus();
+
+    return () => {
+      const opener = openerRef.current;
+      if (opener && document.contains(opener)) opener.focus();
+    };
   }, []);
 
   // Atajos globales del estudio. Se registran en fase de captura para llegar
@@ -236,6 +317,27 @@ export function LyricsCalibrationWorkspace({
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented) return;
+
+      // El diálogo es `aria-modal`: `Tab` y `Mayús+Tab` recorren solo sus
+      // controles y vuelven al otro extremo, sin escapar al editor de fondo.
+      if (event.key === "Tab") {
+        const root = rootRef.current;
+        if (!root) return;
+
+        const focusables = getFocusableElements(root);
+        if (focusables.length === 0) {
+          event.preventDefault();
+          root.focus();
+          return;
+        }
+
+        const currentIndex = focusables.indexOf(document.activeElement as HTMLElement);
+        const nextIndex = getNextFocusableIndex(currentIndex, focusables.length, event.shiftKey);
+        event.preventDefault();
+        event.stopPropagation();
+        if (nextIndex >= 0) focusables[nextIndex].focus();
+        return;
+      }
 
       const action = resolveCalibrationKey(event);
       if (!action) return;
@@ -339,20 +441,64 @@ export function LyricsCalibrationWorkspace({
           aria-label="Letra de la pista"
           className="flex min-h-[320px] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-white/[0.08] dark:bg-[#0a0e13] min-[1100px]:min-h-0"
         >
-          <div className="flex flex-shrink-0 items-center justify-between border-b border-slate-200 px-3 py-2 dark:border-white/[0.08]">
-            <h2 className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">
-              Letra
-            </h2>
-            <span className="font-mono text-[11px] tabular-nums text-slate-400 dark:text-slate-500">
-              {lines.length} {lines.length === 1 ? "línea" : "líneas"}
-            </span>
+          <div className="flex flex-shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-3 py-2 dark:border-white/[0.08]">
+            <div className="flex items-baseline gap-2">
+              <h2 className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">
+                Letra
+              </h2>
+              <span className="font-mono text-[11px] tabular-nums text-slate-400 dark:text-slate-500">
+                {lines.length} {lines.length === 1 ? "línea" : "líneas"}
+              </span>
+            </div>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={handleAddLine}
+                title="Añadir una línea al final de la letra"
+                className={LIST_ACTION}
+              >
+                + Línea
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  void handlePasteLyrics();
+                }}
+                title="Reemplazar la letra con el texto del portapapeles"
+                className={LIST_ACTION}
+              >
+                <ClipboardPaste className="h-3 w-3" aria-hidden="true" />
+                Pegar letra
+              </button>
+            </div>
           </div>
 
           <div className="flex-1 overflow-y-auto p-1.5">
             {lines.length === 0 ? (
-              <p className="px-4 py-10 text-center text-sm text-slate-500 dark:text-slate-400">
-                Aún no hay letra para esta pista. Pega o escribe la letra para empezar.
-              </p>
+              <div className="flex flex-col items-center gap-3 px-4 py-10 text-center">
+                <p className="max-w-xs text-sm text-slate-500 dark:text-slate-400">
+                  Escribe la primera línea con + Línea o pega la letra.
+                </p>
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleAddLine}
+                    className={`${LIST_ACTION} px-2.5 py-1.5 text-[11px]`}
+                  >
+                    + Línea
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void handlePasteLyrics();
+                    }}
+                    className={`${LIST_ACTION} px-2.5 py-1.5 text-[11px]`}
+                  >
+                    <ClipboardPaste className="h-3.5 w-3.5" aria-hidden="true" />
+                    Pegar letra
+                  </button>
+                </div>
+              </div>
             ) : (
               <ul className="space-y-1">
                 {lines.map((line, lineIndex) => (

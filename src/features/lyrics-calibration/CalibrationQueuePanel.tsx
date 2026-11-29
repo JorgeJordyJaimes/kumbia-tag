@@ -1,4 +1,6 @@
+import { memo } from "react";
 import { ChevronLeft, ChevronRight, SkipForward } from "lucide-react";
+import { getQueueWindow } from "./calibrationQueue";
 import type { CalibrationQueueItem } from "./types";
 
 /** Motivo mostrado cuando la cola aún no tiene a dónde navegar. */
@@ -25,7 +27,7 @@ export interface CalibrationQueueProps {
  * navegación. No decide cuándo se puede cambiar de pista: el workspace valida
  * los cambios sin guardar y llama a `onNavigate`.
  */
-export function CalibrationQueue({
+export const CalibrationQueue = memo(function CalibrationQueue({
   queue,
   index,
   canNavigate,
@@ -37,6 +39,8 @@ export function CalibrationQueue({
   const progress = queue.length > 0 ? `${index + 1} / ${queue.length}` : "0 / 0";
   const hasPrevious = canNavigate && index > 0;
   const hasNext = canNavigate && index >= 0 && index < queue.length - 1;
+  const { start, end } = getQueueWindow(index, queue.length);
+  const visibleItems = queue.slice(start, end);
 
   return (
     <section
@@ -52,13 +56,20 @@ export function CalibrationQueue({
         </span>
       </div>
 
+      {queue.length > 0 && (
+        <p className="border-b border-slate-200 px-2.5 py-1 font-mono text-[10px] tabular-nums text-slate-400 dark:border-white/[0.08] dark:text-slate-500">
+          Mostrando {start + 1}–{end} de {queue.length}
+        </p>
+      )}
+
       {queue.length === 0 ? (
         <p className="px-3 py-4 text-center text-[11px] text-slate-500 dark:text-slate-400">
           No hay pistas en la cola.
         </p>
       ) : (
         <ul className="max-h-44 overflow-y-auto p-1">
-          {queue.map((item, itemIndex) => {
+          {visibleItems.map((item, offset) => {
+            const itemIndex = start + offset;
             const isCurrent = itemIndex === index;
             return (
               <li key={`${item.path}-${itemIndex}`}>
@@ -128,4 +139,4 @@ export function CalibrationQueue({
       </div>
     </section>
   );
-}
+});

@@ -97,7 +97,8 @@ export function resolveCalibrationKey(event: CalibrationKeyEvent): CalibrationKe
     if (event.ctrlKey && isEnter(event)) return "save";
 
     if (isF2(event) || (event.ctrlKey && isSpace(event))) return "stampOverwrite";
-    // Solo Enter pelado confirma: Shift/Meta+Enter son edición nativa.
+    // Solo Enter pelado confirma: Shift+Enter lo resuelve la fila (insertar) y
+    // Meta/Alt+Enter quedan para la edición nativa.
     if (isEnter(event) && !mod && !shift) return "commitAndAdvance";
     if (isEscape(event)) return "close";
     // El resto queda para la edición nativa del campo (Espacio, Ctrl+Z, corchetes…).
