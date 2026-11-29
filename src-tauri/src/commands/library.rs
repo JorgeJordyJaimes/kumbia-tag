@@ -452,4 +452,35 @@ mod tests {
         assert!(metas[0].has_lyrics);
         assert!(metas[0].has_cover);
     }
+
+    #[tokio::test]
+    async fn read_audio_file_devuelve_bytes_crudos() {
+        use tauri::ipc::IpcResponse;
+
+        let stamp = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0);
+        let dir = std::env::temp_dir().join(format!(
+            "kumbia-raw-{}-{}",
+            std::process::id(),
+            stamp
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("dummy.mp3");
+        std::fs::write(&path, b"raw-audio").unwrap();
+        crate::infrastructure::fs::set_library_root(&dir).unwrap();
+
+        let response = read_audio_file(path.to_string_lossy().to_string())
+            .await
+            .expect("read_audio_file");
+        match response.body().unwrap() {
+            tauri::ipc::InvokeResponseBody::Raw(bytes) => {
+                assert_eq!(bytes, b"raw-audio");
+            }
+            _ => panic!("se esperaba un cuerpo Raw"),
+        }
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

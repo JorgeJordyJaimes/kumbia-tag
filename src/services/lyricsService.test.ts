@@ -139,4 +139,19 @@ describe("readJsonWithLimit", () => {
       /demasiado grande/
     );
   });
+
+  it("rechaza por Content-Length antes de leer el cuerpo", async () => {
+    const response = {
+      headers: new Headers({
+        "content-type": "application/json",
+        "content-length": "4096",
+      }),
+      body: null,
+      text: async () => "{}",
+    } as unknown as Response;
+
+    await expect(readJsonWithLimit(response, 128)).rejects.toThrow(
+      /demasiado grande/
+    );
+  });
 });

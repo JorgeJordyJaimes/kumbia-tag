@@ -146,5 +146,7 @@ mod tests {
         assert_eq!(limits.max_image_width, Some(MAX_COVER_DIMENSION));
         assert_eq!(limits.max_image_height, Some(MAX_COVER_DIMENSION));
         assert_eq!(limits.max_alloc, Some(MAX_COVER_ALLOC_BYTES));
+        assert!(limits.check_dimensions(8000, 8000).is_ok());
+        assert!(limits.check_dimensions(9000, 9000).is_err());
     }
 }
