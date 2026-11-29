@@ -1,4 +1,5 @@
 import { ipc } from "../lib/ipc";
+import { formatTimeMmSsCc } from "../lib/timeFormat";
 
 export type LyricLineKind = "lyric" | "instrumental" | "note" | "anchor";
 
@@ -199,10 +200,7 @@ export function formatLinesToLrc(lines: LyricLine[]): string {
       parts.push(l.text);
     } else {
       const totalSec = Math.max(0, l.time);
-      const mins = Math.floor(totalSec / 60);
-      const secs = Math.floor(totalSec % 60);
-      const hundredths = Math.floor((totalSec % 1) * 100);
-      const tag = `[${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}.${String(hundredths).padStart(2, "0")}]`;
+      const tag = `[${formatTimeMmSsCc(totalSec)}]`;
       if (isAnchorLine(l) || l.text.trim() === "") {
         parts.push(tag);
       } else {

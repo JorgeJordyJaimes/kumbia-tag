@@ -64,4 +64,11 @@ describe("calibrationUtils", () => {
     expect(formatCalibrationTimestamp(83.45)).toBe("01:23.45");
     expect(formatCalibrationTimestamp(-1)).toBe("--:--.--");
   });
+
+  it("redondea centésimas y acarrea al minuto", () => {
+    expect(formatCalibrationTimestamp(1.23)).toBe("00:01.23");
+    expect(formatCalibrationTimestamp(9.95)).toBe("00:09.95");
+    expect(formatCalibrationTimestamp(10.05)).toBe("00:10.05");
+    expect(formatCalibrationTimestamp(59.999)).toBe("01:00.00");
+  });
 });

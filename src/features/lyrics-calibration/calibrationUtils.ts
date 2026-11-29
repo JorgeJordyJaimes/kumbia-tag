@@ -1,4 +1,5 @@
 import type { LyricLine, LyricsResult } from "../../services/lyricsService";
+import { formatTimeMmSsCc } from "../../lib/timeFormat";
 
 /** Tiempo centesimal: redondea a dos decimales para no arrastrar ruido binario. */
 function roundToHundredths(time: number): number {
@@ -108,12 +109,5 @@ export function getNextUnmarkedIndex(lines: LyricLine[], from: number): number {
 /** Chip de tiempo del estudio: `MM:SS.cc`, o `--:--.--` si la línea no tiene tiempo. */
 export function formatCalibrationTimestamp(time: number): string {
   if (time < 0) return "--:--.--";
-
-  const total = Math.max(0, time);
-  const minutes = Math.floor(total / 60);
-  const seconds = Math.floor(total % 60);
-  const hundredths = Math.floor((total % 1) * 100);
-
-  const pad = (value: number) => String(value).padStart(2, "0");
-  return `${pad(minutes)}:${pad(seconds)}.${pad(hundredths)}`;
+  return formatTimeMmSsCc(time);
 }

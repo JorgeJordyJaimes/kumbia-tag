@@ -96,6 +96,20 @@ describe("formatLinesToLrc", () => {
       "note",
     ]);
   });
+
+  it("redondea centésimas y acarrea al minuto", () => {
+    const lines = [1.23, 9.95, 10.05, 59.999].map((time) => ({
+      time,
+      text: "X",
+    }));
+
+    expect(formatLinesToLrc(lines).split("\n")).toEqual([
+      "[00:01.23] X",
+      "[00:09.95] X",
+      "[00:10.05] X",
+      "[01:00.00] X",
+    ]);
+  });
 });
 
 describe("isRemoteLyricsWithinLimit", () => {
