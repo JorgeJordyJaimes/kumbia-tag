@@ -33,6 +33,11 @@ const INITIAL_STATE: CalibrationAudioState = {
  * cortar lo que suena en la biblioteca. La vía normal es el protocolo `asset`
  * de Tauri; si el elemento rechaza la reproducción, se reintenta una vez con
  * un blob leído por IPC.
+ *
+ * `transport.currentTime` consulta el reloj vivo del elemento, pensado para
+ * acciones (marcar, ajustar, registrar tiempos). Los campos `currentTime`,
+ * `duration` e `isPlaying` que devuelve el hook son la copia reactiva para
+ * renderizar y pueden ir un `timeupdate` (~250 ms) por detrás.
  */
 export function useCalibrationAudio(path: string | null): {
   transport: CalibrationTransport;
@@ -198,13 +203,16 @@ export function useCalibrationAudio(path: string | null): {
     return cleanup;
   }, [path, update]);
 
+  // `currentTime` lee el reloj real del elemento para que las marcas caigan en
+  // el instante exacto aunque el último `timeupdate` tenga hasta ~250 ms de
+  // retraso. Los campos reactivos del retorno existen solo para pintar.
   const transport = useMemo<CalibrationTransport>(
     () => ({
       get isPlaying() {
         return stateRef.current.isPlaying;
       },
       get currentTime() {
-        return stateRef.current.currentTime;
+        return audioRef.current?.currentTime ?? stateRef.current.currentTime;
       },
       get duration() {
         return stateRef.current.duration;
