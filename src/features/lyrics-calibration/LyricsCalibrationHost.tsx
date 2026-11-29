@@ -1,9 +1,12 @@
 import { useCallback, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLyricsCalibrationStore } from "../../stores/useLyricsCalibrationStore";
+import { useLibraryStore } from "../../stores/useLibraryStore";
+import { usePlayerStore } from "../../stores/usePlayerStore";
 import { saveLyricsForTrack } from "../../services/lyricsPersistence";
 import { useCalibrationAudio } from "./useCalibrationAudio";
 import { LyricsCalibrationWorkspace } from "./LyricsCalibrationWorkspace";
+import { emitCalibrationSaved } from "./calibrationEvents";
 import { loadCalibrationEntry } from "./openCalibration";
 
 /**
@@ -15,8 +18,8 @@ import { loadCalibrationEntry } from "./openCalibration";
  *
  * El audio es propio del estudio (`useCalibrationAudio`), así que abrir o
  * cerrar el portal no altera la pista, la cola ni las estadísticas del
- * reproductor principal. Task 11 añade el evento de guardado y la
- * actualización de la biblioteca/editor.
+ * reproductor principal. Tras un guardado correcto, el host avisa al editor
+ * (`emitCalibrationSaved`) y refresca biblioteca y reproductor con la letra.
  */
 export function LyricsCalibrationHost() {
   const isOpen = useLyricsCalibrationStore((s) => s.isOpen);
@@ -51,6 +54,15 @@ export function LyricsCalibrationHost() {
       if (result.ok) {
         markSaved();
         setError(null);
+        emitCalibrationSaved({ path: session.track.path, lrc: result.lrc });
+        useLibraryStore
+          .getState()
+          .updateTracksFromUpdates([{ path: session.track.path, lyrics: result.lrc }]);
+        if (usePlayerStore.getState().currentTrack?.path === session.track.path) {
+          usePlayerStore
+            .getState()
+            .syncTrackMetadata({ path: session.track.path, lyrics: result.lrc });
+        }
         return true;
       }
       setError(result.error ?? "No se pudo guardar la letra");

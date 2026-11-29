@@ -34,6 +34,7 @@ import {
   chooseCalibrationMode,
   openCalibration,
 } from "../lyrics-calibration/openCalibration";
+import { onCalibrationSaved } from "../lyrics-calibration/calibrationEvents";
 
 export const MetadataEditor: React.FC = () => {
   const { tracks, selectedPaths, updateTracksFromUpdates, updateSingleTrackCover } = useLibraryStore();
@@ -75,6 +76,24 @@ export const MetadataEditor: React.FC = () => {
       setActiveInspectorTab("general");
     }
   }, [isBasicOnlyFormat, activeInspectorTab]);
+
+  // El estudio de calibración guarda la letra fuera de este formulario: al
+  // recibir el aviso se refresca el texto y se descarta su marca de sucio,
+  // sin tocar el resto de campos que el usuario tenga a medio editar.
+  const calibrationPath = current?.path;
+  useEffect(() => {
+    if (!calibrationPath) return;
+    return onCalibrationSaved((payload) => {
+      if (payload.path !== calibrationPath) return;
+      setLyrics(payload.lrc);
+      setTouchedFields((prev) => {
+        if (!prev.has("lyrics")) return prev;
+        const next = new Set(prev);
+        next.delete("lyrics");
+        return next;
+      });
+    });
+  }, [calibrationPath]);
 
   // Form state - Campos Estándar
   const [title, setTitle] = useState("");
