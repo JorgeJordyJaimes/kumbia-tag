@@ -6,7 +6,7 @@
 > **No contiene (ver):** Hitos y estado general → [roadmap.md](./roadmap.md); Decisiones técnicas → [03-arquitectura/decisiones.md](../03-arquitectura/decisiones.md); Deuda y riesgos → [problemas-conocidos.md](./problemas-conocidos.md).  
 > **Depende de:** [roadmap.md](./roadmap.md), [03-arquitectura/decisiones.md](../03-arquitectura/decisiones.md).  
 > **Entregar a otra IA para:** Retomar una recomendación concreta sin redefinir su alcance ni repetir análisis ya hechos.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-27 · **Describe la versión:** v0.7.0
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-29 · **Describe la versión:** v0.7.0
 
 ---
 
@@ -22,8 +22,9 @@ Leyenda: `[x]` implementado · `[ ]` pendiente · `[-]` descartado o diferido.
 | **4** | Instalador NSIS en español + detección de hardware | Medio-alto | `[ ]` Diferido hasta que la app esté “terminada” |
 | **5** | Motor de letras nativo (Rust) — fase 1: parsing | Alto | `[x]` Fase 1 implementada (`726313b`) |
 | **5b** | Motor de letras - fase 2: render canvas/WebGL | Alto | `[-]` No justificada en EQ-D01 (RN-D-0002) ni en EQ-L01 (RN-L-0004); reevaluar solo en un equipo nivel A real si E17 falla |
+| **6** | Red neuronal de audio para afinidad y búsqueda de cantantes (modelo opcional) | Alto | `[ ]` Pendiente · solo viabilidad evaluada; no aprobada |
 
-**Resultado actual:** 2 de 5 recomendaciones implementadas (la 5 en su fase nativa de parsing). Las otras 3 quedan guardadas para más adelante.
+**Resultado actual:** 2 de 6 recomendaciones implementadas (la 5 en su fase nativa de parsing). Las otras 4 quedan guardadas para más adelante.
 
 ---
 
@@ -81,6 +82,21 @@ Leyenda: `[x]` implementado · `[ ]` pendiente · `[-]` descartado o diferido.
 - **Riesgos de la fase 2:** duplicar el parser, costo de IPC, perder el estilo y las animaciones actuales y complejidad alta. La fase 1 evita ese riesgo porque conserva el render actual.
 - **Esfuerzo de la fase 2:** alto.
 - **Implementación:** `src-tauri/src/domain/lyrics.rs`, `src-tauri/src/commands/lyrics.rs`, `src/services/lyricsService.ts`, `src/lib/ipc.ts` y `src/stores/usePlayerStore.ts`. Ver `DEC-034`.
+
+---
+
+### [ ] 6. 🧠 Red neuronal de audio para afinidad y búsqueda de cantantes (modelo opcional)
+
+- **Estado:** `PENDIENTE` desde el 2026-11-29. **Solo se evaluó la viabilidad; no está aprobada, no está en el roadmap y no se ha iniciado.**
+- **Qué es:** analizar el audio real para encontrar similitudes que los metadatos no ven (timbre, color vocal, tonalidad, melodía y otras características acústicas), y ofrecer un top-k de posibles cantantes a partir de un fragmento de voz.
+- **Viabilidad evaluada:** no es una sola red. La recomendación es **dos codificadores** (música/timbre y voz/cantante) más **features armónicas** (chroma/tonalidad y melodía), fusionados con pesos. El codificador de voz sirve tanto para similitud de color vocal como para identificación de cantante. Empezar con modelos **preentrenados congelados** y añadir después una cabeza/proyección pequeña con aprendizaje contrastivo; no entrenar desde cero.
+- **Identificación de cantante:** es un problema **open-set con galería**, no un clasificador cerrado de N artistas. Se enrolan varios fragmentos por cantante, se calculan centroides y se devuelve top-k con similitud calibrada; si no supera un umbral, la app debe decir “no estoy seguro”. El modelo no necesita “conocer” al cantante por nombre.
+- **Integración prevista:** componente opcional y descargable (modelo + runtime ONNX) con embeddings calculados localmente; almacén de vectores separado del índice JSON actual; comando Rust con progreso/cancelación; un factor `audio_similarity` en `entityAffinity.ts`; UI en el Explorador y el Reproductor. La app normal (reproducir, etiquetar, explorar metadatos) no debe volverse más pesada ni más lenta: el análisis por lote es lo único costoso y corre en segundo plano.
+- **Qué no se debe hacer:** fijar en código pares de canciones “parecidas”. Las afinidades dependen de la biblioteca y del oyente; el modelo no contiene la biblioteca. Si se quiere un catálogo compartido, es un alcance aparte con derechos y privacidad de por medio.
+- **Stems:** la separación vocal puede mejorar el análisis de voz, pero guardar todos los stems es inviable por disco. Está pendiente verificar si Mixed in Key 12 PRO separa stems y si su formato sirve; no se ha probado.
+- **Riesgos:** calidad en cumbia peruana, vinilo, en vivo, medleys y grupos con varias voces; análisis de 6 900 pistas durante horas o días en CPU; tamaño de los modelos; licencias; falsa confianza; grupo vs. voz líder.
+- **Esfuerzo:** alto.
+- **Próximo paso:** experimento offline con 300–500 pistas, sin tocar la app, comparando modelos ligeros (p. ej. PANNs + ECAPA + chroma) y midiendo similitud y top-k de cantante con pistas apartadas. Solo si el resultado convence se escribe el diseño y se integra.
 
 ---
 

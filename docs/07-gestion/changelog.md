@@ -6,7 +6,7 @@
 > **No contiene (ver):** Hitos futuros y roadmap → [07-gestion/roadmap.md](./roadmap.md); Decisiones técnicas consolidadas → [03-arquitectura/decisiones.md](../03-arquitectura/decisiones.md).  
 > **Depende de:** [07-gestion/git.md](./git.md).  
 > **Entregar a otra IA para:** Conocer el historial de cambios recientes, redactar notas de lanzamiento o auditar la evolución del código.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-28 · **Describe la versión:** v0.7.0
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-29 · **Describe la versión:** v0.7.0
 
 ---
 
@@ -44,6 +44,10 @@
 - **Sincronización:** el barrido se ancla al tiempo real de reproducción y respeta pausa, seek y cambios de velocidad. Cada palabra se recorta por separado para que una línea partida en dos filas se pinte en orden de lectura.
 - **Controles:** selector **Animación de la Letra** en los ajustes del Reproductor y botón rápido en la barra del escenario. La preferencia se guarda en `localStorage` y el resaltado sigue siendo el predeterminado.
 - **Accesibilidad:** con `prefers-reduced-motion`, el verso se pinta completo de inmediato, sin animación.
+
+### 📝 Documentación
+
+- **Backlog:** se registra como pendiente la idea de una red neuronal de audio para afinidad musical y búsqueda de cantantes. Queda solo con viabilidad evaluada: no aprobada, no planificada y sin implementación. La ficha recomienda modelo opcional, embeddings locales y no fijar afinidades en código.
 
 ---
 
