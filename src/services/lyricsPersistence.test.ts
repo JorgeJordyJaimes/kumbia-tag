@@ -36,6 +36,20 @@ describe("saveLyricsForTrack", () => {
     expect(ipc.tags.saveTracksMetadata).not.toHaveBeenCalled();
   });
 
+  it("devuelve error si el reporte marca fallos por archivo", async () => {
+    vi.mocked(ipc.tags.saveTracksMetadata).mockResolvedValue({
+      total: 1,
+      succeeded: 0,
+      failed: 1,
+      errors: [{ path: "/musica/a.mp3", error: "solo lectura" }],
+    });
+    const result = await saveLyricsForTrack("/musica/a.mp3", [
+      { time: 1, text: "Hola" },
+    ]);
+    expect(result.ok).toBe(false);
+    expect(result.error).toContain("solo lectura");
+  });
+
   it("devuelve error si el guardado falla", async () => {
     vi.mocked(ipc.tags.saveTracksMetadata).mockRejectedValue(new Error("solo lectura"));
     const result = await saveLyricsForTrack("/musica/a.mp3", [{ time: 1, text: "Hola" }]);

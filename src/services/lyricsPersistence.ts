@@ -23,7 +23,14 @@ export async function saveLyricsForTrack(
   const lrc = formatLinesToLrc(lines);
 
   try {
-    await ipc.tags.saveTracksMetadata([{ path, lyrics: lrc }]);
+    const report = await ipc.tags.saveTracksMetadata([{ path, lyrics: lrc }]);
+    if (report.failed > 0) {
+      return {
+        ok: false,
+        lrc,
+        error: report.errors[0]?.error ?? "No se pudo guardar la letra",
+      };
+    }
     return { ok: true, lrc };
   } catch (error) {
     return { ok: false, lrc, error: String(error) };
