@@ -9,6 +9,7 @@ import { PlayerView } from "./features/player/PlayerView";
 import { AnalyzerModal } from "./features/dsp-analyzer/AnalyzerModal";
 import { BatchRenamerModal } from "./features/batch-renamer/BatchRenamerModal";
 import { EqualizerModal } from "./features/equalizer/EqualizerModal";
+import { LyricsCalibrationHost } from "./features/lyrics-calibration/LyricsCalibrationHost";
 import { PerfDebugPanel } from "./components/PerfDebugPanel";
 import { useLibraryStore } from "./stores/useLibraryStore";
 import { useTaskQueueStore } from "./stores/useTaskQueueStore";
@@ -181,6 +182,9 @@ export function App() {
 
       {/* Ecualizador Gráfico de 20 Bandas AIMP */}
       <EqualizerModal />
+
+      {/* Estudio de Calibración de Letras: portal a pantalla completa */}
+      <LyricsCalibrationHost />
 
       {/* Panel de Telemetría y Experimentos A/B (Ctrl+Shift+P) */}
       <PerfDebugPanel />

@@ -1,0 +1,74 @@
+import { useCallback, useState } from "react";
+import { createPortal } from "react-dom";
+import { useLyricsCalibrationStore } from "../../stores/useLyricsCalibrationStore";
+import { saveLyricsForTrack } from "../../services/lyricsPersistence";
+import { useCalibrationAudio } from "./useCalibrationAudio";
+import { LyricsCalibrationWorkspace } from "./LyricsCalibrationWorkspace";
+
+/**
+ * Host integrado del estudio de calibración.
+ *
+ * Monta la superficie en un portal a pantalla completa sobre el layout
+ * principal, sin desmontar `TrackTable` ni `MetadataEditor`: la tabla y el
+ * editor conservan sus cambios sin guardar mientras el estudio está abierto.
+ *
+ * El audio es propio del estudio (`useCalibrationAudio`), así que abrir o
+ * cerrar el portal no altera la pista, la cola ni las estadísticas del
+ * reproductor principal. Task 11 añade el evento de guardado y la
+ * actualización de la biblioteca/editor.
+ */
+export function LyricsCalibrationHost() {
+  const isOpen = useLyricsCalibrationStore((s) => s.isOpen);
+  const session = useLyricsCalibrationStore((s) => s.session);
+  const dirty = useLyricsCalibrationStore((s) => s.dirty);
+  const error = useLyricsCalibrationStore((s) => s.error);
+  const close = useLyricsCalibrationStore((s) => s.close);
+  const markSaved = useLyricsCalibrationStore((s) => s.markSaved);
+  const setError = useLyricsCalibrationStore((s) => s.setError);
+
+  const [isSaving, setIsSaving] = useState(false);
+
+  const { transport, currentTime, duration, isPlaying, rate, error: audioError } =
+    useCalibrationAudio(session?.track.path ?? null);
+
+  const handleClose = useCallback(() => {
+    if (dirty && !window.confirm("Hay cambios sin guardar. ¿Cerrar el estudio?")) return;
+    close();
+  }, [close, dirty]);
+
+  const handleSave = useCallback(async () => {
+    if (!session || isSaving) return;
+
+    const lines = useLyricsCalibrationStore.getState().lines;
+    setIsSaving(true);
+    try {
+      const result = await saveLyricsForTrack(session.track.path, lines);
+      if (result.ok) {
+        markSaved();
+        setError(null);
+      } else {
+        setError(result.error ?? "No se pudo guardar la letra");
+      }
+    } finally {
+      setIsSaving(false);
+    }
+  }, [isSaving, markSaved, session, setError]);
+
+  if (!isOpen || !session) return null;
+
+  return createPortal(
+    <LyricsCalibrationWorkspace
+      session={session}
+      transport={transport}
+      currentTime={currentTime}
+      duration={duration}
+      isPlaying={isPlaying}
+      rate={rate}
+      isSaving={isSaving}
+      error={error ?? audioError}
+      onSave={handleSave}
+      onClose={handleClose}
+    />,
+    document.body
+  );
+}
