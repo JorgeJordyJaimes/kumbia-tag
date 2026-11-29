@@ -4,6 +4,7 @@ import { useLyricsCalibrationStore } from "../../stores/useLyricsCalibrationStor
 import { saveLyricsForTrack } from "../../services/lyricsPersistence";
 import { useCalibrationAudio } from "./useCalibrationAudio";
 import { LyricsCalibrationWorkspace } from "./LyricsCalibrationWorkspace";
+import { loadCalibrationEntry } from "./openCalibration";
 
 /**
  * Host integrado del estudio de calibración.
@@ -37,9 +38,11 @@ export function LyricsCalibrationHost() {
     close();
   }, [close, dirty]);
 
-  const handleSave = useCallback(async () => {
+  const handleSave = useCallback(async (): Promise<boolean> => {
     const { session, dirty, lines } = useLyricsCalibrationStore.getState();
-    if (!session || !dirty || savingRef.current) return;
+    if (!session) return false;
+    if (!dirty) return true;
+    if (savingRef.current) return false;
 
     savingRef.current = true;
     setIsSaving(true);
@@ -48,18 +51,27 @@ export function LyricsCalibrationHost() {
       if (result.ok) {
         markSaved();
         setError(null);
-      } else {
-        setError(result.error ?? "No se pudo guardar la letra");
+        return true;
       }
+      setError(result.error ?? "No se pudo guardar la letra");
+      return false;
     } catch (saveError) {
       // El servicio ya devuelve `ok: false` en fallos esperados; esto cubre
       // cualquier rechazo inesperado sin cerrar el estudio.
       setError(String(saveError));
+      return false;
     } finally {
       savingRef.current = false;
       setIsSaving(false);
     }
   }, [markSaved, setError]);
+
+  // La cola del workspace pide cambiar de pista: se lee bajo demanda y se
+  // reemplaza la sesión conservando el estudio abierto.
+  const handleNavigate = useCallback((index: number) => {
+    const current = useLyricsCalibrationStore.getState().session;
+    if (current) void loadCalibrationEntry(current.queue, index);
+  }, []);
 
   if (!isOpen || !session) return null;
 
@@ -75,6 +87,7 @@ export function LyricsCalibrationHost() {
       error={error ?? audioError}
       onSave={handleSave}
       onClose={handleClose}
+      onNavigate={handleNavigate}
     />,
     document.body
   );

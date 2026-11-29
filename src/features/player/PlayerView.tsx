@@ -36,6 +36,8 @@ import { KARAOKE_PALETTES } from "./KaraokeAuroraBackground";
 import { KARAOKE_LYRIC_COLORS } from "./lyricColors";
 import { useShallow } from "zustand/react/shallow";
 import type { LyricLine } from "../../services/lyricsService";
+import { openCalibration } from "../lyrics-calibration/openCalibration";
+import type { CalibrationMode } from "../lyrics-calibration/types";
 
 const EMPTY_LINES: LyricLine[] = [];
 
@@ -58,7 +60,6 @@ export const PlayerView: React.FC = () => {
     activeLyricIndex,
     fetchLyricsOnline,
     isLoadingLyrics,
-    setKaraokeStageMode,
   } = usePlayerStore(
     useShallow((s) => ({
       currentTrack: s.currentTrack,
@@ -76,7 +77,6 @@ export const PlayerView: React.FC = () => {
       activeLyricIndex: s.activeLyricIndex,
       fetchLyricsOnline: s.fetchLyricsOnline,
       isLoadingLyrics: s.isLoadingLyrics,
-      setKaraokeStageMode: s.setKaraokeStageMode,
     }))
   );
 
@@ -225,6 +225,20 @@ export const PlayerView: React.FC = () => {
     : queueIndex >= 0 && nextTrack
     ? String(queueIndex + 2).padStart(2, "0")
     : "02";
+
+  // Abre el estudio de calibración a pantalla completa en el modo pedido.
+  // El reproductor principal se pausa dentro de `openCalibration`.
+  const openCalibrationStudio = (mode: CalibrationMode) => {
+    setShowToolsDrawer(false);
+    void openCalibration({
+      tracks: useLibraryStore.getState().tracks,
+      visiblePaths: useLibraryStore.getState().orderedVisiblePaths,
+      currentPath: usePlayerStore.getState().currentTrack?.path,
+      track: usePlayerStore.getState().currentTrack ?? undefined,
+      initialLyrics: usePlayerStore.getState().lyrics?.raw,
+      mode,
+    });
+  };
 
   return (
     <div className="relative flex-1 w-full h-full flex overflow-hidden bg-[#050505] text-slate-100 select-none">
@@ -1162,10 +1176,7 @@ export const PlayerView: React.FC = () => {
                   {/* Botón Modo Edición Milimétrica */}
                   <button
                     type="button"
-                    onClick={() => {
-                      setKaraokeStageMode("edit");
-                      setShowToolsDrawer(false);
-                    }}
+                    onClick={() => openCalibrationStudio("fine")}
                     disabled={!lyrics || lyrics.lines.length === 0}
                     className="w-full flex items-center justify-between p-3 rounded-xl bg-white dark:bg-black/40 border border-slate-200 dark:border-white/10 text-slate-800 dark:text-slate-200 hover:border-sky-500/50 hover:bg-sky-50 dark:hover:bg-sky-950/20 transition active:scale-98 disabled:opacity-40 text-left group"
                   >
@@ -1187,10 +1198,7 @@ export const PlayerView: React.FC = () => {
                   {/* Botón Grabar al Vuelo con Espacio */}
                   <button
                     type="button"
-                    onClick={() => {
-                      setKaraokeStageMode("tap_record");
-                      setShowToolsDrawer(false);
-                    }}
+                    onClick={() => openCalibrationStudio("sync")}
                     disabled={!lyrics || lyrics.lines.length === 0}
                     className="w-full flex items-center justify-between p-3 rounded-xl bg-white dark:bg-black/40 border border-slate-200 dark:border-white/10 text-slate-800 dark:text-slate-200 hover:border-emerald-500/50 hover:bg-emerald-50 dark:hover:bg-emerald-950/20 transition active:scale-98 disabled:opacity-40 text-left group"
                   >

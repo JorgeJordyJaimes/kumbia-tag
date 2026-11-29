@@ -13,6 +13,7 @@ import {
   UploadCloud,
   Maximize2,
   Zap,
+  AudioLines,
 } from "lucide-react";
 import { ExpandedTextModal } from "./ExpandedTextModal";
 import { parseMikComment } from "../discrepancy-analyzer/mikCommentCleaner";
@@ -28,6 +29,11 @@ import { useTauriEvent } from "../../hooks/useTauriEvent";
 import { readTextFileWithEncodingFallback } from "../../lib/fileEncoding";
 import { ipc, IPC_EVENTS } from "../../lib/ipc";
 import { getCommonBool, getCommonValue } from "./fieldUtils";
+import { parseLrc } from "../../services/lyricsService";
+import {
+  chooseCalibrationMode,
+  openCalibration,
+} from "../lyrics-calibration/openCalibration";
 
 export const MetadataEditor: React.FC = () => {
   const { tracks, selectedPaths, updateTracksFromUpdates, updateSingleTrackCover } = useLibraryStore();
@@ -1181,7 +1187,7 @@ export const MetadataEditor: React.FC = () => {
                       </span>
                     )}
                   </div>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-1.5 flex-wrap justify-end">
                     <label
                       className="text-[10px] text-slate-600 dark:text-slate-300 hover:text-sky-600 dark:hover:text-sky-300 flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/[0.06] hover:bg-slate-200 dark:hover:bg-white/10 border border-slate-300 dark:border-white/10 cursor-pointer transition active:translate-y-[1px]"
                       title="Importar archivo .txt o .lrc con la letra de la canción"
@@ -1205,6 +1211,29 @@ export const MetadataEditor: React.FC = () => {
                       <Maximize2 className="w-3 h-3 text-emerald-500" />
                       <span>Expandir</span>
                     </button>
+
+                    {isSingle && current && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void openCalibration({
+                            tracks,
+                            selectedPaths,
+                            currentPath: current.path,
+                            track: current,
+                            initialLyrics: lyrics,
+                            mode: chooseCalibrationMode(
+                              parseLrc(lyrics, current.duration_secs)
+                            ),
+                          });
+                        }}
+                        className="text-[10px] text-slate-600 dark:text-slate-300 hover:text-sky-600 dark:hover:text-sky-300 flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/[0.06] hover:bg-slate-200 dark:hover:bg-white/10 border border-slate-300 dark:border-white/10 transition active:translate-y-[1px]"
+                        title="Abrir el estudio de calibración de letras a pantalla completa con esta pista"
+                      >
+                        <AudioLines className="w-3 h-3 text-sky-500" />
+                        <span>Calibrar letra</span>
+                      </button>
+                    )}
 
                     {lyrics && (
                       <button
