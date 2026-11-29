@@ -90,7 +90,7 @@ src-tauri/src/
     ├── tags/               # id3, flac, mp4, wma y registro de adaptadores
     ├── dsp/                # decoder (symphonia), tempo (FFT/autocorrelación), key
     ├── cover_thumb.rs      # miniaturas JPEG 256 px cacheadas por hash
-    └── fs/                 # security.rs (validación/límites) y file_renamer.rs
+    └── fs/                 # security.rs (validación/límites), allowlist.rs (raíces) y file_renamer.rs
 ```
 
 ### 3.2. Capa de presentación (`src/`)

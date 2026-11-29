@@ -22,7 +22,10 @@
 - **Audio de respaldo:** `read_audio_file` devuelve bytes crudos (`tauri::ipc::Response`) en lugar de `number[]`; la webview ya no materializa un arreglo JSON gigante.
 - **Solo lectura:** el guardado restaura el atributo original del archivo aunque la escritura falle.
 - **Carátula de carpeta:** quitar la portada incrustada ya no borra `cover.jpg`, `folder.jpg`, `cover.png` ni `folder.png` del directorio; solo se retira el arte embebido, para no destruir archivos compartidos que la app no creó.
-- **Pruebas:** 19 archivos y 153 casos de frontend; 30 de Rust.
+- **Raíces de biblioteca:** `scan_directory`/`load_library_stream` registran la raíz canónica; las lecturas, escrituras, renombrados y análisis fuera de las raíces cargadas se rechazan. Se conservan hasta 8 raíces para colas antiguas.
+- **Alcance `asset`:** el protocolo arranca sin scope estático y se amplía solo a la carpeta cargada (`allow_directory`), en lugar de `**` y `C:`–`H:`.
+- **Índice:** tope de 256 MB al cargar, rechazo de `relative_path` absolutos o con `..`, guardado serializado con mutex y fallback a un directorio temporal del usuario si falta `LOCALAPPDATA`.
+- **Pruebas:** 19 archivos y 153 casos de frontend; 32 de Rust.
 
 ### 🎯 Karaoke — Fin de Barrido por Verso
 

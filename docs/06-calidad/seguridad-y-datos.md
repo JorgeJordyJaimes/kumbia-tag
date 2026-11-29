@@ -84,6 +84,12 @@ A raíz de la auditoría de seguridad del codebase, se formalizaron las siguient
    - Si el archivo estaba marcado como solo lectura, se retira temporalmente para escribir y se restaura el atributo original después, incluso si la escritura falla.
 10. **Sin Borrado de Carátulas de Carpeta:**
    - Al quitar la portada incrustada solo se elimina el arte del tag. La app ya no borra `cover.jpg`, `folder.jpg`, `cover.png` ni `folder.png` del directorio, porque pueden pertenecer a otros álbumes o al usuario.
+11. **Allowlist de Raíces de Biblioteca (`infrastructure/fs/allowlist.rs`):**
+   - `scan_directory` y `load_library_stream` registran la raíz canónica. Las lecturas de audio/carátulas, guardados de tags, renombrados y análisis DSP exigen que la ruta resuelta quede dentro de una raíz registrada; si no, se rechazan antes de tocar disco.
+12. **Alcance `asset` Restringido a la Biblioteca:**
+   - El protocolo de activos arranca sin scope estático. Al cargar una carpeta se amplía exclusivamente esa raíz con `allow_directory`; ya no se expone `**` ni `C:`–`H:` a la webview.
+13. **Validación del Índice (`app/library_index.rs`):**
+   - Tope de 256 MB al deserializar, rechazo de rutas relativas absolutas o con `..`, guardado serializado con mutex (el temporal es fijo) y fallback a un directorio temporal del usuario si `LOCALAPPDATA` no está disponible.
 
 ---
 
