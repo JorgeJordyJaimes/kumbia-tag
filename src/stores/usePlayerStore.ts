@@ -12,6 +12,7 @@ import {
 } from "../services/lyricsService";
 import { useStatsStore } from "./useStatsStore";
 import { ipc } from "../lib/ipc";
+import { saveLyricsForTrack } from "../services/lyricsPersistence";
 import {
   initEqualizerEngine,
   updateEqualizerGains,
@@ -681,28 +682,25 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
       currentTrack.lyrics = lrcContent;
       currentTrack.has_lyrics = true;
 
-      // 2. Persistir permanentemente en archivo físico a través de Tauri IPC
-      try {
-        await ipc.tags.saveTracksMetadata([
-          {
-            path: currentTrack.path,
-            lyrics: lrcContent,
-          },
-        ]);
-
-        // 3. Actualizar la biblioteca local en Zustand
-        const { useLibraryStore } = await import("./useLibraryStore");
-        useLibraryStore.getState().updateTracksFromUpdates([
-          {
-            path: currentTrack.path,
-            lyrics: lrcContent,
-          },
-        ]);
-        return true;
-      } catch (err) {
-        console.error("Error al guardar letras sincronizadas en disco:", err);
+      // 2. Persistir permanentemente en archivo físico a través del servicio
+      const result = await saveLyricsForTrack(currentTrack.path, lines);
+      if (!result.ok) {
+        console.error(
+          "Error al guardar letras sincronizadas en disco:",
+          result.error
+        );
         return false;
       }
+
+      // 3. Actualizar la biblioteca local en Zustand
+      const { useLibraryStore } = await import("./useLibraryStore");
+      useLibraryStore.getState().updateTracksFromUpdates([
+        {
+          path: currentTrack.path,
+          lyrics: lrcContent,
+        },
+      ]);
+      return true;
     },
 
     getFrequencyData: () => {
