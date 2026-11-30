@@ -160,22 +160,21 @@ interface LyricsCalibrationState {
 ┌─────────────────────────────────────────────────────────────────────┐
 │ ← Volver   12 / 80   Título — Artista        Guardar   Abrir ventana │
 ├──────────────────────────────────────────┬──────────────────────────┤
-│ 01  [00:12.40] ✓  La primera línea...    │  ▶  00:12.40 / 03:45     │
-│ 02  [00:18.10] ✓  La segunda línea...    │  [Loop A-B]  [0.75×]     │
-│ 03  [--:--.--]    La tercera línea...    │  Verso actual            │
-│ 04  [--:--.--]    La cuarta línea...     │  "La tercera línea..."   │
-│ ...                                      │  [Marcar]  [Escuchar]    │
-│ [+ Línea]  [Pegar letra]                 │  Cola: 12 / 80           │
+│ 01  [In 00:12.40] [Fin 00:18.10]  La primera... │  ▶  00:12.40 / 03:45     │
+│ 02  [In 00:18.10] [Fin --:--.--]  La segunda... │  [Loop A-B]  [0.75×]     │
+│ 03  [In --:--.--] [Fin --:--.--]  La tercera... │  Verso actual            │
+│ ...                                             │  [Marcar inicio] [Marcar final] │
+│ [+ Línea] [Pegar letra] [Borrar timestamps]     │  Cola: 12 / 80           │
 └──────────────────────────────────────────┴──────────────────────────┘
 ```
 
 - **Cabecera:** volver/cerrar, progreso de la cola, título y artista, estado `PENDIENTE` y botón Guardar (implementados). Los botones “Abrir en ventana” y “Abrir en segunda pantalla” son **Fase 2 y no están implementados**.
-- **Columna izquierda:** encabezado con `+ Línea` (añade una línea vacía al final y enfoca su campo) y `Pegar letra` (reemplaza el borrador desde el portapapeles), seguido de la lista de versos con filas memoizadas. Cada fila:
-  - número y chip de tiempo (`--:--.--` si no tiene);
+- **Columna izquierda:** encabezado con `+ Línea` (añade una línea vacía al final y enfoca su campo), `Pegar letra` (reemplaza el borrador desde el portapapeles) y `Borrar timestamps` (confirmación; conserva el texto y borra todos los inicios/finales del borrador), seguido de la lista de versos con filas memoizadas. Cada fila:
+  - número y **dos chips**: inicio y final (`--:--.--` cuando faltan);
   - texto editable en una sola línea (o dos si el verso es largo);
-  - estado (sin marcar / marcado / ancla / pasaje / nota);
-  - acciones: escuchar desde este verso, marcar en el tiempo actual, ajustar ±50/±200 ms, borrar tiempo, insertar pasaje/nota, eliminar línea.
-- **Columna derecha:** transporte grande, tiempo actual, barra de búsqueda, loop A-B, velocidad (0.5×–1.5×), botón **Marcar**, “Escuchar desde aquí” y la cola. El botón “Finalizar verso” del diseño original quedó fuera de la Fase 1 y no está implementado.
+  - estado (sin marcar / inicio / final / completa / ancla / pasaje / nota);
+  - acciones: escuchar desde este verso, marcar inicio, marcar final, ajustar el inicio ±50 ms, borrar ambos tiempos, insertar pasaje/nota **justo debajo de la fila** y eliminar línea.
+- **Columna derecha:** transporte grande, tiempo actual, barra de búsqueda, loop A-B, velocidad (0.5×–1.5×), botones **Marcar inicio** y **Marcar final** (ambos avanzan a la siguiente línea) y la cola. Los botones pequeños de la fila permiten marcar inicio/final sin avanzar. El botón “Finalizar verso” del diseño original quedó fuera de la Fase 1 y no está implementado.
 - **Cola:** lista compacta con la pista actual resaltada, anterior/siguiente y “Guardar y siguiente”. La lista se ventanea a ±6 pistas alrededor de la actual (muestra `Mostrando X–Y de N` y el total) y el panel está memoizado para no reconstruir miles de botones en cada `timeupdate`. Los filtros “Todas / Con letra / Seleccionadas” del diseño original son **Fase 2 y no están implementados**; la cola actual usa la selección, las pistas visibles o la biblioteca como respaldo.
 - **Responsive:** ancho ≥ 1100 px, dos columnas 60/40; ancho menor, una columna con el transporte fijo arriba y la lista debajo. En la laptop se prioriza la lista y el transporte compacto.
 - **Host integrado:** se monta en un portal `fixed inset-0` sobre el layout principal, no lo desmonta. Así la tabla y el editor conservan sus cambios sin guardar. Maximizar/restaurar la ventana principal al abrir/cerrar es una mejora planificada y no está implementada.
@@ -186,14 +185,17 @@ La interacción principal combina texto y tiempo en la misma fila:
 
 - Al escribir en una fila, el texto se actualiza en el draft y conserva su tiempo.
 - `Enter` en una fila: confirma el texto y pasa el foco a la siguiente. **No pisa un tiempo existente.**
-- En modo **Sincronizar**, si la fila no tiene tiempo, `Enter` además la marca con el tiempo actual y avanza. Si ya tiene tiempo, solo confirma el texto y avanza; para re-marcar se usa `F2`, `Ctrl+Espacio` o el botón **Marcar**, que sí sobrescriben de forma explícita.
-- En modo **Texto**, `Enter` solo confirma y avanza; no marca. En modo **Ajuste fino**, `Enter` confirma el texto; el tiempo se edita con el chip o los ±ms.
+- En modo **Sincronizar**, si la fila no tiene tiempo, `Enter` además marca el **inicio** con el tiempo actual y avanza. Si ya tiene tiempo, solo confirma el texto y avanza; para re-marcar el inicio se usa `F2`, `Ctrl+Espacio` o el botón `Inicio` de la fila.
+- En modo **Texto**, `Enter` solo confirma y avanza; no marca. En modo **Ajuste fino**, `Enter` confirma el texto; los tiempos se editan con los chips o los ±ms.
+- `Marcar inicio` y `Marcar final` son los dos botones grandes del transporte; ambos usan el tiempo vivo del audio y **avanzan a la siguiente línea**. `Marcar final` requiere que la línea tenga inicio. Los botones pequeños `Inicio`/`Final` de cada fila marcan el mismo extremo sin avanzar, para completar una línea sin volver a seleccionarla.
+- El final de cada línea se guarda como un ancla `[mm:ss.cc]` inmediatamente después de su línea; al cargar, `loadCalibrationLines` pliega ese ancla en `endTime` para que la fila muestre inicio y final juntos.
 - `Shift+Enter`: inserta una línea nueva debajo, sin tiempo, la selecciona y enfoca su campo.
 - `+ Línea` (encabezado de la lista y estado vacío): añade una línea vacía al final y enfoca su campo; con la lista vacía crea la primera.
 - `Pegar letra` (encabezado y estado vacío): lee el portapapeles, lo interpreta como LRC o letra plana con `parseLrc`, reemplaza el borrador, selecciona la primera línea y pasa a modo `Ajuste fino` si trae tiempos o `Sincronizar` si es plana. Si hay cambios sin guardar, pide confirmación; un portapapeles vacío no hace nada.
+- `Borrar timestamps` (encabezado de la lista): pide confirmación y borra todos los inicios y finales del borrador, conservando texto y estructura; `Guardar` persiste el cambio.
 - `Ctrl+Enter`: guarda.
 - `Espacio`: play/pausa cuando el foco no está en un campo de texto.
-- `F2` o `Ctrl+Espacio`: marca/sobrescribe la línea seleccionada sin importar el foco; así se puede escribir y marcar sin soltar el teclado.
+- `F2` o `Ctrl+Espacio`: marca/sobrescribe el **inicio** de la línea seleccionada sin importar el foco; así se puede escribir y marcar sin soltar el teclado.
 - `Ctrl+Z` / `Ctrl+Shift+Z`: deshacer/rehacer. Se guarda **un snapshot por acción discreta** (marcar, ajustar, insertar/eliminar, pegar/importar); el texto se agrupa por campo al salir o tras 500 ms de inactividad. Dentro de un input, `Ctrl+Z` es el undo nativo del texto; fuera del input, el de la sesión.
 - `[` / `]`: −50 / +50 ms; `Shift+[` / `Shift+]`: −200 / +200 ms.
 - `L`: loop del verso actual; `Esc`: salir del modo o cerrar con confirmación si hay cambios.
@@ -290,7 +292,7 @@ Esta sección es diseño de Fase 2; la aplicación actual solo ofrece la vista i
 
 - Pista sin letra: estado vacío con `+ Línea`, `Pegar letra` y transporte; se puede escribir desde cero. El importador de archivos `.lrc` no forma parte de la Fase 1 (queda en la fase de pulido).
 - Letra plana sin timestamps: el parser actual interpola tiempos sintéticos (`synced === false`). El estudio debe tratarlos como **no marcados** (`time = -1` al cargar) para mostrar `--:--.--` y no guardar tiempos inventados; el botón “Distribuir automáticamente” es explícito (fase 3).
-- Letra con anclas, pasajes y notas: se conservan y se distinguen visualmente.
+- Letra con anclas, pasajes y notas: las anclas que siguen a un verso se pliegan en su `endTime` y se vuelven a serializar al guardar; pasajes y notas se conservan y se distinguen visualmente. Un final sin inicio no se escribe en el LRC.
 - Letras muy largas: las filas están memoizadas y la cola se ventanea alrededor de la pista actual; la virtualización fina de la letra queda para la fase de pulido.
 - Pista muy larga: transporte con seek; loop A-B; no se decodifica el audio completo en memoria.
 - Cambio de pista con cambios sin guardar: confirmación; opción “Descartar y seguir”.

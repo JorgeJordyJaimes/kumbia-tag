@@ -5,6 +5,8 @@ export type LyricLineKind = "lyric" | "instrumental" | "note" | "anchor";
 
 export interface LyricLine {
   time: number; // in seconds (-1 for plain un-timed lines)
+  /** Fin opcional en segundos; se serializa como una línea ancla `[mm:ss.cc]`. */
+  endTime?: number;
   text: string;
   isStanzaStart?: boolean;
   kind?: LyricLineKind;
@@ -205,6 +207,15 @@ export function formatLinesToLrc(lines: LyricLine[]): string {
         parts.push(tag);
       } else {
         parts.push(`${tag} ${l.text}`);
+        // El fin de una línea se guarda como un ancla inmediatamente después,
+        // que es el formato que ya entiende el parser y el visor de karaoke.
+        if (
+          typeof l.endTime === "number" &&
+          Number.isFinite(l.endTime) &&
+          l.endTime >= totalSec
+        ) {
+          parts.push(`[${formatTimeMmSsCc(Math.max(0, l.endTime))}]`);
+        }
       }
     }
   }

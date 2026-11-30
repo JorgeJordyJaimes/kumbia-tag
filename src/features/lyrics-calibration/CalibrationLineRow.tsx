@@ -1,10 +1,10 @@
 import { memo, useCallback, useEffect, useRef, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
-import { Eraser, Minus, Music, Play, Plus, StickyNote, Tag, Trash2 } from "lucide-react";
+import { Eraser, Flag, Minus, Music, Play, Plus, StickyNote, Tag, Trash2 } from "lucide-react";
 import type { LyricLine, LyricLineKind } from "../../services/lyricsService";
 import { useLyricsCalibrationStore } from "../../stores/useLyricsCalibrationStore";
 import { parseTimestampInput } from "../player/karaokeUtils";
-import { formatCalibrationTimestamp } from "./calibrationUtils";
+import { formatCalibrationTimestamp, insertMarkerAfter } from "./calibrationUtils";
 import type { CalibrationMode, CalibrationTransport } from "./types";
 
 /** Ajuste fino de cada botón de nudge, en segundos. */
@@ -29,7 +29,10 @@ function lineStatusLabel(line: LyricLine): string {
   if (line.kind === "instrumental") return "Instrumental";
   if (line.kind === "note") return "Nota";
   if (line.kind === "anchor") return "Ancla";
-  return line.time >= 0 ? "Marcada" : "Sin marcar";
+  if (line.time >= 0 && line.endTime !== undefined) return "Completa";
+  if (line.time >= 0) return "Inicio";
+  if (line.endTime !== undefined) return "Final";
+  return "Sin marcar";
 }
 
 export interface CalibrationLineRowProps {
@@ -60,6 +63,7 @@ export const CalibrationLineRow = memo(function CalibrationLineRow({
   const commitTextEdit = useLyricsCalibrationStore((s) => s.commitTextEdit);
   const setLines = useLyricsCalibrationStore((s) => s.setLines);
   const stamp = useLyricsCalibrationStore((s) => s.stamp);
+  const stampEnd = useLyricsCalibrationStore((s) => s.stampEnd);
   const nudge = useLyricsCalibrationStore((s) => s.nudge);
   const clearTime = useLyricsCalibrationStore((s) => s.clearTime);
   const insertLine = useLyricsCalibrationStore((s) => s.insertLine);
@@ -67,7 +71,7 @@ export const CalibrationLineRow = memo(function CalibrationLineRow({
 
   const rowRef = useRef<HTMLLIElement | null>(null);
   const timeInputRef = useRef<HTMLInputElement | null>(null);
-  const [editingTime, setEditingTime] = useState(false);
+  const [editingTime, setEditingTime] = useState<"start" | "end" | null>(null);
   const [timeDraft, setTimeDraft] = useState("");
 
   useEffect(() => {
@@ -170,21 +174,28 @@ export const CalibrationLineRow = memo(function CalibrationLineRow({
 
   // --- Edición del tiempo --------------------------------------------------
 
-  const startTimeEdit = useCallback(() => {
-    commitTextEdit();
-    selectThisLine();
-    setTimeDraft(line.time >= 0 ? formatCalibrationTimestamp(line.time) : "");
-    setEditingTime(true);
-  }, [commitTextEdit, line.time, selectThisLine]);
+  const startTimeEdit = useCallback(
+    (target: "start" | "end") => {
+      commitTextEdit();
+      selectThisLine();
+      const value = target === "start" ? line.time : line.endTime ?? -1;
+      setTimeDraft(value >= 0 ? formatCalibrationTimestamp(value) : "");
+      setEditingTime(target);
+    },
+    [commitTextEdit, line.endTime, line.time, selectThisLine]
+  );
 
   const applyTimeDraft = useCallback(() => {
     const seconds = parseTimestampInput(timeDraft);
-    if (seconds >= 0) {
+    if (seconds >= 0 && editingTime === "start") {
       commitTextEdit();
       stamp(index, seconds, true);
+    } else if (seconds >= 0 && editingTime === "end") {
+      commitTextEdit();
+      stampEnd(index, seconds);
     }
-    setEditingTime(false);
-  }, [commitTextEdit, index, stamp, timeDraft]);
+    setEditingTime(null);
+  }, [commitTextEdit, editingTime, index, stamp, stampEnd, timeDraft]);
 
   const handleTimeKeyDown = useCallback(
     (event: ReactKeyboardEvent<HTMLInputElement>) => {
@@ -197,7 +208,7 @@ export const CalibrationLineRow = memo(function CalibrationLineRow({
       if (event.key === "Escape") {
         event.preventDefault();
         event.stopPropagation();
-        setEditingTime(false);
+        setEditingTime(null);
       }
     },
     [applyTimeDraft]
@@ -210,6 +221,14 @@ export const CalibrationLineRow = memo(function CalibrationLineRow({
     commitTextEdit();
     stamp(index, transport.currentTime, true);
   }, [commitTextEdit, index, selectThisLine, stamp, transport]);
+
+  /** Marca el final de esta misma línea sin cambiar la selección. */
+  const handleMarkEnd = useCallback(() => {
+    selectThisLine();
+    commitTextEdit();
+    if (line.time < 0) return;
+    stampEnd(index, transport.currentTime);
+  }, [commitTextEdit, index, line.time, selectThisLine, stampEnd, transport]);
 
   const handleNudge = useCallback(
     (delta: number) => {
@@ -233,27 +252,21 @@ export const CalibrationLineRow = memo(function CalibrationLineRow({
     transport.play();
   }, [commitTextEdit, line.time, selectThisLine, transport]);
 
-  /** Inserta un marcador (♪ pasaje, ♫ nota) en orden cronológico. */
+  /** Inserta un marcador (♪ pasaje, ♫ nota) justo debajo de esta línea. */
   const insertMarker = useCallback(
     (kind: LyricLineKind) => {
       commitTextEdit();
-      // Un único instante para el tiempo del marcador y su posición.
-      const now = transport.currentTime;
-      const marker: LyricLine = {
-        time: now,
-        text: kind === "instrumental" ? "♪" : "♫",
-        kind,
-        isStanzaStart: false,
-      };
       const current = useLyricsCalibrationStore.getState().lines;
-      const insertAt = current.findIndex((item) => item.time > now);
-      const next =
-        insertAt < 0
-          ? [...current, marker]
-          : [...current.slice(0, insertAt), marker, ...current.slice(insertAt)];
+      const next = insertMarkerAfter(
+        current,
+        index,
+        kind === "instrumental" ? "instrumental" : "note",
+        transport.currentTime
+      );
       setLines(next, true);
+      onSelect(index + 1);
     },
-    [commitTextEdit, setLines, transport]
+    [commitTextEdit, index, onSelect, setLines, transport]
   );
 
   const handleRemove = useCallback(() => {
@@ -263,6 +276,43 @@ export const CalibrationLineRow = memo(function CalibrationLineRow({
     const remaining = total - 1;
     onSelect(remaining <= 0 ? -1 : Math.min(index, remaining - 1));
   }, [commitTextEdit, index, onSelect, removeLine]);
+
+  /** Chip editable de inicio o final; comparten el mismo editor en línea. */
+  const renderTimeControl = (target: "start" | "end") => {
+    const value = target === "start" ? line.time : line.endTime ?? -1;
+    if (editingTime === target) {
+      return (
+        <input
+          ref={timeInputRef}
+          key={target}
+          type="text"
+          inputMode="decimal"
+          value={timeDraft}
+          onChange={(event) => setTimeDraft(event.target.value)}
+          onKeyDown={handleTimeKeyDown}
+          onBlur={() => setEditingTime(null)}
+          aria-label={`${target === "start" ? "Inicio" : "Final"} de la línea ${index + 1} (MM:SS.cc)`}
+          className="w-[92px] shrink-0 rounded border border-emerald-500/60 bg-white px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-slate-800 outline-none dark:bg-[#121820] dark:text-slate-100"
+        />
+      );
+    }
+    const isStart = target === "start";
+    return (
+      <button
+        key={target}
+        type="button"
+        onClick={() => startTimeEdit(target)}
+        title={`Editar ${isStart ? "inicio" : "final"} a mano (MM:SS.cc)`}
+        className={`shrink-0 rounded border px-1.5 py-0.5 font-mono text-[11px] tabular-nums transition ${
+          isStart
+            ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 hover:border-emerald-500/70 dark:text-emerald-300"
+            : "border-sky-500/40 bg-sky-500/10 text-sky-700 hover:border-sky-500/70 dark:text-sky-300"
+        }`}
+      >
+        {isStart ? "In" : "Fin"} {formatCalibrationTimestamp(value)}
+      </button>
+    );
+  };
 
   return (
     <li
@@ -281,34 +331,18 @@ export const CalibrationLineRow = memo(function CalibrationLineRow({
           {String(index + 1).padStart(2, "0")}
         </span>
 
-        {editingTime ? (
-          <input
-            ref={timeInputRef}
-            type="text"
-            inputMode="decimal"
-            value={timeDraft}
-            onChange={(event) => setTimeDraft(event.target.value)}
-            onKeyDown={handleTimeKeyDown}
-            onBlur={() => setEditingTime(false)}
-            aria-label={`Tiempo de la línea ${index + 1} (MM:SS.cc)`}
-            className="w-[86px] shrink-0 rounded border border-emerald-500/60 bg-white px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-slate-800 outline-none dark:bg-[#121820] dark:text-slate-100"
-          />
-        ) : (
-          <button
-            type="button"
-            onClick={startTimeEdit}
-            title="Editar tiempo a mano (MM:SS.cc)"
-            className="shrink-0 rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-slate-600 transition hover:border-emerald-500/50 hover:text-emerald-600 dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-slate-300 dark:hover:text-emerald-300"
-          >
-            {formatCalibrationTimestamp(line.time)}
-          </button>
-        )}
+        <div className="flex shrink-0 items-center gap-1">
+          {renderTimeControl("start")}
+          {renderTimeControl("end")}
+        </div>
 
         <span
           title={`Estado: ${lineStatusLabel(line)}`}
           className={`w-[70px] shrink-0 truncate text-[10px] font-semibold uppercase tracking-wide ${
             line.time >= 0
               ? "text-emerald-600 dark:text-emerald-400"
+              : line.endTime !== undefined
+              ? "text-sky-600 dark:text-sky-400"
               : "text-slate-400 dark:text-slate-600"
           }`}
         >
@@ -345,11 +379,25 @@ export const CalibrationLineRow = memo(function CalibrationLineRow({
         <button
           type="button"
           onClick={handleMark}
-          title="Marcar esta línea con el tiempo actual (F2)"
+          title="Marcar el inicio de esta línea con el tiempo actual"
           className="inline-flex items-center gap-1 rounded border border-emerald-500/50 bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 transition hover:bg-emerald-500/25 dark:text-emerald-300"
         >
           <Tag className="h-3 w-3" aria-hidden="true" />
-          Marcar
+          Inicio
+        </button>
+        <button
+          type="button"
+          onClick={handleMarkEnd}
+          disabled={line.time < 0}
+          title={
+            line.time < 0
+              ? "Marca primero el inicio de la línea"
+              : "Marcar el final de esta línea con el tiempo actual"
+          }
+          className="inline-flex items-center gap-1 rounded border border-sky-500/50 bg-sky-500/15 px-1.5 py-0.5 text-[10px] font-bold text-sky-700 transition hover:bg-sky-500/25 disabled:cursor-not-allowed disabled:opacity-40 dark:text-sky-300"
+        >
+          <Flag className="h-3 w-3" aria-hidden="true" />
+          Final
         </button>
         <button
           type="button"
@@ -372,8 +420,8 @@ export const CalibrationLineRow = memo(function CalibrationLineRow({
         <button
           type="button"
           onClick={handleClearTime}
-          disabled={line.time < 0}
-          title="Quitar el tiempo de esta línea"
+          disabled={line.time < 0 && line.endTime === undefined}
+          title="Quitar el inicio y el final de esta línea"
           className={`${TOOL_BUTTON} disabled:cursor-not-allowed disabled:opacity-40`}
         >
           <Eraser className="h-3 w-3" aria-hidden="true" />

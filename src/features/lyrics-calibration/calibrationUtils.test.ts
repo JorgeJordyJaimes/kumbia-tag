@@ -6,8 +6,11 @@ import {
   insertLineAfter,
   removeLineAt,
   stampLine,
+  stampEndLine,
   nudgeLine,
   clearLineTime,
+  clearAllLineTimes,
+  insertMarkerAfter,
   getNextUnmarkedIndex,
   formatCalibrationTimestamp,
 } from "./calibrationUtils";
@@ -70,5 +73,59 @@ describe("calibrationUtils", () => {
     expect(formatCalibrationTimestamp(9.95)).toBe("00:09.95");
     expect(formatCalibrationTimestamp(10.05)).toBe("00:10.05");
     expect(formatCalibrationTimestamp(59.999)).toBe("01:00.00");
+  });
+
+  it("pliega el ancla LRC en el final de la línea anterior", () => {
+    const result = loadCalibrationLines({
+      synced: true,
+      raw: "[00:01.00] Uno\n[00:04.00]\n[00:05.00] Dos",
+      lines: [
+        { time: 1, text: "Uno", kind: "lyric" },
+        { time: 4, text: "", kind: "anchor" },
+        { time: 5, text: "Dos", kind: "lyric" },
+      ],
+    });
+    expect(result).toHaveLength(2);
+    expect(result[0]).toMatchObject({ time: 1, endTime: 4, text: "Uno" });
+    expect(result[1]).toMatchObject({ time: 5, text: "Dos" });
+  });
+
+  it("marca inicio y final de forma independiente", () => {
+    const original = [line(1, "A")];
+    const withEnd = stampEndLine(original, 0, 4);
+    expect(withEnd[0]).toMatchObject({ time: 1, endTime: 4 });
+    expect(stampEndLine(withEnd, 0, 0.5)[0].endTime).toBe(4);
+  });
+
+  it("si el inicio supera al final, descarta el final", () => {
+    const original = [{ time: 1, endTime: 3, text: "A" }];
+    expect(stampLine(original, 0, 4, true)[0]).toMatchObject({
+      time: 4,
+      endTime: undefined,
+    });
+  });
+
+  it("borra inicio y final de una línea y de toda la letra", () => {
+    const lines = [
+      { time: 1, endTime: 3, text: "A" },
+      { time: 5, endTime: 8, text: "B" },
+    ];
+    expect(clearLineTime(lines, 0)[0]).toMatchObject({
+      time: -1,
+      endTime: undefined,
+    });
+    expect(clearAllLineTimes(lines).map((l) => [l.time, l.endTime])).toEqual([
+      [-1, undefined],
+      [-1, undefined],
+    ]);
+  });
+
+  it("inserta un marcador justo debajo sin sobrescribir la línea", () => {
+    const original = [line(1, "A"), line(2, "B")];
+    const next = insertMarkerAfter(original, 0, "instrumental", 9);
+    expect(next.map((l) => l.text)).toEqual(["A", "♪", "B"]);
+    expect(next.map((l) => l.time)).toEqual([1, 9, 2]);
+    expect(next[1].kind).toBe("instrumental");
+    expect(original.map((l) => l.text)).toEqual(["A", "B"]);
   });
 });

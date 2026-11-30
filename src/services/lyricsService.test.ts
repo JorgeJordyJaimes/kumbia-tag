@@ -110,6 +110,14 @@ describe("formatLinesToLrc", () => {
       "[01:00.00] X",
     ]);
   });
+
+  it("serializa el fin como un ancla después de la línea", () => {
+    const serialized = formatLinesToLrc([
+      { time: 1, text: "Uno", endTime: 4 },
+      { time: 5, text: "Dos" },
+    ]);
+    expect(serialized).toBe("[00:01.00] Uno\n[00:04.00]\n[00:05.00] Dos");
+  });
 });
 
 describe("isRemoteLyricsWithinLimit", () => {

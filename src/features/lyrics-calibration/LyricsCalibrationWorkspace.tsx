@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from "react";
-import { AlertCircle, ClipboardPaste } from "lucide-react";
+import { AlertCircle, ClipboardPaste, Eraser } from "lucide-react";
 import { useLyricsCalibrationStore } from "../../stores/useLyricsCalibrationStore";
 import { parseLrc } from "../../services/lyricsService";
 import { formatCalibrationTimestamp, loadCalibrationLines } from "./calibrationUtils";
@@ -74,6 +74,8 @@ export function LyricsCalibrationWorkspace({
   const setActiveLine = useLyricsCalibrationStore((s) => s.setActiveLine);
   const setPlayback = useLyricsCalibrationStore((s) => s.setPlayback);
   const stamp = useLyricsCalibrationStore((s) => s.stamp);
+  const stampEnd = useLyricsCalibrationStore((s) => s.stampEnd);
+  const clearAllTimestamps = useLyricsCalibrationStore((s) => s.clearAllTimestamps);
   const nudge = useLyricsCalibrationStore((s) => s.nudge);
   const insertLine = useLyricsCalibrationStore((s) => s.insertLine);
   const setLines = useLyricsCalibrationStore((s) => s.setLines);
@@ -148,15 +150,32 @@ export function LyricsCalibrationWorkspace({
     setMode,
   ]);
 
+  const hasTimestamps = lines.some(
+    (line) => line.time >= 0 || line.endTime !== undefined
+  );
+
+  /** Borra todos los inicios y finales del borrador, tras confirmación. */
+  const handleClearAllTimestamps = useCallback(() => {
+    if (!hasTimestamps) return;
+    if (
+      !window.confirm(
+        "¿Borrar todas las marcas de tiempo de esta canción? La letra se conserva; podrás guardar después."
+      )
+    ) {
+      return;
+    }
+    commitTextEdit();
+    clearAllTimestamps();
+    setActiveLine(0);
+  }, [clearAllTimestamps, commitTextEdit, hasTimestamps, setActiveLine]);
+
   const handlePlayPause = useCallback(() => {
     if (isPlaying) {
       transport.pause();
     } else {
       transport.play();
     }
-  }, [isPlaying, transport]);
-
-  const handleSeek = useCallback(
+  }, [isPlaying, transport]);  const handleSeek = useCallback(
     (time: number) => {
       transport.seek(time);
     },
@@ -186,6 +205,31 @@ export function LyricsCalibrationWorkspace({
     if (activeLineIndex < 0 || !lines[activeLineIndex]) return;
     stamp(activeLineIndex, transport.currentTime, true);
   }, [activeLineIndex, commitTextEdit, lines, stamp, transport]);
+
+  /** Pasa a la línea siguiente tras una marcación; en la última, se queda. */
+  const advanceAfterStamp = useCallback(() => {
+    const total = useLyricsCalibrationStore.getState().lines.length;
+    if (total === 0) return;
+    setActiveLine(Math.min(activeLineIndex + 1, total - 1));
+  }, [activeLineIndex, setActiveLine]);
+
+  /** Botón grande «Marcar inicio»: marca y avanza. */
+  const stampStartAndAdvance = useCallback(() => {
+    commitTextEdit();
+    if (activeLineIndex < 0 || !lines[activeLineIndex]) return;
+    stamp(activeLineIndex, transport.currentTime, true);
+    advanceAfterStamp();
+  }, [activeLineIndex, advanceAfterStamp, commitTextEdit, lines, stamp, transport]);
+
+  /** Botón grande «Marcar final»: marca el fin y avanza. */
+  const stampEndAndAdvance = useCallback(() => {
+    commitTextEdit();
+    if (activeLineIndex < 0) return;
+    const line = lines[activeLineIndex];
+    if (!line || line.time < 0) return;
+    stampEnd(activeLineIndex, transport.currentTime);
+    advanceAfterStamp();
+  }, [activeLineIndex, advanceAfterStamp, commitTextEdit, lines, stampEnd, transport]);
 
   /** Ajusta la línea activa ±`delta` segundos; sin tiempo, usa el actual. */
   const nudgeActiveLine = useCallback(
@@ -309,6 +353,15 @@ export function LyricsCalibrationWorkspace({
       if (opener && document.contains(opener)) opener.focus();
     };
   }, []);
+
+  // Mantiene visible la línea activa cuando los botones grandes avanzan solos.
+  useEffect(() => {
+    if (activeLineIndex < 0) return;
+    const row = rootRef.current?.querySelector<HTMLElement>(
+      `[data-calibration-line="${activeLineIndex}"]`
+    );
+    row?.scrollIntoView({ block: "nearest" });
+  }, [activeLineIndex]);
 
   // Atajos globales del estudio. Se registran en fase de captura para llegar
   // antes que los listeners de `window` del layout principal (Espacio de
@@ -470,6 +523,16 @@ export function LyricsCalibrationWorkspace({
                 <ClipboardPaste className="h-3 w-3" aria-hidden="true" />
                 Pegar letra
               </button>
+              <button
+                type="button"
+                onClick={handleClearAllTimestamps}
+                disabled={!hasTimestamps}
+                title="Borrar todas las marcas de inicio y final de esta canción"
+                className={`${LIST_ACTION} hover:border-red-500/50 hover:bg-red-500/10 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-40 dark:hover:text-red-300`}
+              >
+                <Eraser className="h-3 w-3" aria-hidden="true" />
+                Borrar timestamps
+              </button>
             </div>
           </div>
 
@@ -530,11 +593,13 @@ export function LyricsCalibrationWorkspace({
             rate={rate}
             loop={session.playback.loop}
             canStamp={Boolean(activeLine)}
+            canStampEnd={Boolean(activeLine && activeLine.time >= 0)}
             onTogglePlay={handlePlayPause}
             onSeek={handleSeek}
             onRateChange={handleRateChange}
             onLoopChange={handleLoopChange}
-            onStamp={stampActiveLine}
+            onStampStart={stampStartAndAdvance}
+            onStampEnd={stampEndAndAdvance}
           />
 
           <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-white/[0.08] dark:bg-white/[0.02]">
@@ -552,7 +617,8 @@ export function LyricsCalibrationWorkspace({
             </p>
             {activeLine && (
               <p className="mt-1 font-mono text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
-                {formatCalibrationTimestamp(activeLine.time)}
+                In {formatCalibrationTimestamp(activeLine.time)} · Fin{" "}
+                {formatCalibrationTimestamp(activeLine.endTime ?? -1)}
               </p>
             )}
           </div>
@@ -568,8 +634,9 @@ export function LyricsCalibrationWorkspace({
           />
 
           <p className="mt-auto text-[11px] leading-relaxed text-slate-400 dark:text-slate-500">
-            Espacio reproduce o pausa · F2 / Ctrl+Espacio marcan · [ y ] ajustan 50 ms · Shift + [ y ]
-            ajustan 200 ms · L alterna el bucle · Esc cierra.
+            Espacio reproduce o pausa · F2 / Ctrl+Espacio marcan el inicio · los botones grandes de
+            inicio/final avanzan · [ y ] ajustan 50 ms · Shift + [ y ] ajustan 200 ms · L alterna el
+            bucle · Esc cierra.
           </p>
         </aside>
       </div>

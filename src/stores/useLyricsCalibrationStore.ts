@@ -7,10 +7,12 @@ import type {
   CalibrationSession,
 } from "../features/lyrics-calibration/types";
 import {
+  clearAllLineTimes,
   clearLineTime,
   insertLineAfter,
   nudgeLine,
   removeLineAt,
+  stampEndLine,
   stampLine,
   updateLineText as updateLineTextUtil,
 } from "../features/lyrics-calibration/calibrationUtils";
@@ -55,6 +57,8 @@ interface LyricsCalibrationState {
   commitTextEdit: () => void;
   setLines: (lines: LyricLine[], record?: boolean) => void;
   stamp: (index: number, time: number, overwrite: boolean) => void;
+  stampEnd: (index: number, time: number) => void;
+  clearAllTimestamps: () => void;
   nudge: (index: number, delta: number, fallbackTime?: number) => void;
   clearTime: (index: number) => void;
   insertLine: (index: number) => void;
@@ -88,6 +92,7 @@ function sameLines(a: LyricLine[], b: LyricLine[]): boolean {
   return a.every(
     (line, i) =>
       line.time === b[i].time &&
+      line.endTime === b[i].endTime &&
       line.text === b[i].text &&
       line.kind === b[i].kind &&
       line.isStanzaStart === b[i].isStanzaStart
@@ -210,6 +215,20 @@ export const useLyricsCalibrationStore = create<LyricsCalibrationState>((set, ge
   stamp: (index, time, overwrite) => {
     const { lines } = get();
     const next = stampLine(lines, index, time, overwrite);
+    if (sameLines(lines, next)) return;
+    get().setLines(next, true);
+  },
+
+  stampEnd: (index, time) => {
+    const { lines } = get();
+    const next = stampEndLine(lines, index, time);
+    if (sameLines(lines, next)) return;
+    get().setLines(next, true);
+  },
+
+  clearAllTimestamps: () => {
+    const { lines } = get();
+    const next = clearAllLineTimes(lines);
     if (sameLines(lines, next)) return;
     get().setLines(next, true);
   },

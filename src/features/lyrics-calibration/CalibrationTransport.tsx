@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Pause, Play, Repeat, Tag } from "lucide-react";
+import { Flag, Pause, Play, Repeat, Tag } from "lucide-react";
 import { formatCalibrationTimestamp } from "./calibrationUtils";
 import type { CalibrationPlaybackState, CalibrationTransport } from "./types";
 
@@ -25,16 +25,19 @@ export interface CalibrationTransportPanelProps {
   loop: CalibrationLoopRange;
   /** `false` cuando no hay verso activo que marcar. */
   canStamp: boolean;
+  /** `false` cuando la línea activa aún no tiene inicio. */
+  canStampEnd: boolean;
   onTogglePlay: () => void;
   onSeek: (time: number) => void;
   onRateChange: (rate: number) => void;
   onLoopChange: (loop: CalibrationLoopRange) => void;
-  onStamp: () => void;
+  onStampStart: () => void;
+  onStampEnd: () => void;
 }
 
 /**
  * Panel de transporte del estudio: play/pausa, tiempo, barra de búsqueda,
- * velocidad, bucle A-B y el botón grande de marcar.
+ * velocidad, bucle A-B y los dos botones grandes de marcar inicio/final.
  *
  * Recibe el tiempo reactivo del hook (nunca lee `transport.currentTime` para
  * pintar) y usa `transport` solo para comandos. El cierre del bucle se aplica
@@ -48,11 +51,13 @@ export function CalibrationTransportPanel({
   rate,
   loop,
   canStamp,
+  canStampEnd,
   onTogglePlay,
   onSeek,
   onRateChange,
   onLoopChange,
-  onStamp,
+  onStampStart,
+  onStampEnd,
 }: CalibrationTransportPanelProps) {
   useEffect(() => {
     if (!loop) return;
@@ -214,16 +219,32 @@ export function CalibrationTransportPanel({
         </div>
       </div>
 
-      <button
-        type="button"
-        onClick={onStamp}
-        disabled={!canStamp}
-        title="Marcar el verso activo con el tiempo actual (F2)"
-        className="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-500 px-4 py-2.5 text-sm font-bold text-emerald-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-40"
-      >
-        <Tag className="h-4 w-4" aria-hidden="true" />
-        Marcar
-      </button>
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <button
+          type="button"
+          onClick={onStampStart}
+          disabled={!canStamp}
+          title="Marcar el inicio del verso activo y avanzar (el tiempo se toma del audio)"
+          className="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-500 px-4 py-2.5 text-sm font-bold text-emerald-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          <Tag className="h-4 w-4" aria-hidden="true" />
+          Marcar inicio
+        </button>
+        <button
+          type="button"
+          onClick={onStampEnd}
+          disabled={!canStampEnd}
+          title={
+            canStampEnd
+              ? "Marcar el final del verso activo y avanzar"
+              : "Marca primero el inicio de esta línea"
+          }
+          className="inline-flex items-center justify-center gap-2 rounded-lg bg-sky-500 px-4 py-2.5 text-sm font-bold text-sky-950 transition hover:bg-sky-400 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          <Flag className="h-4 w-4" aria-hidden="true" />
+          Marcar final
+        </button>
+      </div>
     </div>
   );
 }

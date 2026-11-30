@@ -57,4 +57,33 @@ describe("useLyricsCalibrationStore", () => {
     useLyricsCalibrationStore.getState().markSaved();
     expect(useLyricsCalibrationStore.getState().dirty).toBe(false);
   });
+
+  it("marca el final sin tocar el inicio y lo deshace", () => {
+    useLyricsCalibrationStore.getState().open(session());
+    useLyricsCalibrationStore.getState().stampEnd(0, 15);
+    expect(useLyricsCalibrationStore.getState().lines[0]).toMatchObject({
+      time: 10,
+      endTime: 15,
+    });
+    useLyricsCalibrationStore.getState().undo();
+    expect(useLyricsCalibrationStore.getState().lines[0].endTime).toBeUndefined();
+  });
+
+  it("borra todos los timestamps de todas las líneas", () => {
+    const withTwo = session();
+    withTwo.lines = [
+      { time: 1, endTime: 3, text: "A" },
+      { time: 5, text: "B" },
+    ];
+    useLyricsCalibrationStore.getState().open(withTwo);
+    useLyricsCalibrationStore.getState().clearAllTimestamps();
+    expect(
+      useLyricsCalibrationStore
+        .getState()
+        .lines.map((line) => [line.time, line.endTime])
+    ).toEqual([
+      [-1, undefined],
+      [-1, undefined],
+    ]);
+  });
 });
