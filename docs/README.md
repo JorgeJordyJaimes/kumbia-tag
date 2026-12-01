@@ -6,7 +6,7 @@
 > **No contiene (ver):** Los detalles específicos que viven en cada documento referenciado.  
 > **Depende de:** Todos los documentos de `docs/`.  
 > **Entregar a otra IA para:** Orientarse inmediatamente en el proyecto y localizar en segundos el documento adecuado para cualquier tarea.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-22 · **Describe la versión:** v0.7.0
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-22 · **Describe la versión:** v0.8.0
 
 ---
 

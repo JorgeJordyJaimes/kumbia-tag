@@ -6,7 +6,7 @@
 > **No contiene (ver):** Mapeo de campos por etiqueta → [03-arquitectura/modelo-de-datos.md](./modelo-de-datos.md); Arquitectura del motor de audio → [03-arquitectura/arquitectura.md](./arquitectura.md).  
 > **Depende de:** [03-arquitectura/modelo-de-datos.md](./modelo-de-datos.md).  
 > **Entregar a otra IA para:** Evaluar la compatibilidad de una colección, agregar un nuevo códec o depurar errores de lectura de cabeceras.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.7.0
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.8.0
 
 ---
 

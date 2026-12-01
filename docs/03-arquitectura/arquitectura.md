@@ -6,7 +6,7 @@
 > **No contiene (ver):** Mapeo de campos y etiquetas → [03-arquitectura/modelo-de-datos.md](./modelo-de-datos.md); Contrato de comandos IPC → [03-arquitectura/interfaces.md](./interfaces.md); Decisiones técnicas → [03-arquitectura/decisiones.md](./decisiones.md).  
 > **Depende de:** [02-requisitos/requisitos.md](../02-requisitos/requisitos.md).  
 > **Entregar a otra IA para:** Modificar el backend de Rust, agregar nuevos comandos IPC, optimizar el rendimiento del motor o implementar nuevos procesadores de audio.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-29 · **Describe la versión:** v0.7.0
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-29 · **Describe la versión:** v0.8.0
 
 ---
 

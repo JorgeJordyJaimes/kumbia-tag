@@ -6,7 +6,7 @@
 > **No contiene (ver):** Reglas de interacción generales → [`../../AGENTS.md`](../../AGENTS.md); flujo Git canónico → [`git.md`](./git.md); protocolo de rendimiento → [`../06-calidad/rendimiento.md`](../06-calidad/rendimiento.md).  
 > **Depende de:** [`../../AGENTS.md`](../../AGENTS.md), [`git.md`](./git.md).  
 > **Entregar a otra IA para:** Descubrir y cargar las skills correctas antes de documentar, catalogar, refactorizar o medir rendimiento.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.7.0
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.8.0
 
 ---
 

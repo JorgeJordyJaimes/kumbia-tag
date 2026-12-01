@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Versión del proyecto: `0.7.0`; el trabajo va bajo `[Unreleased]`.
+- Versión del proyecto: `0.8.0`; el trabajo va bajo `[Unreleased]`.
 - Sin dependencias nuevas de runtime. Las pruebas usan el Vitest existente; no se añade Testing Library.
 - Solo `src/lib/ipc.ts` importa `invoke`. Los componentes y stores no llaman a Tauri directamente.
 - Tipos que cruzan IPC viven en Rust y en `src/types/bindings.ts`; la Fase 1 no añade IPC nuevo.

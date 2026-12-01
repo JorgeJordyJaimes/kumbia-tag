@@ -6,7 +6,7 @@
 > **No contiene (ver):** Directivas globales del asistente → [AGENTS.md](../../AGENTS.md); Entorno de compilación → [05-entorno-y-operacion/instalacion-y-entorno.md](../05-entorno-y-operacion/instalacion-y-entorno.md).  
 > **Depende de:** Ninguno.  
 > **Entregar a otra IA para:** Configurar el flujo de trabajo con Git, auditar el historial de commits o automatizar pipelines de integración continua.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.7.0
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.8.0
 
 ---
 
@@ -62,7 +62,7 @@ KumbiaTag usa el esquema `MAYOR.MENOR.PARCHE` de SemVer. Mientras el producto pe
 | Componente | Cuándo sube | Referencia en KumbiaTag |
 | :--- | :--- | :--- |
 | **MAYOR** | Solo al declarar la primera versión estable `1.0.0` (contrato de datos e IPC consolidado, instalador y flujo de actualización definidos). | Aún no alcanzado. |
-| **MENOR** (`0.x.0`) | Conjunto de funcionalidades visibles nuevas o un cambio de comportamiento planificado que el usuario percibe. | `0.3.0` karaoke; `0.4.0` formatos, seguridad y pruebas; `0.5.0` estrofa fija y Explorador; `0.6.0` filtros, marcadores y metadatos multivalor; `0.7.0` calibración, estadísticas y afinidad. |
+| **MENOR** (`0.x.0`) | Conjunto de funcionalidades visibles nuevas o un cambio de comportamiento planificado que el usuario percibe. | `0.3.0` karaoke; `0.4.0` formatos, seguridad y pruebas; `0.5.0` estrofa fija y Explorador; `0.6.0` filtros, marcadores y metadatos multivalor; `0.7.0` calibración, estadísticas y afinidad; `0.8.0` estudio de calibración de letras con inicio/final. |
 | **PARCHE** (`0.x.y`) | Correcciones de fallos, mejoras de rendimiento y cambios internos que no añaden funcionalidad nueva. | Correcciones puntuales entre releases. |
 
 Reglas de coherencia:

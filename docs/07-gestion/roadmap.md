@@ -6,7 +6,7 @@
 > **No contiene (ver):** Historial cronológico de cambios pasados → [07-gestion/changelog.md](./changelog.md); Backlog de recomendaciones de producto → [07-gestion/backlog-producto.md](./backlog-producto.md); Problemas conocidos y deuda técnica → [07-gestion/problemas-conocidos.md](./problemas-conocidos.md).
 > **Depende de:** [02-requisitos/requisitos.md](../02-requisitos/requisitos.md).  
 > **Entregar a otra IA para:** Planificar la siguiente iteración de desarrollo, estimar esfuerzos o alinear prioridades con el propietario.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.7.0
+> **Estado:** VIGENTE · **Última revisión:** 2026-12-01 · **Describe la versión:** v0.8.0
 
 ---
 
@@ -52,6 +52,7 @@
 - [x] **Barrido progresivo de la letra en karaoke:** estilo alternativo al resaltado, con avance anclado al audio, recorte por palabra y preferencia persistida (`DEC-041`).
 - [x] **Fin de barrido por verso:** ancla manual o automática (siguiente línea − 20 ms), con chip de edición y compatibilidad total con el LRC existente (`DEC-042`).
 - [x] **Estudio de Calibración de Letras (Fase 1 integrada):** superficie a pantalla completa en portal, filas editables con chip de tiempo, transporte con bucle y velocidad, cola con guardado, audio propio y aviso de guardado al editor; retira la calibración incrustada del karaoke (`DEC-044`). La ventana independiente y la segunda pantalla quedan planificadas para la Fase 2.
+- [x] **Calibración de letras — inicio/final y borrado global:** dos chips por fila, botones grandes `Marcar inicio`/`Marcar final` con avance, botones pequeños de fila sin avance, marcadores debajo de la fila y borrado global con confirmación; el final se guarda como ancla LRC compatible (`DEC-045`).
 - [ ] **Efectos de Audio Complementarios en AIMP:** Implementación de simulación acústica de sala/reverberación para vinilos históricos mediante convolución Web Audio.
 - [ ] **Control de Pitch / Velocidad Fina:** Ajuste de velocidad de reproducción para corregir transferencias de 45 RPM aceleradas o ralentizadas.
 - [x] **Refinamiento de Filtros Facetados:** filtros combinables de género, década y sello con conteos contextuales en el Explorador; estado de sesión y limpieza global. Ver [`backlog-producto.md`](./backlog-producto.md).

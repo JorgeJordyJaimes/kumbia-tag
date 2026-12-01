@@ -6,7 +6,7 @@
 > **No contiene (ver):** Invariantes de dominio → [01-proyecto/dominio.md](./dominio.md); Mapeo técnico de tags → [03-arquitectura/modelo-de-datos.md](../03-arquitectura/modelo-de-datos.md).  
 > **Depende de:** Ninguno.  
 > **Entregar a otra IA para:** Cualquier tarea que requiera comprender el vocabulario de la cumbia peruana, fonografía o arquitectura técnica de KumbiaTag.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.7.0
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.8.0
 
 ---
 
