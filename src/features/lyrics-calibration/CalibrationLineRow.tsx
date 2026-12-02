@@ -226,9 +226,8 @@ export const CalibrationLineRow = memo(function CalibrationLineRow({
   const handleMarkEnd = useCallback(() => {
     selectThisLine();
     commitTextEdit();
-    if (line.time < 0) return;
     stampEnd(index, transport.currentTime);
-  }, [commitTextEdit, index, line.time, selectThisLine, stampEnd, transport]);
+  }, [commitTextEdit, index, selectThisLine, stampEnd, transport]);
 
   const handleNudge = useCallback(
     (delta: number) => {
@@ -388,13 +387,8 @@ export const CalibrationLineRow = memo(function CalibrationLineRow({
         <button
           type="button"
           onClick={handleMarkEnd}
-          disabled={line.time < 0}
-          title={
-            line.time < 0
-              ? "Marca primero el inicio de la línea"
-              : "Marcar el final de esta línea con el tiempo actual"
-          }
-          className="inline-flex items-center gap-1 rounded border border-sky-500/50 bg-sky-500/15 px-1.5 py-0.5 text-[10px] font-bold text-sky-700 transition hover:bg-sky-500/25 disabled:cursor-not-allowed disabled:opacity-40 dark:text-sky-300"
+          title="Marcar el final de esta línea con el tiempo actual (no requiere inicio)"
+          className="inline-flex items-center gap-1 rounded border border-sky-500/50 bg-sky-500/15 px-1.5 py-0.5 text-[10px] font-bold text-sky-700 transition hover:bg-sky-500/25 dark:text-sky-300"
         >
           <Flag className="h-3 w-3" aria-hidden="true" />
           Final

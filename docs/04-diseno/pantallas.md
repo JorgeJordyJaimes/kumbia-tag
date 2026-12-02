@@ -6,7 +6,7 @@
 > **No contiene (ver):** Tokens de diseño y colores → [04-diseno/sistema-visual.md](./sistema-visual.md); Atajos de teclado y flujos → [02-requisitos/flujos-de-usuario.md](../02-requisitos/flujos-de-usuario.md).  
 > **Depende de:** [04-diseno/sistema-visual.md](./sistema-visual.md).  
 > **Entregar a otra IA para:** Maquetar nuevas vistas, refactorizar componentes de interfaz o diseñar pruebas de regresión visual.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-12-01 · **Describe la versión:** v0.8.0
+> **Estado:** VIGENTE · **Última revisión:** 2026-12-02 · **Describe la versión:** v0.8.0 + flujo solo finales (sin publicar)
 
 ---
 
@@ -203,7 +203,7 @@ Al abrirse, el reproductor principal se pausa y el estudio usa su propio `HTMLAu
 - **Estado de guardado:** indicador `Pendiente` en ámbar con punto pulsante o `Guardado` en gris/esmeralda.
 - **Selector de modo:** botonera segmentada `Texto` · `Sincronizar` · `Ajuste fino`.
 - **Guardar:** botón esmeralda `Guardar` (atajos globales `Ctrl+S` y `Ctrl+Enter`, también mientras se escribe en una fila), deshabilitado mientras no haya cambios o mientras se está guardando. Muestra `Guardando…` con spinner.
-- **Acciones de la lista:** el encabezado de la columna *Letra* ofrece `+ Línea`, `Pegar letra` y `Borrar timestamps` (pide confirmación, conserva el texto y borra todos los inicios y finales del borrador; `Guardar` los persiste). No hay botón `Importar LRC` en la Fase 1.
+- **Acciones de la lista:** el encabezado de la columna *Letra* ofrece `+ Línea`, `Pegar letra`, `Cerrar huecos` y `Borrar timestamps` (pide confirmación, conserva el texto y borra todos los inicios y finales del borrador; `Guardar` los persiste). `Cerrar huecos` deriva los inicios de los finales con una vista previa y no modifica nada hasta confirmar (§7.7). No hay botón `Importar LRC` en la Fase 1.
 
 ### 7.4. Lista de Letra Editable
 Cada fila muestra, de izquierda a derecha:
@@ -211,7 +211,7 @@ Cada fila muestra, de izquierda a derecha:
 - **Chips de tiempo (`MM:SS.cc`):** cada fila muestra **In** y **Fin**; `--:--.--` cuando ese extremo no está marcado. Al hacer clic en cualquiera se convierte en un campo en línea; `Enter` aplica el valor escrito y `Esc` cancela.
 - **Estado:** `Completa`, `Inicio`, `Final`, `Sin marcar`, `Instrumental`, `Nota` o `Ancla`, en mayúsculas pequeñas; verde cuando la línea tiene inicio.
 - **Texto editable:** campo de una línea. Al enfocar se selecciona la fila; al salir se confirma el borrador.
-- **Acciones por fila:** `Escuchar desde aquí` (busca el tiempo de la línea y reproduce), `Inicio` (marca el inicio sin avanzar), `Final` (marca el final sin avanzar; requiere inicio), `−50 ms`, `+50 ms`, `Borrar tiempo` (borra inicio y final), `Insertar pasaje` (`♪`), `Insertar nota` (`♫`) y `Eliminar línea`. Los marcadores se insertan **justo debajo de la fila activa**, conservando el orden y sin reemplazar la línea.
+- **Acciones por fila:** `Escuchar desde aquí` (busca el tiempo de la línea y reproduce), `Inicio` (marca el inicio sin avanzar), `Final` (marca el final sin avanzar y **no requiere inicio**), `−50 ms`, `+50 ms`, `Borrar tiempo` (borra inicio y final), `Insertar pasaje` (`♪`), `Insertar nota` (`♫`) y `Eliminar línea`. Los marcadores se insertan **justo debajo de la fila activa**, conservando el orden y sin reemplazar la línea.
 - **Fila activa:** borde y fondo esmeralda translúcido.
 - **Enter en el texto:** confirma el borrador y avanza el foco a la línea siguiente con el cursor al final (no selecciona el texto, así un `Espacio` posterior no lo borra). En modo `Sincronizar`, si la línea no tenía tiempo, la marca con el tiempo vivo; si ya tenía tiempo, lo conserva. En `Texto` y `Ajuste fino` nunca marca al confirmar. `Ctrl+Enter` guarda (no confirma); `Mayús+Enter` inserta una línea nueva debajo, la selecciona y enfoca su campo; `Meta+Enter` y `Alt+Enter` conservan la edición nativa. `Esc` dentro del campo solo lo desenfoca.
 - **Filas memoizadas:** cada fila es `React.memo`; el `timeupdate` del audio no vuelve a pintar toda la letra.
@@ -223,7 +223,7 @@ Cada fila muestra, de izquierda a derecha:
 - **Barra de búsqueda (seek):** rango de 0 a la duración con paso de 10 ms.
 - **Velocidad:** `0.5×`, `0.75×`, `1×`, `1.25×` y `1.5×`; la activa se resalta en esmeralda. Es una preferencia de la sesión, no cambia la velocidad del reproductor principal.
 - **Bucle A-B:** el botón del panel activa un tramo de 4 s desde el tiempo actual (o lo quita si ya existe); la tecla `L` crea el tramo desde el verso activo hasta el siguiente verso con tiempo (o 4 s de respaldo). `Fijar A`, `Fijar B` y `Limpiar` ajustan el rango. Muestra `A MM:SS.cc → B MM:SS.cc` o `Sin bucle`. El transporte vuelve a A al llegar a B.
-- **Marcar inicio / Marcar final:** dos botones grandes inferiores. **Marcar inicio** sobrescribe el inicio del verso activo con el tiempo exacto del audio y avanza a la siguiente línea; **Marcar final** guarda el final de esa misma línea y también avanza. El final queda deshabilitado hasta que la línea tenga inicio. Los botones pequeños `Inicio`/`Final` de cada fila permiten marcar ambos extremos sin cambiar la selección. `F2`/`Ctrl+Espacio` marcan el inicio sin avanzar.
+- **Marcar inicio / Marcar final:** dos botones grandes inferiores. **Marcar inicio** sobrescribe el inicio del verso activo con el tiempo exacto del audio y avanza a la siguiente línea; **Marcar final** guarda el final de esa misma línea y también avanza. **Marcar final no requiere un inicio previo**: es la base del flujo «solo finales». Los botones pequeños `Inicio`/`Final` de cada fila permiten marcar ambos extremos sin cambiar la selección. `F2`/`Ctrl+Espacio` marcan el inicio sin avanzar.
 - **Verso activo:** tarjeta con el texto y los tiempos `In MM:SS.cc · Fin MM:SS.cc` de la línea seleccionada, o «Sin verso seleccionado».
 
 ### 7.6. Panel de Cola
@@ -237,6 +237,7 @@ Cada fila muestra, de izquierda a derecha:
 - **Texto:** para pegar o escribir la letra; `Enter` solo confirma y avanza, sin marcar tiempos.
 - **Sincronizar:** para marcar en cadena; `Enter` estampa únicamente el inicio de las líneas sin tiempo; los botones grandes `Marcar inicio`/`Marcar final` avanzan solos y los botones pequeños de la fila permiten completar ambos extremos sin cambiar de línea.
 - **Ajuste fino:** para una letra ya sincronizada; se usan los ajustes de ±50 ms, el chip de tiempo, el bucle A-B y la velocidad reducida.
+- **Flujo «solo finales»:** en cualquier modo se puede marcar únicamente el final de cada línea con **Marcar final** (no exige inicio). Después, `Cerrar huecos` deriva el inicio de la primera línea (`0`) y el de cada línea siguiente (`final anterior + 20 ms`), conserva los inicios marcados a mano y estira finales para cerrar huecos de hasta 1 s. Antes de aplicar muestra una vista previa con los inicios que generará, los finales que estirará y los huecos grandes que dejará intactos. Los huecos mayores se dejan intactos; para una pausa o un pasaje, marca a mano el inicio de la línea posterior antes de cerrar (o inserta `♪`/`♫` y marca su final). Si una línea sigue con final pero sin inicio, el guardado se bloquea hasta resolverla.
 
 ### 7.8. Atajos de Teclado
 | Tecla | Acción |
@@ -255,7 +256,7 @@ Cada fila muestra, de izquierda a derecha:
 Los atajos del estudio se capturan antes que los listeners globales de la ventana: `Ctrl+S` y `Ctrl+Enter` nunca llegan al `Ctrl+S` del inspector de fondo. Los corchetes se aceptan también con `AltGr`, porque en los teclados español y latinoamericano se escriben con esa combinación.
 
 ### 7.9. Guardado y Confirmaciones
-- **Guardar:** serializa la lista de líneas (`LyricLine[]`) a LRC y la escribe en las etiquetas del archivo mediante `saveLyricsForTrack`. Los finales se guardan como anclas `[mm:ss.cc]` inmediatamente después de su línea, compatibles con el parser y el karaoke actuales. No usa la pista del reproductor principal.
+- **Guardar:** serializa la lista de líneas (`LyricLine[]`) a LRC y la escribe en las etiquetas del archivo mediante `saveLyricsForTrack`. Los finales se guardan como anclas `[mm:ss.cc]` inmediatamente después de su línea, compatibles con el parser y el karaoke actuales. No usa la pista del reproductor principal. Si queda alguna línea con final pero sin inicio (un final no serializable), el guardado se bloquea con un aviso que pide usar `Cerrar huecos` o marcar el inicio, para no perder la marca en silencio.
 - **Sincronización con el editor:** tras un guardado correcto se emite `CALIBRATION_SAVED_EVENT`; el inspector actualiza su campo de letra si la pista coincide y la biblioteca y el reproductor refrescan su copia. Los demás campos del inspector no se tocan.
 - **Cambios sin guardar:** cerrar el estudio (`Esc` fuera de un campo de texto, o `Volver`) o cambiar de pista en la cola pide confirmación. Un error de guardado muestra una banda roja bajo la cabecera y no cierra el estudio ni avanza la cola.
 

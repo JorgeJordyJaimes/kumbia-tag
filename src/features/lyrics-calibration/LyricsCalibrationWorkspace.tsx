@@ -1,12 +1,18 @@
-import { useCallback, useEffect, useRef } from "react";
-import { AlertCircle, ClipboardPaste, Eraser } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AlertCircle, ClipboardPaste, Eraser, Link2 } from "lucide-react";
 import { useLyricsCalibrationStore } from "../../stores/useLyricsCalibrationStore";
 import { parseLrc } from "../../services/lyricsService";
-import { formatCalibrationTimestamp, loadCalibrationLines } from "./calibrationUtils";
+import {
+  formatCalibrationTimestamp,
+  loadCalibrationLines,
+  planCloseGaps,
+} from "./calibrationUtils";
+import type { CloseGapsPlan } from "./calibrationUtils";
 import { getFocusableElements, getNextFocusableIndex } from "./focusTrap";
 import { isTextInputTarget, resolveCalibrationKey } from "./calibrationKeyboard";
 import { CalibrationHeader } from "./CalibrationHeader";
 import { CalibrationLineRow } from "./CalibrationLineRow";
+import { CloseGapsDialog } from "./CloseGapsDialog";
 import { CalibrationTransportPanel } from "./CalibrationTransport";
 import type { CalibrationLoopRange } from "./CalibrationTransport";
 import { CalibrationQueue } from "./CalibrationQueuePanel";
@@ -86,6 +92,7 @@ export function LyricsCalibrationWorkspace({
   const rootRef = useRef<HTMLDivElement | null>(null);
   const savingAndNextRef = useRef(false);
   const openerRef = useRef<HTMLElement | null>(null);
+  const [gapPlan, setGapPlan] = useState<CloseGapsPlan | null>(null);
 
   const activeLine =
     activeLineIndex >= 0 && activeLineIndex < lines.length ? lines[activeLineIndex] : null;
@@ -153,6 +160,40 @@ export function LyricsCalibrationWorkspace({
   const hasTimestamps = lines.some(
     (line) => line.time >= 0 || line.endTime !== undefined
   );
+  const hasEndTimes = lines.some((line) => line.endTime !== undefined);
+
+  /**
+   * Calcula el cierre de huecos sobre el borrador actual y abre la vista previa.
+   * No toca nada hasta que el usuario confirma en el diálogo.
+   */
+  const handleOpenCloseGaps = useCallback(() => {
+    commitTextEdit();
+    const current = useLyricsCalibrationStore.getState().lines;
+    const plan = planCloseGaps(current);
+    if (plan.changes.length === 0) {
+      if (plan.unresolved.length > 0) {
+        window.alert(
+          "No hay huecos que cerrar, pero hay líneas con final y sin inicio. Marca el inicio de la primera línea o revisa el final de la línea anterior."
+        );
+      } else {
+        window.alert("No hay huecos que cerrar en esta letra.");
+      }
+      return;
+    }
+    setGapPlan(plan);
+  }, [commitTextEdit]);
+
+  const handleApplyCloseGaps = useCallback(() => {
+    if (!gapPlan) return;
+    const firstChange = gapPlan.changes[0];
+    setLines(gapPlan.lines, true);
+    setGapPlan(null);
+    if (firstChange) setActiveLine(firstChange.index);
+  }, [gapPlan, setActiveLine, setLines]);
+
+  const handleCancelCloseGaps = useCallback(() => {
+    setGapPlan(null);
+  }, []);
 
   /** Borra todos los inicios y finales del borrador, tras confirmación. */
   const handleClearAllTimestamps = useCallback(() => {
@@ -377,10 +418,13 @@ export function LyricsCalibrationWorkspace({
         const root = rootRef.current;
         if (!root) return;
 
-        const focusables = getFocusableElements(root);
+        // Con la vista previa abierta, Tab se queda dentro del diálogo.
+        const scope =
+          root.querySelector<HTMLElement>('[data-close-gaps-dialog="true"]') ?? root;
+        const focusables = getFocusableElements(scope);
         if (focusables.length === 0) {
           event.preventDefault();
-          root.focus();
+          scope.focus();
           return;
         }
 
@@ -389,6 +433,17 @@ export function LyricsCalibrationWorkspace({
         event.preventDefault();
         event.stopPropagation();
         if (nextIndex >= 0) focusables[nextIndex].focus();
+        return;
+      }
+
+      // La vista previa de «Cerrar huecos» secuestra el resto de atajos: solo
+      // `Esc` la cierra. `Enter` lo resuelve el botón que tenga el foco.
+      if (gapPlan) {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          event.stopPropagation();
+          setGapPlan(null);
+        }
         return;
       }
 
@@ -444,6 +499,7 @@ export function LyricsCalibrationWorkspace({
     window.addEventListener("keydown", handleKeyDown, true);
     return () => window.removeEventListener("keydown", handleKeyDown, true);
   }, [
+    gapPlan,
     handlePlayPause,
     handleRedo,
     handleUndo,
@@ -525,6 +581,16 @@ export function LyricsCalibrationWorkspace({
               </button>
               <button
                 type="button"
+                onClick={handleOpenCloseGaps}
+                disabled={!hasEndTimes}
+                title="Deriva el inicio de cada línea desde el final de la anterior y cierra huecos de hasta 1 s"
+                className={`${LIST_ACTION} hover:border-emerald-500/50 hover:bg-emerald-500/10 hover:text-emerald-700 disabled:cursor-not-allowed disabled:opacity-40 dark:hover:text-emerald-300`}
+              >
+                <Link2 className="h-3 w-3" aria-hidden="true" />
+                Cerrar huecos
+              </button>
+              <button
+                type="button"
                 onClick={handleClearAllTimestamps}
                 disabled={!hasTimestamps}
                 title="Borrar todas las marcas de inicio y final de esta canción"
@@ -593,7 +659,7 @@ export function LyricsCalibrationWorkspace({
             rate={rate}
             loop={session.playback.loop}
             canStamp={Boolean(activeLine)}
-            canStampEnd={Boolean(activeLine && activeLine.time >= 0)}
+            canStampEnd={Boolean(activeLine)}
             onTogglePlay={handlePlayPause}
             onSeek={handleSeek}
             onRateChange={handleRateChange}
@@ -635,11 +701,19 @@ export function LyricsCalibrationWorkspace({
 
           <p className="mt-auto text-[11px] leading-relaxed text-slate-400 dark:text-slate-500">
             Espacio reproduce o pausa · F2 / Ctrl+Espacio marcan el inicio · los botones grandes de
-            inicio/final avanzan · [ y ] ajustan 50 ms · Shift + [ y ] ajustan 200 ms · L alterna el
-            bucle · Esc cierra.
+            inicio/final avanzan · Cerrar huecos deriva los inicios de los finales · [ y ] ajustan
+            50 ms · Shift + [ y ] ajustan 200 ms · L alterna el bucle · Esc cierra.
           </p>
         </aside>
       </div>
+
+      {gapPlan && (
+        <CloseGapsDialog
+          plan={gapPlan}
+          onApply={handleApplyCloseGaps}
+          onCancel={handleCancelCloseGaps}
+        />
+      )}
     </div>
   );
 }

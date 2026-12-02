@@ -6,13 +6,18 @@
 > **No contiene (ver):** Hitos futuros y roadmap → [07-gestion/roadmap.md](./roadmap.md); Decisiones técnicas consolidadas → [03-arquitectura/decisiones.md](../03-arquitectura/decisiones.md).  
 > **Depende de:** [07-gestion/git.md](./git.md).  
 > **Entregar a otra IA para:** Conocer el historial de cambios recientes, redactar notas de lanzamiento o auditar la evolución del código.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-12-01 · **Describe la versión:** v0.8.0
+> **Estado:** VIGENTE · **Última revisión:** 2026-12-02 · **Describe la versión:** v0.8.0 + flujo solo finales (sin publicar)
 
 ---
 
 ## [Unreleased]
 
-_Sin cambios._
+### 🎼 Calibración — Flujo «Solo Finales» y Cierre de Huecos
+
+- **Marcar final sin inicio:** el botón grande **Marcar final** y el botón pequeño **Final** de cada fila ya no exigen que la línea tenga inicio. Así se puede escuchar la canción una sola vez y marcar únicamente dónde termina cada verso.
+- **Cerrar huecos con vista previa:** nuevo botón en el encabezado de la letra. Deriva el inicio de la primera línea (`0`) y el de cada línea siguiente (`final anterior + 20 ms`), conserva los inicios marcados a mano y estira finales para cerrar huecos de hasta 1 s. Antes de aplicar muestra un diálogo con los cambios, los huecos grandes que deja intactos y las líneas que seguirían sin inicio; `Esc` cancela y `Tab` se queda dentro del diálogo.
+- **Guardado protegido:** si queda una línea con final pero sin inicio, el guardado se bloquea con un aviso que pide usar **Cerrar huecos** o marcar el inicio, porque ese final no puede serializarse como ancla LRC.
+- **Pruebas:** `calibrationUtils` cubre la derivación de inicios, el estiramiento de finales, los huecos grandes y los finales no resolubles. El bloque queda en **30 archivos y 223 casos** de frontend; Rust se mantiene en **35 casos**.
 
 ## [0.8.0] — 2026-12-01
 

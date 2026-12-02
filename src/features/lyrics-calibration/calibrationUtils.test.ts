@@ -11,6 +11,7 @@ import {
   clearLineTime,
   clearAllLineTimes,
   insertMarkerAfter,
+  planCloseGaps,
   getNextUnmarkedIndex,
   formatCalibrationTimestamp,
 } from "./calibrationUtils";
@@ -95,6 +96,86 @@ describe("calibrationUtils", () => {
     const withEnd = stampEndLine(original, 0, 4);
     expect(withEnd[0]).toMatchObject({ time: 1, endTime: 4 });
     expect(stampEndLine(withEnd, 0, 0.5)[0].endTime).toBe(4);
+  });
+
+  it("marca el final sin exigir un inicio", () => {
+    const original = [line(-1, "A")];
+    expect(stampEndLine(original, 0, 4)[0]).toMatchObject({
+      time: -1,
+      endTime: 4,
+    });
+  });
+
+  it("deriva los inicios del flujo solo finales", () => {
+    const original = [
+      { time: -1, endTime: 4, text: "A" },
+      { time: -1, endTime: 8, text: "B" },
+      { time: -1, endTime: 12, text: "C" },
+    ];
+    const plan = planCloseGaps(original);
+    expect(plan.lines.map((l) => [l.time, l.endTime])).toEqual([
+      [0, 4],
+      [4.02, 8],
+      [8.02, 12],
+    ]);
+    expect(plan.changes).toHaveLength(3);
+    expect(plan.changes.every((change) => change.target === "start")).toBe(true);
+    expect(plan.unresolved).toEqual([]);
+    expect(plan.largeGaps).toEqual([]);
+  });
+
+  it("estira un final para cerrar un hueco pequeño ya existente", () => {
+    const original = [
+      { time: 1, endTime: 4, text: "A" },
+      { time: 4.3, text: "B" },
+    ];
+    const plan = planCloseGaps(original);
+    expect(plan.lines.map((l) => [l.time, l.endTime])).toEqual([
+      [1, 4.28],
+      [4.3, undefined],
+    ]);
+    expect(plan.changes).toEqual([{ index: 0, target: "end", from: 4, to: 4.28 }]);
+  });
+
+  it("deja intactos los huecos grandes y conserva el inicio existente", () => {
+    const original = [
+      { time: 1, endTime: 4, text: "A" },
+      { time: 6, text: "B" },
+    ];
+    const plan = planCloseGaps(original);
+    expect(plan.lines[0].endTime).toBe(4);
+    expect(plan.lines[1].time).toBe(6);
+    expect(plan.changes).toEqual([]);
+    expect(plan.largeGaps).toEqual([1]);
+  });
+
+  it("informa las líneas que siguen con final pero sin inicio", () => {
+    const original = [
+      { time: 1, endTime: 4, text: "A" },
+      { time: -1, endTime: 8, text: "B" },
+      { time: -1, text: "C" },
+    ];
+    const plan = planCloseGaps(original);
+    expect(plan.lines[1].time).toBe(4.02);
+    // C no tiene final: no puede recibir inicio y no cuenta como final huérfano.
+    expect(plan.unresolved).toEqual([]);
+
+    const noPreviousEnd = [
+      { time: 1, text: "A" },
+      { time: -1, endTime: 8, text: "B" },
+    ];
+    expect(planCloseGaps(noPreviousEnd).unresolved).toEqual([1]);
+  });
+
+  it("no deriva un inicio que quedaría después del final de su propia línea", () => {
+    const original = [
+      { time: -1, endTime: 10, text: "A" },
+      { time: -1, endTime: 8, text: "B" },
+    ];
+    const plan = planCloseGaps(original);
+    expect(plan.lines[0].time).toBe(0);
+    expect(plan.lines[1].time).toBe(-1);
+    expect(plan.unresolved).toEqual([1]);
   });
 
   it("si el inicio supera al final, descarta el final", () => {

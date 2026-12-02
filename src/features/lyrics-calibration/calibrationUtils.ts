@@ -107,8 +107,9 @@ export function stampLine(
 }
 
 /**
- * Marca el final de una línea. Solo tiene sentido si la línea ya tiene un
- * inicio; un final anterior al inicio se rechaza para no corromper el LRC.
+ * Marca el final de una línea. Puede marcarse sin inicio (flujo «solo
+ * finales»); si la línea ya tiene inicio, un final anterior a él se rechaza
+ * para no corromper el LRC.
  */
 export function stampEndLine(
   lines: LyricLine[],
@@ -117,11 +118,14 @@ export function stampEndLine(
 ): LyricLine[] {
   const next = cloneLines(lines);
   const target = next[index];
-  if (!target || target.time < 0 || !Number.isFinite(time) || time < target.time) {
+  if (!target || !Number.isFinite(time) || time < 0) {
+    return next;
+  }
+  if (target.time >= 0 && time < target.time) {
     return next;
   }
 
-  target.endTime = roundToHundredths(Math.max(target.time, time));
+  target.endTime = roundToHundredths(Math.max(0, time));
   return next;
 }
 
@@ -171,6 +175,116 @@ export function clearAllLineTimes(lines: LyricLine[]): LyricLine[] {
     time: -1,
     endTime: undefined,
   }));
+}
+
+/** Separación por defecto entre el final de una línea y el inicio derivado. */
+export const CLOSE_GAPS_STEP = 0.02;
+
+/**
+ * Hueco máximo que se cierra estirando el final de la línea anterior. Un hueco
+ * mayor se considera una pausa o un pasaje intencional y no se toca.
+ */
+export const CLOSE_GAPS_MAX = 1;
+
+/** Un extremo que `planCloseGaps` va a reescribir. */
+export interface CloseGapsChange {
+  /** Índice de la línea afectada. */
+  index: number;
+  target: "start" | "end";
+  /** Valor anterior; `-1` si el extremo no estaba marcado. */
+  from: number;
+  /** Valor nuevo en segundos. */
+  to: number;
+}
+
+/** Resultado de planificar el cierre de huecos, sin aplicar nada todavía. */
+export interface CloseGapsPlan {
+  lines: LyricLine[];
+  changes: CloseGapsChange[];
+  /** Líneas con inicio propio separadas por un hueco grande: no se tocan. */
+  largeGaps: number[];
+  /** Líneas que seguirían con final pero sin inicio tras aplicar el plan. */
+  unresolved: number[];
+}
+
+/**
+ * Deriva inicios desde los finales y cierra huecos pequeños.
+ *
+ * - Si la primera línea tiene final pero no inicio, su inicio pasa a `0`.
+ * - Si una línea no tiene inicio y la anterior sí tiene final, recibe
+ *   `final anterior + 20 ms` (flujo «solo finales»).
+ * - Si una línea ya tiene inicio y deja un hueco de hasta 1 s, el final de la
+ *   anterior se estira hasta `inicio − 20 ms` para que el karaoke no se congele.
+ * - Los huecos mayores, los finales anteriores al final previo y las líneas sin
+ *   final se dejan intactos y se informan.
+ */
+export function planCloseGaps(lines: LyricLine[]): CloseGapsPlan {
+  const next = cloneLines(lines);
+  const changes: CloseGapsChange[] = [];
+  const largeGaps: number[] = [];
+
+  // Las anclas no son contenido: se pliegan al cargar y no deben entrar en la
+  // cadena de finales/inicios.
+  const content = next
+    .map((line, index) => ({ line, index }))
+    .filter(({ line }) => !isAnchorLine(line));
+
+  const first = content[0];
+  if (
+    first &&
+    first.line.time < 0 &&
+    first.line.endTime !== undefined &&
+    first.line.endTime > 0
+  ) {
+    first.line.time = 0;
+    changes.push({ index: first.index, target: "start", from: -1, to: 0 });
+  }
+
+  for (let i = 0; i < content.length - 1; i++) {
+    const current = content[i];
+    const following = content[i + 1];
+    const a = current.line;
+    const b = following.line;
+    if (a.endTime === undefined) continue;
+
+    if (b.time < 0) {
+      // Un final que no supera el final anterior no permite derivar un inicio
+      // válido; se deja para que el usuario lo revise.
+      if (b.endTime !== undefined && b.endTime <= a.endTime) continue;
+      const to = roundToHundredths(a.endTime + CLOSE_GAPS_STEP);
+      if (b.endTime !== undefined && to >= b.endTime) continue;
+
+      b.time = to;
+      changes.push({ index: following.index, target: "start", from: -1, to });
+      continue;
+    }
+
+    const gap = roundToHundredths(b.time - a.endTime);
+    if (gap <= CLOSE_GAPS_STEP) continue;
+    if (gap > CLOSE_GAPS_MAX) {
+      largeGaps.push(following.index);
+      continue;
+    }
+
+    // Solo se estira un final que pertenece a una línea con inicio válido.
+    if (a.time < 0) continue;
+    const to = roundToHundredths(b.time - CLOSE_GAPS_STEP);
+    if (to <= a.time) continue;
+
+    const from = a.endTime;
+    a.endTime = to;
+    changes.push({ index: current.index, target: "end", from, to });
+  }
+
+  const unresolved = next
+    .map((line, index) => ({ line, index }))
+    .filter(
+      ({ line }) =>
+        !isAnchorLine(line) && line.time < 0 && line.endTime !== undefined
+    )
+    .map(({ index }) => index);
+
+  return { lines: next, changes, largeGaps, unresolved };
 }
 
 /** Primer índice sin marcar después de `from`, o `-1` si ya no queda ninguno. */

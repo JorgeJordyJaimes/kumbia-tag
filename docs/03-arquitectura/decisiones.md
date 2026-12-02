@@ -2,11 +2,11 @@
 
 > **Propósito:** Registrar formalmente las decisiones técnicas, de arquitectura y de diseño de producto tomadas en KumbiaTag, con su contexto, justificación y consecuencias.  
 > **Responde a:** ¿Por qué el sistema está construido así? ¿Qué alternativas se evaluaron y por qué se descartaron? ¿Qué decisiones están vigentes o reemplazadas?  
-> **Fuente principal de:** Registro de decisiones (`DEC-001` a `DEC-044`).  
+> **Fuente principal de:** Registro de decisiones (`DEC-001` a `DEC-046`).  
 > **No contiene (ver):** Arquitectura técnica del sistema → [03-arquitectura/arquitectura.md](./arquitectura.md); Requisitos del producto → [02-requisitos/requisitos.md](../02-requisitos/requisitos.md).  
 > **Depende de:** [03-arquitectura/arquitectura.md](./arquitectura.md).  
 > **Entregar a otra IA para:** Comprender el porqué detrás del código antes de proponer refactorizaciones o cambios estructurales que violen decisiones previas.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-12-01 · **Describe la versión:** v0.8.0
+> **Estado:** VIGENTE · **Última revisión:** 2026-12-02 · **Describe la versión:** v0.8.0 + flujo solo finales (sin publicar)
 
 ---
 
@@ -370,6 +370,12 @@
 - **Contexto:** El estudio tenía un solo tiempo por línea y el botón grande no avanzaba; los botones de pasaje/nota insertaban por orden cronológico y podían mover la línea; no existía un borrado global de marcas. El propietario pidió marcar inicio y final de cada línea por separado, avanzar solo entre líneas, insertar marcadores debajo de la fila activa y poder reiniciar todas las marcas con confirmación.
 - **Decisión:** `LyricLine` incorpora `endTime` opcional. El estudio muestra dos chips editables (`In`/`Fin`) por fila. Los botones grandes **Marcar inicio** y **Marcar final** usan el reloj vivo, guardan el extremo correspondiente y avanzan a la siguiente línea; **Marcar final** exige un inicio. Los botones pequeños `Inicio`/`Final` de la fila permiten completar ambos extremos sin cambiar de selección. El botón **Borrar timestamps** pide confirmación y limpia todos los inicios/finales del borrador, conservando el texto; el guardado sigue siendo explícito. Los marcadores `♪`/`♫` se insertan en `index + 1`, sin reordenar ni reemplazar contenido.
 - **Consecuencias:** El LRC sigue siendo compatible: `formatLinesToLrc` escribe el final como un ancla `[mm:ss.cc]` después de su línea y `loadCalibrationLines` la pliega de nuevo en `endTime`; un final sin inicio no se serializa. Los anclajes existentes se conservan y el karaoke normal los sigue leyendo. El borrado global exige guardar para persistirse. Las pruebas cubren el plegado/serialización, el borrado y la inserción de marcadores; el bloque queda en 30 archivos y 217 casos de frontend.
+
+### `DEC-046` - Flujo «Solo Finales» y Cierre de Huecos
+- **Fecha:** 2026-12-02 · **Estado:** `CONFIRMADA · IMPLEMENTADO`
+- **Contexto:** El propietario prefiere marcar únicamente el final de cada verso: anticipar el inicio le obligaba a una prueba de reflejos y solía llegar tarde. Al marcar inicios y finales por separado quedaban huecos de décimas entre el final de una línea y el inicio de la siguiente, y el karaoke se congelaba porque ningún verso estaba activo en ese tramo.
+- **Decisión:** **Marcar final** deja de exigir un inicio, tanto en el botón grande como en el botón pequeño de la fila. Se añade `planCloseGaps` como función pura y el botón **Cerrar huecos** con vista previa: la primera línea con final recibe inicio `0`; cada línea sin inicio recibe `final anterior + 20 ms`; un hueco de hasta 1 s entre un final y un inicio ya existente se cierra estirando el final hasta `inicio − 20 ms`; los huecos mayores se dejan intactos y se listan. El plan nunca se aplica solo: el diálogo muestra los inicios generados, los finales estirados y las líneas que seguirían sin inicio. `LyricsCalibrationHost` bloquea el guardado si queda un final sin inicio, porque `formatLinesToLrc` no puede serializarlo.
+- **Consecuencias:** Marcar una canción cuesta la mitad de pulsaciones y el karaoke queda continuo por construcción. Los inicios marcados a mano se conservan; para una pausa o un pasaje intencional se deja un hueco grande, se inserta un marcador `♪`/`♫` o se marca el inicio de la línea posterior antes de cerrar. El orden de la lista manda: cada línea solo puede derivar su inicio del final de la línea inmediatamente anterior. No hay migración ni cambio de formato LRC; los finales siguen siendo anclas. Las pruebas de `calibrationUtils` cubren la derivación, el estiramiento, los huecos grandes y los finales no resolubles (30 archivos y 223 casos de frontend).
 
 ---
 
