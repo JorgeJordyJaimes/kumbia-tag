@@ -262,12 +262,14 @@ export function LyricsCalibrationWorkspace({
     advanceAfterStamp();
   }, [activeLineIndex, advanceAfterStamp, commitTextEdit, lines, stamp, transport]);
 
-  /** Botón grande «Marcar final»: marca el fin y avanza. */
+  /** Botón grande «Marcar final»: marca el fin (haya o no inicio) y avanza. */
   const stampEndAndAdvance = useCallback(() => {
     commitTextEdit();
     if (activeLineIndex < 0) return;
     const line = lines[activeLineIndex];
-    if (!line || line.time < 0) return;
+    if (!line) return;
+    // Un final anterior al inicio no se acepta; no se avanza para no perder el punto.
+    if (line.time >= 0 && transport.currentTime < line.time) return;
     stampEnd(activeLineIndex, transport.currentTime);
     advanceAfterStamp();
   }, [activeLineIndex, advanceAfterStamp, commitTextEdit, lines, stampEnd, transport]);
