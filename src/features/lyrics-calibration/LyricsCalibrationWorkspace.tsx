@@ -4,6 +4,7 @@ import { useLyricsCalibrationStore } from "../../stores/useLyricsCalibrationStor
 import { parseLrc } from "../../services/lyricsService";
 import {
   formatCalibrationTimestamp,
+  getFirstContentIndex,
   loadCalibrationLines,
   planCloseGaps,
 } from "./calibrationUtils";
@@ -169,6 +170,14 @@ export function LyricsCalibrationWorkspace({
   const handleOpenCloseGaps = useCallback(() => {
     commitTextEdit();
     const current = useLyricsCalibrationStore.getState().lines;
+    const firstIndex = getFirstContentIndex(current);
+    if (firstIndex >= 0 && current[firstIndex].time < 0) {
+      window.alert(
+        "Marca el inicio de la primera línea antes de cerrar huecos. La primera línea no se calcula automáticamente."
+      );
+      return;
+    }
+
     const plan = planCloseGaps(current);
     if (plan.changes.length === 0) {
       if (plan.unresolved.length > 0) {
@@ -585,7 +594,7 @@ export function LyricsCalibrationWorkspace({
                 type="button"
                 onClick={handleOpenCloseGaps}
                 disabled={!hasEndTimes}
-                title="Deriva el inicio de cada línea desde el final de la anterior y cierra huecos de hasta 1 s"
+                title="Deriva el inicio de cada línea desde el final de la anterior; marca antes el inicio de la primera línea a mano"
                 className={`${LIST_ACTION} hover:border-emerald-500/50 hover:bg-emerald-500/10 hover:text-emerald-700 disabled:cursor-not-allowed disabled:opacity-40 dark:hover:text-emerald-300`}
               >
                 <Link2 className="h-3 w-3" aria-hidden="true" />
@@ -703,8 +712,9 @@ export function LyricsCalibrationWorkspace({
 
           <p className="mt-auto text-[11px] leading-relaxed text-slate-400 dark:text-slate-500">
             Espacio reproduce o pausa · F2 / Ctrl+Espacio marcan el inicio · los botones grandes de
-            inicio/final avanzan · Cerrar huecos deriva los inicios de los finales · [ y ] ajustan
-            50 ms · Shift + [ y ] ajustan 200 ms · L alterna el bucle · Esc cierra.
+            inicio/final avanzan · Cerrar huecos deriva los inicios de los finales (marca antes el
+            inicio de la primera línea) · [ y ] ajustan 50 ms · Shift + [ y ] ajustan 200 ms · L
+            alterna el bucle · Esc cierra.
           </p>
         </aside>
       </div>

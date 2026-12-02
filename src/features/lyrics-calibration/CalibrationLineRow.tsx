@@ -4,7 +4,11 @@ import { Eraser, Flag, Minus, Music, Play, Plus, StickyNote, Tag, Trash2 } from 
 import type { LyricLine, LyricLineKind } from "../../services/lyricsService";
 import { useLyricsCalibrationStore } from "../../stores/useLyricsCalibrationStore";
 import { parseTimestampInput } from "../player/karaokeUtils";
-import { formatCalibrationTimestamp, insertMarkerAfter } from "./calibrationUtils";
+import {
+  formatCalibrationTimestamp,
+  insertMarkerAfter,
+  isBlankSlot,
+} from "./calibrationUtils";
 import type { CalibrationMode, CalibrationTransport } from "./types";
 
 /** Ajuste fino de cada botón de nudge, en segundos. */
@@ -26,6 +30,7 @@ function focusInputAtEnd(input: HTMLInputElement | null): void {
 
 /** Etiqueta corta del estado de la línea dentro de la lista. */
 function lineStatusLabel(line: LyricLine): string {
+  if (isBlankSlot(line)) return "Espacio";
   if (line.kind === "instrumental") return "Instrumental";
   if (line.kind === "note") return "Nota";
   if (line.kind === "anchor") return "Ancla";
@@ -73,6 +78,7 @@ export const CalibrationLineRow = memo(function CalibrationLineRow({
   const timeInputRef = useRef<HTMLInputElement | null>(null);
   const [editingTime, setEditingTime] = useState<"start" | "end" | null>(null);
   const [timeDraft, setTimeDraft] = useState("");
+  const isSlot = isBlankSlot(line);
 
   useEffect(() => {
     if (!editingTime) return;
@@ -256,6 +262,7 @@ export const CalibrationLineRow = memo(function CalibrationLineRow({
     (kind: LyricLineKind) => {
       commitTextEdit();
       const current = useLyricsCalibrationStore.getState().lines;
+      const fillsSlot = isBlankSlot(current[index]);
       const next = insertMarkerAfter(
         current,
         index,
@@ -263,7 +270,7 @@ export const CalibrationLineRow = memo(function CalibrationLineRow({
         transport.currentTime
       );
       setLines(next, true);
-      onSelect(index + 1);
+      onSelect(fillsSlot ? index : index + 1);
     },
     [commitTextEdit, index, onSelect, setLines, transport]
   );
@@ -322,6 +329,8 @@ export const CalibrationLineRow = memo(function CalibrationLineRow({
       className={`rounded-lg border px-2 py-1.5 transition ${
         isActive
           ? "border-emerald-500/40 bg-emerald-500/[0.07]"
+          : isSlot
+          ? "border-dashed border-slate-300/70 hover:bg-slate-100 dark:border-white/[0.12] dark:hover:bg-white/[0.04]"
           : "border-transparent hover:bg-slate-100 dark:hover:bg-white/[0.04]"
       }`}
     >
@@ -352,7 +361,7 @@ export const CalibrationLineRow = memo(function CalibrationLineRow({
           type="text"
           data-calibration-text="true"
           value={line.text}
-          placeholder="Sin texto"
+          placeholder={isSlot ? "Espacio para ♪ / ♫" : "Sin texto"}
           aria-label={`Texto de la línea ${index + 1}`}
           onFocus={() => {
             selectThisLine();
@@ -424,7 +433,11 @@ export const CalibrationLineRow = memo(function CalibrationLineRow({
         <button
           type="button"
           onClick={() => insertMarker("instrumental")}
-          title="Insertar un pasaje instrumental (♪) en el tiempo actual"
+          title={
+            isSlot
+              ? "Convertir este espacio en un pasaje instrumental (♪)"
+              : "Insertar un pasaje instrumental (♪) en el tiempo actual"
+          }
           className={TOOL_BUTTON}
         >
           <Music className="h-3 w-3" aria-hidden="true" />
@@ -433,7 +446,11 @@ export const CalibrationLineRow = memo(function CalibrationLineRow({
         <button
           type="button"
           onClick={() => insertMarker("note")}
-          title="Insertar una nota (♫) en el tiempo actual"
+          title={
+            isSlot
+              ? "Convertir este espacio en una nota musical (♫)"
+              : "Insertar una nota (♫) en el tiempo actual"
+          }
           className={TOOL_BUTTON}
         >
           <StickyNote className="h-3 w-3" aria-hidden="true" />

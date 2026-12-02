@@ -12,18 +12,56 @@ function cloneLines(lines: LyricLine[]): LyricLine[] {
 }
 
 /**
+ * Fila vacía sin tiempos: el espacio que deja un renglón en blanco en la letra.
+ * Se usa como hueco editable para convertir en pasaje `♪` o nota `♫`.
+ */
+export function isBlankSlot(line: LyricLine): boolean {
+  return (
+    line.time < 0 &&
+    line.endTime === undefined &&
+    line.text.trim() === "" &&
+    !isAnchorLine(line)
+  );
+}
+
+/**
+ * Reconstruye los renglones vacíos que el parser resume en `isStanzaStart`.
+ * El primer verso de cada estrofa conserva su marca solo como separador; el
+ * espacio editable se inserta antes para poder convertirlo en pasaje o nota.
+ */
+function expandStanzaGaps(lines: LyricLine[]): LyricLine[] {
+  const result: LyricLine[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (line.isStanzaStart && i > 0) {
+      const previous = result[result.length - 1];
+      if (!previous || !isBlankSlot(previous)) {
+        result.push({ time: -1, text: "" });
+      }
+      result.push({ ...line, isStanzaStart: false });
+      continue;
+    }
+    result.push({ ...line });
+  }
+  return result;
+}
+
+/**
  * Prepara las líneas de la sesión. Una letra plana (`synced: false`) llega con
  * tiempos sintéticos de `parseLrc`; el estudio los descarta para no presentar
- * como sincronizado algo que no lo está.
+ * como sincronizado algo que no lo está. Los renglones vacíos se conservan como
+ * espacios editables.
  */
 export function loadCalibrationLines(lyrics: LyricsResult | null): LyricLine[] {
   if (!lyrics) return [];
   if (lyrics.synced === false) {
-    return lyrics.lines.map((line) => ({
-      ...line,
-      time: -1,
-      endTime: undefined,
-    }));
+    return expandStanzaGaps(
+      lyrics.lines.map((line) => ({
+        ...line,
+        time: -1,
+        endTime: undefined,
+      }))
+    );
   }
 
   // El LRC representa el fin de una línea como un ancla de tiempo sin texto.
@@ -40,7 +78,12 @@ export function loadCalibrationLines(lyrics: LyricsResult | null): LyricLine[] {
     }
     result.push({ ...line });
   }
-  return result;
+  return expandStanzaGaps(result);
+}
+
+/** Primer índice de contenido real: ignora anclas y espacios vacíos. */
+export function getFirstContentIndex(lines: LyricLine[]): number {
+  return lines.findIndex((line) => !isAnchorLine(line) && !isBlankSlot(line));
 }
 
 /** Cambia solo el texto de la línea indicada; tiempo, tipo y estrofa se conservan. */
@@ -60,8 +103,9 @@ export function insertLineAfter(lines: LyricLine[], index: number): LyricLine[] 
 }
 
 /**
- * Inserta un marcador (♪ pasaje o ♫ nota) inmediatamente debajo de la línea
- * indicada, sin reordenar ni sobrescribir el resto de la letra.
+ * Convierte el espacio vacío indicado en un marcador (♪ pasaje o ♫ nota). Si la
+ * fila no es un espacio vacío, inserta el marcador justo debajo sin reordenar
+ * ni sobrescribir el resto de la letra.
  */
 export function insertMarkerAfter(
   lines: LyricLine[],
@@ -70,12 +114,20 @@ export function insertMarkerAfter(
   time: number
 ): LyricLine[] {
   const next = cloneLines(lines);
-  next.splice(index + 1, 0, {
+  const marker = {
     time: roundToHundredths(Math.max(0, time)),
     text: kind === "instrumental" ? "♪" : "♫",
     kind,
     isStanzaStart: false,
-  });
+  };
+
+  const target = next[index];
+  if (target && isBlankSlot(target)) {
+    next[index] = { ...target, ...marker };
+    return next;
+  }
+
+  next.splice(index + 1, 0, marker);
   return next;
 }
 
@@ -210,35 +262,27 @@ export interface CloseGapsPlan {
 /**
  * Deriva inicios desde los finales y cierra huecos pequeños.
  *
- * - Si la primera línea tiene final pero no inicio, su inicio pasa a `0`.
+ * - La primera línea NO recibe inicio automático: su inicio debe marcarse a
+ *   mano antes de cerrar huecos.
  * - Si una línea no tiene inicio y la anterior sí tiene final, recibe
  *   `final anterior + 20 ms` (flujo «solo finales»).
  * - Si una línea ya tiene inicio y deja un hueco de hasta 1 s, el final de la
  *   anterior se estira hasta `inicio − 20 ms` para que el karaoke no se congele.
  * - Los huecos mayores, los finales anteriores al final previo y las líneas sin
  *   final se dejan intactos y se informan.
+ * - Los renglones vacíos sin tiempos son espacios de estrofa: no rompen la
+ *   cadena hasta que se convierten en pasaje o nota.
  */
 export function planCloseGaps(lines: LyricLine[]): CloseGapsPlan {
   const next = cloneLines(lines);
   const changes: CloseGapsChange[] = [];
   const largeGaps: number[] = [];
 
-  // Las anclas no son contenido: se pliegan al cargar y no deben entrar en la
-  // cadena de finales/inicios.
+  // Las anclas y los espacios vacíos no son contenido: se pliegan al cargar y
+  // no deben entrar en la cadena de finales/inicios.
   const content = next
     .map((line, index) => ({ line, index }))
-    .filter(({ line }) => !isAnchorLine(line));
-
-  const first = content[0];
-  if (
-    first &&
-    first.line.time < 0 &&
-    first.line.endTime !== undefined &&
-    first.line.endTime > 0
-  ) {
-    first.line.time = 0;
-    changes.push({ index: first.index, target: "start", from: -1, to: 0 });
-  }
+    .filter(({ line }) => !isAnchorLine(line) && !isBlankSlot(line));
 
   for (let i = 0; i < content.length - 1; i++) {
     const current = content[i];

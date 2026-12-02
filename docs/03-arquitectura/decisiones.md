@@ -2,11 +2,11 @@
 
 > **Propósito:** Registrar formalmente las decisiones técnicas, de arquitectura y de diseño de producto tomadas en KumbiaTag, con su contexto, justificación y consecuencias.  
 > **Responde a:** ¿Por qué el sistema está construido así? ¿Qué alternativas se evaluaron y por qué se descartaron? ¿Qué decisiones están vigentes o reemplazadas?  
-> **Fuente principal de:** Registro de decisiones (`DEC-001` a `DEC-046`).  
+> **Fuente principal de:** Registro de decisiones (`DEC-001` a `DEC-047`).  
 > **No contiene (ver):** Arquitectura técnica del sistema → [03-arquitectura/arquitectura.md](./arquitectura.md); Requisitos del producto → [02-requisitos/requisitos.md](../02-requisitos/requisitos.md).  
 > **Depende de:** [03-arquitectura/arquitectura.md](./arquitectura.md).  
 > **Entregar a otra IA para:** Comprender el porqué detrás del código antes de proponer refactorizaciones o cambios estructurales que violen decisiones previas.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-12-02 · **Describe la versión:** v0.8.0 + flujo solo finales (sin publicar)
+> **Estado:** VIGENTE · **Última revisión:** 2026-12-02 · **Describe la versión:** v0.8.0 + ajustes de calibración (sin publicar)
 
 ---
 
@@ -374,8 +374,14 @@
 ### `DEC-046` - Flujo «Solo Finales» y Cierre de Huecos
 - **Fecha:** 2026-12-02 · **Estado:** `CONFIRMADA · IMPLEMENTADO`
 - **Contexto:** El propietario prefiere marcar únicamente el final de cada verso: anticipar el inicio le obligaba a una prueba de reflejos y solía llegar tarde. Al marcar inicios y finales por separado quedaban huecos de décimas entre el final de una línea y el inicio de la siguiente, y el karaoke se congelaba porque ningún verso estaba activo en ese tramo.
-- **Decisión:** **Marcar final** deja de exigir un inicio, tanto en el botón grande como en el botón pequeño de la fila. Se añade `planCloseGaps` como función pura y el botón **Cerrar huecos** con vista previa: la primera línea con final recibe inicio `0`; cada línea sin inicio recibe `final anterior + 20 ms`; un hueco de hasta 1 s entre un final y un inicio ya existente se cierra estirando el final hasta `inicio − 20 ms`; los huecos mayores se dejan intactos y se listan. El plan nunca se aplica solo: el diálogo muestra los inicios generados, los finales estirados y las líneas que seguirían sin inicio. `LyricsCalibrationHost` bloquea el guardado si queda un final sin inicio, porque `formatLinesToLrc` no puede serializarlo.
-- **Consecuencias:** Marcar una canción cuesta la mitad de pulsaciones y el karaoke queda continuo por construcción. Los inicios marcados a mano se conservan; para una pausa o un pasaje intencional se deja un hueco grande, se inserta un marcador `♪`/`♫` o se marca el inicio de la línea posterior antes de cerrar. El orden de la lista manda: cada línea solo puede derivar su inicio del final de la línea inmediatamente anterior. No hay migración ni cambio de formato LRC; los finales siguen siendo anclas. Las pruebas de `calibrationUtils` cubren la derivación, el estiramiento, los huecos grandes y los finales no resolubles (30 archivos y 223 casos de frontend).
+- **Decisión:** **Marcar final** deja de exigir un inicio, tanto en el botón grande como en el botón pequeño de la fila. Se añade `planCloseGaps` como función pura y el botón **Cerrar huecos** con vista previa: **el inicio de la primera línea no se calcula**, debe marcarse a mano y el botón avisa si falta; cada línea siguiente sin inicio recibe `final anterior + 20 ms`; un hueco de hasta 1 s entre un final y un inicio ya existente se cierra estirando el final hasta `inicio − 20 ms`; los huecos mayores se dejan intactos y se listan. El plan nunca se aplica solo: el diálogo muestra los inicios generados, los finales estirados y las líneas que seguirían sin inicio. `LyricsCalibrationHost` bloquea el guardado si queda un final sin inicio, porque `formatLinesToLrc` no puede serializarlo.
+- **Consecuencias:** Marcar una canción cuesta la mitad de pulsaciones y el karaoke queda continuo por construcción. Los inicios marcados a mano se conservan; para una pausa o un pasaje intencional se deja un hueco grande, se inserta un marcador `♪`/`♫` o se marca el inicio de la línea posterior antes de cerrar. El orden de la lista manda: cada línea solo puede derivar su inicio del final de la línea inmediatamente anterior. No hay migración ni cambio de formato LRC; los finales siguen siendo anclas. Las pruebas de `calibrationUtils` cubren la derivación, el estiramiento, los huecos grandes, la primera línea manual y los finales no resolubles (30 archivos y 227 casos de frontend).
+
+### `DEC-047` - Espacios de Estrofa y Barrido sin Recortes
+- **Fecha:** 2026-12-02 · **Estado:** `CONFIRMADA · IMPLEMENTADO`
+- **Contexto:** El parser resumía los renglones vacíos en `isStanzaStart`, así que el estudio no mostraba el espacio donde el usuario quería insertar un pasaje `♪` o una nota `♫`. Además, el barrido por palabra recortaba con `clip-path: inset(0 … 0 0)` al border box del `span`, y las descendentes de `g`, `p`, `q` quedaban parcialmente sin colorear.
+- **Decisión:** `loadCalibrationLines` reconstruye cada separación de estrofa como una fila `Espacio` vacía y sin tiempos; `Insertar pasaje`/`Insertar nota` convierten esa fila en el marcador en vez de añadir otra. Los espacios sin tiempos se excluyen de la cadena de `planCloseGaps` y se serializan como líneas en blanco. El recorte del barrido usa `inset(-0.25em … -0.25em 0)`, con aire vertical suficiente para descendentes y acentos.
+- **Consecuencias:** El estudio conserva la estructura de estrofas y ofrece un punto visible para pasajes y notas; el karaoke no cambia porque sigue resumiendo los renglones vacíos en `isStanzaStart`. El texto pintado ya no pierde las colas de `g`, `p` o `q`. No hay migración ni cambio de formato; los espacios se guardan igual que un renglón en blanco. Las pruebas de `loadCalibrationLines` y `insertMarkerAfter` cubren la reconstrucción y la conversión del espacio (30 archivos y 227 casos de frontend).
 
 ---
 

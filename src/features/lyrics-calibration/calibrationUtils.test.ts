@@ -29,6 +29,20 @@ describe("calibrationUtils", () => {
     expect(result.map((l) => l.text)).toEqual(["Uno", "Dos"]);
   });
 
+  it("reconstruye los renglones vacíos como espacios editables", () => {
+    const result = loadCalibrationLines({
+      synced: true,
+      raw: "",
+      lines: [
+        { time: 1, text: "Uno", kind: "lyric" },
+        { time: 5, text: "Dos", kind: "lyric", isStanzaStart: true },
+      ],
+    });
+    expect(result.map((l) => l.text)).toEqual(["Uno", "", "Dos"]);
+    expect(result[1]).toMatchObject({ time: -1, text: "" });
+    expect(result[2].isStanzaStart).toBe(false);
+  });
+
   it("conserva tiempos al editar el texto", () => {
     const original = [{ time: 1.5, text: "Viejo", kind: "lyric" as const }];
     expect(updateLineText(original, 0, "Nuevo")[0]).toMatchObject({
@@ -106,22 +120,56 @@ describe("calibrationUtils", () => {
     });
   });
 
-  it("deriva los inicios del flujo solo finales", () => {
+  it("deriva los inicios del flujo solo finales sin tocar la primera línea", () => {
     const original = [
-      { time: -1, endTime: 4, text: "A" },
+      { time: 2, endTime: 4, text: "A" },
       { time: -1, endTime: 8, text: "B" },
       { time: -1, endTime: 12, text: "C" },
     ];
     const plan = planCloseGaps(original);
     expect(plan.lines.map((l) => [l.time, l.endTime])).toEqual([
-      [0, 4],
+      [2, 4],
       [4.02, 8],
       [8.02, 12],
     ]);
-    expect(plan.changes).toHaveLength(3);
+    expect(plan.changes).toHaveLength(2);
     expect(plan.changes.every((change) => change.target === "start")).toBe(true);
     expect(plan.unresolved).toEqual([]);
     expect(plan.largeGaps).toEqual([]);
+  });
+
+  it("deja la primera línea sin inicio y la informa para marcarla a mano", () => {
+    const original = [
+      { time: -1, endTime: 4, text: "A" },
+      { time: -1, endTime: 8, text: "B" },
+    ];
+    const plan = planCloseGaps(original);
+    expect(plan.lines.map((l) => [l.time, l.endTime])).toEqual([
+      [-1, 4],
+      [4.02, 8],
+    ]);
+    expect(plan.changes).toEqual([
+      { index: 1, target: "start", from: -1, to: 4.02 },
+    ]);
+    expect(plan.unresolved).toEqual([0]);
+  });
+
+  it("ignora los espacios vacíos de estrofa al derivar la cadena", () => {
+    const original = [
+      { time: 1, endTime: 4, text: "A" },
+      { time: -1, text: "" },
+      { time: -1, endTime: 8, text: "B" },
+    ];
+    const plan = planCloseGaps(original);
+    expect(plan.lines.map((l) => [l.time, l.endTime])).toEqual([
+      [1, 4],
+      [-1, undefined],
+      [4.02, 8],
+    ]);
+    expect(plan.changes).toEqual([
+      { index: 2, target: "start", from: -1, to: 4.02 },
+    ]);
+    expect(plan.unresolved).toEqual([]);
   });
 
   it("estira un final para cerrar un hueco pequeño ya existente", () => {
@@ -169,11 +217,11 @@ describe("calibrationUtils", () => {
 
   it("no deriva un inicio que quedaría después del final de su propia línea", () => {
     const original = [
-      { time: -1, endTime: 10, text: "A" },
+      { time: 2, endTime: 10, text: "A" },
       { time: -1, endTime: 8, text: "B" },
     ];
     const plan = planCloseGaps(original);
-    expect(plan.lines[0].time).toBe(0);
+    expect(plan.lines[0].time).toBe(2);
     expect(plan.lines[1].time).toBe(-1);
     expect(plan.unresolved).toEqual([1]);
   });
@@ -199,6 +247,13 @@ describe("calibrationUtils", () => {
       [-1, undefined],
       [-1, undefined],
     ]);
+  });
+
+  it("convierte un espacio vacío en un marcador sin añadir otra fila", () => {
+    const original = [{ time: -1, text: "" }];
+    const next = insertMarkerAfter(original, 0, "note", 9);
+    expect(next).toHaveLength(1);
+    expect(next[0]).toMatchObject({ time: 9, text: "♫", kind: "note" });
   });
 
   it("inserta un marcador justo debajo sin sobrescribir la línea", () => {
