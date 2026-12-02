@@ -52,6 +52,20 @@ describe("calibrationUtils", () => {
     });
   });
 
+  it("actualiza el tipo al editar el texto de un marcador", () => {
+    const marker = [{ time: 3, text: "♪", kind: "instrumental" as const }];
+    expect(updateLineText(marker, 0, "♪ coro")[0]).toMatchObject({
+      time: 3,
+      text: "♪ coro",
+      kind: "lyric",
+    });
+    expect(updateLineText([line(4, "Hola")], 0, "♫")[0]).toMatchObject({
+      time: 4,
+      text: "♫",
+      kind: "note",
+    });
+  });
+
   it("Enter no pisa un tiempo existente; Marcar sí", () => {
     const original = [line(10, "A")];
     expect(stampLine(original, 0, 20, false)[0].time).toBe(10);

@@ -6,7 +6,7 @@
 > **No contiene (ver):** Hitos futuros y roadmap → [07-gestion/roadmap.md](./roadmap.md); Decisiones técnicas consolidadas → [03-arquitectura/decisiones.md](../03-arquitectura/decisiones.md).  
 > **Depende de:** [07-gestion/git.md](./git.md).  
 > **Entregar a otra IA para:** Conocer el historial de cambios recientes, redactar notas de lanzamiento o auditar la evolución del código.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-12-02 · **Describe la versión:** v0.8.0 + ajustes de calibración (sin publicar)
+> **Estado:** VIGENTE · **Última revisión:** 2026-12-02 · **Describe la versión:** v0.8.0 + rediseño del editor (sin publicar)
 
 ---
 
@@ -21,6 +21,16 @@
 - **Renglones vacíos como espacios:** cada separación de estrofa se muestra en el estudio como una fila **Espacio** sin tiempos. Al activarla, **Insertar pasaje** o **Insertar nota** la convierten en `♪`/`♫` sin añadir otra fila; al guardar se serializa como línea en blanco.
 - **Barrido completo:** el recorte por palabra deja 0.25 em de aire vertical para que las descendentes (`g`, `p`, `q`) y los acentos se pinten completos, sin quedar a medio colorear.
 - **Pruebas:** `calibrationUtils` cubre la derivación de inicios, el estiramiento de finales, los huecos grandes, la primera línea manual, los espacios de estrofa y la conversión de un espacio en marcador. El bloque queda en **30 archivos y 227 casos** de frontend; Rust se mantiene en **35 casos**.
+
+### 🎼 Calibración — Editor de LETRA en Vivo y Redistribución
+
+- **Nueva distribución:** la columna izquierda queda con **LETRA** arriba y **EN COLA** debajo; la derecha con **TRANSPORTE**, **VERSO ACTIVO** y **TIMESTAMPS** inmediatamente después. La columna derecha recibe algo más de ancho (`1fr` / `1.1fr`) para las filas con chips y acciones.
+- **Editor de LETRA en vivo:** textarea controlado por el mismo `LyricLine[]` que usa TIMESTAMPS. Cada `Enter` crea una fila al instante; los renglones vacíos se convierten en espacios `♪`/`♫`. Editar una línea conserva sus timestamps y el tipo; insertar una línea en medio no desplaza los tiempos de las líneas que ya existían. El cursor marca la línea activa.
+- **TIMESTAMPS a la derecha:** la lista de versos con sus chips, estados, acciones y borrado global se traslada al panel derecho. El título pasa a **TIMESTAMPS**. `Cerrar huecos` y `Borrar timestamps` viven en su encabezado.
+- **EN COLA a la izquierda:** conserva la lista, el ventaneo, la navegación y **Guardar y siguiente**; solo cambia de columna y pasa a llamarse **EN COLA**.
+- **Acento lima:** los títulos de LETRA, TIMESTAMPS, TRANSPORTE, BUCLE A-B, VERSO ACTIVO y EN COLA usan un lima brillante (`lime-700`/`lime-300`). La fila activa de TIMESTAMPS lleva borde lima, fondo translúcido y barra izquierda de 3 px; el número y el foco del texto también se tiñen de lima.
+- **Sin duplicación:** LETRA y TIMESTAMPS comparten un único array; el editor no mantiene un borrador paralelo. `mergeLyricsText` conserva los metadatos al editar, añadir, insertar o eliminar líneas.
+- **Pruebas:** se añade `lyricsDraft` con la reconciliación por índice, caminos rápidos y LCS, y se cubre `updateLyricsText` en el store. El bloque queda en **31 archivos y 240 casos** de frontend; Rust se mantiene en **35 casos**.
 
 ## [0.8.0] — 2026-12-01
 

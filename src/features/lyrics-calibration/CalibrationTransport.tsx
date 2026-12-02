@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Flag, Pause, Play, Repeat, Tag } from "lucide-react";
 import { formatCalibrationTimestamp } from "./calibrationUtils";
+import { SECTION_TITLE } from "./calibrationStyles";
 import type { CalibrationPlaybackState, CalibrationTransport } from "./types";
 
 /** Velocidades de reproducción disponibles en el estudio. */
@@ -98,9 +99,7 @@ export function CalibrationTransportPanel({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between">
-        <h2 className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">
-          Transporte
-        </h2>
+        <h2 className={SECTION_TITLE}>Transporte</h2>
         <span className="rounded border border-slate-200 px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-slate-500 dark:border-white/[0.08] dark:text-slate-400">
           {rate.toFixed(2)}×
         </span>
@@ -173,10 +172,10 @@ export function CalibrationTransportPanel({
             aria-pressed={Boolean(loop)}
             onClick={handleToggleLoop}
             title="Activar o quitar el bucle A-B (L)"
-            className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-bold transition ${
+            className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide transition ${
               loop
-                ? "border-emerald-500/50 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
-                : "border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:text-slate-800 dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-slate-400 dark:hover:text-slate-200"
+                ? "border-lime-400/60 bg-lime-400/15 text-lime-800 dark:border-lime-400/50 dark:text-lime-200"
+                : "border-lime-500/30 bg-lime-400/5 text-lime-700 hover:border-lime-500/50 hover:bg-lime-400/10 dark:border-lime-400/20 dark:bg-lime-400/[0.05] dark:text-lime-300 dark:hover:bg-lime-400/10"
             }`}
           >
             <Repeat className="h-3 w-3" aria-hidden="true" />

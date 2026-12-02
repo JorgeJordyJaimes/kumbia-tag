@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AlertCircle, ClipboardPaste, Eraser, Link2 } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 import { useLyricsCalibrationStore } from "../../stores/useLyricsCalibrationStore";
 import { parseLrc } from "../../services/lyricsService";
 import {
@@ -9,14 +9,17 @@ import {
   planCloseGaps,
 } from "./calibrationUtils";
 import type { CloseGapsPlan } from "./calibrationUtils";
+import { SECTION_TITLE } from "./calibrationStyles";
 import { getFocusableElements, getNextFocusableIndex } from "./focusTrap";
 import { isTextInputTarget, resolveCalibrationKey } from "./calibrationKeyboard";
 import { CalibrationHeader } from "./CalibrationHeader";
-import { CalibrationLineRow } from "./CalibrationLineRow";
+import { CalibrationTimestampsPanel } from "./CalibrationTimestampsPanel";
 import { CloseGapsDialog } from "./CloseGapsDialog";
 import { CalibrationTransportPanel } from "./CalibrationTransport";
 import type { CalibrationLoopRange } from "./CalibrationTransport";
 import { CalibrationQueue } from "./CalibrationQueuePanel";
+import { lineIndexAt } from "./lyricsDraft";
+import { LyricsTextEditor } from "./LyricsTextEditor";
 import type { CalibrationSession, CalibrationTransport } from "./types";
 
 /** Aviso antes de abandonar una pista con cambios sin guardar. */
@@ -25,10 +28,6 @@ const CONFIRM_LEAVE_DIRTY = "Hay cambios sin guardar en esta pista. ¿Cambiar de
 /** Aviso antes de reemplazar el borrador con la letra del portapapeles. */
 const CONFIRM_REPLACE_DIRTY =
   "Hay cambios sin guardar en esta pista. ¿Reemplazar la letra con el texto del portapapeles?";
-
-/** Botón compacto del encabezado de la lista de letra. */
-const LIST_ACTION =
-  "inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-[10px] font-semibold text-slate-600 transition hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900 dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-slate-300 dark:hover:bg-white/[0.07] dark:hover:text-white";
 
 export interface LyricsCalibrationWorkspaceProps {
   session: CalibrationSession;
@@ -55,10 +54,10 @@ export interface LyricsCalibrationWorkspaceProps {
 }
 
 /**
- * Superficie compartida del estudio de calibración: cabecera, filas editables,
- * transporte completo y cola. Es presentacional respecto al host: recibe el
- * transporte y los valores reactivos de audio, y lee el borrador y las acciones
- * del store.
+ * Superficie compartida del estudio de calibración: cabecera, editor LETRA,
+ * cola, transporte, verso activo y lista TIMESTAMPS. Es presentacional respecto
+ * al host: recibe el transporte y los valores reactivos de audio, y lee el
+ * borrador y las acciones del store.
  */
 export function LyricsCalibrationWorkspace({
   session,
@@ -88,40 +87,53 @@ export function LyricsCalibrationWorkspace({
   const setLines = useLyricsCalibrationStore((s) => s.setLines);
   const undo = useLyricsCalibrationStore((s) => s.undo);
   const redo = useLyricsCalibrationStore((s) => s.redo);
+  const beginTextEdit = useLyricsCalibrationStore((s) => s.beginTextEdit);
+  const updateLyricsText = useLyricsCalibrationStore((s) => s.updateLyricsText);
   const commitTextEdit = useLyricsCalibrationStore((s) => s.commitTextEdit);
 
   const rootRef = useRef<HTMLDivElement | null>(null);
   const savingAndNextRef = useRef(false);
   const openerRef = useRef<HTMLElement | null>(null);
+  const lyricsEditorRef = useRef<HTMLTextAreaElement>(null);
   const [gapPlan, setGapPlan] = useState<CloseGapsPlan | null>(null);
 
   const activeLine =
     activeLineIndex >= 0 && activeLineIndex < lines.length ? lines[activeLineIndex] : null;
 
-  /**
-   * Enfoca el campo de texto de una fila en el siguiente frame, cuando React ya
-   * insertó la línea nueva en el DOM. El cursor queda al final, no seleccionado.
-   */
-  const focusLineInput = useCallback((index: number) => {
-    window.requestAnimationFrame(() => {
-      const input = rootRef.current?.querySelector<HTMLInputElement>(
-        `[data-calibration-line="${index}"] input[data-calibration-text="true"]`
-      );
-      if (!input) return;
-      input.focus();
-      const end = input.value.length;
-      input.setSelectionRange(end, end);
-    });
-  }, []);
+  const lyricsText = lines.map((line) => line.text).join("\n");
 
-  /** Añade una línea vacía al final de la letra y la deja lista para escribir. */
+  /**
+   * Enfoca el editor de LETRA en el siguiente frame, cuando React ya aplicó el
+   * texto nuevo. El cursor se coloca al inicio o al final del último renglón.
+   */
+  const focusLyricsEditorAt = useCallback(
+    (position: number | "end") => {
+      window.requestAnimationFrame(() => {
+        const editor = lyricsEditorRef.current;
+        if (!editor) return;
+        editor.focus();
+        const end =
+          position === "end"
+            ? editor.value.length
+            : Math.max(0, Math.min(position, editor.value.length));
+        editor.setSelectionRange(end, end);
+        const total = useLyricsCalibrationStore.getState().lines.length;
+        if (total > 0) {
+          setActiveLine(Math.min(lineIndexAt(editor.value, end), total - 1));
+        }
+      });
+    },
+    [setActiveLine]
+  );
+
+  /** Añade una línea vacía al final de la letra y deja el cursor en ella. */
   const handleAddLine = useCallback(() => {
     commitTextEdit();
     const nextIndex = useLyricsCalibrationStore.getState().lines.length;
     insertLine(nextIndex - 1);
     setActiveLine(nextIndex);
-    focusLineInput(nextIndex);
-  }, [commitTextEdit, focusLineInput, insertLine, setActiveLine]);
+    focusLyricsEditorAt("end");
+  }, [commitTextEdit, focusLyricsEditorAt, insertLine, setActiveLine]);
 
   /**
    * Reemplaza el borrador con el texto del portapapeles. Acepta LRC con
@@ -147,16 +159,45 @@ export function LyricsCalibrationWorkspace({
     setLines(nextLines, true);
     setMode(parsed.synced ? "fine" : "sync");
     setActiveLine(0);
-    focusLineInput(0);
+    focusLyricsEditorAt(0);
   }, [
     commitTextEdit,
     dirty,
     duration,
-    focusLineInput,
+    focusLyricsEditorAt,
     setActiveLine,
     setLines,
     setMode,
   ]);
+
+  const handleLyricsTextChange = useCallback(
+    (text: string) => {
+      updateLyricsText(text);
+    },
+    [updateLyricsText]
+  );
+
+  const handlePasteEditor = useCallback(() => {
+    void handlePasteLyrics();
+  }, [handlePasteLyrics]);
+
+  const handleLyricsCursorLine = useCallback(
+    (index: number) => {
+      const total = useLyricsCalibrationStore.getState().lines.length;
+      const next = total === 0 ? -1 : Math.min(Math.max(index, 0), total - 1);
+      if (next !== activeLineIndex) setActiveLine(next);
+    },
+    [activeLineIndex, setActiveLine]
+  );
+
+  const handleLyricsStartEdit = useCallback(() => {
+    commitTextEdit();
+    beginTextEdit(-1);
+  }, [beginTextEdit, commitTextEdit]);
+
+  const handleFocusEditor = useCallback(() => {
+    focusLyricsEditorAt("end");
+  }, [focusLyricsEditorAt]);
 
   const hasTimestamps = lines.some(
     (line) => line.time >= 0 || line.endTime !== undefined
@@ -252,9 +293,17 @@ export function LyricsCalibrationWorkspace({
   /** Marca la línea activa con el tiempo vivo del transporte (sobrescribe). */
   const stampActiveLine = useCallback(() => {
     commitTextEdit();
-    if (activeLineIndex < 0 || !lines[activeLineIndex]) return;
-    stamp(activeLineIndex, transport.currentTime, true);
-  }, [activeLineIndex, commitTextEdit, lines, stamp, transport]);
+    // Se lee el estado vivo: el cursor del editor puede haber cambiado de
+    // línea entre el render y la pulsación de F2.
+    const current = useLyricsCalibrationStore.getState();
+    if (
+      current.activeLineIndex < 0 ||
+      !current.lines[current.activeLineIndex]
+    ) {
+      return;
+    }
+    stamp(current.activeLineIndex, transport.currentTime, true);
+  }, [commitTextEdit, stamp, transport]);
 
   /** Pasa a la línea siguiente tras una marcación; en la última, se queda. */
   const advanceAfterStamp = useCallback(() => {
@@ -370,6 +419,12 @@ export function LyricsCalibrationWorkspace({
     requestNavigate(session.index + 1);
   }, [requestNavigate, session.index]);
 
+  /** Cierra la edición de texto pendiente antes de guardar. */
+  const handleSave = useCallback(() => {
+    commitTextEdit();
+    void onSave();
+  }, [commitTextEdit, onSave]);
+
   /**
    * Guarda y avanza solo si el guardado no falla. `onSave()` puede devolver
    * `false` (Task 9) para señalar un error; cualquier otro valor continúa.
@@ -478,7 +533,7 @@ export function LyricsCalibrationWorkspace({
           stampActiveLine();
           break;
         case "save":
-          onSave();
+          handleSave();
           break;
         case "undo":
           handleUndo();
@@ -513,10 +568,10 @@ export function LyricsCalibrationWorkspace({
     gapPlan,
     handlePlayPause,
     handleRedo,
+    handleSave,
     handleUndo,
     nudgeActiveLine,
     onClose,
-    onSave,
     stampActiveLine,
     toggleLoop,
   ]);
@@ -541,7 +596,7 @@ export function LyricsCalibrationWorkspace({
         dirty={dirty}
         isSaving={isSaving}
         onModeChange={setMode}
-        onSave={onSave}
+        onSave={handleSave}
         onClose={onClose}
       />
 
@@ -555,134 +610,62 @@ export function LyricsCalibrationWorkspace({
         </div>
       )}
 
-      <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 overflow-y-auto p-3 min-[1100px]:grid-cols-[minmax(0,3fr)_minmax(320px,2fr)] min-[1100px]:overflow-hidden">
-        {/* Columna izquierda: letra editable. */}
-        <section
-          aria-label="Letra de la pista"
-          className="flex min-h-[320px] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-white/[0.08] dark:bg-[#0a0e13] min-[1100px]:min-h-0"
-        >
-          <div className="flex flex-shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-3 py-2 dark:border-white/[0.08]">
-            <div className="flex items-baseline gap-2">
-              <h2 className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">
-                Letra
-              </h2>
-              <span className="font-mono text-[11px] tabular-nums text-slate-400 dark:text-slate-500">
-                {lines.length} {lines.length === 1 ? "línea" : "líneas"}
-              </span>
-            </div>
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={handleAddLine}
-                title="Añadir una línea al final de la letra"
-                className={LIST_ACTION}
-              >
-                + Línea
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  void handlePasteLyrics();
-                }}
-                title="Reemplazar la letra con el texto del portapapeles"
-                className={LIST_ACTION}
-              >
-                <ClipboardPaste className="h-3 w-3" aria-hidden="true" />
-                Pegar letra
-              </button>
-              <button
-                type="button"
-                onClick={handleOpenCloseGaps}
-                disabled={!hasEndTimes}
-                title="Deriva el inicio de cada línea desde el final de la anterior; marca antes el inicio de la primera línea a mano"
-                className={`${LIST_ACTION} hover:border-emerald-500/50 hover:bg-emerald-500/10 hover:text-emerald-700 disabled:cursor-not-allowed disabled:opacity-40 dark:hover:text-emerald-300`}
-              >
-                <Link2 className="h-3 w-3" aria-hidden="true" />
-                Cerrar huecos
-              </button>
-              <button
-                type="button"
-                onClick={handleClearAllTimestamps}
-                disabled={!hasTimestamps}
-                title="Borrar todas las marcas de inicio y final de esta canción"
-                className={`${LIST_ACTION} hover:border-red-500/50 hover:bg-red-500/10 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-40 dark:hover:text-red-300`}
-              >
-                <Eraser className="h-3 w-3" aria-hidden="true" />
-                Borrar timestamps
-              </button>
-            </div>
-          </div>
-
-          <div className="flex-1 overflow-y-auto p-1.5">
-            {lines.length === 0 ? (
-              <div className="flex flex-col items-center gap-3 px-4 py-10 text-center">
-                <p className="max-w-xs text-sm text-slate-500 dark:text-slate-400">
-                  Escribe la primera línea con + Línea o pega la letra.
-                </p>
-                <div className="flex flex-wrap items-center justify-center gap-2">
-                  <button
-                    type="button"
-                    onClick={handleAddLine}
-                    className={`${LIST_ACTION} px-2.5 py-1.5 text-[11px]`}
-                  >
-                    + Línea
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      void handlePasteLyrics();
-                    }}
-                    className={`${LIST_ACTION} px-2.5 py-1.5 text-[11px]`}
-                  >
-                    <ClipboardPaste className="h-3.5 w-3.5" aria-hidden="true" />
-                    Pegar letra
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <ul className="space-y-1">
-                {lines.map((line, lineIndex) => (
-                  <CalibrationLineRow
-                    key={lineIndex}
-                    line={line}
-                    index={lineIndex}
-                    isActive={lineIndex === activeLineIndex}
-                    mode={mode}
-                    transport={transport}
-                    onSelect={setActiveLine}
-                  />
-                ))}
-              </ul>
-            )}
-          </div>
-        </section>
-
-        {/* Columna derecha: transporte, verso activo y cola. */}
-        <aside
-          aria-label="Transporte"
-          className="flex flex-col gap-3 overflow-y-auto rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-white/[0.08] dark:bg-[#0a0e13] min-[1100px]:min-h-0"
-        >
-          <CalibrationTransportPanel
-            transport={transport}
-            currentTime={currentTime}
-            duration={duration}
-            isPlaying={isPlaying}
-            rate={rate}
-            loop={session.playback.loop}
-            canStamp={Boolean(activeLine)}
-            canStampEnd={Boolean(activeLine)}
-            onTogglePlay={handlePlayPause}
-            onSeek={handleSeek}
-            onRateChange={handleRateChange}
-            onLoopChange={handleLoopChange}
-            onStampStart={stampStartAndAdvance}
-            onStampEnd={stampEndAndAdvance}
+      <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 overflow-y-auto p-3 min-[1100px]:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] min-[1100px]:overflow-hidden">
+        {/* Columna izquierda: LETRA y EN COLA. */}
+        <div className="flex min-h-0 flex-col gap-3">
+          <LyricsTextEditor
+            value={lyricsText}
+            lineCount={lines.length}
+            activeLineIndex={activeLineIndex}
+            textareaRef={lyricsEditorRef}
+            onChange={handleLyricsTextChange}
+            onCursorLineChange={handleLyricsCursorLine}
+            onStartEdit={handleLyricsStartEdit}
+            onCommitEdit={commitTextEdit}
+            onAddLine={handleAddLine}
+            onPaste={handlePasteEditor}
+            onStampStart={stampActiveLine}
           />
 
-          <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-white/[0.08] dark:bg-white/[0.02]">
-            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">
-              Verso activo
-            </p>
+          <div className="shrink-0">
+            <CalibrationQueue
+              queue={session.queue}
+              index={session.index}
+              canNavigate={canNavigate}
+              onSelect={handleQueueSelect}
+              onPrev={handleQueuePrev}
+              onNext={handleQueueNext}
+              onSaveAndNext={handleSaveAndNext}
+            />
+          </div>
+        </div>
+
+        {/* Columna derecha: transporte, verso activo y TIMESTAMPS. */}
+        <aside
+          aria-label="Transporte y timestamps"
+          className="flex min-h-0 flex-col gap-3 overflow-hidden rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-white/[0.08] dark:bg-[#0a0e13]"
+        >
+          <div className="shrink-0">
+            <CalibrationTransportPanel
+              transport={transport}
+              currentTime={currentTime}
+              duration={duration}
+              isPlaying={isPlaying}
+              rate={rate}
+              loop={session.playback.loop}
+              canStamp={Boolean(activeLine)}
+              canStampEnd={Boolean(activeLine)}
+              onTogglePlay={handlePlayPause}
+              onSeek={handleSeek}
+              onRateChange={handleRateChange}
+              onLoopChange={handleLoopChange}
+              onStampStart={stampStartAndAdvance}
+              onStampEnd={stampEndAndAdvance}
+            />
+          </div>
+
+          <div className="shrink-0 rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-white/[0.08] dark:bg-white/[0.02]">
+            <p className={SECTION_TITLE}>Verso activo</p>
             <p
               className={`mt-1 text-sm ${
                 activeLine
@@ -700,17 +683,20 @@ export function LyricsCalibrationWorkspace({
             )}
           </div>
 
-          <CalibrationQueue
-            queue={session.queue}
-            index={session.index}
-            canNavigate={canNavigate}
-            onSelect={handleQueueSelect}
-            onPrev={handleQueuePrev}
-            onNext={handleQueueNext}
-            onSaveAndNext={handleSaveAndNext}
+          <CalibrationTimestampsPanel
+            lines={lines}
+            activeLineIndex={activeLineIndex}
+            mode={mode}
+            transport={transport}
+            hasTimestamps={hasTimestamps}
+            hasEndTimes={hasEndTimes}
+            onSelect={setActiveLine}
+            onCloseGaps={handleOpenCloseGaps}
+            onClearTimestamps={handleClearAllTimestamps}
+            onFocusEditor={handleFocusEditor}
           />
 
-          <p className="mt-auto text-[11px] leading-relaxed text-slate-400 dark:text-slate-500">
+          <p className="shrink-0 text-[11px] leading-relaxed text-slate-400 dark:text-slate-500">
             Espacio reproduce o pausa · F2 / Ctrl+Espacio marcan el inicio · los botones grandes de
             inicio/final avanzan · Cerrar huecos deriva los inicios de los finales (marca antes el
             inicio de la primera línea) · [ y ] ajustan 50 ms · Shift + [ y ] ajustan 200 ms · L

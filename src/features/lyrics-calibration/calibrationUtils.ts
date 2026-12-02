@@ -1,6 +1,7 @@
 import type { LyricLine, LyricLineKind, LyricsResult } from "../../services/lyricsService";
 import { isAnchorLine } from "../../services/lyricsService";
 import { formatTimeMmSsCc } from "../../lib/timeFormat";
+import { lyricKindForText } from "./lyricsDraft";
 
 /** Tiempo centesimal: redondea a dos decimales para no arrastrar ruido binario. */
 function roundToHundredths(time: number): number {
@@ -86,13 +87,25 @@ export function getFirstContentIndex(lines: LyricLine[]): number {
   return lines.findIndex((line) => !isAnchorLine(line) && !isBlankSlot(line));
 }
 
-/** Cambia solo el texto de la línea indicada; tiempo, tipo y estrofa se conservan. */
+/**
+ * Cambia solo el texto de la línea indicada. Tiempo y estrofa se conservan; el
+ * tipo se recalcula para que un `♪`/`♫` editado se convierta en marcador y un
+ * marcador con texto normal vuelva a ser verso.
+ */
 export function updateLineText(
   lines: LyricLine[],
   index: number,
   text: string
 ): LyricLine[] {
-  return lines.map((line, i) => (i === index ? { ...line, text } : { ...line }));
+  return lines.map((line, i) => {
+    if (i !== index || line.text === text) return { ...line };
+
+    const next: LyricLine = { ...line, text };
+    const kind = lyricKindForText(text, line);
+    if (kind) next.kind = kind;
+    else delete next.kind;
+    return next;
+  });
 }
 
 /** Añade una línea vacía justo después de `index`, sin tocar los tiempos ajenos. */

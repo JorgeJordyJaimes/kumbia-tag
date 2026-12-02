@@ -16,6 +16,7 @@ import {
   stampLine,
   updateLineText as updateLineTextUtil,
 } from "../features/lyrics-calibration/calibrationUtils";
+import { mergeLyricsText } from "../features/lyrics-calibration/lyricsDraft";
 
 /** Máximo de pasos de deshacer que conserva el estudio. */
 const MAX_HISTORY = 50;
@@ -54,6 +55,8 @@ interface LyricsCalibrationState {
   setPlayback: (partial: Partial<CalibrationPlaybackState>) => void;
   beginTextEdit: (index: number) => void;
   updateLineText: (index: number, text: string) => void;
+  /** Reemplaza la letra completa desde el editor conservando los tiempos. */
+  updateLyricsText: (text: string) => void;
   commitTextEdit: () => void;
   setLines: (lines: LyricLine[], record?: boolean) => void;
   stamp: (index: number, time: number, overwrite: boolean) => void;
@@ -187,6 +190,26 @@ export const useLyricsCalibrationStore = create<LyricsCalibrationState>((set, ge
       session: sessionWithLines(state.session, lines),
       dirty: true,
     }));
+  },
+
+  updateLyricsText: (text) => {
+    const { lines, activeLineIndex, session } = get();
+    const next = mergeLyricsText(lines, text);
+    if (sameLines(lines, next)) return;
+
+    const nextActive =
+      next.length === 0
+        ? -1
+        : Math.min(Math.max(activeLineIndex, 0), next.length - 1);
+
+    set({
+      lines: next,
+      session: session
+        ? { ...session, lines: next, activeLineIndex: nextActive }
+        : null,
+      activeLineIndex: nextActive,
+      dirty: true,
+    });
   },
 
   commitTextEdit: () => {

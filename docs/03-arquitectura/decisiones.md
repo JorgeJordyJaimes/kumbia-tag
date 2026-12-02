@@ -2,11 +2,11 @@
 
 > **Propósito:** Registrar formalmente las decisiones técnicas, de arquitectura y de diseño de producto tomadas en KumbiaTag, con su contexto, justificación y consecuencias.  
 > **Responde a:** ¿Por qué el sistema está construido así? ¿Qué alternativas se evaluaron y por qué se descartaron? ¿Qué decisiones están vigentes o reemplazadas?  
-> **Fuente principal de:** Registro de decisiones (`DEC-001` a `DEC-047`).  
+> **Fuente principal de:** Registro de decisiones (`DEC-001` a `DEC-048`).  
 > **No contiene (ver):** Arquitectura técnica del sistema → [03-arquitectura/arquitectura.md](./arquitectura.md); Requisitos del producto → [02-requisitos/requisitos.md](../02-requisitos/requisitos.md).  
 > **Depende de:** [03-arquitectura/arquitectura.md](./arquitectura.md).  
 > **Entregar a otra IA para:** Comprender el porqué detrás del código antes de proponer refactorizaciones o cambios estructurales que violen decisiones previas.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-12-02 · **Describe la versión:** v0.8.0 + ajustes de calibración (sin publicar)
+> **Estado:** VIGENTE · **Última revisión:** 2026-12-02 · **Describe la versión:** v0.8.0 + rediseño del editor (sin publicar)
 
 ---
 
@@ -382,6 +382,12 @@
 - **Contexto:** El parser resumía los renglones vacíos en `isStanzaStart`, así que el estudio no mostraba el espacio donde el usuario quería insertar un pasaje `♪` o una nota `♫`. Además, el barrido por palabra recortaba con `clip-path: inset(0 … 0 0)` al border box del `span`, y las descendentes de `g`, `p`, `q` quedaban parcialmente sin colorear.
 - **Decisión:** `loadCalibrationLines` reconstruye cada separación de estrofa como una fila `Espacio` vacía y sin tiempos; `Insertar pasaje`/`Insertar nota` convierten esa fila en el marcador en vez de añadir otra. Los espacios sin tiempos se excluyen de la cadena de `planCloseGaps` y se serializan como líneas en blanco. El recorte del barrido usa `inset(-0.25em … -0.25em 0)`, con aire vertical suficiente para descendentes y acentos.
 - **Consecuencias:** El estudio conserva la estructura de estrofas y ofrece un punto visible para pasajes y notas; el karaoke no cambia porque sigue resumiendo los renglones vacíos en `isStanzaStart`. El texto pintado ya no pierde las colas de `g`, `p` o `q`. No hay migración ni cambio de formato; los espacios se guardan igual que un renglón en blanco. Las pruebas de `loadCalibrationLines` y `insertMarkerAfter` cubren la reconstrucción y la conversión del espacio (30 archivos y 227 casos de frontend).
+
+### `DEC-048` - Editor de LETRA en Vivo y Redistribución a TIMESTAMPS
+- **Fecha:** 2026-12-02 · **Estado:** `CONFIRMADA · IMPLEMENTADO`
+- **Contexto:** El estudio concentraba la lista de versos y timestamps en la columna izquierda; el usuario quería un espacio grande para escribir o corregir la letra mientras escucha, sin cargar toda la letra antes de empezar, y sin perder los timestamps ya asignados. También pedía mover la cola debajo de ese editor, llevar la lista de timestamps a la derecha bajo el verso activo y marcar con lima los títulos y la fila que se está sincronizando.
+- **Decisión:** `LyricLine[]` sigue siendo la única fuente de verdad. La columna izquierda aloja `LyricsTextEditor` (textarea controlado) y debajo `CalibrationQueue`; la derecha aloja transporte, verso activo y `CalibrationTimestampsPanel`. `mergeLyricsText` reconcilia el texto completo con las líneas existentes: conserva metadatos por índice cuando el número de líneas no cambia, usa caminos rápidos para añadir/quitar al final y, si se inserta una línea en medio, empareja las líneas iguales con LCS y conserva los metadatos de los bloques reemplazados. `updateLyricsText` actualiza el borrador sin empujar historia por pulsación; `beginTextEdit`/`commitTextEdit` agrupan el undo. El cursor del editor fija la línea activa, que se resalta en lima y recibe `F2`/botones grandes. `calibrationStyles.ts` centraliza el lima de títulos (`lime-700`/`lime-300`), la fila activa (borde, fondo y barra izquierda de 3 px) y la pista activa de la cola.
+- **Consecuencias:** Escribir una línea nueva la añade al instante a TIMESTAMPS; editar una línea existente no pierde sus tiempos; insertar en medio no desplaza los timestamps de las líneas que ya existían. No hay dos borradores ni líneas duplicadas. Para letras muy extensas, el LCS se limita a 1 000 000 de comparaciones y cae al emparejamiento por índice. La cola conserva todas sus funciones en la izquierda y la lista de timestamps queda visible bajo el verso activo. Las pruebas añaden `lyricsDraft` y la actualización de la letra en el store (31 archivos y 240 casos de frontend).
 
 ---
 

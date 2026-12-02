@@ -9,6 +9,7 @@ import {
   insertMarkerAfter,
   isBlankSlot,
 } from "./calibrationUtils";
+import { ACTIVE_TIMESTAMP_ROW } from "./calibrationStyles";
 import type { CalibrationMode, CalibrationTransport } from "./types";
 
 /** Ajuste fino de cada botón de nudge, en segundos. */
@@ -108,6 +109,8 @@ export const CalibrationLineRow = memo(function CalibrationLineRow({
         selectThisLine();
         commitTextEdit();
         stamp(index, transport.currentTime, true);
+        // Reabre el snapshot: el estampado ya quedó como paso discreto.
+        beginTextEdit(index);
         return;
       }
 
@@ -166,6 +169,7 @@ export const CalibrationLineRow = memo(function CalibrationLineRow({
       focusInputAtEnd(nextInput ?? null);
     },
     [
+      beginTextEdit,
       commitTextEdit,
       index,
       insertLine,
@@ -328,14 +332,20 @@ export const CalibrationLineRow = memo(function CalibrationLineRow({
       onMouseDown={selectThisLine}
       className={`rounded-lg border px-2 py-1.5 transition ${
         isActive
-          ? "border-emerald-500/40 bg-emerald-500/[0.07]"
+          ? ACTIVE_TIMESTAMP_ROW
           : isSlot
           ? "border-dashed border-slate-300/70 hover:bg-slate-100 dark:border-white/[0.12] dark:hover:bg-white/[0.04]"
           : "border-transparent hover:bg-slate-100 dark:hover:bg-white/[0.04]"
       }`}
     >
       <div className="flex items-center gap-2">
-        <span className="w-6 shrink-0 text-right font-mono text-[11px] tabular-nums text-slate-400 dark:text-slate-500">
+        <span
+          className={`w-6 shrink-0 text-right font-mono text-[11px] tabular-nums ${
+            isActive
+              ? "text-lime-600 dark:text-lime-300"
+              : "text-slate-400 dark:text-slate-500"
+          }`}
+        >
           {String(index + 1).padStart(2, "0")}
         </span>
 
@@ -370,7 +380,7 @@ export const CalibrationLineRow = memo(function CalibrationLineRow({
           onChange={(event) => updateLineText(index, event.target.value)}
           onBlur={commitTextEdit}
           onKeyDown={handleTextKeyDown}
-          className="min-w-0 flex-1 rounded border border-transparent bg-transparent px-1.5 py-0.5 text-[13px] text-slate-800 outline-none transition placeholder:italic placeholder:text-slate-400 focus:border-emerald-500/50 focus:bg-white dark:text-slate-200 dark:placeholder:text-slate-500 dark:focus:bg-[#121820]"
+          className="min-w-0 flex-1 rounded border border-transparent bg-transparent px-1.5 py-0.5 text-[13px] text-slate-800 outline-none transition placeholder:italic placeholder:text-slate-400 focus:border-lime-500/70 focus:bg-white dark:text-slate-200 dark:placeholder:text-slate-500 dark:focus:border-lime-400/70 dark:focus:bg-[#121820]"
         />
       </div>
 

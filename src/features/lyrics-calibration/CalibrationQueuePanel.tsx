@@ -1,6 +1,7 @@
 import { memo } from "react";
 import { ChevronLeft, ChevronRight, SkipForward } from "lucide-react";
 import { getQueueWindow } from "./calibrationQueue";
+import { ACTIVE_QUEUE_ITEM, SECTION_TITLE } from "./calibrationStyles";
 import type { CalibrationQueueItem } from "./types";
 
 /** Motivo mostrado cuando la cola aún no tiene a dónde navegar. */
@@ -48,9 +49,7 @@ export const CalibrationQueue = memo(function CalibrationQueue({
       className="rounded-lg border border-slate-200 bg-slate-50 dark:border-white/[0.08] dark:bg-white/[0.02]"
     >
       <div className="flex items-center justify-between border-b border-slate-200 px-2.5 py-1.5 dark:border-white/[0.08]">
-        <h3 className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">
-          Cola
-        </h3>
+        <h3 className={SECTION_TITLE}>En cola</h3>
         <span className="font-mono text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
           {progress}
         </span>
@@ -81,7 +80,7 @@ export const CalibrationQueue = memo(function CalibrationQueue({
                   title={canNavigate ? item.path : QUEUE_NAV_UNAVAILABLE_TITLE}
                   className={`flex w-full items-center gap-2 rounded-md px-2 py-1 text-left transition ${
                     isCurrent
-                      ? "bg-emerald-500/15 text-emerald-800 dark:text-emerald-200"
+                      ? ACTIVE_QUEUE_ITEM
                       : "text-slate-600 hover:bg-white dark:text-slate-300 dark:hover:bg-white/[0.05]"
                   }`}
                 >

@@ -158,43 +158,52 @@ interface LyricsCalibrationState {
 
 ```text
 ┌─────────────────────────────────────────────────────────────────────┐
-│ ← Volver   12 / 80   Título — Artista        Guardar   Abrir ventana │
-├──────────────────────────────────────────┬──────────────────────────┤
-│ 01  [In 00:12.40] [Fin 00:18.10]  La primera... │  ▶  00:12.40 / 03:45     │
-│ 02  [In 00:18.10] [Fin --:--.--]  La segunda... │  [Loop A-B]  [0.75×]     │
-│ 03  [In --:--.--] [Fin --:--.--]  La tercera... │  Verso actual            │
-│ ...                                             │  [Marcar inicio] [Marcar final] │
-│ [+ Línea] [Pegar letra] [Borrar timestamps]     │  Cola: 12 / 80           │
-└──────────────────────────────────────────┴──────────────────────────┘
+│ ← Volver   12 / 80   Título — Artista                    Guardar    │
+├──────────────────────────────────┬──────────────────────────────────┤
+│ LETRA                            │ TRANSPORTE                       │
+│ [editor de texto en vivo...]     │ ▶ 00:12.40 / 03:45  [Bucle A-B]  │
+│                                  │ VERSO ACTIVO                     │
+│                                  │ [Marcar inicio] [Marcar final]   │
+│                                  │ TIMESTAMPS                       │
+│                                  │ 01 [In 00:12.40] [Fin 00:18.10]  │
+│                                  │ 02 [In 00:18.10] [Fin --:--.--]  │
+├──────────────────────────────────┤ ...                              │
+│ EN COLA                          │                                  │
+│ [pista actual] [Anterior/Siguiente]                                 │
+└──────────────────────────────────┴──────────────────────────────────┘
 ```
 
 - **Cabecera:** volver/cerrar, progreso de la cola, título y artista, estado `PENDIENTE` y botón Guardar (implementados). Los botones “Abrir en ventana” y “Abrir en segunda pantalla” son **Fase 2 y no están implementados**.
-- **Columna izquierda:** encabezado con `+ Línea` (añade una línea vacía al final y enfoca su campo), `Pegar letra` (reemplaza el borrador desde el portapapeles), `Cerrar huecos` (vista previa y derivación de inicios desde los finales) y `Borrar timestamps` (confirmación; conserva el texto y borra todos los inicios/finales del borrador), seguido de la lista de versos con filas memoizadas. Cada fila:
+- **Columna izquierda — LETRA:** editor de texto grande con una línea por cada `LyricLine`. Cada cambio se reconcilia con `mergeLyricsText` y actualiza TIMESTAMPS al instante. Editar una línea conserva sus timestamps; insertar una línea en medio no desplaza los tiempos de las demás. Los renglones vacíos son espacios `♪`/`♫`. El cursor marca la línea activa y el pie muestra `Línea N`. Acciones: `Línea` (añade una línea vacía al final y deja el cursor en ella) y `Pegar letra` (reemplaza el borrador desde el portapapeles).
+- **Columna izquierda — EN COLA:** debajo de LETRA, con la pista actual resaltada en lima, anterior/siguiente y “Guardar y siguiente”. La lista se ventanea a ±6 pistas alrededor de la actual (muestra `Mostrando X–Y de N` y el total) y el panel está memoizado para no reconstruir miles de botones en cada `timeupdate`. Los filtros “Todas / Con letra / Seleccionadas” del diseño original son **Fase 2 y no están implementados**; la cola actual usa la selección, las pistas visibles o la biblioteca como respaldo.
+- **Columna derecha — TRANSPORTE y VERSO ACTIVO:** transporte grande, tiempo actual, barra de búsqueda, loop A-B, velocidad (0.5×–1.5×) y botones **Marcar inicio** / **Marcar final** (ambos avanzan). Debajo, la tarjeta **VERSO ACTIVO** con texto y tiempos.
+- **Columna derecha — TIMESTAMPS:** justo debajo de VERSO ACTIVO, la lista de versos con filas memoizadas. Cada fila:
   - número y **dos chips**: inicio y final (`--:--.--` cuando faltan);
-  - texto editable en una sola línea (o dos si el verso es largo);
-  - estado (sin marcar / inicio / final / completa / ancla / pasaje / nota);
+  - texto editable en una sola línea (o dos si el verso es largo), sincronizado con LETRA;
+  - estado (sin marcar / inicio / final / completa / ancla / pasaje / nota / espacio);
   - acciones: escuchar desde este verso, marcar inicio, marcar final, ajustar el inicio ±50 ms, borrar ambos tiempos, insertar pasaje/nota **justo debajo de la fila** y eliminar línea.
-- **Columna derecha:** transporte grande, tiempo actual, barra de búsqueda, loop A-B, velocidad (0.5×–1.5×), botones **Marcar inicio** y **Marcar final** (ambos avanzan a la siguiente línea) y la cola. Los botones pequeños de la fila permiten marcar inicio/final sin avanzar. El botón “Finalizar verso” del diseño original quedó fuera de la Fase 1 y no está implementado.
-- **Cola:** lista compacta con la pista actual resaltada, anterior/siguiente y “Guardar y siguiente”. La lista se ventanea a ±6 pistas alrededor de la actual (muestra `Mostrando X–Y de N` y el total) y el panel está memoizado para no reconstruir miles de botones en cada `timeupdate`. Los filtros “Todas / Con letra / Seleccionadas” del diseño original son **Fase 2 y no están implementados**; la cola actual usa la selección, las pistas visibles o la biblioteca como respaldo.
-- **Responsive:** ancho ≥ 1100 px, dos columnas 60/40; ancho menor, una columna con el transporte fijo arriba y la lista debajo. En la laptop se prioriza la lista y el transporte compacto.
+  - **Fila activa:** borde lima, fondo lima translúcido y barra izquierda de 3 px. Es la línea que se está sincronizando.
+- **Responsive:** ancho ≥ 1100 px, dos columnas `1fr` / `1.1fr`; ancho menor, una columna con LETRA, EN COLA, TRANSPORTE, VERSO ACTIVO y TIMESTAMPS apilados con scroll. Los títulos de sección usan lima (`lime-700`/`lime-300`) para destacar sobre el fondo oscuro.
 - **Host integrado:** se monta en un portal `fixed inset-0` sobre el layout principal, no lo desmonta. Así la tabla y el editor conservan sus cambios sin guardar. Maximizar/restaurar la ventana principal al abrir/cerrar es una mejora planificada y no está implementada.
 
 ### 6.4. Escribir y sincronizar a la vez
 
-La interacción principal combina texto y tiempo en la misma fila:
+La interacción principal combina el editor LETRA con la lista TIMESTAMPS:
 
-- Al escribir en una fila, el texto se actualiza en el draft y conserva su tiempo.
-- `Enter` en una fila: confirma el texto y pasa el foco a la siguiente. **No pisa un tiempo existente.**
+- **LETRA** muestra una línea por `LyricLine`. Al escribir, `mergeLyricsText` reconcilia el texto con las líneas existentes y conserva `time`, `endTime`, tipo y estrofa; la lista TIMESTAMPS se actualiza al instante.
+- `Enter` en LETRA inserta un salto de línea y crea la fila correspondiente en TIMESTAMPS. Los renglones vacíos se convierten en espacios `♪`/`♫`.
+- La línea donde está el cursor pasa a ser la línea activa: TIMESTAMPS la resalta en lima y los botones grandes/`F2` actúan sobre ella.
+- En el campo de texto de una fila de TIMESTAMPS, `Enter` confirma el texto y pasa el foco a la siguiente. **No pisa un tiempo existente.**
 - En modo **Sincronizar**, si la fila no tiene tiempo, `Enter` además marca el **inicio** con el tiempo actual y avanza. Si ya tiene tiempo, solo confirma el texto y avanza; para re-marcar el inicio se usa `F2`, `Ctrl+Espacio` o el botón `Inicio` de la fila.
 - En modo **Texto**, `Enter` solo confirma y avanza; no marca. En modo **Ajuste fino**, `Enter` confirma el texto; los tiempos se editan con los chips o los ±ms.
 - `Marcar inicio` y `Marcar final` son los dos botones grandes del transporte; ambos usan el tiempo vivo del audio y **avanzan a la siguiente línea**. `Marcar final` **no requiere** que la línea tenga inicio: es la base del flujo «solo finales». Los botones pequeños `Inicio`/`Final` de cada fila marcan el mismo extremo sin avanzar, para completar una línea sin volver a seleccionarla.
 - `Cerrar huecos` deriva inicios desde finales: **el inicio de la primera línea no se calcula**, debe marcarse a mano; cada línea siguiente sin inicio recibe `final anterior + 20 ms`; si una línea ya tiene inicio y deja un hueco de hasta 1 s, el final anterior se estira hasta `inicio − 20 ms`; los huecos mayores se dejan intactos y los espacios vacíos de estrofa no rompen la cadena. Un diálogo muestra el plan antes de aplicarlo y avisa de las líneas que seguirían con final pero sin inicio. Con un final huérfano, el guardado se bloquea porque el LRC no puede representarlo.
 - El final de cada línea se guarda como un ancla `[mm:ss.cc]` inmediatamente después de su línea; al cargar, `loadCalibrationLines` pliega ese ancla en `endTime` para que la fila muestre inicio y final juntos.
-- `Shift+Enter`: inserta una línea nueva debajo, sin tiempo, la selecciona y enfoca su campo.
-- `+ Línea` (encabezado de la lista y estado vacío): añade una línea vacía al final y enfoca su campo; con la lista vacía crea la primera.
-- `Pegar letra` (encabezado y estado vacío): lee el portapapeles, lo interpreta como LRC o letra plana con `parseLrc`, reemplaza el borrador, selecciona la primera línea y pasa a modo `Ajuste fino` si trae tiempos o `Sincronizar` si es plana. Si hay cambios sin guardar, pide confirmación; un portapapeles vacío no hace nada.
-- `Cerrar huecos` (encabezado de la lista): exige que la primera línea tenga inicio manual; si falta, avisa y no abre el diálogo. Después calcula un plan con `planCloseGaps`, lo muestra en un diálogo modal con los inicios que generará y los finales que estirará, y solo lo aplica al confirmar. `Esc` cancela y `Tab` se queda dentro del diálogo.
-- `Borrar timestamps` (encabezado de la lista): pide confirmación y borra todos los inicios y finales del borrador, conservando texto y estructura; `Guardar` persiste el cambio.
+- `Shift+Enter` en TIMESTAMPS: inserta una línea nueva debajo, sin tiempo, la selecciona y enfoca su campo.
+- `Línea` (encabezado de LETRA): añade una línea vacía al final y deja el cursor en el editor.
+- `Pegar letra` (encabezado de LETRA): lee el portapapeles, lo interpreta como LRC o letra plana con `parseLrc`, reemplaza el borrador, enfoca el editor y pasa a modo `Ajuste fino` si trae tiempos o `Sincronizar` si es plana. Si hay cambios sin guardar, pide confirmación; un portapapeles vacío no hace nada.
+- `Cerrar huecos` (encabezado de TIMESTAMPS): exige que la primera línea tenga inicio manual; si falta, avisa y no abre el diálogo. Después calcula un plan con `planCloseGaps`, lo muestra en un diálogo modal con los inicios que generará y los finales que estirará, y solo lo aplica al confirmar. `Esc` cancela y `Tab` se queda dentro del diálogo.
+- `Borrar timestamps` (encabezado de TIMESTAMPS): pide confirmación y borra todos los inicios y finales del borrador, conservando texto y estructura; `Guardar` persiste el cambio.
 - **Renglones vacíos:** `loadCalibrationLines` reconstruye cada separación de estrofa como una fila `Espacio` sin tiempo. Al activarla, `Insertar pasaje`/`Insertar nota` la convierten en `♪`/`♫` en lugar de añadir otra fila; si ya tiene texto o tiempos, el marcador se inserta debajo. Al guardar, el espacio se serializa como línea en blanco.
 - `Ctrl+Enter`: guarda.
 - `Espacio`: play/pausa cuando el foco no está en un campo de texto.
@@ -203,7 +212,7 @@ La interacción principal combina texto y tiempo en la misma fila:
 - `[` / `]`: −50 / +50 ms; `Shift+[` / `Shift+]`: −200 / +200 ms.
 - `L`: loop del verso actual; `Esc`: salir del modo o cerrar con confirmación si hay cambios.
 
-El modo **Texto** sirve para pegar, importar y corregir sin marcar. El modo **Sincronizar** sirve para tap con Espacio/F2. El modo **Ajuste fino** prioriza los chips de tiempo, los ±ms y el fin de verso. Los tres modos usan la misma lista; no hay que cambiar de pantalla. El flujo **solo finales** tampoco depende del modo: se marca el final de cada verso con el botón grande y después se pulsa `Cerrar huecos` para derivar los inicios.
+El modo **Texto** sirve para pegar, importar y corregir sin marcar. El modo **Sincronizar** sirve para tap con Espacio/F2. El modo **Ajuste fino** prioriza los chips de tiempo, los ±ms y el fin de verso. LETRA y TIMESTAMPS comparten la misma lista; no hay que cambiar de pantalla ni hay dos borradores. El flujo **solo finales** tampoco depende del modo: se marca el final de cada verso con el botón grande y después se pulsa `Cerrar huecos` para derivar los inicios.
 
 ### 6.5. Flujo de apertura
 
