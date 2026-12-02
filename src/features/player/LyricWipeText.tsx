@@ -6,6 +6,12 @@ import {
   splitWipeSegments,
 } from "./karaokeUtils";
 
+/**
+ * Aire vertical del recorte. `clip-path` recorta al border box del span y las
+ * descendentes de g, p, q quedan fuera; un inset negativo las deja completas.
+ */
+const WIPE_CLIP_BLEED = "-0.25em";
+
 interface LyricWipeTextProps {
   text: string;
   /** Inicio del verso, en segundos de canción. */
@@ -63,7 +69,9 @@ export const LyricWipeText = React.memo(
           const segment = words[wordIndex];
           if (!segment) continue;
           const fill = getSegmentFill(progress, segment, totalLength);
-          element.style.clipPath = `inset(0 ${(1 - fill) * 100}% 0 0)`;
+          element.style.clipPath = `inset(${WIPE_CLIP_BLEED} ${
+            (1 - fill) * 100
+          }% ${WIPE_CLIP_BLEED} 0)`;
         }
       };
 
@@ -113,7 +121,11 @@ export const LyricWipeText = React.memo(
               : {})}
             className="inline-block whitespace-pre"
             style={
-              paintLayer ? { clipPath: "inset(0 100% 0 0)" } : undefined
+              paintLayer
+                ? {
+                    clipPath: `inset(${WIPE_CLIP_BLEED} 100% ${WIPE_CLIP_BLEED} 0)`,
+                  }
+                : undefined
             }
           >
             {segment.text}
