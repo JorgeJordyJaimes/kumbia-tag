@@ -93,7 +93,7 @@ fn place_on_second_monitor(app: &AppHandle, window: &tauri::WebviewWindow) {
 
 /// Abre la ventana independiente de calibración o actualiza la existente.
 #[tauri::command]
-pub fn open_lyrics_calibration_window(
+pub async fn open_lyrics_calibration_window(
     app: AppHandle,
     state: State<'_, CalibrationWindowState>,
     session: CalibrationSessionPayload,

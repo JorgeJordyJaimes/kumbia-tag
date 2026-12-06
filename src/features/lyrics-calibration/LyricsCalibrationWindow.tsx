@@ -43,6 +43,14 @@ export function LyricsCalibrationWindow() {
   // Sesión inicial entregada por la ventana principal.
   useEffect(() => {
     let cancelled = false;
+    const timeout = window.setTimeout(() => {
+      if (!cancelled && !useLyricsCalibrationStore.getState().session) {
+        setBootstrapError(
+          "La sesión no llegó después de 8 segundos. Cierra la ventana y vuelve a abrirla."
+        );
+      }
+    }, 8000);
+
     void getCalibrationWindowSession()
       .then((loaded) => {
         if (cancelled) return;
@@ -61,6 +69,7 @@ export function LyricsCalibrationWindow() {
 
     return () => {
       cancelled = true;
+      window.clearTimeout(timeout);
     };
   }, []);
 
