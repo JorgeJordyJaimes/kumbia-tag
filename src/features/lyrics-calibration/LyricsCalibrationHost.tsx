@@ -53,7 +53,15 @@ export function LyricsCalibrationHost() {
   }, []);
 
   const handleClose = useCallback(async () => {
-    if (dirty && !(await confirmAction("Hay cambios sin guardar. ¿Cerrar el estudio?"))) return;
+    if (
+      dirty &&
+      !(await confirmAction(
+        "Hay cambios sin guardar. Si cierras el estudio, se descartarán. ¿Cerrar sin guardar?",
+        { okLabel: "Descartar y cerrar", cancelLabel: "Seguir editando" }
+      ))
+    ) {
+      return;
+    }
     close();
   }, [close, dirty]);
 

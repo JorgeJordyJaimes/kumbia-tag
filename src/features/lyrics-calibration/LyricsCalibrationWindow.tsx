@@ -115,7 +115,8 @@ export function LyricsCalibrationWindow() {
       const canClose =
         !dirty ||
         (await confirmAction(
-          "Hay cambios sin guardar en la letra. ¿Cerrar la ventana de calibración?"
+          "Hay cambios sin guardar en la letra. Si cierras la ventana, se descartarán. ¿Cerrar sin guardar?",
+          { okLabel: "Descartar y cerrar", cancelLabel: "Seguir editando" }
         ));
       if (canClose) await emitCalibrationClosedToMain();
       return canClose;

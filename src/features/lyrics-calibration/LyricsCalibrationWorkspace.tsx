@@ -24,11 +24,18 @@ import { LyricsTextEditor } from "./LyricsTextEditor";
 import type { CalibrationSession, CalibrationTransport } from "./types";
 
 /** Aviso antes de abandonar una pista con cambios sin guardar. */
-const CONFIRM_LEAVE_DIRTY = "Hay cambios sin guardar en esta pista. ¿Cambiar de pista de todos modos?";
+const CONFIRM_LEAVE_DIRTY =
+  "Hay cambios sin guardar en esta pista. Si cambias de pista, se descartarán. ¿Descartar y cambiar?";
 
 /** Aviso antes de reemplazar el borrador con la letra del portapapeles. */
 const CONFIRM_REPLACE_DIRTY =
-  "Hay cambios sin guardar en esta pista. ¿Reemplazar la letra con el texto del portapapeles?";
+  "Hay cambios sin guardar en esta pista. Si pegas una letra nueva, se descartarán. ¿Reemplazar la letra?";
+
+/** Botones del aviso de descarte al navegar. */
+const DISCARD_NAV_LABELS = {
+  okLabel: "Descartar y cambiar",
+  cancelLabel: "Seguir aquí",
+} as const;
 
 export interface LyricsCalibrationWorkspaceProps {
   session: CalibrationSession;
@@ -148,7 +155,15 @@ export function LyricsCalibrationWorkspace({
    * Un portapapeles vacío (o ilegible) no cambia nada.
    */
   const handlePasteLyrics = useCallback(async () => {
-    if (dirty && !(await confirmAction(CONFIRM_REPLACE_DIRTY))) return;
+    if (
+      dirty &&
+      !(await confirmAction(CONFIRM_REPLACE_DIRTY, {
+        okLabel: "Reemplazar",
+        cancelLabel: "Cancelar",
+      }))
+    ) {
+      return;
+    }
 
     let text = "";
     try {
@@ -257,7 +272,8 @@ export function LyricsCalibrationWorkspace({
     if (!hasTimestamps) return;
     if (
       !(await confirmAction(
-        "¿Borrar todas las marcas de tiempo de esta canción? La letra se conserva; podrás guardar después."
+        "¿Borrar todas las marcas de tiempo de esta canción? La letra se conserva; podrás guardar después.",
+        { okLabel: "Borrar", cancelLabel: "Cancelar" }
       ))
     ) {
       return;
@@ -404,7 +420,9 @@ export function LyricsCalibrationWorkspace({
       if (target === session.index) return;
 
       commitTextEdit();
-      if (dirty && !(await confirmAction(CONFIRM_LEAVE_DIRTY))) return;
+      if (dirty && !(await confirmAction(CONFIRM_LEAVE_DIRTY, DISCARD_NAV_LABELS))) {
+        return;
+      }
       onNavigate(target);
     },
     [commitTextEdit, dirty, onNavigate, session.index, session.queue.length]
