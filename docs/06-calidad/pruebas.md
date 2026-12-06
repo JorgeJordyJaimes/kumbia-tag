@@ -66,6 +66,8 @@ Las recetas de la sección 2 siguen siendo obligatorias para todo cambio visual,
 
 > **Brechas de verificación manual:** al no existir Testing Library ni E2E, las siguientes interacciones del estudio solo se validan a mano y **permanecen sin verificar en esta entrega**: (1) abrir el estudio con el editor de fondo y comprobar que sus campos sin guardar sobreviven; (2) `Anterior`/`Siguiente` de la cola con y sin cambios pendientes; (3) `Guardar` y comprobar que el tag y el campo de letra del inspector se actualizan. La lógica pura de líneas, cola, atajos, persistencia y eventos sí está cubierta por Vitest.
 
+> **Resultado de la última verificación manual (2026-12-06):** el propietario validó en su PC de dos pantallas el flujo completo de la **Ventana de Calibración / Segunda Pantalla**: apertura maximizada en el monitor secundario, una sola sesión sin doble audio, guardado de una letra parcialmente sincronizada (inicios, finales y líneas sin tiempo), inserción de `♪`/`♫` sin hora en el mismo renglón, reapertura con los tiempos recuperados y cierre con retorno del foco a la ventana principal. Las brechas de la nota anterior siguen abiertas.
+
 ---
 
 ## 3. Actualizar cuando

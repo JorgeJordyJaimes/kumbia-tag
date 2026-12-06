@@ -3,7 +3,7 @@
 > **Fecha:** 2026-11-29  
 > **Estado:** APROBADO · 2026-11-29  
 > **Alcance:** nueva superficie de calibración de letras, con vista integrada a pantalla completa y ventana opcional en segunda pantalla. No cambia el formato LRC ni el render normal del karaoke.  
-> **Estado de implementación (2026-12-06):** la **Fase 1 integrada** (host, workspace, filas, transporte, cola y guardado) y la **Fase 2** (ventana independiente, segunda pantalla, sesión compartida y eventos entre ventanas) están implementadas. La ventana reutiliza el mismo workspace y store; la sesión vive en memoria en Rust y no se persiste en disco.
+> **Estado de implementación (2026-12-06):** la **Fase 1 integrada** (host, workspace, filas, transporte, cola y guardado) y la **Fase 2** (ventana independiente, segunda pantalla, sesión compartida y eventos entre ventanas) están implementadas. La ventana reutiliza el mismo workspace y store; la sesión vive en memoria en Rust y no se persiste en disco. La **prueba física de dos pantallas quedó validada por el propietario el 2026-12-06**: apertura maximizada en el monitor secundario, sesión compartida sin doble audio, guardado de letras parciales, marcadores `♪`/`♫` sin tiempo y cierre con retorno de foco.
 
 ## 1. Intención
 
