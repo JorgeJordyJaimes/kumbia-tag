@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { LyricLine } from "../../services/lyricsService";
+import { formatLinesToLrc, parseLrc, type LyricLine } from "../../services/lyricsService";
 import {
   loadCalibrationLines,
   updateLineText,
@@ -117,6 +117,19 @@ describe("calibrationUtils", () => {
     expect(result).toHaveLength(2);
     expect(result[0]).toMatchObject({ time: 1, endTime: 4, text: "Uno" });
     expect(result[1]).toMatchObject({ time: 5, text: "Dos" });
+  });
+
+  it("pliega un ancla de fin en una línea sin inicio", () => {
+    const result = loadCalibrationLines({
+      synced: true,
+      raw: "",
+      lines: [
+        { time: -1, text: "A", kind: "lyric" },
+        { time: 5, text: "", kind: "anchor" },
+      ],
+    });
+    expect(result).toHaveLength(1);
+    expect(result[0]).toMatchObject({ time: -1, endTime: 5, text: "A" });
   });
 
   it("marca inicio y final de forma independiente", () => {
@@ -265,17 +278,41 @@ describe("calibrationUtils", () => {
 
   it("convierte un espacio vacío en un marcador sin añadir otra fila", () => {
     const original = [{ time: -1, text: "" }];
-    const next = insertMarkerAfter(original, 0, "note", 9);
+    const next = insertMarkerAfter(original, 0, "note");
     expect(next).toHaveLength(1);
-    expect(next[0]).toMatchObject({ time: 9, text: "♫", kind: "note" });
+    expect(next[0]).toMatchObject({ time: -1, text: "♫", kind: "note" });
+    expect(next[0].endTime).toBeUndefined();
   });
 
-  it("inserta un marcador justo debajo sin sobrescribir la línea", () => {
+  it("inserta un marcador justo debajo sin asignarle tiempo", () => {
     const original = [line(1, "A"), line(2, "B")];
-    const next = insertMarkerAfter(original, 0, "instrumental", 9);
+    const next = insertMarkerAfter(original, 0, "instrumental");
     expect(next.map((l) => l.text)).toEqual(["A", "♪", "B"]);
-    expect(next.map((l) => l.time)).toEqual([1, 9, 2]);
+    expect(next.map((l) => l.time)).toEqual([1, -1, 2]);
+    expect(next[1].endTime).toBeUndefined();
     expect(next[1].kind).toBe("instrumental");
     expect(original.map((l) => l.text)).toEqual(["A", "B"]);
+  });
+
+  it("conserva finales sin inicio y marcadores sin tiempo al guardar y recargar", () => {
+    const original: LyricLine[] = [
+      { time: -1, text: "Uno", endTime: 4 },
+      { time: -1, text: "♪", kind: "instrumental" },
+      { time: 9, text: "Dos", endTime: 12 },
+      { time: 13, text: "Tres" },
+    ];
+
+    const reloaded = loadCalibrationLines(parseLrc(formatLinesToLrc(original), 60));
+    expect(reloaded).toHaveLength(4);
+    expect(reloaded[0]).toMatchObject({ time: -1, endTime: 4, text: "Uno" });
+    expect(reloaded[1]).toMatchObject({
+      time: -1,
+      text: "♪",
+      kind: "instrumental",
+    });
+    expect(reloaded[1].endTime).toBeUndefined();
+    expect(reloaded[2]).toMatchObject({ time: 9, endTime: 12, text: "Dos" });
+    expect(reloaded[3]).toMatchObject({ time: 13, text: "Tres" });
+    expect(reloaded[3].endTime).toBeUndefined();
   });
 });

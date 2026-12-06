@@ -220,7 +220,7 @@ export function LyricsCalibrationWorkspace({
     const firstIndex = getFirstContentIndex(current);
     if (firstIndex >= 0 && current[firstIndex].time < 0) {
       window.alert(
-        "Marca el inicio de la primera línea antes de cerrar huecos. La primera línea no se calcula automáticamente."
+        "Marca el inicio de la primera línea antes de cerrar huecos. La primera línea no se calcula automáticamente. Puedes guardar el trabajo sin cerrar huecos."
       );
       return;
     }

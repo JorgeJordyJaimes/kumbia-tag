@@ -198,8 +198,21 @@ export function formatLinesToLrc(lines: LyricLine[]): string {
     if (i > 0 && l.isStanzaStart) {
       parts.push(""); // Línea en blanco separadora de estrofas
     }
+
+    const endTime =
+      typeof l.endTime === "number" && Number.isFinite(l.endTime)
+        ? l.endTime
+        : null;
+
     if (typeof l.time !== "number" || l.time < 0 || isNaN(l.time)) {
+      // Trabajo en progreso: una línea puede tener final sin inicio. Se guarda
+      // el texto y, después, el ancla de fin; al cargar se vuelve a asociar.
+      // Sin texto no hay a qué asociar el ancla (se pegaría a la línea
+      // anterior), así que se conserva el renglón en blanco sin ese final.
       parts.push(l.text);
+      if (l.text.trim() !== "" && endTime !== null && endTime >= 0) {
+        parts.push(`[${formatTimeMmSsCc(endTime)}]`);
+      }
     } else {
       const totalSec = Math.max(0, l.time);
       const tag = `[${formatTimeMmSsCc(totalSec)}]`;
@@ -209,12 +222,8 @@ export function formatLinesToLrc(lines: LyricLine[]): string {
         parts.push(`${tag} ${l.text}`);
         // El fin de una línea se guarda como un ancla inmediatamente después,
         // que es el formato que ya entiende el parser y el visor de karaoke.
-        if (
-          typeof l.endTime === "number" &&
-          Number.isFinite(l.endTime) &&
-          l.endTime >= totalSec
-        ) {
-          parts.push(`[${formatTimeMmSsCc(Math.max(0, l.endTime))}]`);
+        if (endTime !== null && endTime >= totalSec) {
+          parts.push(`[${formatTimeMmSsCc(Math.max(0, endTime))}]`);
         }
       }
     }

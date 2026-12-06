@@ -37,13 +37,13 @@ cargo check --manifest-path src-tauri/Cargo.toml
   npm run test:watch
   ```
   Cubre `lib/multiValue`, `lib/pathMatch`, `explorer/grouping`, `explorer/facets`, `explorer/libraryStats`, `explorer/entityAffinity`, `track-table/grouping`, `inspector/fieldUtils`, `player/karaokeUtils`, `player/stanzaUtils`, `player/noteAnimation`, `player/auroraEnergy`, `lib/format`, `services/artistPortrait`, `services/byteLruCache`, `services/lyricsService`, `services/lyricsPersistence`, `services/audioSource`, `discrepancy-analyzer/mikCommentCleaner`, `tag-clipboard/tagClipboardUtils`, `tag-clipboard/clipboardLimits`, `stores/usePlayerStore.security`, `stores/useLyricsCalibrationStore`, `lyrics-calibration/calibrationUtils`, `lyrics-calibration/calibrationQueue`, `lyrics-calibration/calibrationKeyboard`, `lyrics-calibration/calibrationEvents`, `lyrics-calibration/focusTrap`, `lyrics-calibration/openCalibration` y `services/kumbiaSoundExport`.
-  **Estado actual:** 30 archivos, 217 casos.
+  **Estado actual:** 31 archivos, 245 casos.
 - **Backend (Rust):**
   ```powershell
   cargo test --manifest-path src-tauri/Cargo.toml
   ```
   Cubre `Bpm`, `MusicalKey`, la allowlist/validación de `security.rs` y el parser LRC nativo (`domain/lyrics.rs`), incluidos anclas, `♪` y `♫`.
-  **Estado actual:** 35 casos.
+  **Estado actual:** 36 casos.
 - **No hay pruebas de componentes React ni E2E**; eso requeriría una decisión adicional. La interfaz del estudio de calibración (abrir/cerrar, navegación de la cola y sincronización del guardado con el inspector) queda como verificación manual.
 
 ### 1.3. Nivel 3: Verificación Manual

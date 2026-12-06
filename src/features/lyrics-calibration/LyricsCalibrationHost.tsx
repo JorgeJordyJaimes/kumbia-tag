@@ -5,7 +5,6 @@ import { useLibraryStore } from "../../stores/useLibraryStore";
 import { usePlayerStore } from "../../stores/usePlayerStore";
 import { saveLyricsForTrack } from "../../services/lyricsPersistence";
 import { isSamePath } from "../../lib/pathMatch";
-import { countOrphanEndLines } from "./calibrationUtils";
 import { hasSecondScreen, openCalibrationWindow } from "./calibrationWindow";
 import { useCalibrationAudio } from "./useCalibrationAudio";
 import { LyricsCalibrationWorkspace } from "./LyricsCalibrationWorkspace";
@@ -62,18 +61,6 @@ export function LyricsCalibrationHost() {
     if (!session) return false;
     if (!dirty) return true;
     if (savingRef.current) return false;
-
-    // Un final sin inicio no se serializa en LRC. Se bloquea el guardado para
-    // que «Cerrar huecos» o un inicio manual no se pierdan en silencio.
-    const orphanEnds = countOrphanEndLines(lines);
-    if (orphanEnds > 0) {
-      setError(
-        `Hay ${orphanEnds} ${
-          orphanEnds === 1 ? "línea" : "líneas"
-        } con final pero sin inicio. Usa «Cerrar huecos» o marca su inicio antes de guardar.`
-      );
-      return false;
-    }
 
     savingRef.current = true;
     setIsSaving(true);

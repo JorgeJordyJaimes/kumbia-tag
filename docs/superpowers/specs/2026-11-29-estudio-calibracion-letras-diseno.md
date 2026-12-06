@@ -181,7 +181,7 @@ interface LyricsCalibrationState {
   - número y **dos chips**: inicio y final (`--:--.--` cuando faltan);
   - texto editable en una sola línea (o dos si el verso es largo), sincronizado con LETRA;
   - estado (sin marcar / inicio / final / completa / ancla / pasaje / nota / espacio);
-  - acciones: escuchar desde este verso, marcar inicio, marcar final, ajustar el inicio ±50 ms, borrar ambos tiempos, insertar pasaje/nota **justo debajo de la fila** y eliminar línea.
+  - acciones: escuchar desde este verso, marcar inicio, marcar final, ajustar el inicio ±50 ms, borrar ambos tiempos, insertar pasaje/nota **justo debajo de la fila y sin tiempo** y eliminar línea.
   - **Fila activa:** borde lima, fondo lima translúcido y barra izquierda de 3 px. Es la línea que se está sincronizando.
 - **Responsive:** ancho ≥ 1100 px, dos columnas `1fr` / `1.1fr`; ancho menor, una columna con LETRA, EN COLA, TRANSPORTE, VERSO ACTIVO y TIMESTAMPS apilados con scroll. Los títulos de sección usan lima (`lime-700`/`lime-300`) para destacar sobre el fondo oscuro.
 - **Host integrado:** se monta en un portal `fixed inset-0` sobre el layout principal, no lo desmonta. Así la tabla y el editor conservan sus cambios sin guardar. Maximizar/restaurar la ventana principal al abrir/cerrar es una mejora planificada y no está implementada.
@@ -197,14 +197,14 @@ La interacción principal combina el editor LETRA con la lista TIMESTAMPS:
 - En modo **Sincronizar**, si la fila no tiene tiempo, `Enter` además marca el **inicio** con el tiempo actual y avanza. Si ya tiene tiempo, solo confirma el texto y avanza; para re-marcar el inicio se usa `F2`, `Ctrl+Espacio` o el botón `Inicio` de la fila.
 - En modo **Texto**, `Enter` solo confirma y avanza; no marca. En modo **Ajuste fino**, `Enter` confirma el texto; los tiempos se editan con los chips o los ±ms.
 - `Marcar inicio` y `Marcar final` son los dos botones grandes del transporte; ambos usan el tiempo vivo del audio y **avanzan a la siguiente línea**. `Marcar final` **no requiere** que la línea tenga inicio: es la base del flujo «solo finales». Los botones pequeños `Inicio`/`Final` de cada fila marcan el mismo extremo sin avanzar, para completar una línea sin volver a seleccionarla.
-- `Cerrar huecos` deriva inicios desde finales: **el inicio de la primera línea no se calcula**, debe marcarse a mano; cada línea siguiente sin inicio recibe `final anterior + 20 ms`; si una línea ya tiene inicio y deja un hueco de hasta 1 s, el final anterior se estira hasta `inicio − 20 ms`; los huecos mayores se dejan intactos y los espacios vacíos de estrofa no rompen la cadena. Un diálogo muestra el plan antes de aplicarlo y avisa de las líneas que seguirían con final pero sin inicio. Con un final huérfano, el guardado se bloquea porque el LRC no puede representarlo.
+- `Cerrar huecos` deriva inicios desde finales: **el inicio de la primera línea no se calcula**, debe marcarse a mano; cada línea siguiente sin inicio recibe `final anterior + 20 ms`; si una línea ya tiene inicio y deja un hueco de hasta 1 s, el final anterior se estira hasta `inicio − 20 ms`; los huecos mayores se dejan intactos y los espacios vacíos de estrofa no rompen la cadena. Un diálogo muestra el plan antes de aplicarlo y avisa de las líneas que seguirían con final pero sin inicio. El guardado no se bloquea: un final sin inicio se serializa como texto + ancla de fin y se recupera al cargar.
 - El final de cada línea se guarda como un ancla `[mm:ss.cc]` inmediatamente después de su línea; al cargar, `loadCalibrationLines` pliega ese ancla en `endTime` para que la fila muestre inicio y final juntos.
 - `Shift+Enter` en TIMESTAMPS: inserta una línea nueva debajo, sin tiempo, la selecciona y enfoca su campo.
 - `Línea` (encabezado de LETRA): añade una línea vacía al final y deja el cursor en el editor.
 - `Pegar letra` (encabezado de LETRA): lee el portapapeles, lo interpreta como LRC o letra plana con `parseLrc`, reemplaza el borrador, enfoca el editor y pasa a modo `Ajuste fino` si trae tiempos o `Sincronizar` si es plana. Si hay cambios sin guardar, pide confirmación; un portapapeles vacío no hace nada.
 - `Cerrar huecos` (encabezado de TIMESTAMPS): exige que la primera línea tenga inicio manual; si falta, avisa y no abre el diálogo. Después calcula un plan con `planCloseGaps`, lo muestra en un diálogo modal con los inicios que generará y los finales que estirará, y solo lo aplica al confirmar. `Esc` cancela y `Tab` se queda dentro del diálogo.
 - `Borrar timestamps` (encabezado de TIMESTAMPS): pide confirmación y borra todos los inicios y finales del borrador, conservando texto y estructura; `Guardar` persiste el cambio.
-- **Renglones vacíos:** `loadCalibrationLines` reconstruye cada separación de estrofa como una fila `Espacio` sin tiempo. Al activarla, `Insertar pasaje`/`Insertar nota` la convierten en `♪`/`♫` en lugar de añadir otra fila; si ya tiene texto o tiempos, el marcador se inserta debajo. Al guardar, el espacio se serializa como línea en blanco.
+- **Renglones vacíos:** `loadCalibrationLines` reconstruye cada separación de estrofa como una fila `Espacio` sin tiempo. Al activarla, `Insertar pasaje`/`Insertar nota` la convierten en `♪`/`♫` en lugar de añadir otra fila; si ya tiene texto o tiempos, el marcador se inserta debajo. El marcador **nace sin inicio ni final** (`time: -1`) y se sincroniza después con los controles; al guardar, un espacio sin marcar se serializa como línea en blanco.
 - `Ctrl+Enter`: guarda.
 - `Espacio`: play/pausa cuando el foco no está en un campo de texto.
 - `F2` o `Ctrl+Espacio`: marca/sobrescribe el **inicio** de la línea seleccionada sin importar el foco; así se puede escribir y marcar sin soltar el teclado.
@@ -306,7 +306,7 @@ La ventana independiente reutiliza `LyricsCalibrationWorkspace` y `useLyricsCali
 
 - Pista sin letra: estado vacío con `+ Línea`, `Pegar letra` y transporte; se puede escribir desde cero. El importador de archivos `.lrc` no forma parte de la Fase 1 (queda en la fase de pulido).
 - Letra plana sin timestamps: el parser actual interpola tiempos sintéticos (`synced === false`). El estudio debe tratarlos como **no marcados** (`time = -1` al cargar) para mostrar `--:--.--` y no guardar tiempos inventados; el botón “Distribuir automáticamente” es explícito (fase 3).
-- Letra con anclas, pasajes y notas: las anclas que siguen a un verso se pliegan en su `endTime` y se vuelven a serializar al guardar; pasajes y notas se conservan y se distinguen visualmente. Un final sin inicio no se escribe en el LRC.
+- Letra con anclas, pasajes y notas: las anclas que siguen a un verso se pliegan en su `endTime` y se vuelven a serializar al guardar; pasajes y notas se conservan y se distinguen visualmente. Un final sin inicio se escribe como texto + ancla y se recupera al cargar; las notas y pasajes se insertan sin tiempo y se sincronizan después.
 - Letras muy largas: las filas están memoizadas y la cola se ventanea alrededor de la pista actual; la virtualización fina de la letra queda para la fase de pulido.
 - Pista muy larga: transporte con seek; loop A-B; no se decodifica el audio completo en memoria.
 - Cambio de pista con cambios sin guardar: confirmación; opción “Descartar y seguir”.
@@ -372,7 +372,7 @@ La ventana independiente reutiliza `LyricsCalibrationWorkspace` y `useLyricsCali
 1. **Calibrar letra** abre el estudio a pantalla completa y oculta la interfaz principal.
 2. El texto y el timestamp se editan en la misma fila; cambiar el texto no pierde el tiempo.
 3. `Enter` avanza y marca solo si la línea no tiene tiempo; `F2`/“Marcar” sobrescribe de forma explícita. `Espacio` reproduce/pausa y el modo Sincronizar permite tap.
-4. Se puede ajustar ±50/±200 ms, escribir un tiempo manual, borrar e insertar pasaje/nota. “Finalizar verso” no forma parte de la Fase 1.
+4. Se puede ajustar ±50/±200 ms, escribir un tiempo manual, borrar e insertar pasaje/nota. El pasaje/nota se inserta sin tiempo y se sincroniza después con `Inicio`/`Final`. “Finalizar verso” no forma parte de la Fase 1.
 5. La cola permite anterior/siguiente y “Guardar y siguiente” con progreso.
 6. Guardar escribe en el tag y la ventana principal refleja el cambio.
 7. En el PC con segunda pantalla funciona “Abrir en segunda pantalla”; en una sola pantalla se centra “Abrir en ventana”.

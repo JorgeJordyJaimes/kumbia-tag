@@ -72,7 +72,15 @@ export function loadCalibrationLines(lyrics: LyricsResult | null): LyricLine[] {
   for (const line of lyrics.lines) {
     if (isAnchorLine(line) && result.length > 0) {
       const previous = result[result.length - 1];
-      if (!isAnchorLine(previous) && previous.time >= 0 && line.time >= previous.time) {
+      // Un ancla puede cerrar una línea sin inicio (trabajo en progreso).
+      // Solo se pliega una vez y, si la línea ya tiene inicio, el final no
+      // puede quedar antes de ese inicio.
+      if (
+        !isAnchorLine(previous) &&
+        previous.endTime === undefined &&
+        line.time >= 0 &&
+        (previous.time < 0 || line.time >= previous.time)
+      ) {
         previous.endTime = line.time;
         continue;
       }
@@ -85,13 +93,6 @@ export function loadCalibrationLines(lyrics: LyricsResult | null): LyricLine[] {
 /** Primer índice de contenido real: ignora anclas y espacios vacíos. */
 export function getFirstContentIndex(lines: LyricLine[]): number {
   return lines.findIndex((line) => !isAnchorLine(line) && !isBlankSlot(line));
-}
-
-/** Líneas con final pero sin inicio: el LRC no puede serializarlas. */
-export function countOrphanEndLines(lines: LyricLine[]): number {
-  return lines.filter(
-    (line) => !isAnchorLine(line) && line.time < 0 && line.endTime !== undefined
-  ).length;
 }
 
 /**
@@ -125,17 +126,17 @@ export function insertLineAfter(lines: LyricLine[], index: number): LyricLine[] 
 /**
  * Convierte el espacio vacío indicado en un marcador (♪ pasaje o ♫ nota). Si la
  * fila no es un espacio vacío, inserta el marcador justo debajo sin reordenar
- * ni sobrescribir el resto de la letra.
+ * ni sobrescribir el resto de la letra. La inserción es estructural: el
+ * marcador nace sin inicio ni final y se sincroniza después con los controles.
  */
 export function insertMarkerAfter(
   lines: LyricLine[],
   index: number,
-  kind: Extract<LyricLineKind, "instrumental" | "note">,
-  time: number
+  kind: Extract<LyricLineKind, "instrumental" | "note">
 ): LyricLine[] {
   const next = cloneLines(lines);
   const marker = {
-    time: roundToHundredths(Math.max(0, time)),
+    time: -1,
     text: kind === "instrumental" ? "♪" : "♫",
     kind,
     isStanzaStart: false,

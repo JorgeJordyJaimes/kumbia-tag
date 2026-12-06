@@ -270,13 +270,12 @@ export const CalibrationLineRow = memo(function CalibrationLineRow({
       const next = insertMarkerAfter(
         current,
         index,
-        kind === "instrumental" ? "instrumental" : "note",
-        transport.currentTime
+        kind === "instrumental" ? "instrumental" : "note"
       );
       setLines(next, true);
       onSelect(fillsSlot ? index : index + 1);
     },
-    [commitTextEdit, index, onSelect, setLines, transport]
+    [commitTextEdit, index, onSelect, setLines]
   );
 
   const handleRemove = useCallback(() => {
@@ -446,7 +445,7 @@ export const CalibrationLineRow = memo(function CalibrationLineRow({
           title={
             isSlot
               ? "Convertir este espacio en un pasaje instrumental (♪)"
-              : "Insertar un pasaje instrumental (♪) en el tiempo actual"
+              : "Insertar un pasaje instrumental (♪) sin tiempo"
           }
           className={TOOL_BUTTON}
         >
@@ -459,7 +458,7 @@ export const CalibrationLineRow = memo(function CalibrationLineRow({
           title={
             isSlot
               ? "Convertir este espacio en una nota musical (♫)"
-              : "Insertar una nota (♫) en el tiempo actual"
+              : "Insertar una nota (♫) sin tiempo"
           }
           className={TOOL_BUTTON}
         >

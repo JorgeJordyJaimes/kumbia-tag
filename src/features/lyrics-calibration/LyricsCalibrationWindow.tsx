@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useLyricsCalibrationStore } from "../../stores/useLyricsCalibrationStore";
 import { useThemeStore } from "../../stores/useThemeStore";
 import { saveLyricsForTrack } from "../../services/lyricsPersistence";
-import { countOrphanEndLines } from "./calibrationUtils";
 import {
   closeCurrentCalibrationWindow,
   emitCalibrationClosedToMain,
@@ -135,16 +134,6 @@ export function LyricsCalibrationWindow() {
     if (!current.session) return false;
     if (!current.dirty) return true;
     if (savingRef.current) return false;
-
-    const orphanEnds = countOrphanEndLines(current.lines);
-    if (orphanEnds > 0) {
-      setError(
-        `Hay ${orphanEnds} ${
-          orphanEnds === 1 ? "línea" : "líneas"
-        } con final pero sin inicio. Usa «Cerrar huecos» o marca su inicio antes de guardar.`
-      );
-      return false;
-    }
 
     savingRef.current = true;
     setIsSaving(true);

@@ -118,6 +118,14 @@ describe("formatLinesToLrc", () => {
     ]);
     expect(serialized).toBe("[00:01.00] Uno\n[00:04.00]\n[00:05.00] Dos");
   });
+
+  it("serializa un final sin inicio y un marcador sin tiempo", () => {
+    const serialized = formatLinesToLrc([
+      { time: -1, text: "Uno", endTime: 4 },
+      { time: -1, text: "♪", kind: "instrumental" },
+    ]);
+    expect(serialized).toBe("Uno\n[00:04.00]\n♪");
+  });
 });
 
 describe("isRemoteLyricsWithinLimit", () => {

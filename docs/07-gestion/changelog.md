@@ -6,7 +6,7 @@
 > **No contiene (ver):** Hitos futuros y roadmap → [07-gestion/roadmap.md](./roadmap.md); Decisiones técnicas consolidadas → [03-arquitectura/decisiones.md](../03-arquitectura/decisiones.md).  
 > **Depende de:** [07-gestion/git.md](./git.md).  
 > **Entregar a otra IA para:** Conocer el historial de cambios recientes, redactar notas de lanzamiento o auditar la evolución del código.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-12-06 · **Describe la versión:** v0.8.0 + ventana independiente (sin publicar)
+> **Estado:** VIGENTE · **Última revisión:** 2026-12-06 · **Describe la versión:** v0.8.0 + guardado en progreso (sin publicar)
 
 ---
 
@@ -16,11 +16,11 @@
 
 - **Marcar final sin inicio:** el botón grande **Marcar final** y el botón pequeño **Final** de cada fila ya no exigen que la línea tenga inicio. Así se puede escuchar la canción una sola vez y marcar únicamente dónde termina cada verso.
 - **Cerrar huecos con vista previa:** nuevo botón en el encabezado de la letra. **El inicio de la primera línea debe marcarse a mano**: `Cerrar huecos` no lo calcula y avisa si falta. Para el resto deriva cada inicio desde `final anterior + 20 ms`, conserva los inicios marcados a mano y estira finales para cerrar huecos de hasta 1 s. Antes de aplicar muestra un diálogo con los cambios, los huecos grandes que deja intactos y las líneas que seguirían sin inicio; `Esc` cancela y `Tab` se queda dentro del diálogo.
-- **Guardado protegido:** si queda una línea con final pero sin inicio, el guardado se bloquea con un aviso que pide usar **Cerrar huecos** o marcar el inicio, porque ese final no puede serializarse como ancla LRC.
+- **Guardado en progreso:** el guardado ya no se bloquea si queda una línea con final pero sin inicio. Ese final se serializa como texto + ancla y se recupera al cargar; la validación de sincronización completa queda para una eventual finalización/exportación.
 - **Corrección del botón grande:** `Marcar final` ya no se detiene cuando la línea activa no tiene inicio; marca el final y avanza. La banderita `Final` de cada fila sigue marcando ese verso **sin avanzar**, para completar la misma línea sin perder la selección.
-- **Renglones vacíos como espacios:** cada separación de estrofa se muestra en el estudio como una fila **Espacio** sin tiempos. Al activarla, **Insertar pasaje** o **Insertar nota** la convierten en `♪`/`♫` sin añadir otra fila; al guardar se serializa como línea en blanco.
+- **Renglones vacíos como espacios:** cada separación de estrofa se muestra en el estudio como una fila **Espacio** sin tiempos. Al activarla, **Insertar pasaje** o **Insertar nota** la convierten en `♪`/`♫` sin añadir otra fila; el marcador **nace sin inicio ni final** y se sincroniza después con los controles. Al guardar, un espacio sin marcar se serializa como línea en blanco.
 - **Barrido completo:** el recorte por palabra deja 0.25 em de aire vertical para que las descendentes (`g`, `p`, `q`) y los acentos se pinten completos, sin quedar a medio colorear.
-- **Pruebas:** `calibrationUtils` cubre la derivación de inicios, el estiramiento de finales, los huecos grandes, la primera línea manual, los espacios de estrofa y la conversión de un espacio en marcador. El bloque queda en **30 archivos y 227 casos** de frontend; Rust se mantiene en **35 casos**.
+- **Pruebas:** `calibrationUtils` cubre la derivación de inicios, el estiramiento de finales, los huecos grandes, la primera línea manual, los espacios de estrofa y la conversión de un espacio en marcador. El bloque queda en **31 archivos y 245 casos** de frontend; Rust se mantiene en **36 casos**.
 
 ### 🎼 Calibración — Editor de LETRA en Vivo y Redistribución
 
