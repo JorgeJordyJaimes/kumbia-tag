@@ -6,7 +6,7 @@
 > **No contiene (ver):** Tokens de diseño y colores → [04-diseno/sistema-visual.md](./sistema-visual.md); Atajos de teclado y flujos → [02-requisitos/flujos-de-usuario.md](../02-requisitos/flujos-de-usuario.md).  
 > **Depende de:** [04-diseno/sistema-visual.md](./sistema-visual.md).  
 > **Entregar a otra IA para:** Maquetar nuevas vistas, refactorizar componentes de interfaz o diseñar pruebas de regresión visual.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-12-02 · **Describe la versión:** v0.8.0 + rediseño del editor (sin publicar)
+> **Estado:** VIGENTE · **Última revisión:** 2026-12-06 · **Describe la versión:** v0.8.0 + rediseño y metadatos navegables (sin publicar)
 
 ---
 
@@ -90,7 +90,8 @@ Estas cinco reglas aprobadas se aplican en todas las pantallas y no dependen del
 ## 3. 🧭 Pestaña [ Explorador ]: Auditorías y Detector de Versiones
 
 El Explorador ofrece cuatro sub-vistas que se adaptan al filtro activo:
-1. **Contenido: Discografía / Contenido / Producciones:** cambia de nombre según la entidad. Cantantes y grupos muestran su discografía; un álbum muestra su contenido; género, año y sello muestran sus producciones. Las cuatro subpestañas permanecen visibles.
+1. **Contenido: Discografía / Contenido / Producciones:** cambia de nombre según la entidad. Cantantes y grupos muestran su discografía; un álbum muestra su contenido; género, año, sello, BPM, Camelot y energía muestran sus producciones. Las cuatro subpestañas permanecen visibles.
+   - **Criterios de agrupación:** el selector **Navegar Por** ofrece Cantantes, Grupos, Álbumes, Géneros, Años, Disqueras/Sellos, **BPM**, **Camelot** y **Energía**. Los tres últimos permiten llegar desde la barra de reproducción al grupo exacto de la pista que suena.
    - **Filtros facetados (Género, Década y Sello):** tres selectores combinables en el panel izquierdo. Cada opción muestra un conteo contextual calculado sobre las otras dos facetas activas; el botón **Limpiar** restablece las tres y la selección de artista. Los filtros se aplican antes de agrupar y se conservan en `explorerSession`. Los valores separados por `;` se cuentan por separado: `Cumbia; Chicha` suma una pista a cada género y `Infopesa; Sono Radio` a cada sello.
    - **Retrato del artista o grupo:** la cabecera muestra una foto local del artista (WebP de 512 px en `AppData/artists`) con respaldo en la portada del primer disco. Al pasar el ratón aparecen tres acciones: lupa para previsualizar la foto en grande, cámara para agregar o cambiar la imagen y `×` para quitarla. La lupa también previsualiza la portada de respaldo cuando no hay foto. El nombre del artista se muestra más grande (`text-3xl` a `text-4xl`) junto con sus estadísticas en `text-sm`; en la tarjeta del disco, el cantante y el grupo suben a `text-sm` en monitor. La foto no se escribe en el audio ni en sus tags.
    - **Panel de la producción:** en **Toda la discografía** muestra la foto del artista o grupo; en un álbum concreto muestra su carátula (o el marcador de vinilo si el álbum no tiene portada).
@@ -118,8 +119,9 @@ El Explorador ofrece cuatro sub-vistas que se adaptan al filtro activo:
 - **Contador de Tiempo con Alerta Serena:** Formato `MM:SS / -MM:SS`. Cuando restan menos de 30 segundos, el tiempo restante adopta un color rojo nítido y fijo, eliminando animaciones parpadeantes molestas.
 - **Botón Ecualizador (EQ) y Acceso a Karaoke:** Acceso directo a la ventana AIMP con badge iluminado si está activo, y botón dedicado de acceso directo al modo Karaoke (`[🎤 Karaoke]`).
 - **Zona Central en Dos Pisos (Adaptativa y Anti-Solapamiento):**
-  - *Piso 1 (Identidad Principal):* Título de la obra (`font-semibold`, hasta 420 px sin colisiones) • Grupo orquestal (esmeralda) • Cantante solista (icono de micrófono y azul cielo). Separadores visuales sutiles `•` (`text-slate-400/60 dark:text-white/20`) y tipografía sin compresión negativa (`tracking-normal`) para evitar el solapamiento de glifos en pantallas con escalado de DPI.
-  - *Piso 2 (Catalogación Técnica):* Nombre de álbum con padding derecho compensatorio (`pr-1.5`) para prevenir el recorte de caracteres itálicos por desbordamiento (`overflow: hidden`), badge de género calibrado con relleno equilibrado (`px-2 py-0.5`), tempo interactivo en BPM y tonalidad Camelot coloreada.
+  - *Piso 1 (Identidad Principal):* Título de la obra (`font-semibold`, hasta 420 px sin colisiones) • Grupo orquestal con icono `Users` (esmeralda) • Cantante solista con icono `Mic2` (azul cielo). El título no es interactivo; Grupo y Cantante son botones que abren el Explorador en la discografía del valor. Separadores visuales sutiles `•` (`text-slate-400/60 dark:text-white/20`) y tipografía sin compresión negativa (`tracking-normal`).
+  - *Piso 2 (Catalogación Técnica):* Álbum con icono `Disc` y estilo itálico; género con icono `Music2` dentro del badge morado; BPM con icono `Activity`; Camelot con icono `KeyRound`; y **Energía** con icono `Zap` y el nivel `/10`. Todos son botones que abren el Explorador agrupado por ese metadato. El padding derecho compensatorio y los límites de ancho (`max-w`) evitan el recorte de caracteres itálicos.
+  - *Navegación desde metadatos:* Grupo → Explorador agrupado por `artist`; Cantante → `album_artist`; Álbum → `album`; Género → `genre`; BPM → `bpm`; Camelot → `key`; Energía → `energy`. Al llegar se limpian las facetas, se selecciona el valor exacto y se muestra su contenido. El título del tema no tiene icono ni clic.
   - *Régimen de Densidad Laptop/Monitor:* Contenedor flexible con espaciado vertical calibrado (`gap-1` en laptop a `gap-1.5` en monitor) y espaciado horizontal holgado (`gap-2.5` a `gap-3.5`), aprovechando armónicamente todo el espacio vacío horizontal sin apiñar los elementos ni colisionar entre sí.
 - **Calificación por Estrellas:** Selector interactivo de 1 a 5 estrellas doradas con hover y deselección al clic repetido.
 

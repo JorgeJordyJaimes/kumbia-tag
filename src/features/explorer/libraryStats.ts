@@ -26,6 +26,9 @@ const HIDDEN_DIMENSION: Record<GroupByField, StatDimension | null> = {
   genre: "genre",
   year: "year",
   publisher: "publisher",
+  bpm: null,
+  key: null,
+  energy: null,
 };
 
 /** Dimensiones de estadística que tienen sentido para el filtro activo. */

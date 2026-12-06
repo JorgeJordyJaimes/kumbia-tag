@@ -6,7 +6,7 @@
 > **No contiene (ver):** Hitos futuros y roadmap → [07-gestion/roadmap.md](./roadmap.md); Decisiones técnicas consolidadas → [03-arquitectura/decisiones.md](../03-arquitectura/decisiones.md).  
 > **Depende de:** [07-gestion/git.md](./git.md).  
 > **Entregar a otra IA para:** Conocer el historial de cambios recientes, redactar notas de lanzamiento o auditar la evolución del código.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-12-02 · **Describe la versión:** v0.8.0 + rediseño del editor (sin publicar)
+> **Estado:** VIGENTE · **Última revisión:** 2026-12-06 · **Describe la versión:** v0.8.0 + rediseño y metadatos navegables (sin publicar)
 
 ---
 
@@ -31,6 +31,14 @@
 - **Acento lima:** los títulos de LETRA, TIMESTAMPS, TRANSPORTE, BUCLE A-B, VERSO ACTIVO y EN COLA usan un lima brillante (`lime-700`/`lime-300`). La fila activa de TIMESTAMPS lleva borde lima, fondo translúcido y barra izquierda de 3 px; el número y el foco del texto también se tiñen de lima.
 - **Sin duplicación:** LETRA y TIMESTAMPS comparten un único array; el editor no mantiene un borrador paralelo. `mergeLyricsText` conserva los metadatos al editar, añadir, insertar o eliminar líneas.
 - **Pruebas:** se añade `lyricsDraft` con la reconciliación por índice, caminos rápidos y LCS, y se cubre `updateLyricsText` en el store. El bloque queda en **31 archivos y 240 casos** de frontend; Rust se mantiene en **35 casos**.
+
+### 🎵 Consola Inferior — Metadatos Navegables y Energía
+
+- **Energía visible:** la consola muestra `Energía N` con icono `Zap` cuando el archivo tiene un nivel válido (1–10).
+- **Iconos por metadato:** Grupo (`Users`), Cantante (`Mic2`), Álbum (`Disc`), Género (`Music2`), BPM (`Activity`), Camelot (`KeyRound`) y Energía (`Zap`). El título del tema queda sin icono y sin clic.
+- **Clic al Explorador:** cada metadato es un botón. Grupo abre el Explorador agrupado por `artist`; Cantante por `album_artist`; Álbum por `album`; Género por `genre`; BPM por `bpm`; Camelot por `key`; Energía por `energy`. Al llegar se limpian las facetas y se selecciona el valor exacto de la pista que suena.
+- **Explorador ampliado:** el selector **Navegar Por** incorpora BPM, Camelot y Energía, con sus etiquetas y agrupaciones (`toFixed(1)` para BPM, `initial_key` para Camelot y `energy_level` para energía). Funciona tanto al abrir el Explorador desde otra pestaña como si ya estaba abierto.
+- **Pruebas:** `grouping` cubre las nuevas agrupaciones y la omisión de valores ausentes. El bloque queda en **31 archivos y 242 casos** de frontend; Rust se mantiene en **35 casos**.
 
 ## [0.8.0] — 2026-12-01
 

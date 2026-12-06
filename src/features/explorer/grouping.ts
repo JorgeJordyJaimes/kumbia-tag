@@ -1,13 +1,8 @@
 import type { AudioMetadata } from "../../types";
+import type { GroupByField } from "../../types/explorer";
 import { splitMultiValue } from "../../lib/multiValue";
 
-export type GroupByField =
-  | "album_artist" // Cantantes
-  | "artist"       // Grupos / Bandas
-  | "album"
-  | "genre"
-  | "year"
-  | "publisher";
+export type { GroupByField };
 
 export type SortCriteria = "name" | "count" | "plays";
 
@@ -47,6 +42,21 @@ const ENTITY_LABELS: Record<GroupByField, ExplorerEntityLabels> = {
     contentTab: "Producciones",
     singular: "Sello",
     plural: "Sellos",
+  },
+  bpm: {
+    contentTab: "Producciones",
+    singular: "BPM",
+    plural: "BPM",
+  },
+  key: {
+    contentTab: "Producciones",
+    singular: "Camelot",
+    plural: "Camelot",
+  },
+  energy: {
+    contentTab: "Producciones",
+    singular: "Energía",
+    plural: "Energías",
   },
 };
 
@@ -186,6 +196,21 @@ export function getTrackGroupValues(
   if (groupBy === "genre") return splitMultiValue(track.genre);
   if (groupBy === "year") return track.year ? [String(track.year)] : [];
   if (groupBy === "publisher") return splitMultiValue(track.publisher);
+  if (groupBy === "bpm") {
+    return typeof track.bpm === "number" && Number.isFinite(track.bpm) && track.bpm > 0
+      ? [track.bpm.toFixed(1)]
+      : [];
+  }
+  if (groupBy === "key") {
+    return track.initial_key?.trim() ? [track.initial_key.trim()] : [];
+  }
+  if (groupBy === "energy") {
+    return track.energy_level &&
+      track.energy_level >= 1 &&
+      track.energy_level <= 10
+      ? [String(track.energy_level)]
+      : [];
+  }
   return [];
 }
 

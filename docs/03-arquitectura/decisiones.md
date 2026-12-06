@@ -2,11 +2,11 @@
 
 > **Propósito:** Registrar formalmente las decisiones técnicas, de arquitectura y de diseño de producto tomadas en KumbiaTag, con su contexto, justificación y consecuencias.  
 > **Responde a:** ¿Por qué el sistema está construido así? ¿Qué alternativas se evaluaron y por qué se descartaron? ¿Qué decisiones están vigentes o reemplazadas?  
-> **Fuente principal de:** Registro de decisiones (`DEC-001` a `DEC-048`).  
+> **Fuente principal de:** Registro de decisiones (`DEC-001` a `DEC-049`).  
 > **No contiene (ver):** Arquitectura técnica del sistema → [03-arquitectura/arquitectura.md](./arquitectura.md); Requisitos del producto → [02-requisitos/requisitos.md](../02-requisitos/requisitos.md).  
 > **Depende de:** [03-arquitectura/arquitectura.md](./arquitectura.md).  
 > **Entregar a otra IA para:** Comprender el porqué detrás del código antes de proponer refactorizaciones o cambios estructurales que violen decisiones previas.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-12-02 · **Describe la versión:** v0.8.0 + rediseño del editor (sin publicar)
+> **Estado:** VIGENTE · **Última revisión:** 2026-12-06 · **Describe la versión:** v0.8.0 + rediseño y metadatos navegables (sin publicar)
 
 ---
 
@@ -388,6 +388,12 @@
 - **Contexto:** El estudio concentraba la lista de versos y timestamps en la columna izquierda; el usuario quería un espacio grande para escribir o corregir la letra mientras escucha, sin cargar toda la letra antes de empezar, y sin perder los timestamps ya asignados. También pedía mover la cola debajo de ese editor, llevar la lista de timestamps a la derecha bajo el verso activo y marcar con lima los títulos y la fila que se está sincronizando.
 - **Decisión:** `LyricLine[]` sigue siendo la única fuente de verdad. La columna izquierda aloja `LyricsTextEditor` (textarea controlado) y debajo `CalibrationQueue`; la derecha aloja transporte, verso activo y `CalibrationTimestampsPanel`. `mergeLyricsText` reconcilia el texto completo con las líneas existentes: conserva metadatos por índice cuando el número de líneas no cambia, usa caminos rápidos para añadir/quitar al final y, si se inserta una línea en medio, empareja las líneas iguales con LCS y conserva los metadatos de los bloques reemplazados. `updateLyricsText` actualiza el borrador sin empujar historia por pulsación; `beginTextEdit`/`commitTextEdit` agrupan el undo. El cursor del editor fija la línea activa, que se resalta en lima y recibe `F2`/botones grandes. `calibrationStyles.ts` centraliza el lima de títulos (`lime-700`/`lime-300`), la fila activa (borde, fondo y barra izquierda de 3 px) y la pista activa de la cola.
 - **Consecuencias:** Escribir una línea nueva la añade al instante a TIMESTAMPS; editar una línea existente no pierde sus tiempos; insertar en medio no desplaza los timestamps de las líneas que ya existían. No hay dos borradores ni líneas duplicadas. Para letras muy extensas, el LCS se limita a 1 000 000 de comparaciones y cae al emparejamiento por índice. La cola conserva todas sus funciones en la izquierda y la lista de timestamps queda visible bajo el verso activo. Las pruebas añaden `lyricsDraft` y la actualización de la letra en el store (31 archivos y 240 casos de frontend).
+
+### `DEC-049` - Metadatos Navegables desde la Consola Inferior
+- **Fecha:** 2026-12-06 · **Estado:** `CONFIRMADA · IMPLEMENTADO`
+- **Contexto:** La consola MusicBee mostraba título, grupo, cantante, álbum, género, BPM y Camelot como texto pasivo. El propietario quería ver también la energía del archivo, identificar cada dato con un icono y poder pulsarlo para abrir el Explorador agrupado por ese metadato y localizar la discografía o las producciones correspondientes.
+- **Decisión:** `GroupByField` se mueve al tipo compartido `types/explorer.ts` y se amplía con `bpm`, `key` y `energy`. `getTrackGroupValues` agrupa BPM con un decimal (`toFixed(1)`), Camelot por `initial_key` y energía por `energy_level` (1–10). `useNavigationStore` incorpora `explorerTarget` y `openExplorerGroupedBy(field, value)`: el Explorador aplica el destino al montarse o al recibirlo ya abierto, limpia las facetas, selecciona el valor y abre la pestaña de contenido. La consola inferior añade el nivel de energía con `Zap` y convierte Grupo, Cantante, Álbum, Género, BPM, Camelot y Energía en botones con iconos `Users`, `Mic2`, `Disc`, `Music2`, `Activity`, `KeyRound` y `Zap`. El título del tema queda como texto no interactivo y sin icono. Si un campo trae varios valores separados por `;`, el clic navega al primero, que es una de las claves reales del Explorador.
+- **Consecuencias:** Un clic en cualquier metadato lleva al Explorador con el grupo exacto de la pista que suena, sin perder la funcionalidad de la consola. El selector **Navegar Por** del Explorador también ofrece BPM, Camelot y Energía. Los campos ausentes no muestran botón. La energía se muestra como `Energía N` y no aparece si el archivo no tiene un nivel válido. Las pruebas de `grouping` cubren las tres nuevas agrupaciones (31 archivos y 242 casos de frontend).
 
 ---
 

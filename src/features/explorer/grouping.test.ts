@@ -66,6 +66,9 @@ describe("getEntityLabels", () => {
     expect(getEntityLabels("genre").contentTab).toBe("Producciones");
     expect(getEntityLabels("year").contentTab).toBe("Producciones");
     expect(getEntityLabels("publisher").contentTab).toBe("Producciones");
+    expect(getEntityLabels("bpm").singular).toBe("BPM");
+    expect(getEntityLabels("key").singular).toBe("Camelot");
+    expect(getEntityLabels("energy").singular).toBe("Energía");
   });
 });
 
@@ -106,6 +109,24 @@ describe("getTrackGroupValues", () => {
       "Corazoncito",
     ]);
     expect(getTrackGroupValues(track({ year: 1987 }), "year")).toEqual(["1987"]);
+  });
+
+  it("agrupa por BPM, Camelot y energía", () => {
+    expect(getTrackGroupValues(track({ bpm: 108.94 }), "bpm")).toEqual([
+      "108.9",
+    ]);
+    expect(
+      getTrackGroupValues(track({ initial_key: " 4A " }), "key")
+    ).toEqual(["4A"]);
+    expect(getTrackGroupValues(track({ energy_level: 7 }), "energy")).toEqual([
+      "7",
+    ]);
+  });
+
+  it("omite BPM, Camelot y energía cuando faltan", () => {
+    expect(getTrackGroupValues(track({ bpm: 0 }), "bpm")).toEqual([]);
+    expect(getTrackGroupValues(track({ initial_key: "  " }), "key")).toEqual([]);
+    expect(getTrackGroupValues(track({ energy_level: 0 }), "energy")).toEqual([]);
   });
 });
 

@@ -137,7 +137,7 @@ src/
 │   └── virtualDjService.ts  # Orquestación de importación VirtualDJ
 ├── stores/                  # 10 stores Zustand por dominio (incluye useLyricsCalibrationStore)
 ├── hooks/                   # useTauriEvent, useFileSystem
-└── types/                   # bindings.ts (espejo de Rust) y ui.ts
+└── types/                   # bindings.ts (espejo de Rust), explorer.ts (GroupByField) y ui.ts
 ```
 
 ### 3.3. Reglas de dependencia

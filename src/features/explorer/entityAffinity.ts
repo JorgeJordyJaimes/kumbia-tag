@@ -88,6 +88,31 @@ const WEIGHTS: Record<
     era: 20,
     bpm: 10,
   },
+  bpm: {
+    genre: 35,
+    singers: 15,
+    groups: 10,
+    publishers: 10,
+    era: 10,
+    bpm: 20,
+  },
+  key: {
+    genre: 30,
+    singers: 15,
+    groups: 10,
+    publishers: 10,
+    era: 10,
+    bpm: 20,
+    albums: 5,
+  },
+  energy: {
+    genre: 40,
+    singers: 10,
+    groups: 10,
+    publishers: 10,
+    era: 10,
+    bpm: 20,
+  },
 };
 
 /** Clave de comparación: minúsculas, sin diacríticos y con espacios normalizados. */

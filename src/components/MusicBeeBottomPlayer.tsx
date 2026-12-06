@@ -16,6 +16,10 @@ import {
   Maximize2,
   SlidersHorizontal,
   Mic2,
+  Users,
+  Music2,
+  KeyRound,
+  Zap,
 } from "lucide-react";
 import { usePlayerStore } from "../stores/usePlayerStore";
 import { useNavigationStore } from "../stores/useNavigationStore";
@@ -23,6 +27,8 @@ import { useEqualizerStore } from "../stores/useEqualizerStore";
 import { useSettingsStore } from "../stores/useSettingsStore";
 import { FormatBadge } from "./FormatBadge";
 import { getCachedCoverSync, getTrackCoverBase64 } from "../services/coverCache";
+import { splitMultiValue } from "../lib/multiValue";
+import type { GroupByField } from "../types/explorer";
 
 interface MusicBeeBottomPlayerProps {
   onOpenDspModal?: () => void;
@@ -61,7 +67,7 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = ({ onOp
   } = usePlayerStore();
 
   const { setIsOpen: setIsEqOpen, isEnabled: isEqEnabled } = useEqualizerStore();
-  const { setActiveTab } = useNavigationStore();
+  const { setActiveTab, openExplorerGroupedBy } = useNavigationStore();
   const { densityMode } = useSettingsStore();
   const isLaptop = densityMode === "laptop";
   const progressBarRef = useRef<HTMLDivElement | null>(null);
@@ -128,11 +134,14 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = ({ onOp
   // Extracción desambiguada de metadatos (Grupo vs. Cantante)
   let title = "";
   let groupName: string | null = null;
+  let groupField: "artist" | "album_artist" = "artist";
   let singerName: string | null = null;
   let albumName: string | null = null;
   let genreName: string | null = null;
+  let bpmValue: string | null = null;
   let bpmDisplay: string | null = null;
   let keyDisplay: string | null = null;
+  let energyValue: number | null = null;
 
   if (currentTrack) {
     title = currentTrack.title || currentTrack.filename;
@@ -146,6 +155,7 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = ({ onOp
       groupName = rawArtist;
     } else if (rawAlbumArtist) {
       groupName = rawAlbumArtist;
+      groupField = "album_artist";
     }
 
     if (currentTrack.album && currentTrack.album.trim()) {
@@ -155,12 +165,33 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = ({ onOp
       genreName = currentTrack.genre.trim();
     }
     if (currentTrack.bpm) {
-      bpmDisplay = `${currentTrack.bpm.toFixed(1)} BPM`;
+      bpmValue = currentTrack.bpm.toFixed(1);
+      bpmDisplay = `${bpmValue} BPM`;
     }
     if (currentTrack.initial_key && currentTrack.initial_key.trim()) {
       keyDisplay = currentTrack.initial_key.trim();
     }
+    if (
+      typeof currentTrack.energy_level === "number" &&
+      currentTrack.energy_level >= 1 &&
+      currentTrack.energy_level <= 10
+    ) {
+      energyValue = currentTrack.energy_level;
+    }
   }
+
+  // El Explorador agrupa por valores individuales; si el campo trae varios
+  // separados por `;`, el clic navega al primero.
+  const firstValue = (value: string | null): string | null =>
+    value ? splitMultiValue(value)[0] ?? value : null;
+  const groupTarget = firstValue(groupName);
+  const singerTarget = firstValue(singerName);
+  const genreTarget = firstValue(genreName);
+
+  const openMetadata = (field: GroupByField, value: string | null) => {
+    if (!value) return;
+    openExplorerGroupedBy(field, value);
+  };
 
   const coverSrc = coverBase64
     ? coverBase64.startsWith("data:")
@@ -411,24 +442,30 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = ({ onOp
                 {groupName && (
                   <>
                     <span className="text-slate-400/60 dark:text-white/20 select-none flex-shrink-0 text-[10px]">•</span>
-                    <span
-                      className="font-sans font-medium text-emerald-600 dark:text-emerald-400 truncate max-w-[220px] sm:max-w-[340px]"
-                      title={`Grupo: ${groupName}`}
+                    <button
+                      type="button"
+                      onClick={() => openMetadata(groupField, groupTarget)}
+                      className="inline-flex min-w-0 max-w-[220px] sm:max-w-[340px] items-center gap-1 rounded px-1 -mx-1 font-sans font-medium text-emerald-600 dark:text-emerald-400 cursor-pointer transition-colors hover:bg-emerald-500/10 hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-emerald-400/60"
+                      title={`Grupo: ${groupName}. Clic para ver su discografía en el Explorador`}
                     >
-                      {groupName}
-                    </span>
+                      <Users className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      <span className="truncate">{groupName}</span>
+                    </button>
                   </>
                 )}
 
                 {singerName && (
                   <>
                     <span className="text-slate-400/60 dark:text-white/20 select-none flex-shrink-0 text-[10px]">•</span>
-                    <span
-                      className="font-sans text-[11px] text-sky-600 dark:text-sky-400 truncate max-w-[240px] sm:max-w-[360px]"
-                      title={`Cantante: ${singerName}`}
+                    <button
+                      type="button"
+                      onClick={() => openMetadata("album_artist", singerTarget)}
+                      className="inline-flex min-w-0 max-w-[240px] sm:max-w-[360px] items-center gap-1 rounded px-1 -mx-1 font-sans text-[11px] text-sky-600 dark:text-sky-400 cursor-pointer transition-colors hover:bg-sky-500/10 hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-sky-400/60"
+                      title={`Cantante: ${singerName}. Clic para ver su discografía en el Explorador`}
                     >
-                      🎤 {singerName}
-                    </span>
+                      <Mic2 className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      <span className="truncate">{singerName}</span>
+                    </button>
                   </>
                 )}
               </div>
@@ -436,14 +473,18 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = ({ onOp
               {/* Piso 2: Contexto Técnico y Catalogación */}
               <div className={`flex items-center ${isLaptop ? "gap-2.5 sm:gap-3" : "gap-3 sm:gap-3.5"} min-w-0 overflow-hidden text-[11px]`}>
                 {albumName ? (
-                  <span
-                    className="font-sans text-[11px] text-slate-500 dark:text-slate-400 italic truncate max-w-[240px] sm:max-w-[340px] pr-1.5"
-                    title={`Álbum: ${albumName}`}
+                  <button
+                    type="button"
+                    onClick={() => openMetadata("album", albumName)}
+                    className="inline-flex min-w-0 max-w-[240px] sm:max-w-[340px] items-center gap-1 rounded px-1 -mx-1 font-sans text-[11px] italic text-slate-500 dark:text-slate-400 cursor-pointer transition-colors hover:bg-slate-500/10 hover:text-slate-700 dark:hover:text-slate-200 hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-slate-400/60"
+                    title={`Álbum: ${albumName}. Clic para ver el álbum en el Explorador`}
                   >
-                    {albumName}
-                  </span>
+                    <Disc className="h-3 w-3 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{albumName}</span>
+                  </button>
                 ) : (
-                  <span className="font-sans text-[11px] text-slate-400 dark:text-slate-500 italic truncate pr-1.5">
+                  <span className="inline-flex items-center gap-1 font-sans text-[11px] text-slate-400 dark:text-slate-500 italic">
+                    <Disc className="h-3 w-3 shrink-0" aria-hidden="true" />
                     Sin Álbum
                   </span>
                 )}
@@ -451,12 +492,15 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = ({ onOp
                 {genreName && (
                   <>
                     <span className="text-slate-400/60 dark:text-white/20 select-none flex-shrink-0 text-[10px]">•</span>
-                    <span
-                      className="rounded-md px-2 py-0.5 bg-purple-500/10 text-purple-700 dark:text-purple-300 border border-purple-500/25 font-sans text-[10px] font-semibold tracking-wide flex-shrink-0 inline-flex items-center shadow-xs"
-                      title={`Género: ${genreName}`}
+                    <button
+                      type="button"
+                      onClick={() => openMetadata("genre", genreTarget)}
+                      className="rounded-md px-2 py-0.5 bg-purple-500/10 text-purple-700 dark:text-purple-300 border border-purple-500/25 font-sans text-[10px] font-semibold tracking-wide flex-shrink-0 inline-flex items-center gap-1 shadow-xs cursor-pointer transition-colors hover:border-purple-500/50 hover:bg-purple-500/20 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-purple-400/60"
+                      title={`Género: ${genreName}. Clic para agrupar por este género`}
                     >
+                      <Music2 className="h-3 w-3 shrink-0" aria-hidden="true" />
                       {genreName}
-                    </span>
+                    </button>
                   </>
                 )}
 
@@ -465,10 +509,11 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = ({ onOp
                     <span className="text-slate-400/60 dark:text-white/20 select-none flex-shrink-0 text-[10px]">•</span>
                     <button
                       type="button"
-                      onClick={onOpenDspModal}
-                      className="font-mono text-[10.5px] font-bold tabular-nums text-amber-600 dark:text-amber-400 hover:text-amber-500 dark:hover:text-amber-300 hover:underline flex-shrink-0 transition-colors"
-                      title={`Tempo: ${bpmDisplay} (clic para abrir analizador DSP)`}
+                      onClick={() => openMetadata("bpm", bpmValue)}
+                      className="inline-flex items-center gap-1 font-mono text-[10.5px] font-bold tabular-nums text-amber-600 dark:text-amber-400 flex-shrink-0 cursor-pointer transition-colors hover:text-amber-500 dark:hover:text-amber-300 hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-amber-400/60"
+                      title={`Tempo: ${bpmDisplay}. Clic para agrupar por BPM en el Explorador`}
                     >
+                      <Activity className="h-3 w-3 shrink-0" aria-hidden="true" />
                       {bpmDisplay}
                     </button>
                   </>
@@ -479,11 +524,27 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = ({ onOp
                     <span className="text-slate-400/60 dark:text-white/20 select-none flex-shrink-0 text-[10px]">•</span>
                     <button
                       type="button"
-                      onClick={onOpenDspModal}
-                      className="font-mono text-[10.5px] font-bold tabular-nums text-sky-600 dark:text-sky-400 hover:text-sky-500 dark:hover:text-sky-300 hover:underline flex-shrink-0 transition-colors"
-                      title={`Tonalidad Camelot: ${keyDisplay}`}
+                      onClick={() => openMetadata("key", keyDisplay)}
+                      className="inline-flex items-center gap-1 font-mono text-[10.5px] font-bold tabular-nums text-sky-600 dark:text-sky-400 flex-shrink-0 cursor-pointer transition-colors hover:text-sky-500 dark:hover:text-sky-300 hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-sky-400/60"
+                      title={`Tonalidad Camelot: ${keyDisplay}. Clic para agrupar por esta tonalidad`}
                     >
+                      <KeyRound className="h-3 w-3 shrink-0" aria-hidden="true" />
                       {keyDisplay}
+                    </button>
+                  </>
+                )}
+
+                {energyValue !== null && (
+                  <>
+                    <span className="text-slate-400/60 dark:text-white/20 select-none flex-shrink-0 text-[10px]">•</span>
+                    <button
+                      type="button"
+                      onClick={() => openMetadata("energy", String(energyValue))}
+                      className="inline-flex items-center gap-1 font-mono text-[10.5px] font-bold tabular-nums text-orange-600 dark:text-orange-400 flex-shrink-0 cursor-pointer transition-colors hover:text-orange-500 dark:hover:text-orange-300 hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-orange-400/60"
+                      title={`Nivel de energía: ${energyValue}/10. Clic para agrupar por energía`}
+                    >
+                      <Zap className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      Energía {energyValue}
                     </button>
                   </>
                 )}

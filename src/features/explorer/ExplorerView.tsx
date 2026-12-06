@@ -124,7 +124,7 @@ export const ExplorerView: React.FC = () => {
       isPlaying: s.isPlaying,
     }))
   );
-  const { setActiveTab } = useNavigationStore();
+  const { setActiveTab, explorerTarget, clearExplorerTarget } = useNavigationStore();
   const { trackStats, getTrackPlayCount } = useStatsStore(
     useShallow((s) => ({
       trackStats: s.trackStats,
@@ -132,13 +132,25 @@ export const ExplorerView: React.FC = () => {
     }))
   );
 
-  // Navigation & Filter state con memoria de sesión activa
-  const [groupBy, setGroupByState] = useState<GroupByField>(explorerSession.groupBy);
-  const [selectedSecondaryGenre, setSelectedSecondaryGenreState] = useState<string>(explorerSession.secondaryGenre);
-  const [selectedDecade, setSelectedDecadeState] = useState<string>(explorerSession.secondaryDecade);
-  const [selectedPublisher, setSelectedPublisherState] = useState<string>(explorerSession.secondaryPublisher);
+  // Navigation & Filter state con memoria de sesión activa. Si llega un
+  // destino desde la barra de reproducción, el primer render ya lo usa para no
+  // mostrar un grupo o unos filtros distintos antes del efecto.
+  const [groupBy, setGroupByState] = useState<GroupByField>(
+    explorerTarget?.field ?? explorerSession.groupBy
+  );
+  const [selectedSecondaryGenre, setSelectedSecondaryGenreState] = useState<string>(
+    explorerTarget ? FACET_ALL : explorerSession.secondaryGenre
+  );
+  const [selectedDecade, setSelectedDecadeState] = useState<string>(
+    explorerTarget ? FACET_ALL : explorerSession.secondaryDecade
+  );
+  const [selectedPublisher, setSelectedPublisherState] = useState<string>(
+    explorerTarget ? FACET_ALL : explorerSession.secondaryPublisher
+  );
   const [artistSearchQuery, setArtistSearchQuery] = useState("");
-  const [selectedArtistKey, setSelectedArtistKeyState] = useState<string | null>(explorerSession.selectedArtistKey);
+  const [selectedArtistKey, setSelectedArtistKeyState] = useState<string | null>(
+    explorerTarget?.value ?? explorerSession.selectedArtistKey
+  );
 
   // Sorting state for left directory panel
   const [sortCriteria, setSortCriteriaState] = useState<SortCriteria>(explorerSession.sortCriteria);
@@ -172,10 +184,14 @@ export const ExplorerView: React.FC = () => {
   }, []);
 
   // 3 Tabs: 'disco' (Discografía) | 'similares' (Voces Similares) | 'metricas' (Estadísticas)
-  const [activeArtistTab, setActiveArtistTabState] = useState<"disco" | "similares" | "metricas" | "versiones">(explorerSession.activeTab);
+  const [activeArtistTab, setActiveArtistTabState] = useState<
+    "disco" | "similares" | "metricas" | "versiones"
+  >(explorerTarget ? "disco" : explorerSession.activeTab);
 
   // Selected Release for Vinyl Hero Stage & Tracklist
-  const [selectedReleaseId, setSelectedReleaseIdState] = useState<string | null>(explorerSession.selectedReleaseId);
+  const [selectedReleaseId, setSelectedReleaseIdState] = useState<string | null>(
+    explorerTarget ? null : explorerSession.selectedReleaseId
+  );
 
   // Estadísticas de la biblioteca: dimensión, métrica y filtros
   const [statDimension, setStatDimension] = useState<StatDimension>("genre");
@@ -240,6 +256,32 @@ export const ExplorerView: React.FC = () => {
   // Collapsible Sidebars (Left Directory and Right Panel)
   const [showLeftSidebar, setShowLeftSidebar] = useState<boolean>(true);
   const [showRightSidebar, setShowRightSidebar] = useState<boolean>(true);
+
+  // Aplica un destino llegado desde la barra de reproducción. Funciona tanto
+  // al montar el Explorador como si ya estaba abierto.
+  useEffect(() => {
+    if (!explorerTarget) return;
+
+    const field = explorerTarget.field;
+    explorerSession.groupBy = field;
+    explorerSession.selectedArtistKey = explorerTarget.value;
+    explorerSession.selectedReleaseId = null;
+    explorerSession.secondaryGenre = FACET_ALL;
+    explorerSession.secondaryDecade = FACET_ALL;
+    explorerSession.secondaryPublisher = FACET_ALL;
+    explorerSession.activeTab = "disco";
+
+    setGroupByState(field);
+    setSelectedArtistKeyState(explorerTarget.value);
+    setSelectedReleaseIdState(null);
+    setSelectedSecondaryGenreState(FACET_ALL);
+    setSelectedDecadeState(FACET_ALL);
+    setSelectedPublisherState(FACET_ALL);
+    setActiveArtistTabState("disco");
+    setArtistSearchQuery("");
+    setShowLeftSidebar(true);
+    clearExplorerTarget();
+  }, [explorerTarget, clearExplorerTarget]);
 
   // Horizontal Carousel scroll ref
   const carouselRef = useRef<HTMLDivElement>(null);
@@ -910,6 +952,9 @@ export const ExplorerView: React.FC = () => {
                   <option value="genre">🎵 Géneros</option>
                   <option value="year">📅 Años</option>
                   <option value="publisher">🏛️ Disqueras / Sellos</option>
+                  <option value="bpm">🎚️ BPM</option>
+                  <option value="key">🎼 Camelot</option>
+                  <option value="energy">⚡ Energía</option>
                 </select>
               </div>
             </div>
