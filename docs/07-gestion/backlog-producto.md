@@ -6,7 +6,7 @@
 > **No contiene (ver):** Hitos y estado general → [roadmap.md](./roadmap.md); Decisiones técnicas → [03-arquitectura/decisiones.md](../03-arquitectura/decisiones.md); Deuda y riesgos → [problemas-conocidos.md](./problemas-conocidos.md).  
 > **Depende de:** [roadmap.md](./roadmap.md), [03-arquitectura/decisiones.md](../03-arquitectura/decisiones.md).  
 > **Entregar a otra IA para:** Retomar una recomendación concreta sin redefinir su alcance ni repetir análisis ya hechos.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-29 · **Describe la versión:** v0.8.0
+> **Estado:** VIGENTE · **Última revisión:** 2026-12-06 · **Describe la versión:** v0.8.0 + descartes de alcance (sin publicar)
 
 ---
 
@@ -16,15 +16,15 @@ Leyenda: `[x]` implementado · `[ ]` pendiente · `[-]` descartado o diferido.
 
 | # | Recomendación | Esfuerzo | Estado |
 | :-: | :--- | :--- | :--- |
-| **1** | Reverb de sala para vinilos históricos (convolución Web Audio) | Medio | `[ ]` Pendiente |
-| **2** | Control de pitch / velocidad fina | Bajo-medio | `[ ]` Pendiente |
+| **1** | Reverb de sala para vinilos históricos (convolución Web Audio) | Medio | `[-]` Descartado por el propietario (2026-12-06) |
+| **2** | Control de pitch / velocidad fina | Bajo-medio | `[-]` Descartado por el propietario (2026-12-06) |
 | **3** | Refinamiento de filtros facetados (décadas y sellos) | Medio | `[x]` Implementado (`bce3683`) |
-| **4** | Instalador NSIS en español + detección de hardware | Medio-alto | `[ ]` Diferido hasta que la app esté “terminada” |
+| **4** | Instalador NSIS en español + detección de hardware | Medio-alto | `[ ]` Diferido hasta el cierre de la app |
 | **5** | Motor de letras nativo (Rust) — fase 1: parsing | Alto | `[x]` Fase 1 implementada (`726313b`) |
 | **5b** | Motor de letras - fase 2: render canvas/WebGL | Alto | `[-]` No justificada en EQ-D01 (RN-D-0002) ni en EQ-L01 (RN-L-0004); reevaluar solo en un equipo nivel A real si E17 falla |
 | **6** | Red neuronal de audio para afinidad y búsqueda de cantantes (modelo opcional) | Alto | `[ ]` Pendiente · solo viabilidad evaluada; no aprobada |
 
-**Resultado actual:** 2 de 6 recomendaciones implementadas (la 5 en su fase nativa de parsing). Las otras 4 quedan guardadas para más adelante.
+**Resultado actual:** 2 de 6 recomendaciones implementadas (la 5 en su fase nativa de parsing). Las recomendaciones 1 y 2 quedaron descartadas por el propietario el 2026-12-06; la 4 sigue diferida para el cierre y la 6 continúa como investigación pendiente.
 
 ---
 
@@ -42,8 +42,9 @@ Leyenda: `[x]` implementado · `[ ]` pendiente · `[-]` descartado o diferido.
 
 ---
 
-### [ ] 1. 🎛️ Reverb de sala para vinilos históricos (convolución Web Audio)
+### [-] 1. 🎛️ Reverb de sala para vinilos históricos (convolución Web Audio)
 
+- **Estado:** `DESCARTADO` por el propietario el 2026-12-06. No se implementará; se conserva la descripción como registro histórico.
 - **Qué es:** añadir una reverberación opcional que simule el espacio donde se grabó o se escuchó el vinilo: sala pequeña, sala grande, iglesia o club.
 - **Cómo se haría:** cargar respuestas de impulso (IR) en WAV/OGG desde recursos de la app o desde un archivo del usuario; insertar un `ConvolverNode` en la cadena `fuente → preGanancia → convolver → mezcla húmeda/seca → master`; añadir mezcla, pre-delay, decaimiento y bypass; presets y persistencia por perfil. No se escribe nada en el audio.
 - **Por qué:** muchas transferencias de vinilo suenan secas; la reverb devuelve ambiencia sin reexportar archivos.
@@ -52,8 +53,9 @@ Leyenda: `[x]` implementado · `[ ]` pendiente · `[-]` descartado o diferido.
 
 ---
 
-### [ ] 2. 🎚️ Control de pitch / velocidad fina
+### [-] 2. 🎚️ Control de pitch / velocidad fina
 
+- **Estado:** `DESCARTADO` por el propietario el 2026-12-06. No se implementará; se conserva la descripción como registro histórico.
 - **Qué es:** corregir transferencias de 45 RPM mal digitalizadas, o discrepancias 33/45, ajustando la velocidad de reproducción en un rango fino.
 - **Cómo se haría:** control de `playbackRate` con pasos de 0,1 %, botón de reset, indicación del porcentaje y del RPM equivalente; opción de conservar el tono (phase vocoder) o de arrastrar el pitch como un tocadiscos; persistencia del ajuste por pista en la base local, nunca en las etiquetas; recalcular o marcar BPM/Key como “ajustados”.
 - **Por qué:** arregla la reproducción sin reescribir la fonoteca ni duplicar archivos.
@@ -108,6 +110,7 @@ Leyenda: `[x]` implementado · `[ ]` pendiente · `[-]` descartado o diferido.
 | 2026-11-27 | Motor de letras nativo — fase 1 | `726313b` | 7 pruebas Rust del parser LRC |
 | 2026-11-27 | Medición E17 (decisión fase 2) | `RN-D-0002` | 240 FPS · p95 4,2 ms · 0 tareas largas · `full` |
 | 2026-11-27 | Medición E17 en laptop (decisión fase 2) | `RN-L-0004` | 60/59 FPS · p95 17,1/17,3 ms · 0 tareas largas · `full` |
+| 2026-12-06 | Descarte de reverb y pitch | Decisión del propietario | Sin implementación; ver `DEC-050` |
 | 2026-11-27 | Estado global | `main` | 14 archivos / 99 casos frontend · 24 Rust |
 
 ---

@@ -2,11 +2,11 @@
 
 > **Propósito:** Registrar formalmente las decisiones técnicas, de arquitectura y de diseño de producto tomadas en KumbiaTag, con su contexto, justificación y consecuencias.  
 > **Responde a:** ¿Por qué el sistema está construido así? ¿Qué alternativas se evaluaron y por qué se descartaron? ¿Qué decisiones están vigentes o reemplazadas?  
-> **Fuente principal de:** Registro de decisiones (`DEC-001` a `DEC-049`).  
+> **Fuente principal de:** Registro de decisiones (`DEC-001` a `DEC-050`).  
 > **No contiene (ver):** Arquitectura técnica del sistema → [03-arquitectura/arquitectura.md](./arquitectura.md); Requisitos del producto → [02-requisitos/requisitos.md](../02-requisitos/requisitos.md).  
 > **Depende de:** [03-arquitectura/arquitectura.md](./arquitectura.md).  
 > **Entregar a otra IA para:** Comprender el porqué detrás del código antes de proponer refactorizaciones o cambios estructurales que violen decisiones previas.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-12-06 · **Describe la versión:** v0.8.0 + rediseño y metadatos navegables (sin publicar)
+> **Estado:** VIGENTE · **Última revisión:** 2026-12-06 · **Describe la versión:** v0.8.0 + cierre de alcance (sin publicar)
 
 ---
 
@@ -394,6 +394,12 @@
 - **Contexto:** La consola MusicBee mostraba título, grupo, cantante, álbum, género, BPM y Camelot como texto pasivo. El propietario quería ver también la energía del archivo, identificar cada dato con un icono y poder pulsarlo para abrir el Explorador agrupado por ese metadato y localizar la discografía o las producciones correspondientes.
 - **Decisión:** `GroupByField` se mueve al tipo compartido `types/explorer.ts` y se amplía con `bpm`, `key` y `energy`. `getTrackGroupValues` agrupa BPM con un decimal (`toFixed(1)`), Camelot por `initial_key` y energía por `energy_level` (1–10). `useNavigationStore` incorpora `explorerTarget` y `openExplorerGroupedBy(field, value)`: el Explorador aplica el destino al montarse o al recibirlo ya abierto, limpia las facetas, selecciona el valor y abre la pestaña de contenido. La consola inferior añade el nivel de energía con `Zap` y convierte Grupo, Cantante, Álbum, Género, BPM, Camelot y Energía en botones con iconos `Users`, `Mic2`, `Disc`, `Music2`, `Activity`, `KeyRound` y `Zap`. El título del tema queda como texto no interactivo y sin icono. Si un campo trae varios valores separados por `;`, el clic navega al primero, que es una de las claves reales del Explorador.
 - **Consecuencias:** Un clic en cualquier metadato lleva al Explorador con el grupo exacto de la pista que suena, sin perder la funcionalidad de la consola. El selector **Navegar Por** del Explorador también ofrece BPM, Camelot y Energía. Los campos ausentes no muestran botón. La energía se muestra como `Energía N` y no aparece si el archivo no tiene un nivel válido. Las pruebas de `grouping` cubren las tres nuevas agrupaciones (31 archivos y 242 casos de frontend).
+
+### `DEC-050` - Cierre de Alcance: Descartes de Rendimiento y Audio
+- **Fecha:** 2026-12-06 · **Estado:** `CONFIRMADA · IMPLEMENTADO`
+- **Contexto:** El propietario revisó los pendientes abiertos y consideró que la aplicación ya cubre su uso diario. Decidió descartar por completo las mediciones y validaciones de rendimiento que seguían abiertas (equipo Nivel A real, validación formal de `P-L-03`, aclaración `P-L-04` y el defecto `P-L-05` del perfil `min` en la laptop) y las dos recomendaciones de audio del backlog (reverb de sala y control de pitch/velocidad fina). La red neuronal de audio del backlog #6 se mantiene como investigación pendiente; el instalador NSIS sigue diferido hasta el cierre de la app.
+- **Decisión:** No se invertirá más trabajo en las mediciones de rendimiento descartadas ni en reverb/pitch. Los ítems se marcan `[-]`/cerrados en `backlog-producto.md`, `roadmap.md` y la bitácora de laptops, conservando las corridas y resultados como evidencia histórica inmutable. El comportamiento en equipos de gama baja y el perfil `min` quedan aceptados como limitación conocida, no como deuda a resolver. La red neuronal permanece como experimento offline opcional y no bloquea la entrega. El instalador NSIS sigue siendo el siguiente hito de distribución cuando el propietario cierre la versión.
+- **Consecuencias:** El alcance funcional queda cerrado salvo el cierre de versión, el instalador y la investigación opcional de red neuronal. No hay cambios de código ni migración de datos. La app mantiene su rendimiento medido en EQ-L01/EQ-D01; no se promete un piso de rendimiento en equipos Nivel A no medidos. Los documentos de producto dejan de presentar reverb, pitch y las validaciones de rendimiento como pendientes activos.
 
 ---
 

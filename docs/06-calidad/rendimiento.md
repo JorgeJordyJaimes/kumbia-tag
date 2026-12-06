@@ -46,9 +46,9 @@ El objetivo no es reducir efectos, sino **conservar el mayor nivel visual que a�
 
 ## 2. Piso de soporte y niveles de equipo
 
-### 2.1 Piso de soporte (propuesto, pendiente de confirmación del usuario)
+### 2.1 Piso de soporte (propuesto; sin confirmación formal)
 
-La app se optimiza para equipos **iguales o superiores** a este piso. Por debajo, el comportamiento se documenta pero no se persigue.
+La app se optimiza para equipos **iguales o superiores** a este piso. Por debajo, el comportamiento se documenta pero no se persigue. El 2026-12-06 el propietario descartó la medición de un equipo Nivel A real; este piso queda como referencia de diseño, no como una validación pendiente.
 
 | Componente | Piso propuesto |
 | :--- | :--- |
@@ -70,7 +70,7 @@ La app se optimiza para equipos **iguales o superiores** a este piso. Por debajo
 
 **Regla de clasificación:** manda el componente que más limita. Una máquina con **RAM ≤ 8 GB** se trata como piso (`A` o `A-`) **aunque tenga GPU dedicada**, porque el presupuesto de memoria y la antigüedad del driver pesan más que el tipo de tarjeta. La etiqueta `C` se reserva para equipos con RAM holgada y GPU dedicada realmente capaz.
 
-Hoy existen `EQ-L01` (nivel **B**) y `EQ-D01` (nivel **C**). **No existe aún ningún equipo nivel A** medido, que es el más importante para el objetivo; hay dos máquinas candidatas pendientes de primera corrida (una con 8 GB y GPU dedicada antigua, que se clasificaría como **A-**, y una APU A12 con 20 GB, que cae como **B** pero por debajo del piso de CPU). Mientras tanto se usa el modo de piso simulado (sección 10), que **aproxima pero no sustituye** a un equipo real.
+Hoy existen `EQ-L01` (nivel **B**) y `EQ-D01` (nivel **C**). **No existe aún ningún equipo nivel A** medido; hay dos máquinas candidatas (una con 8 GB y GPU dedicada antigua, que se clasificaría como **A-**, y una APU A12 con 20 GB, que cae como **B** pero por debajo del piso de CPU). El propietario descartó el 2026-12-06 la medición formal de un equipo Nivel A y las validaciones de rendimiento pendientes; el modo de piso simulado (sección 10) se conserva como referencia, no como una prueba pendiente.
 
 ---
 

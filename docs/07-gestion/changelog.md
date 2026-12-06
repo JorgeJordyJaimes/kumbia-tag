@@ -6,7 +6,7 @@
 > **No contiene (ver):** Hitos futuros y roadmap → [07-gestion/roadmap.md](./roadmap.md); Decisiones técnicas consolidadas → [03-arquitectura/decisiones.md](../03-arquitectura/decisiones.md).  
 > **Depende de:** [07-gestion/git.md](./git.md).  
 > **Entregar a otra IA para:** Conocer el historial de cambios recientes, redactar notas de lanzamiento o auditar la evolución del código.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-12-06 · **Describe la versión:** v0.8.0 + rediseño y metadatos navegables (sin publicar)
+> **Estado:** VIGENTE · **Última revisión:** 2026-12-06 · **Describe la versión:** v0.8.0 + cierre de alcance (sin publicar)
 
 ---
 
@@ -39,6 +39,13 @@
 - **Clic al Explorador:** cada metadato es un botón. Grupo abre el Explorador agrupado por `artist`; Cantante por `album_artist`; Álbum por `album`; Género por `genre`; BPM por `bpm`; Camelot por `key`; Energía por `energy`. Al llegar se limpian las facetas y se selecciona el valor exacto de la pista que suena.
 - **Explorador ampliado:** el selector **Navegar Por** incorpora BPM, Camelot y Energía, con sus etiquetas y agrupaciones (`toFixed(1)` para BPM, `initial_key` para Camelot y `energy_level` para energía). Funciona tanto al abrir el Explorador desde otra pestaña como si ya estaba abierto.
 - **Pruebas:** `grouping` cubre las nuevas agrupaciones y la omisión de valores ausentes. El bloque queda en **31 archivos y 242 casos** de frontend; Rust se mantiene en **35 casos**.
+
+### 🧭 Alcance — Descartes de Producto
+
+- **Reverb y pitch:** descartados por el propietario el 2026-12-06. No se implementarán.
+- **Rendimiento:** se cierran las mediciones/validaciones pendientes (`P-L-01`, `P-L-03`, `P-L-04`, `P-L-05`). Las corridas se conservan como evidencia; el rendimiento en equipos Nivel A y el perfil `min` quedan como limitaciones aceptadas.
+- **Red neuronal:** se mantiene en el backlog como investigación opcional; no bloquea la entrega.
+- **Instalador NSIS:** sigue diferido hasta el cierre de la versión. No hubo cambios de código en este cierre de alcance.
 
 ## [0.8.0] — 2026-12-01
 

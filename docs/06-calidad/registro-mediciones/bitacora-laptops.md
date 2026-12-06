@@ -42,13 +42,15 @@
 
 ## ⏳ Pendientes Abiertos
 
+> **Cierre de alcance (2026-12-06):** el propietario descartó las mediciones y validaciones de rendimiento que quedaban pendientes. Los resultados de las corridas se conservan intactos; solo se cierra su seguimiento.
+
 | ID | Hallazgo | Equipo / nivel | Estado (abierto · aplicado · verificado) | Verificado en |
 | :--- | :--- | :---: | :---: | :--- |
-| **P-L-01** | Equipo Nivel A (8 GB) físico: aún no existe. Cubrir con Modo Piso Simulado (ver [`rendimiento.md`](../rendimiento.md) §10) o registrar equipo Nivel A cuando se adquiera | Nivel A | Abierto | — |
+| **P-L-01** | Equipo Nivel A (8 GB) físico: aún no existe. Cubrir con Modo Piso Simulado (ver [`rendimiento.md`](../rendimiento.md) §10) o registrar equipo Nivel A cuando se adquiera | Nivel A | `[-]` Descartado por el propietario (2026-12-06) | — |
 | **P-L-02** | Cobertura karaoke `E17–E19` en Laptop: primera corrida con la nueva matriz de escenarios v0.3.0 | EQ-L01 / B | **Verificado** | RN-L-0003 |
-| **P-L-03** | Limitación de Rayon en escáner USB (`library.rs`): implementada concurrencia adaptativa (inicia en 2 hilos, solo eleva si > 500 pistas/s). Pendiente validación formal en corrida de benchmark | EQ-L01 / B | Aplicado | RN-L-0002 (Set R) |
-| **P-L-04** | Aclaración de Ficha Técnica: confirmar si la laptop con Intel Core i5 descrita en `perfiles-de-hardware.md` corresponde a otro equipo físico no medido (H1) | Transversal | Abierto | — |
-| **P-L-05** | `E3`: el nivel `min` y `ALL-OFF` rinden **peor** que `full`/`reduced` (29-32 FPS vs 45 FPS). Traza: en `min`, `Layerize` casi se duplica (821 → 1.489 ms). Sospechoso: `html[data-fx="min"] *` de `index.css` | EQ-L01 / B | Abierto (causa acotada) | RN-L-0004 (addendum) |
+| **P-L-03** | Limitación de Rayon en escáner USB (`library.rs`): implementada concurrencia adaptativa (inicia en 2 hilos, solo eleva si > 500 pistas/s). Pendiente validación formal en corrida de benchmark | EQ-L01 / B | Aplicado · validación descartada por el propietario (2026-12-06) | RN-L-0002 (Set R) |
+| **P-L-04** | Aclaración de Ficha Técnica: confirmar si la laptop con Intel Core i5 descrita en `perfiles-de-hardware.md` corresponde a otro equipo físico no medido (H1) | Transversal | `[-]` Descartado por el propietario (2026-12-06) | — |
+| **P-L-05** | `E3`: el nivel `min` y `ALL-OFF` rinden **peor** que `full`/`reduced` (29-32 FPS vs 45 FPS). Traza: en `min`, `Layerize` casi se duplica (821 → 1.489 ms). Sospechoso: `html[data-fx="min"] *` de `index.css` | EQ-L01 / B | `[-]` Cerrado por decisión del propietario (2026-12-06) | RN-L-0004 (addendum) |
 | **P-L-06** | `E3` no alcanza el umbral. Enchufada 44-46 FPS; **a batería 28 FPS**. Cuello de botella medido: **pintura y capas del virtualizador** (40 % `full` / 64 % `min`) con JavaScript en 17 % e hilo inactivo 32-41 %. Agotadas las palancas de una línea: quitar `will-change` empeora (RN-L-0005) y `contain: paint` + `content-visibility` no cambia nada (RN-L-0006). Solo queda virtualizar columnas (refactor) | EQ-L01 / B | Cerrado como no rentable | RN-L-0005 / RN-L-0006 |
 
 ---
