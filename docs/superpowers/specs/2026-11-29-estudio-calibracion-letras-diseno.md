@@ -249,7 +249,7 @@ La ventana independiente reutiliza `LyricsCalibrationWorkspace` y `useLyricsCali
 - `src/main.tsx` detecta `?calibration=1` y renderiza `LyricsCalibrationWindow` en lugar de `App`.
 - La ventana nueva obtiene la sesión con `get_lyrics_calibration_session`; si no hay sesión, muestra un error y ofrece cerrar.
 - `focus_lyrics_calibration_window` enfoca la ventana si ya existe; `openCalibration` la usa para no abrir una segunda sesión integrada.
-- Capabilities: `lyrics-calibration` está en `windows` de `src-tauri/capabilities/default.json`, con `core:default`, `dialog:default`, `fs:default`, `core:window:allow-close` y `core:window:allow-set-focus`.
+- Capabilities: `lyrics-calibration` está en `windows` de `src-tauri/capabilities/default.json`, con `core:default`, `dialog:default`, `fs:default`, `core:window:allow-close`, `core:window:allow-destroy` y `core:window:allow-set-focus`.
 - La ventana nueva usa el mismo scope `asset` de la app; si la reproducción directa falla, usa `read_audio_file` + Blob.
 - El audio de la ventana nueva es independiente: la principal se pausa al abrir y la ventana arranca pausada en el mismo tiempo, velocidad y verso.
 

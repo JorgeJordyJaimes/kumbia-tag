@@ -55,7 +55,8 @@
 - **Estado compartido:** la sesión (pista, cola, borrador, modo, verso activo, tiempo, velocidad y bucle) vive en un `Mutex` en memoria en Rust; las letras de la cola se leen bajo demanda.
 - **Guardado y cierre:** la ventana guarda y emite `lyrics-calibration-saved` a la principal; al cerrar emite `lyrics-calibration-closed` y la principal recupera el foco. El cierre con cambios sin guardar pide confirmación.
 - **Corrección de arranque:** `open_lyrics_calibration_window` es un comando asíncrono para no bloquear el hilo principal; la ventana navega a `index.html?calibration=1` en lugar de quedarse en `about:blank`. Se añadió un mensaje de carga/error visible y un timeout de 8 s para la sesión.
-- **Capabilities:** `lyrics-calibration` comparte dialog/fs/asset y añade permisos de cierre y foco.
+- **Cierre de la ventana:** `close()` requiere `core:window:allow-destroy` además de `allow-close`; sin ese permiso, la ventana mostraba «window.destroy not allowed» al intentar cerrarse.
+- **Capabilities:** `lyrics-calibration` comparte dialog/fs/asset y añade permisos de cierre, destrucción y foco.
 - **Pruebas:** se añade una prueba Rust de serialización del payload. El bloque queda en **31 archivos / 242 casos** de frontend y **36 casos** de Rust.
 
 ## [0.8.0] — 2026-12-01
