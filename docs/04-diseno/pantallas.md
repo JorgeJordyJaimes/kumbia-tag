@@ -6,7 +6,7 @@
 > **No contiene (ver):** Tokens de diseño y colores → [04-diseno/sistema-visual.md](./sistema-visual.md); Atajos de teclado y flujos → [02-requisitos/flujos-de-usuario.md](../02-requisitos/flujos-de-usuario.md).  
 > **Depende de:** [04-diseno/sistema-visual.md](./sistema-visual.md).  
 > **Entregar a otra IA para:** Maquetar nuevas vistas, refactorizar componentes de interfaz o diseñar pruebas de regresión visual.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-12-06 · **Describe la versión:** v0.8.0 + rediseño y metadatos navegables (sin publicar)
+> **Estado:** VIGENTE · **Última revisión:** 2026-12-06 · **Describe la versión:** v0.8.0 + ventana independiente (sin publicar)
 
 ---
 
@@ -180,7 +180,7 @@ El Explorador ofrece cuatro sub-vistas que se adaptan al filtro activo:
 
 ## 7. 🎼 Estudio de Calibración de Letras (Fase 1 integrada)
 
-Superficie de trabajo dedicada a escribir, marcar y ajustar la letra de una pista sin abandonar la ventana principal. **La ventana independiente y la segunda pantalla corresponden a la Fase 2 y NO están implementadas**; no existe hoy botón de “Abrir en ventana” ni “Abrir en segunda pantalla”.
+Superficie de trabajo dedicada a escribir, marcar y ajustar la letra de una pista. Se abre integrada en la ventana principal o en una **ventana independiente** que puede colocarse en la segunda pantalla; ambas variantes comparten el mismo workspace, store y contrato de sesión.
 
 ### 7.1. Puntos de Entrada
 | Origen | Control | Modo inicial |
@@ -206,6 +206,7 @@ Al abrirse, el reproductor principal se pausa y el estudio usa su propio `HTMLAu
 - **Estado de guardado:** indicador `Pendiente` en ámbar con punto pulsante o `Guardado` en gris/esmeralda.
 - **Selector de modo:** botonera segmentada `Texto` · `Sincronizar` · `Ajuste fino`.
 - **Guardar:** botón esmeralda `Guardar` (atajos globales `Ctrl+S` y `Ctrl+Enter`, también mientras se escribe en una fila), deshabilitado mientras no haya cambios o mientras se está guardando. Muestra `Guardando…` con spinner.
+- **Abrir en ventana / segunda pantalla:** botón con icono `MonitorUp` en la cabecera del estudio integrado. Si hay más de un monitor se etiqueta **Abrir en segunda pantalla**; si no, **Abrir en ventana**. Transfiere la sesión, cierra la vista integrada y abre la ventana independiente. No aparece dentro de la propia ventana.
 - **Acciones de LETRA:** el encabezado del editor ofrece `Línea` (añade una línea vacía al final y deja el cursor en ella) y `Pegar letra` (reemplaza el borrador desde el portapapeles, con confirmación si hay cambios).
 - **Acciones de TIMESTAMPS:** el encabezado del listado ofrece `Cerrar huecos` (deriva los inicios de los finales con vista previa, exige que la primera línea tenga inicio manual y no modifica nada hasta confirmar, §7.7) y `Borrar timestamps` (confirmación; conserva la letra y borra todos los inicios y finales del borrador). No hay botón `Importar LRC` en la Fase 1.
 
@@ -282,6 +283,17 @@ Los atajos del estudio se capturan antes que los listeners globales de la ventan
 - **Sincronización con el editor:** tras un guardado correcto se emite `CALIBRATION_SAVED_EVENT`; el inspector actualiza su campo de letra si la pista coincide y la biblioteca y el reproductor refrescan su copia. Los demás campos del inspector no se tocan.
 - **Cambios sin guardar:** cerrar el estudio (`Esc` fuera de un campo de texto, o `Volver`) o cambiar de pista en la cola pide confirmación. Un error de guardado muestra una banda roja bajo la cabecera y no cierra el estudio ni avanza la cola.
 
+### 7.10. Ventana Independiente y Segunda Pantalla
+
+- **Apertura:** el botón `Abrir en ventana` / `Abrir en segunda pantalla` transfiere la sesión a una ventana Tauri etiquetada `lyrics-calibration`, con URL `index.html?calibration=1`, tamaño inicial 1280×900 y mínimo 960×640.
+- **Segunda pantalla:** si hay más de un monitor, la ventana se coloca en el primer monitor distinto del que ocupa la ventana principal y se maximiza allí. Si solo hay uno, se centra en la pantalla actual.
+- **Una sola sesión:** al abrir la ventana, la vista integrada se cierra. Si la ventana ya existe, se enfoca y actualiza con la nueva sesión. Si la ventana está abierta, pulsar `Calibrar letra` en la ventana principal la enfoca en lugar de abrir una segunda sesión integrada.
+- **Transferencia:** se envían pista, cola compacta, índice, borrador completo, modo, verso activo y el estado de reproducción (tiempo actual, velocidad y bucle A-B). Las letras de las demás pistas se leen bajo demanda.
+- **Audio:** la ventana usa su propio `HTMLAudioElement`; el reproductor principal se pausa al abrir y no se comparte fuente ni cola. La ventana arranca en pausa, en el mismo tiempo, velocidad y verso.
+- **Guardado:** la ventana guarda con `saveLyricsForTrack` y emite `lyrics-calibration-saved` a la ventana principal; esta actualiza biblioteca, reproductor e inspector sin recargar el formulario.
+- **Cierre:** `Volver`/`Esc` o el botón de cerrar del sistema piden confirmación si hay cambios sin guardar. Al cerrar, la ventana emite `lyrics-calibration-closed` y la principal recupera el foco.
+- **Cola:** conserva la navegación, el guardado y siguiente y la lectura bajo demanda. El estado de la sesión transferida vive en memoria en Rust; no se guarda en disco.
+
 ---
 
 ## 8. Actualizar cuando
@@ -289,4 +301,4 @@ Los atajos del estudio se capturan antes que los listeners globales de la ventan
 - Se agregue una nueva pestaña principal o ventana modal a la aplicación.
 - Se modifique la distribución de controles en la barra de herramientas o consola de audio.
 - Cambie la anatomía visual del inspector de metadatos o reproductor inmersivo.
-- Cambie el estudio de calibración de letras o se implemente la Fase 2 (ventana independiente y segunda pantalla).
+- Cambie el estudio de calibración de letras o la ventana independiente / segunda pantalla.

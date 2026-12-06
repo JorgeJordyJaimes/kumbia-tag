@@ -1,15 +1,17 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLyricsCalibrationStore } from "../../stores/useLyricsCalibrationStore";
 import { useLibraryStore } from "../../stores/useLibraryStore";
 import { usePlayerStore } from "../../stores/usePlayerStore";
 import { saveLyricsForTrack } from "../../services/lyricsPersistence";
-import { isAnchorLine } from "../../services/lyricsService";
 import { isSamePath } from "../../lib/pathMatch";
+import { countOrphanEndLines } from "./calibrationUtils";
+import { hasSecondScreen, openCalibrationWindow } from "./calibrationWindow";
 import { useCalibrationAudio } from "./useCalibrationAudio";
 import { LyricsCalibrationWorkspace } from "./LyricsCalibrationWorkspace";
 import { emitCalibrationSaved } from "./calibrationEvents";
 import { loadCalibrationEntry } from "./openCalibration";
+import type { CalibrationWindowSession } from "../../types";
 
 /**
  * Host integrado del estudio de calibración.
@@ -33,10 +35,22 @@ export function LyricsCalibrationHost() {
   const setError = useLyricsCalibrationStore((s) => s.setError);
 
   const [isSaving, setIsSaving] = useState(false);
+  const [secondScreenAvailable, setSecondScreenAvailable] = useState(false);
   const savingRef = useRef(false);
+  const openingWindowRef = useRef(false);
 
   const { transport, currentTime, duration, isPlaying, rate, error: audioError } =
     useCalibrationAudio(session?.track.path ?? null);
+
+  useEffect(() => {
+    let cancelled = false;
+    void hasSecondScreen().then((available) => {
+      if (!cancelled) setSecondScreenAvailable(available);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const handleClose = useCallback(() => {
     if (dirty && !window.confirm("Hay cambios sin guardar. ¿Cerrar el estudio?")) return;
@@ -51,9 +65,7 @@ export function LyricsCalibrationHost() {
 
     // Un final sin inicio no se serializa en LRC. Se bloquea el guardado para
     // que «Cerrar huecos» o un inicio manual no se pierdan en silencio.
-    const orphanEnds = lines.filter(
-      (line) => !isAnchorLine(line) && line.time < 0 && line.endTime !== undefined
-    ).length;
+    const orphanEnds = countOrphanEndLines(lines);
     if (orphanEnds > 0) {
       setError(
         `Hay ${orphanEnds} ${
@@ -105,6 +117,47 @@ export function LyricsCalibrationHost() {
     }
   }, [markSaved, setError]);
 
+  /** Transfiere la sesión a la ventana independiente y cierra la integrada. */
+  const handleOpenWindow = useCallback(async () => {
+    const current = useLyricsCalibrationStore.getState();
+    if (!current.session || openingWindowRef.current) return;
+
+    openingWindowRef.current = true;
+    try {
+      current.commitTextEdit();
+      transport.pause();
+
+      const payload: CalibrationWindowSession = {
+        queue: current.session.queue,
+        index: current.session.index,
+        // La ventana no usa carátula ni letra embebida: se leen bajo demanda.
+        track: {
+          ...current.session.track,
+          cover_base64: undefined,
+          lyrics: undefined,
+        },
+        lines: current.lines,
+        mode: current.mode,
+        activeLineIndex: current.activeLineIndex,
+        playback: {
+          ...current.session.playback,
+          currentTime: transport.currentTime,
+          rate,
+        },
+      };
+
+      await openCalibrationWindow(
+        payload,
+        secondScreenAvailable ? "second" : null
+      );
+      close();
+    } catch (windowError) {
+      setError(String(windowError));
+    } finally {
+      openingWindowRef.current = false;
+    }
+  }, [close, rate, secondScreenAvailable, setError, transport]);
+
   // La cola del workspace pide cambiar de pista: se lee bajo demanda y se
   // reemplaza la sesión conservando el estudio abierto.
   const handleNavigate = useCallback((index: number) => {
@@ -127,6 +180,10 @@ export function LyricsCalibrationHost() {
       onSave={handleSave}
       onClose={handleClose}
       onNavigate={handleNavigate}
+      onOpenWindow={handleOpenWindow}
+      windowLabel={
+        secondScreenAvailable ? "Abrir en segunda pantalla" : "Abrir en ventana"
+      }
     />,
     document.body
   );

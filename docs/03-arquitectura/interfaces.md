@@ -6,7 +6,7 @@
 > **No contiene (ver):** Arquitectura técnica de capas → [03-arquitectura/arquitectura.md](./arquitectura.md); Modelo de datos de entidades → [03-arquitectura/modelo-de-datos.md](./modelo-de-datos.md).  
 > **Depende de:** [03-arquitectura/modelo-de-datos.md](./modelo-de-datos.md).  
 > **Entregar a otra IA para:** Agregar nuevos comandos IPC, crear wrappers en TypeScript o integrar clientes de automatización.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.8.0
+> **Estado:** VIGENTE · **Última revisión:** 2026-12-06 · **Describe la versión:** v0.8.0 + ventana independiente (sin publicar)
 
 ---
 
@@ -27,6 +27,9 @@ El frontend no llama a `invoke` de forma dispersa: **toda** la comunicación pas
 | **`read_tracks_metadata`** | `paths: String[]` | `AudioMetadata[]` | Lee metadatos de pistas concretas, en paralelo con Rayon. Omite pistas inexistentes o no soportadas sin abortar el lote. |
 | **`save_tracks_metadata`** | `updates: MetadataUpdate[]` | `BatchOperationReport` | Escribe físicamente los metadatos y emite `save-metadata-progress` por archivo. |
 | **`parse_lyrics`** | `content: String`, `trackDuration?: f64` | `ParsedLyrics` | Parsea LRC o letra plana en Rust con la misma semántica que `parseLrc`; el frontend lo usa al cargar, buscar y guardar letras, con respaldo TypeScript. |
+| **`open_lyrics_calibration_window`** | `session: CalibrationSessionPayload`, `destination?: String` (`"second"` o `null`) | `()` | Crea o enfoca la ventana `lyrics-calibration`; guarda la sesión en memoria y la coloca en la segunda pantalla si se solicita. |
+| **`get_lyrics_calibration_session`** | Ninguno | `CalibrationSessionPayload \| null` | Devuelve la sesión transferida a la ventana independiente. |
+| **`focus_lyrics_calibration_window`** | Ninguno | `boolean` | Enfoca la ventana de calibración si existe; evita abrir una segunda sesión integrada. |
 | **`read_track_cover`** | `path: String` | `Option<String>` | Extrae la carátula incrustada y la devuelve como base64 (`image/jpeg`, `image/png`, etc.). |
 | **`read_track_cover_thumbnail`** | `path: String` | `Option<String>` | Genera o devuelve una miniatura JPEG de 256 px, cacheada por hash en `AppData/covers`. |
 | **`read_artist_portrait`** | `name: String` | `Option<String>` | Devuelve el retrato local del artista como base64 WebP, o `null` si no existe. |
@@ -50,6 +53,7 @@ El frontend no llama a `invoke` de forma dispersa: **toda** la comunicación pas
 - `MetadataUpdate`: subconjunto de campos editables; los campos ausentes (`None`) no se tocan.
 - `BatchOperationReport`: `total`, `succeeded`, `failed`, `errors[]` con `{ path, error }`.
 - `ParsedLyrics`: `synced`, `lines[]` con `{ time, text, isStanzaStart, kind }` y `raw`; `time = -1` identifica una línea sin sincronizar; `kind` es `lyric`, `instrumental`, `note` o `anchor`.
+- `CalibrationSessionPayload`: `queue[]` (`path`, `title`, `artist`, `hasLyrics`, `durationSecs?`), `index`, `track: AudioMetadata`, `lines[]` (`time`, `endTime?`, `text`, `isStanzaStart?`, `kind?`), `mode`, `activeLineIndex` y `playback` (`currentTime`, `rate`, `loop`). Viaja a la ventana independiente y vive en un `Mutex` en memoria; no se persiste.
 - `RenamePreview`: `original_path`, `current_filename`, `new_filename`, `new_path`, `has_conflict`, `error?`.
 - `SingleRenameResult`: `new_path`, `new_filename`.
 - `VirtualDjParseResult`: contadores, `matches[]` y `unmatched_tracks[]`.
@@ -73,6 +77,11 @@ Los nombres canónicos viven en `IPC_EVENTS` dentro de [`src/lib/ipc.ts`](../../
 | **`audio-analyzed`** | Igual que `dsp-progress` | Evento heredado que emite el mismo payload para compatibilidad. |
 | **`dsp-complete`** | `null` | Al vaciarse la cola de análisis DSP. |
 | **`save-metadata-progress`** | `{ current: number, total: number, path: string }` | Por cada archivo escrito durante un guardado masivo. |
+| **`lyrics-calibration-saved`** | `{ path: string, lrc: string }` | La ventana de calibración guardó una letra; la principal actualiza biblioteca, reproductor e inspector. |
+| **`lyrics-calibration-closed`** | `null` | La ventana de calibración se cerró; la principal recupera el foco. |
+| **`lyrics-calibration-session`** | `CalibrationSessionPayload` | Rust actualiza una ventana de calibración ya abierta con una nueva sesión. |
+
+> Los eventos `lyrics-calibration-*` también se usan entre ventanas: la ventana secundaria emite `saved`/`closed` a `main` y Rust emite `session` a `lyrics-calibration`. Los nombres siguen centralizados en `IPC_EVENTS`.
 
 ---
 

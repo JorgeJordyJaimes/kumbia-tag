@@ -6,7 +6,7 @@
 > **No contiene (ver):** Hitos futuros y roadmap → [07-gestion/roadmap.md](./roadmap.md); Decisiones técnicas consolidadas → [03-arquitectura/decisiones.md](../03-arquitectura/decisiones.md).  
 > **Depende de:** [07-gestion/git.md](./git.md).  
 > **Entregar a otra IA para:** Conocer el historial de cambios recientes, redactar notas de lanzamiento o auditar la evolución del código.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-12-06 · **Describe la versión:** v0.8.0 + cierre de alcance (sin publicar)
+> **Estado:** VIGENTE · **Última revisión:** 2026-12-06 · **Describe la versión:** v0.8.0 + ventana independiente (sin publicar)
 
 ---
 
@@ -46,6 +46,16 @@
 - **Rendimiento:** se cierran las mediciones/validaciones pendientes (`P-L-01`, `P-L-03`, `P-L-04`, `P-L-05`). Las corridas se conservan como evidencia; el rendimiento en equipos Nivel A y el perfil `min` quedan como limitaciones aceptadas.
 - **Red neuronal:** se mantiene en el backlog como investigación opcional; no bloquea la entrega.
 - **Instalador NSIS:** sigue diferido hasta el cierre de la versión. No hubo cambios de código en este cierre de alcance.
+
+### 🎼 Calibración — Ventana Independiente y Segunda Pantalla
+
+- **Ventana propia:** botón **Abrir en ventana** / **Abrir en segunda pantalla** en la cabecera del estudio integrado. La sesión se transfiere a una ventana Tauri `lyrics-calibration` (1280×900, mínimo 960×640) que reutiliza el workspace y su propio audio.
+- **Segunda pantalla:** si hay más de un monitor, la ventana se coloca en el primero distinto del principal y se maximiza allí; si no, se centra.
+- **Una sola sesión:** la vista integrada se cierra al transferir; si la ventana ya existe, se enfoca y actualiza. `Calibrar letra` enfoca la ventana en lugar de abrir otra sesión integrada.
+- **Estado compartido:** la sesión (pista, cola, borrador, modo, verso activo, tiempo, velocidad y bucle) vive en un `Mutex` en memoria en Rust; las letras de la cola se leen bajo demanda.
+- **Guardado y cierre:** la ventana guarda y emite `lyrics-calibration-saved` a la principal; al cerrar emite `lyrics-calibration-closed` y la principal recupera el foco. El cierre con cambios sin guardar pide confirmación.
+- **Capabilities:** `lyrics-calibration` comparte dialog/fs/asset y añade permisos de cierre y foco.
+- **Pruebas:** se añade una prueba Rust de serialización del payload. El bloque queda en **31 archivos / 242 casos** de frontend y **36 casos** de Rust.
 
 ## [0.8.0] — 2026-12-01
 

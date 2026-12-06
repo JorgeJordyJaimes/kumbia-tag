@@ -51,6 +51,10 @@ export interface LyricsCalibrationWorkspaceProps {
    * deshabilitada.
    */
   onNavigate?: (index: number) => void;
+  /** Abre el estudio en la ventana independiente. Solo en el host integrado. */
+  onOpenWindow?: () => void;
+  /** Texto del botón: «Abrir en ventana» o «Abrir en segunda pantalla». */
+  windowLabel?: string;
 }
 
 /**
@@ -71,6 +75,8 @@ export function LyricsCalibrationWorkspace({
   onSave,
   onClose,
   onNavigate,
+  onOpenWindow,
+  windowLabel,
 }: LyricsCalibrationWorkspaceProps) {
   const lines = useLyricsCalibrationStore((s) => s.lines);
   const mode = useLyricsCalibrationStore((s) => s.mode);
@@ -425,6 +431,12 @@ export function LyricsCalibrationWorkspace({
     void onSave();
   }, [commitTextEdit, onSave]);
 
+  /** Confirma el texto pendiente antes de transferir la sesión a otra ventana. */
+  const handleOpenWindow = useCallback(() => {
+    commitTextEdit();
+    onOpenWindow?.();
+  }, [commitTextEdit, onOpenWindow]);
+
   /**
    * Guarda y avanza solo si el guardado no falla. `onSave()` puede devolver
    * `false` (Task 9) para señalar un error; cualquier otro valor continúa.
@@ -598,6 +610,8 @@ export function LyricsCalibrationWorkspace({
         onModeChange={setMode}
         onSave={handleSave}
         onClose={onClose}
+        onOpenWindow={onOpenWindow ? handleOpenWindow : undefined}
+        openWindowLabel={windowLabel}
       />
 
       {error && (

@@ -3,7 +3,7 @@
 > **Fecha:** 2026-11-29  
 > **Estado:** APROBADO · 2026-11-29  
 > **Alcance:** nueva superficie de calibración de letras, con vista integrada a pantalla completa y ventana opcional en segunda pantalla. No cambia el formato LRC ni el render normal del karaoke.  
-> **Estado de implementación (2026-11-29):** la **Fase 1 integrada está implementada** (host, workspace, filas, transporte, cola y guardado). La **ventana independiente y la segunda pantalla son diseño de Fase 2 y NO están implementadas**: no existen `LyricsCalibrationWindow`, comando Rust de ventana, capabilities ni eventos entre ventanas.
+> **Estado de implementación (2026-12-06):** la **Fase 1 integrada** (host, workspace, filas, transporte, cola y guardado) y la **Fase 2** (ventana independiente, segunda pantalla, sesión compartida y eventos entre ventanas) están implementadas. La ventana reutiliza el mismo workspace y store; la sesión vive en memoria en Rust y no se persiste en disco.
 
 ## 1. Intención
 
@@ -71,7 +71,7 @@ LyricsCalibrationWorkspace        ← UI compartida (lista de versos + transport
 ├── CalibrationLineRow            ← texto editable + timestamp + acciones
 ├── CalibrationTransport          ← play/pause, seek, loop, velocidad, marcar
 ├── CalibrationQueuePanel          ← progreso, anterior/siguiente, filtros
-└── CalibrationHeader             ← título, guardar, cerrar (ventana: Fase 2, no implementado)
+└── CalibrationHeader             ← título, guardar, cerrar, abrir en ventana
 
 useLyricsCalibrationStore         ← sesión, draft, modo, dirty, undo/redo
 services/lyricsPersistence.ts     ← guardar LRC en el tag sin depender del player
@@ -173,9 +173,9 @@ interface LyricsCalibrationState {
 └──────────────────────────────────┴──────────────────────────────────┘
 ```
 
-- **Cabecera:** volver/cerrar, progreso de la cola, título y artista, estado `PENDIENTE` y botón Guardar (implementados). Los botones “Abrir en ventana” y “Abrir en segunda pantalla” son **Fase 2 y no están implementados**.
+- **Cabecera:** volver/cerrar, progreso de la cola, título y artista, estado `PENDIENTE`, botón Guardar y botón **Abrir en ventana** / **Abrir en segunda pantalla** (implementados). El botón de ventana no aparece dentro de la propia ventana independiente.
 - **Columna izquierda — LETRA:** editor de texto grande con una línea por cada `LyricLine`. Cada cambio se reconcilia con `mergeLyricsText` y actualiza TIMESTAMPS al instante. Editar una línea conserva sus timestamps; insertar una línea en medio no desplaza los tiempos de las demás. Los renglones vacíos son espacios `♪`/`♫`. El cursor marca la línea activa y el pie muestra `Línea N`. Acciones: `Línea` (añade una línea vacía al final y deja el cursor en ella) y `Pegar letra` (reemplaza el borrador desde el portapapeles).
-- **Columna izquierda — EN COLA:** debajo de LETRA, con la pista actual resaltada en lima, anterior/siguiente y “Guardar y siguiente”. La lista se ventanea a ±6 pistas alrededor de la actual (muestra `Mostrando X–Y de N` y el total) y el panel está memoizado para no reconstruir miles de botones en cada `timeupdate`. Los filtros “Todas / Con letra / Seleccionadas” del diseño original son **Fase 2 y no están implementados**; la cola actual usa la selección, las pistas visibles o la biblioteca como respaldo.
+- **Columna izquierda — EN COLA:** debajo de LETRA, con la pista actual resaltada en lima, anterior/siguiente y “Guardar y siguiente”. La lista se ventanea a ±6 pistas alrededor de la actual (muestra `Mostrando X–Y de N` y el total) y el panel está memoizado para no reconstruir miles de botones en cada `timeupdate`. Los filtros “Todas / Con letra / Seleccionadas” del diseño original **no están implementados**; la cola actual usa la selección, las pistas visibles o la biblioteca como respaldo.
 - **Columna derecha — TRANSPORTE y VERSO ACTIVO:** transporte grande, tiempo actual, barra de búsqueda, loop A-B, velocidad (0.5×–1.5×) y botones **Marcar inicio** / **Marcar final** (ambos avanzan). Debajo, la tarjeta **VERSO ACTIVO** con texto y tiempos.
 - **Columna derecha — TIMESTAMPS:** justo debajo de VERSO ACTIVO, la lista de versos con filas memoizadas. Cada fila:
   - número y **dos chips**: inicio y final (`--:--.--` cuando faltan);
@@ -224,34 +224,34 @@ El modo **Texto** sirve para pegar, importar y corregir sin marcar. El modo **Si
    - Reproductor: la cola de reproducción actual.
    - Ventana: la cola recibida desde la ventana principal.
 3. Se abre la vista integrada a pantalla completa; la barra superior y el reproductor inferior se ocultan.
-4. **Fase 2, no implementado:** si el usuario pulsa **Abrir en ventana**:
-   - se comprueba que no haya cambios sin guardar o se confirma;
+4. Si el usuario pulsa **Abrir en ventana** / **Abrir en segunda pantalla**:
+   - se confirma la edición de texto pendiente;
    - se guarda la sesión en Rust con la pista, la cola, el índice, el borrador, el tiempo actual, la velocidad, el loop A-B y el verso activo;
-   - la vista integrada se cierra y la ventana principal se pausa;
-   - la ventana nueva carga la sesión y su propio audio, y arranca en el mismo tiempo, velocidad y verso.
-5. **Fase 2, no implementado:** si hay segunda pantalla, el botón se etiqueta **Abrir en segunda pantalla** y la ventana se coloca allí maximizada.
+   - la vista integrada se cierra y el audio del estudio se pausa;
+   - la ventana nueva carga la sesión y su propio audio, y arranca en pausa en el mismo tiempo, velocidad y verso.
+5. Si hay segunda pantalla, el botón se etiqueta **Abrir en segunda pantalla** y la ventana se coloca allí maximizada; si no, se etiqueta **Abrir en ventana** y se centra.
 
 **Cierre:**
 
 - Vista integrada: vuelve a la pestaña anterior.
-- Ventana: emite `lyrics-calibration-closed`; la ventana principal recupera el foco. El reproductor principal queda pausado en la pista y el tiempo que tenía antes de abrir el estudio; el estado de la sesión se conserva para reabrir en el mismo punto.
+- Ventana: pide confirmación si hay cambios sin guardar, emite `lyrics-calibration-closed` y la ventana principal recupera el foco. El reproductor principal queda pausado en la pista y el tiempo que tenía antes de abrir el estudio.
 - Si hay cambios sin guardar, se pide confirmación antes de cerrar o cambiar de pista.
 
-### 6.6. Ventana independiente y segunda pantalla (Fase 2 — no implementado)
+### 6.6. Ventana independiente y segunda pantalla
 
-Esta sección es diseño de Fase 2; la aplicación actual solo ofrece la vista integrada.
+La ventana independiente reutiliza `LyricsCalibrationWorkspace` y `useLyricsCalibrationStore`. Se abre con la URL `index.html?calibration=1`; `main.tsx` detecta el parámetro y monta `LyricsCalibrationWindow` en lugar de `App`.
 
-- Nuevo comando Rust `open_lyrics_calibration_window`:
-  - recibe la sesión (pista, cola, índice, borrador, tiempo, velocidad, loop y verso activo) y el monitor destino;
+- Comando Rust `open_lyrics_calibration_window`:
+  - recibe la sesión (pista, cola, índice, borrador, tiempo, velocidad, loop y verso activo) y el destino;
   - si la ventana ya existe, la enfoca y actualiza la sesión;
   - si no, crea `WebviewWindowBuilder` con label `lyrics-calibration`, URL `index.html?calibration=1`, tamaño inicial 1280×900, mínimo 960×640, resizable;
-  - si el destino es la segunda pantalla, elige el primer monitor distinto del monitor de la ventana principal y la maximiza allí;
-  - recuerda tamaño/posición en la configuración local.
-- `src/App.tsx` detecta `?calibration=1` y renderiza `LyricsCalibrationWindow` en lugar del layout principal.
-- La ventana nueva obtiene la sesión con `get_lyrics_calibration_session`; si no hay sesión, muestra un error y se cierra.
-- Capabilities: añadir `lyrics-calibration` a `windows` en `src-tauri/capabilities/default.json` con los mismos permisos (`core:default`, `dialog:default`, `fs:default`).
+  - si el destino es la segunda pantalla, elige el primer monitor distinto del monitor de la ventana principal y la maximiza allí; si no, la centra.
+- `src/main.tsx` detecta `?calibration=1` y renderiza `LyricsCalibrationWindow` en lugar de `App`.
+- La ventana nueva obtiene la sesión con `get_lyrics_calibration_session`; si no hay sesión, muestra un error y ofrece cerrar.
+- `focus_lyrics_calibration_window` enfoca la ventana si ya existe; `openCalibration` la usa para no abrir una segunda sesión integrada.
+- Capabilities: `lyrics-calibration` está en `windows` de `src-tauri/capabilities/default.json`, con `core:default`, `dialog:default`, `fs:default`, `core:window:allow-close` y `core:window:allow-set-focus`.
 - La ventana nueva usa el mismo scope `asset` de la app; si la reproducción directa falla, usa `read_audio_file` + Blob.
-- El audio de la ventana nueva es independiente: la principal se pausa al abrir. No hay dos reproducciones simultáneas.
+- El audio de la ventana nueva es independiente: la principal se pausa al abrir y la ventana arranca pausada en el mismo tiempo, velocidad y verso.
 
 ### 6.7. Guardado y sincronización con la ventana principal
 
@@ -262,8 +262,8 @@ Esta sección es diseño de Fase 2; la aplicación actual solo ofrece la vista i
   - devuelve `{ ok, lrc, error? }`.
 - `usePlayerStore.saveSyncedLyrics` pasa a delegar en ese servicio y conserva su validación de pista activa.
 - La vista integrada actualiza `useLibraryStore` y `usePlayerStore` directamente.
-- La vista integrada emite un evento local `lyrics-calibration-saved`; `MetadataEditor` escucha y actualiza solo su campo de letra si la ruta coincide, sin recargar el resto del formulario ni perder otros cambios sin guardar.
-- La ventana nueva guarda con el servicio y emite `lyrics-calibration-saved` con `{ path, lrc }`; la ventana principal escucha y actualiza la pista y la biblioteca.
+- La vista integrada emite el aviso local `emitCalibrationSaved`; `MetadataEditor` escucha y actualiza solo su campo de letra si la ruta coincide, sin recargar el resto del formulario ni perder otros cambios sin guardar.
+- La ventana nueva guarda con el servicio y emite el evento Tauri `lyrics-calibration-saved` con `{ path, lrc }`; la ventana principal escucha, actualiza biblioteca/reproductor y reenvía el aviso local al inspector.
 - Si el guardado falla, el estudio mantiene `dirty` y muestra el error; no avanza de pista.
 - No se guarda automáticamente al cerrar: se pregunta.
 
@@ -279,7 +279,7 @@ Esta sección es diseño de Fase 2; la aplicación actual solo ofrece la vista i
 - Nuevos:
   - `src/features/lyrics-calibration/LyricsCalibrationWorkspace.tsx`
   - `src/features/lyrics-calibration/LyricsCalibrationHost.tsx`
-  - `src/features/lyrics-calibration/LyricsCalibrationWindow.tsx` (Fase 2, no implementado)
+  - `src/features/lyrics-calibration/LyricsCalibrationWindow.tsx`
   - `src/features/lyrics-calibration/CalibrationLineRow.tsx`
   - `src/features/lyrics-calibration/CalibrationTransport.tsx`
   - `src/features/lyrics-calibration/CalibrationQueuePanel.tsx`
@@ -289,9 +289,11 @@ Esta sección es diseño de Fase 2; la aplicación actual solo ofrece la vista i
   - `src/features/lyrics-calibration/calibrationEvents.ts`
   - `src/stores/useLyricsCalibrationStore.ts`
   - `src/services/lyricsPersistence.ts`
-  - `src-tauri/src/commands/window.rs` (o ampliar `lyrics.rs`; Fase 2, no implementado)
+  - `src-tauri/src/commands/window.rs`
+  - `src/features/lyrics-calibration/calibrationWindow.ts`
 - Modificados:
-  - `src/App.tsx` (host integrado y rama `?calibration=1`)
+  - `src/main.tsx` (rama `?calibration=1`)
+  - `src/App.tsx` (host integrado y eventos de guardado/cierre entre ventanas)
   - `src/features/player/KaraokeStage.tsx` (el botón Calibrar abre el estudio y se retira el modo incrustado)
   - `src/features/player/PlayerView.tsx` (botón “Editar timestamps”)
   - `src/features/inspector/MetadataEditor.tsx` (botón “Calibrar letra” junto a Expandir, solo con una pista seleccionada)
@@ -308,12 +310,12 @@ Esta sección es diseño de Fase 2; la aplicación actual solo ofrece la vista i
 - Letras muy largas: las filas están memoizadas y la cola se ventanea alrededor de la pista actual; la virtualización fina de la letra queda para la fase de pulido.
 - Pista muy larga: transporte con seek; loop A-B; no se decodifica el audio completo en memoria.
 - Cambio de pista con cambios sin guardar: confirmación; opción “Descartar y seguir”.
-- Ventana cerrada con cambios sin guardar (Fase 2): confirmación; si se cierra la app, se pierde el borrador (fase 3 puede persistirlo).
-- Segunda pantalla desconectada (Fase 2): la ventana se mueve a la principal; no se pierde la sesión.
+- Ventana cerrada con cambios sin guardar: confirmación; si se cierra la app, se pierde el borrador (fase 3 puede persistirlo).
+- Segunda pantalla desconectada: el sistema mueve la ventana a la pantalla disponible; la sesión en Rust se conserva. Si la ventana ya no existe, la principal vuelve a abrir la vista integrada.
 - Fallo de guardado o archivo de solo lectura: se mantiene `dirty` y se muestra el error.
 - Reproducción directa fallida: respaldo `read_audio_file` + Blob, igual que el reproductor.
 - Atajos: Espacio no debe capturarse dentro de un input; F2/Ctrl+Espacio sí deben funcionar en modo Sincronizar.
-- Una sola sesión (Fase 2): si se abre la ventana con la vista integrada abierta, se transfiere el borrador y se cierra la vista integrada.
+- Una sola sesión: si se abre la ventana con la vista integrada abierta, se transfiere el borrador y se cierra la vista integrada; si la ventana ya existe, se enfoca en lugar de duplicar la sesión.
 
 ## 7. Pruebas
 
@@ -353,17 +355,14 @@ Esta sección es diseño de Fase 2; la aplicación actual solo ofrece la vista i
 
 ### Rust
 
-- `CalibrationSession`:
-  - guarda/recupera la sesión;
-  - una sesión a la vez;
-  - no acepta una cola vacía.
-- Comando de ventana: **Fase 2, no implementado**; prueba manual en Windows (crear, enfocar, cerrar, segunda pantalla); no se automatiza en `cargo test`.
-- Capabilities: **Fase 2, no implementado**; verificar que la ventana `lyrics-calibration` puede usar dialog/fs/asset.
+- `CalibrationSessionPayload`: serializa en camelCase y conserva `endTime`, `isStanzaStart` y `loop`. La sesión se guarda/recupera en el estado `Mutex` de la ventana.
+- Comando de ventana: prueba manual en Windows (crear, enfocar, cerrar, segunda pantalla); no se automatiza en `cargo test`.
+- Capabilities: la ventana `lyrics-calibration` comparte dialog/fs/asset y tiene permisos de cierre y foco.
 
 ### Manuales
 
 - Laptop de una pantalla: abrir/cerrar la vista integrada; calibrar una pista; guardar; siguiente.
-- PC con segunda pantalla: **Fase 2, no implementado** (abrir en ventana, mover a la segunda pantalla, maximizar, guardar, cerrar; la principal se pausa y no hay doble audio).
+- PC con segunda pantalla: abrir en ventana, comprobar que se coloca maximizada en la segunda pantalla, moverla, guardar, cerrar; la principal se pausa y no hay doble audio.
 - Abrir con cambios sin guardar: confirmación.
 - Pista sin letra, letra plana, letra con anclas, letra muy larga.
 - Comprobar que el reproductor normal y el Explorador no cambian.
@@ -376,8 +375,8 @@ Esta sección es diseño de Fase 2; la aplicación actual solo ofrece la vista i
 4. Se puede ajustar ±50/±200 ms, escribir un tiempo manual, borrar e insertar pasaje/nota. “Finalizar verso” no forma parte de la Fase 1.
 5. La cola permite anterior/siguiente y “Guardar y siguiente” con progreso.
 6. Guardar escribe en el tag y la ventana principal refleja el cambio.
-7. **Fase 2, no implementado:** en el PC con segunda pantalla funciona “Abrir en segunda pantalla”.
-8. **Fase 2, no implementado:** no hay doble reproducción al abrir la ventana.
+7. En el PC con segunda pantalla funciona “Abrir en segunda pantalla”; en una sola pantalla se centra “Abrir en ventana”.
+8. Al abrir la ventana, la vista integrada se cierra, el reproductor principal queda pausado y no hay doble reproducción.
 9. Cerrar con cambios sin guardar pide confirmación.
 10. La calibración incrustada se retira: `KaraokeStage` queda solo para reproducción y `isRecordingTapSync` deja de usarse.
 11. `npm run build`, `npm test`, `cargo check` y `cargo test` pasan; no hay regresiones en el karaoke normal.

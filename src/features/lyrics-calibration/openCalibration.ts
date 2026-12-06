@@ -9,6 +9,7 @@ import { useLyricsCalibrationStore } from "../../stores/useLyricsCalibrationStor
 import { usePlayerStore } from "../../stores/usePlayerStore";
 import { isSamePath } from "../../lib/pathMatch";
 import { buildCalibrationQueue } from "./calibrationQueue";
+import { focusCalibrationWindowIfOpen } from "./calibrationWindow";
 import { loadCalibrationLines } from "./calibrationUtils";
 import type {
   CalibrationMode,
@@ -123,6 +124,10 @@ export function ensureCurrentTrackInQueue(
  * principal y crea la sesión. Sin pistas no hay nada que abrir.
  */
 export async function openCalibration(opts: OpenCalibrationOptions): Promise<void> {
+  // Si la ventana independiente ya está abierta, se enfoca en lugar de abrir
+  // una segunda sesión integrada en paralelo.
+  if (await focusCalibrationWindowIfOpen()) return;
+
   const built = buildCalibrationQueue(opts);
   if (built.queue.length === 0) return;
 

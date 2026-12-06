@@ -18,6 +18,8 @@ import { useThemeStore } from "./stores/useThemeStore";
 import { usePlayerStore } from "./stores/usePlayerStore";
 import { useTauriEvent } from "./hooks/useTauriEvent";
 import { IPC_EVENTS } from "./lib/ipc";
+import { emitCalibrationSaved } from "./features/lyrics-calibration/calibrationEvents";
+import { isSamePath } from "./lib/pathMatch";
 import { AnalysisProgressPayload, AudioMetadata, FolderStats } from "./types";
 
 export function App() {
@@ -111,6 +113,39 @@ export function App() {
   // 3. Listen to DSP completion
   useTauriEvent(IPC_EVENTS.dspComplete, () => {
     finishAnalysis();
+  });
+
+  // 4. Guardado desde la ventana independiente de calibración.
+  useTauriEvent<{ path: string; lrc: string }>(
+    IPC_EVENTS.lyricsCalibrationSaved,
+    (payload) => {
+      try {
+        useLibraryStore
+          .getState()
+          .updateTracksFromUpdates([{ path: payload.path, lyrics: payload.lrc }]);
+        if (isSamePath(usePlayerStore.getState().currentTrack?.path, payload.path)) {
+          usePlayerStore
+            .getState()
+            .syncTrackMetadata({ path: payload.path, lyrics: payload.lrc });
+        }
+        // Actualiza el campo de letra del inspector sin recargar el formulario.
+        emitCalibrationSaved(payload);
+      } catch (sideEffectError) {
+        console.error(
+          "La letra se guardó en la ventana, pero falló la actualización de la interfaz:",
+          sideEffectError
+        );
+      }
+    }
+  );
+
+  // 5. Al cerrar la ventana de calibración, la principal recupera el foco.
+  useTauriEvent(IPC_EVENTS.lyricsCalibrationClosed, () => {
+    void import("@tauri-apps/api/window")
+      .then(({ getCurrentWindow }) => getCurrentWindow().setFocus())
+      .catch(() => {
+        // Fuera de Tauri no hay ventana que enfocar.
+      });
   });
 
   return (

@@ -6,7 +6,7 @@
 > **No contiene (ver):** Mapeo de campos y etiquetas → [03-arquitectura/modelo-de-datos.md](./modelo-de-datos.md); Contrato de comandos IPC → [03-arquitectura/interfaces.md](./interfaces.md); Decisiones técnicas → [03-arquitectura/decisiones.md](./decisiones.md).  
 > **Depende de:** [02-requisitos/requisitos.md](../02-requisitos/requisitos.md).  
 > **Entregar a otra IA para:** Modificar el backend de Rust, agregar nuevos comandos IPC, optimizar el rendimiento del motor o implementar nuevos procesadores de audio.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-29 · **Describe la versión:** v0.8.0
+> **Estado:** VIGENTE · **Última revisión:** 2026-12-06 · **Describe la versión:** v0.8.0 + ventana independiente (sin publicar)
 
 ---
 
@@ -78,6 +78,7 @@ src-tauri/src/
 │   ├── renamer.rs          # preview_rename, execute_rename, rename_single_file
 │   ├── perf.rs             # perf_export_backend y registro de métricas
 │   ├── lyrics.rs           # parse_lyrics (parser LRC nativo)
+│   ├── window.rs           # sesión y ventana independiente de calibración
 │   └── virtualdj.rs        # detect_virtualdj_databases, parse_virtualdj_database
 ├── domain/                 # Entidades y objetos de valor puros
 │   ├── metadata.rs         # AudioMetadata, MetadataUpdate, FolderStats
@@ -117,7 +118,7 @@ src/
 │   ├── track-table/         # TrackTable, grouping, TableColumns, FolderQuickScrubber
 │   ├── inspector/           # MetadataEditor, fieldUtils, CoverArtDropzone, ExpandedTextModal
 │   ├── player/              # PlayerView, KaraokeStage (solo reproducción), karaokeUtils, stanzaUtils, noteAnimation, KaraokeNote, LyricWipeText, KaraokeAuroraBackground
-│   ├── lyrics-calibration/  # LyricsCalibrationHost, LyricsCalibrationWorkspace, CalibrationHeader, CalibrationLineRow, CalibrationTransport, CalibrationQueuePanel, useCalibrationAudio, openCalibration, calibrationQueue, calibrationKeyboard, calibrationUtils, calibrationEvents, types
+│   ├── lyrics-calibration/  # LyricsCalibrationHost, LyricsCalibrationWindow, LyricsCalibrationWorkspace, CalibrationHeader, CalibrationLineRow, CalibrationTransport, CalibrationQueuePanel, useCalibrationAudio, openCalibration, calibrationWindow, calibrationQueue, calibrationKeyboard, calibrationUtils, calibrationEvents, types
 │   ├── equalizer/           # EqualizerModal
 │   ├── discrepancy-analyzer/# Modal + discrepancyService
 │   ├── batch-renamer/       # Modal, PatternInput, DiffPreview

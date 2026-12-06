@@ -87,6 +87,13 @@ export function getFirstContentIndex(lines: LyricLine[]): number {
   return lines.findIndex((line) => !isAnchorLine(line) && !isBlankSlot(line));
 }
 
+/** Líneas con final pero sin inicio: el LRC no puede serializarlas. */
+export function countOrphanEndLines(lines: LyricLine[]): number {
+  return lines.filter(
+    (line) => !isAnchorLine(line) && line.time < 0 && line.endTime !== undefined
+  ).length;
+}
+
 /**
  * Cambia solo el texto de la línea indicada. Tiempo y estrofa se conservan; el
  * tipo se recalcula para que un `♪`/`♫` editado se convierta en marcador y un

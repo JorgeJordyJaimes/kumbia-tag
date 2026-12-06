@@ -221,3 +221,44 @@ export interface VirtualDjParseResult {
   matches: VirtualDjTrackMatch[];
   unmatched_tracks: VirtualDjUnmatchedTrack[];
 }
+
+/** Elemento de cola que viaja a la ventana independiente de calibración. */
+export interface CalibrationWindowQueueItem {
+  path: string;
+  title: string;
+  artist: string;
+  hasLyrics: boolean;
+  durationSecs?: number;
+}
+
+export type CalibrationWindowLineKind =
+  | "lyric"
+  | "instrumental"
+  | "note"
+  | "anchor";
+
+/** Línea del borrador que viaja a la ventana independiente. */
+export interface CalibrationWindowLine {
+  time: number;
+  endTime?: number;
+  text: string;
+  isStanzaStart?: boolean;
+  kind?: CalibrationWindowLineKind;
+}
+
+export interface CalibrationWindowPlayback {
+  currentTime: number;
+  rate: number;
+  loop: { start: number; end: number } | null;
+}
+
+/** Contrato IPC de la sesión que comparte la ventana principal con la secundaria. */
+export interface CalibrationWindowSession {
+  queue: CalibrationWindowQueueItem[];
+  index: number;
+  track: AudioMetadata;
+  lines: CalibrationWindowLine[];
+  mode: "text" | "sync" | "fine";
+  activeLineIndex: number;
+  playback: CalibrationWindowPlayback;
+}

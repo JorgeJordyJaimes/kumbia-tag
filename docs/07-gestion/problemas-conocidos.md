@@ -6,7 +6,7 @@
 > **No contiene (ver):** Hitos y roadmap → [07-gestion/roadmap.md](./roadmap.md); Decisiones arquitectónicas tomadas → [03-arquitectura/decisiones.md](../03-arquitectura/decisiones.md).  
 > **Depende de:** [02-requisitos/requisitos.md](../02-requisitos/requisitos.md), [03-arquitectura/decisiones.md](../03-arquitectura/decisiones.md).  
 > **Entregar a otra IA para:** Evaluar el impacto antes de realizar cambios en áreas con deuda técnica o resolver problemas conocidos sin repetir errores pasados.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-22 · **Describe la versión:** v0.8.0
+> **Estado:** VIGENTE · **Última revisión:** 2026-12-06 · **Describe la versión:** v0.8.0 + ventana independiente (sin publicar)
 
 ---
 
@@ -20,6 +20,7 @@
 | **`TD-004`** | **Adaptador WMA/ASF Parcial**<br>La escritura usa un bloque ID3 embebido y cubre solo campos básicos; ignora campos fonográficos, discos y letras estructuradas. | **ACEPTADO** (v0.4.0: soporte básico oficial; `.asf` añadido a la allowlist). | [`DEC-015`](../03-arquitectura/decisiones.md) |
 | **`TD-005`** | **Módulos de Red sin Uso**<br>`infrastructure/network/{musicbrainz,acoustid}.rs` y `reqwest` no se usaban desde ningún comando. | **RESUELTO** (v0.4.0: módulos y dependencia retirados). | [`DEC-016`](../03-arquitectura/decisiones.md) |
 | **`TD-006`** | **Ausencia de Pruebas Automatizadas**<br>No existían pruebas de lógica ni de dominio. | **RESUELTO** (v0.4.0: Vitest + `cargo test`, 37 pruebas iniciales). | [`DEC-018`](../03-arquitectura/decisiones.md) |
+| **`TD-007`** | **Sesión de la ventana de calibración solo en memoria**<br>El borrador transferido a la ventana independiente vive en un `Mutex` en Rust y no se persiste en disco. Si se cierra la aplicación con cambios sin guardar, el borrador se pierde; el cierre de la ventana pide confirmación. | **ACEPTADO** (la persistencia en disco queda para una fase posterior). | [`DEC-051`](../03-arquitectura/decisiones.md) |
 
 ---
 

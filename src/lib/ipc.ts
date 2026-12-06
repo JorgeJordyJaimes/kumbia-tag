@@ -4,6 +4,7 @@ import type {
   AudioMetadata,
   BackendPerfReport,
   BatchOperationReport,
+  CalibrationWindowSession,
   FolderStats,
   MetadataUpdate,
   RenamePreview,
@@ -49,6 +50,15 @@ export const ipc = {
   lyrics: {
     parse: (content: string, trackDuration?: number) =>
       invoke<LyricsResult>("parse_lyrics", { content, trackDuration }),
+  },
+
+  calibration: {
+    openWindow: (session: CalibrationWindowSession, destination: "second" | null) =>
+      invoke<void>("open_lyrics_calibration_window", { session, destination }),
+    getSession: () =>
+      invoke<CalibrationWindowSession | null>("get_lyrics_calibration_session"),
+    focusWindowIfOpen: () =>
+      invoke<boolean>("focus_lyrics_calibration_window"),
   },
 
   artists: {
@@ -106,6 +116,9 @@ export const IPC_EVENTS = {
   audioAnalyzed: "audio-analyzed",
   dspComplete: "dsp-complete",
   saveMetadataProgress: "save-metadata-progress",
+  lyricsCalibrationSaved: "lyrics-calibration-saved",
+  lyricsCalibrationClosed: "lyrics-calibration-closed",
+  lyricsCalibrationSession: "lyrics-calibration-session",
 } as const;
 
 /** Mapa de payloads de eventos, útil para tipar listeners. */
@@ -128,4 +141,7 @@ export interface IpcEventPayloads {
     total: number;
     path: string;
   };
+  [IPC_EVENTS.lyricsCalibrationSaved]: { path: string; lrc: string };
+  [IPC_EVENTS.lyricsCalibrationClosed]: void;
+  [IPC_EVENTS.lyricsCalibrationSession]: CalibrationWindowSession;
 }

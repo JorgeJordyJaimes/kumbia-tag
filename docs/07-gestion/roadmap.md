@@ -6,7 +6,7 @@
 > **No contiene (ver):** Historial cronológico de cambios pasados → [07-gestion/changelog.md](./changelog.md); Backlog de recomendaciones de producto → [07-gestion/backlog-producto.md](./backlog-producto.md); Problemas conocidos y deuda técnica → [07-gestion/problemas-conocidos.md](./problemas-conocidos.md).
 > **Depende de:** [02-requisitos/requisitos.md](../02-requisitos/requisitos.md).  
 > **Entregar a otra IA para:** Planificar la siguiente iteración de desarrollo, estimar esfuerzos o alinear prioridades con el propietario.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-12-06 · **Describe la versión:** v0.8.0 + cierre de alcance (sin publicar)
+> **Estado:** VIGENTE · **Última revisión:** 2026-12-06 · **Describe la versión:** v0.8.0 + ventana independiente (sin publicar)
 
 ---
 
@@ -51,7 +51,8 @@
 - [x] **Explorador por entidad y afinidad musical:** pestañas adaptativas, estadísticas filtradas y afinidad entre entidades del mismo tipo, con distribución de géneros para álbumes (`DEC-040`).
 - [x] **Barrido progresivo de la letra en karaoke:** estilo alternativo al resaltado, con avance anclado al audio, recorte por palabra y preferencia persistida (`DEC-041`).
 - [x] **Fin de barrido por verso:** ancla manual o automática (siguiente línea − 20 ms), con chip de edición y compatibilidad total con el LRC existente (`DEC-042`).
-- [x] **Estudio de Calibración de Letras (Fase 1 integrada):** superficie a pantalla completa en portal, filas editables con chip de tiempo, transporte con bucle y velocidad, cola con guardado, audio propio y aviso de guardado al editor; retira la calibración incrustada del karaoke (`DEC-044`). La ventana independiente y la segunda pantalla quedan planificadas para la Fase 2.
+- [x] **Estudio de Calibración de Letras (Fase 1 integrada):** superficie a pantalla completa en portal, filas editables con chip de tiempo, transporte con bucle y velocidad, cola con guardado, audio propio y aviso de guardado al editor; retira la calibración incrustada del karaoke (`DEC-044`).
+- [x] **Calibración — Ventana independiente y segunda pantalla (Fase 2):** sesión compartida en Rust, ventana Tauri con el mismo workspace, colocación maximizada en la segunda pantalla, audio propio, guardado/cierre entre ventanas y una sola sesión activa (`DEC-051`).
 - [x] **Calibración de letras — inicio/final y borrado global:** dos chips por fila, botones grandes `Marcar inicio`/`Marcar final` con avance, botones pequeños de fila sin avance, marcadores debajo de la fila y borrado global con confirmación; el final se guarda como ancla LRC compatible (`DEC-045`).
 - [-] **Efectos de Audio Complementarios en AIMP:** descartado por el propietario el 2026-12-06. No se implementará la reverb por convolución.
 - [-] **Control de Pitch / Velocidad Fina:** descartado por el propietario el 2026-12-06. No se implementará el ajuste fino de velocidad.
