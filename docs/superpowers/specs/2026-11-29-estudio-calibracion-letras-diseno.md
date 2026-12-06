@@ -181,7 +181,7 @@ interface LyricsCalibrationState {
   - número y **dos chips**: inicio y final (`--:--.--` cuando faltan);
   - texto editable en una sola línea (o dos si el verso es largo), sincronizado con LETRA;
   - estado (sin marcar / inicio / final / completa / ancla / pasaje / nota / espacio);
-  - acciones: escuchar desde este verso, marcar inicio, marcar final, ajustar el inicio ±50 ms, borrar ambos tiempos, insertar pasaje/nota **justo debajo de la fila y sin tiempo** y eliminar línea.
+  - acciones: escuchar desde este verso, marcar inicio, marcar final, ajustar el inicio ±50 ms, borrar ambos tiempos, insertar pasaje/nota **sin tiempo** (en el mismo renglón si la fila está vacía; si no, justo debajo) y eliminar línea.
   - **Fila activa:** borde lima, fondo lima translúcido y barra izquierda de 3 px. Es la línea que se está sincronizando.
 - **Responsive:** ancho ≥ 1100 px, dos columnas `1fr` / `1.1fr`; ancho menor, una columna con LETRA, EN COLA, TRANSPORTE, VERSO ACTIVO y TIMESTAMPS apilados con scroll. Los títulos de sección usan lima (`lime-700`/`lime-300`) para destacar sobre el fondo oscuro.
 - **Host integrado:** se monta en un portal `fixed inset-0` sobre el layout principal, no lo desmonta. Así la tabla y el editor conservan sus cambios sin guardar. Maximizar/restaurar la ventana principal al abrir/cerrar es una mejora planificada y no está implementada.
@@ -204,7 +204,7 @@ La interacción principal combina el editor LETRA con la lista TIMESTAMPS:
 - `Pegar letra` (encabezado de LETRA): lee el portapapeles, lo interpreta como LRC o letra plana con `parseLrc`, reemplaza el borrador, enfoca el editor y pasa a modo `Ajuste fino` si trae tiempos o `Sincronizar` si es plana. Si hay cambios sin guardar, pide confirmación; un portapapeles vacío no hace nada.
 - `Cerrar huecos` (encabezado de TIMESTAMPS): exige que la primera línea tenga inicio manual; si falta, avisa y no abre el diálogo. Después calcula un plan con `planCloseGaps`, lo muestra en un diálogo modal con los inicios que generará y los finales que estirará, y solo lo aplica al confirmar. `Esc` cancela y `Tab` se queda dentro del diálogo.
 - `Borrar timestamps` (encabezado de TIMESTAMPS): pide confirmación y borra todos los inicios y finales del borrador, conservando texto y estructura; `Guardar` persiste el cambio.
-- **Renglones vacíos:** `loadCalibrationLines` reconstruye cada separación de estrofa como una fila `Espacio` sin tiempo. Al activarla, `Insertar pasaje`/`Insertar nota` la convierten en `♪`/`♫` en lugar de añadir otra fila; si ya tiene texto o tiempos, el marcador se inserta debajo. El marcador **nace sin inicio ni final** (`time: -1`) y se sincroniza después con los controles; al guardar, un espacio sin marcar se serializa como línea en blanco.
+- **Renglones vacíos:** `loadCalibrationLines` reconstruye cada separación de estrofa como una fila `Espacio` sin tiempo. Al activarla, `Insertar pasaje`/`Insertar nota` la convierten en `♪`/`♫` **en el mismo renglón**, conservando su final si ya estaba marcado; si la fila tiene texto o es un ancla de tiempo, el marcador se inserta debajo. El marcador **nace sin inicio** (`time: -1`) y se sincroniza después con los controles; al guardar, un espacio sin marcar se serializa como línea en blanco.
 - `Ctrl+Enter`: guarda.
 - `Espacio`: play/pausa cuando el foco no está en un campo de texto.
 - `F2` o `Ctrl+Espacio`: marca/sobrescribe el **inicio** de la línea seleccionada sin importar el foco; así se puede escribir y marcar sin soltar el teclado.

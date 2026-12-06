@@ -7,7 +7,7 @@ import { parseTimestampInput } from "../player/karaokeUtils";
 import {
   formatCalibrationTimestamp,
   insertMarkerAfter,
-  isBlankSlot,
+  isConvertibleSlot,
 } from "./calibrationUtils";
 import { ACTIVE_TIMESTAMP_ROW } from "./calibrationStyles";
 import type { CalibrationMode, CalibrationTransport } from "./types";
@@ -31,7 +31,7 @@ function focusInputAtEnd(input: HTMLInputElement | null): void {
 
 /** Etiqueta corta del estado de la línea dentro de la lista. */
 function lineStatusLabel(line: LyricLine): string {
-  if (isBlankSlot(line)) return "Espacio";
+  if (isConvertibleSlot(line)) return "Espacio";
   if (line.kind === "instrumental") return "Instrumental";
   if (line.kind === "note") return "Nota";
   if (line.kind === "anchor") return "Ancla";
@@ -79,7 +79,7 @@ export const CalibrationLineRow = memo(function CalibrationLineRow({
   const timeInputRef = useRef<HTMLInputElement | null>(null);
   const [editingTime, setEditingTime] = useState<"start" | "end" | null>(null);
   const [timeDraft, setTimeDraft] = useState("");
-  const isSlot = isBlankSlot(line);
+  const isSlot = isConvertibleSlot(line);
 
   useEffect(() => {
     if (!editingTime) return;
@@ -266,7 +266,7 @@ export const CalibrationLineRow = memo(function CalibrationLineRow({
     (kind: LyricLineKind) => {
       commitTextEdit();
       const current = useLyricsCalibrationStore.getState().lines;
-      const fillsSlot = isBlankSlot(current[index]);
+      const fillsSlot = isConvertibleSlot(current[index]);
       const next = insertMarkerAfter(
         current,
         index,

@@ -26,6 +26,16 @@ export function isBlankSlot(line: LyricLine): boolean {
 }
 
 /**
+ * Fila vacía que puede convertirse en un marcador en el mismo sitio. Un espacio
+ * puede tener ya un final marcado; el marcador lo conserva. Las anclas de
+ * tiempo no son espacios editables: su texto vacío representa el fin de la
+ * línea anterior.
+ */
+export function isConvertibleSlot(line: LyricLine): boolean {
+  return !isAnchorLine(line) && line.text.trim() === "";
+}
+
+/**
  * Reconstruye los renglones vacíos que el parser resume en `isStanzaStart`.
  * El primer verso de cada estrofa conserva su marca solo como separador; el
  * espacio editable se inserta antes para poder convertirlo en pasaje o nota.
@@ -124,10 +134,11 @@ export function insertLineAfter(lines: LyricLine[], index: number): LyricLine[] 
 }
 
 /**
- * Convierte el espacio vacío indicado en un marcador (♪ pasaje o ♫ nota). Si la
- * fila no es un espacio vacío, inserta el marcador justo debajo sin reordenar
- * ni sobrescribir el resto de la letra. La inserción es estructural: el
- * marcador nace sin inicio ni final y se sincroniza después con los controles.
+ * Convierte el espacio vacío indicado en un marcador (♪ pasaje o ♫ nota) en el
+ * mismo sitio, conservando el final si ya estaba marcado. Si la fila tiene
+ * texto, inserta el marcador justo debajo sin reordenar ni sobrescribir el
+ * resto de la letra. La inserción es estructural: el marcador nace sin inicio
+ * y se sincroniza después con los controles.
  */
 export function insertMarkerAfter(
   lines: LyricLine[],
@@ -143,7 +154,8 @@ export function insertMarkerAfter(
   };
 
   const target = next[index];
-  if (target && isBlankSlot(target)) {
+  if (target && isConvertibleSlot(target)) {
+    // Se reutiliza la fila: no se añade una línea extra ni se pierde su final.
     next[index] = { ...target, ...marker };
     return next;
   }

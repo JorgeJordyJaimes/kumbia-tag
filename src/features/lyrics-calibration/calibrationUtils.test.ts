@@ -284,6 +284,25 @@ describe("calibrationUtils", () => {
     expect(next[0].endTime).toBeUndefined();
   });
 
+  it("convierte en el sitio un espacio que ya tiene final y conserva el final", () => {
+    const original = [{ time: -1, endTime: 6, text: "" }];
+    const next = insertMarkerAfter(original, 0, "instrumental");
+    expect(next).toHaveLength(1);
+    expect(next[0]).toMatchObject({
+      time: -1,
+      endTime: 6,
+      text: "♪",
+      kind: "instrumental",
+    });
+  });
+
+  it("inserta debajo cuando la fila es un ancla de tiempo", () => {
+    const original = [{ time: 4, text: "" }];
+    const next = insertMarkerAfter(original, 0, "note");
+    expect(next.map((l) => l.text)).toEqual(["", "♫"]);
+    expect(next[1]).toMatchObject({ time: -1, kind: "note" });
+  });
+
   it("inserta un marcador justo debajo sin asignarle tiempo", () => {
     const original = [line(1, "A"), line(2, "B")];
     const next = insertMarkerAfter(original, 0, "instrumental");
