@@ -363,6 +363,7 @@ La ventana independiente reutiliza `LyricsCalibrationWorkspace` y `useLyricsCali
 
 - Laptop de una pantalla: abrir/cerrar la vista integrada; calibrar una pista; guardar; siguiente.
 - PC con segunda pantalla: abrir en ventana, comprobar que se coloca maximizada en la segunda pantalla, moverla, guardar, cerrar; la principal se pausa y no hay doble audio.
+- Desconectar la segunda pantalla con la ventana abierta: vuelve a la pantalla restante, el audio sigue y el borrador no se pierde (validado el 2026-12-06).
 - Abrir con cambios sin guardar: confirmación.
 - Pista sin letra, letra plana, letra con anclas, letra muy larga.
 - Comprobar que el reproductor normal y el Explorador no cambian.
@@ -425,5 +426,4 @@ Mapeo aprobado de entradas:
 - Validar el mapa de atajos en Windows con teclado real.
 - Medir el costo de renderizar una letra de 200+ líneas y virtualizar si hace falta.
 - Decidir si el borrador se persiste en `localStorage` o solo en memoria.
-- Verificar el comportamiento de la ventana al desconectar la segunda pantalla.
 - Confirmar que el scope `asset` de la app cubre la ventana nueva o, si no, usar el respaldo binario.

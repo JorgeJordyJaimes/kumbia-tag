@@ -287,6 +287,7 @@ Los atajos del estudio se capturan antes que los listeners globales de la ventan
 
 - **Apertura:** el botón `Abrir en ventana` / `Abrir en segunda pantalla` transfiere la sesión a una ventana Tauri etiquetada `lyrics-calibration`, con URL `index.html?calibration=1`, tamaño inicial 1280×900 y mínimo 960×640.
 - **Segunda pantalla:** si hay más de un monitor, la ventana se coloca en el primer monitor distinto del que ocupa la ventana principal y se maximiza allí. Si solo hay uno, se centra en la pantalla actual.
+- **Desconexión de pantalla:** si se desconecta el monitor donde está la ventana, el sistema la devuelve a la pantalla que queda encendida; el audio sigue sonando y el borrador no se pierde (validado el 2026-12-06).
 - **Una sola sesión:** al abrir la ventana, la vista integrada se cierra. Si la ventana ya existe, se enfoca y actualiza con la nueva sesión. Si la ventana está abierta, pulsar `Calibrar letra` en la ventana principal la enfoca en lugar de abrir una segunda sesión integrada.
 - **Transferencia:** se envían pista, cola compacta, índice, borrador completo, modo, verso activo y el estado de reproducción (tiempo actual, velocidad y bucle A-B). Las letras de las demás pistas se leen bajo demanda.
 - **Audio:** la ventana usa su propio `HTMLAudioElement`; el reproductor principal se pausa al abrir y no se comparte fuente ni cola. La ventana arranca en pausa, en el mismo tiempo, velocidad y verso.
