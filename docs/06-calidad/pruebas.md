@@ -36,8 +36,8 @@ cargo check --manifest-path src-tauri/Cargo.toml
   npm test          # ejecución única
   npm run test:watch
   ```
-  Cubre `lib/multiValue`, `lib/pathMatch`, `explorer/grouping`, `explorer/facets`, `explorer/libraryStats`, `explorer/entityAffinity`, `track-table/grouping`, `inspector/fieldUtils`, `player/karaokeUtils`, `player/stanzaUtils`, `player/noteAnimation`, `player/auroraEnergy`, `lib/format`, `services/artistPortrait`, `services/byteLruCache`, `services/lyricsService`, `services/lyricsPersistence`, `services/audioSource`, `discrepancy-analyzer/mikCommentCleaner`, `tag-clipboard/tagClipboardUtils`, `tag-clipboard/clipboardLimits`, `stores/usePlayerStore.security`, `stores/useLyricsCalibrationStore`, `lyrics-calibration/calibrationUtils`, `lyrics-calibration/calibrationQueue`, `lyrics-calibration/calibrationKeyboard`, `lyrics-calibration/calibrationEvents`, `lyrics-calibration/focusTrap`, `lyrics-calibration/openCalibration` y `services/kumbiaSoundExport`.
-  **Estado actual:** 31 archivos, 247 casos.
+  Cubre `lib/multiValue`, `lib/pathMatch`, `lib/confirm`, `explorer/grouping`, `explorer/facets`, `explorer/libraryStats`, `explorer/entityAffinity`, `track-table/grouping`, `inspector/fieldUtils`, `player/karaokeUtils`, `player/stanzaUtils`, `player/noteAnimation`, `player/auroraEnergy`, `lib/format`, `services/artistPortrait`, `services/byteLruCache`, `services/lyricsService`, `services/lyricsPersistence`, `services/audioSource`, `discrepancy-analyzer/mikCommentCleaner`, `tag-clipboard/tagClipboardUtils`, `tag-clipboard/clipboardLimits`, `stores/usePlayerStore.security`, `stores/useLyricsCalibrationStore`, `lyrics-calibration/calibrationUtils`, `lyrics-calibration/calibrationQueue`, `lyrics-calibration/calibrationKeyboard`, `lyrics-calibration/calibrationEvents`, `lyrics-calibration/focusTrap`, `lyrics-calibration/openCalibration` y `services/kumbiaSoundExport`.
+  **Estado actual:** 32 archivos, 250 casos.
 - **Backend (Rust):**
   ```powershell
   cargo test --manifest-path src-tauri/Cargo.toml
@@ -67,6 +67,8 @@ Las recetas de la sección 2 siguen siendo obligatorias para todo cambio visual,
 > **Brechas de verificación manual:** al no existir Testing Library ni E2E, las siguientes interacciones del estudio solo se validan a mano y **permanecen sin verificar en esta entrega**: (1) abrir el estudio con el editor de fondo y comprobar que sus campos sin guardar sobreviven; (2) `Anterior`/`Siguiente` de la cola con y sin cambios pendientes; (3) `Guardar` y comprobar que el tag y el campo de letra del inspector se actualizan. La lógica pura de líneas, cola, atajos, persistencia y eventos sí está cubierta por Vitest.
 
 > **Resultado de la última verificación manual (2026-12-06):** el propietario validó en su PC de dos pantallas el flujo completo de la **Ventana de Calibración / Segunda Pantalla**: apertura maximizada en el monitor secundario, una sola sesión sin doble audio, guardado de una letra parcialmente sincronizada (inicios, finales y líneas sin tiempo), inserción de `♪`/`♫` sin hora en el mismo renglón, reapertura con los tiempos recuperados y cierre con retorno del foco a la ventana principal. Las brechas de la nota anterior siguen abiertas.
+
+> **Incidencias de la ronda de brechas (2026-12-06):** pasaron el **Inspector con cambios sin guardar** y el **guardado en tag + Inspector**. Falló la confirmación de **cambios sin guardar**: al pulsar **Cancelar** en la cola o en **Volver**, la pista cambiaba o el estudio se cerraba porque el plugin de diálogo sustituye `window.confirm` por una promesa. Corregido con `confirmAction` asíncrono (`DEC-053`); queda pendiente revalidar esos dos casos.
 
 ---
 

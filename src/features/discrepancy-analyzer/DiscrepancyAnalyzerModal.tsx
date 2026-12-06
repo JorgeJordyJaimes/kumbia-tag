@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { useLibraryStore } from "../../stores/useLibraryStore";
 import { usePlayerStore } from "../../stores/usePlayerStore";
+import { confirmAction } from "../../lib/confirm";
 import { ExpandedTextModal } from "../inspector/ExpandedTextModal";
 import {
   TargetField,
@@ -234,9 +235,9 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
     }
 
     if (
-      !confirm(
+      !(await confirmAction(
         `¿Deseas aplicar la corrección automática a ${repairable.length} elemento(s) con caracteres corruptos?`
-      )
+      ))
     ) {
       return;
     }
@@ -864,13 +865,13 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
                   {filteredMikIssues.length > 0 && (
                     <button
                       type="button"
-                      onClick={() => {
+                      onClick={async () => {
                         if (
-                          confirm(
+                          await confirmAction(
                             `¿Deseas limpiar los comentarios de Mixed In Key en ${filteredMikIssues.length} pista(s)?\n\nSe conservarán íntegras tus notas originales${preserveEnergyOnClean ? " y se asegurará la energía en el tag EnergyLevel" : ""}.`
                           )
                         ) {
-                          applyMikCleanupBatch(filteredMikIssues);
+                          void applyMikCleanupBatch(filteredMikIssues);
                         }
                       }}
                       disabled={isApplying}

@@ -5,6 +5,7 @@ import { useLibraryStore } from "../../stores/useLibraryStore";
 import { usePlayerStore } from "../../stores/usePlayerStore";
 import { saveLyricsForTrack } from "../../services/lyricsPersistence";
 import { isSamePath } from "../../lib/pathMatch";
+import { confirmAction } from "../../lib/confirm";
 import { hasSecondScreen, openCalibrationWindow } from "./calibrationWindow";
 import { useCalibrationAudio } from "./useCalibrationAudio";
 import { LyricsCalibrationWorkspace } from "./LyricsCalibrationWorkspace";
@@ -51,8 +52,8 @@ export function LyricsCalibrationHost() {
     };
   }, []);
 
-  const handleClose = useCallback(() => {
-    if (dirty && !window.confirm("Hay cambios sin guardar. ¿Cerrar el estudio?")) return;
+  const handleClose = useCallback(async () => {
+    if (dirty && !(await confirmAction("Hay cambios sin guardar. ¿Cerrar el estudio?"))) return;
     close();
   }, [close, dirty]);
 

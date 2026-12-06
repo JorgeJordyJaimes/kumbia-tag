@@ -235,7 +235,7 @@ El modo **Texto** sirve para pegar, importar y corregir sin marcar. El modo **Si
 
 - Vista integrada: vuelve a la pestaña anterior.
 - Ventana: pide confirmación si hay cambios sin guardar, emite `lyrics-calibration-closed` y la ventana principal recupera el foco. El reproductor principal queda pausado en la pista y el tiempo que tenía antes de abrir el estudio.
-- Si hay cambios sin guardar, se pide confirmación antes de cerrar o cambiar de pista.
+- Si hay cambios sin guardar, se pide confirmación antes de cerrar o cambiar de pista. La confirmación usa `confirmAction` (`src/lib/confirm.ts`), que espera el diálogo asíncrono de `@tauri-apps/plugin-dialog`: **Cancelar** mantiene la pista o la ventana abierta y conserva el borrador; **Aceptar** continúa. No se debe usar `window.confirm` de forma síncrona porque el plugin lo sustituye por una promesa.
 
 ### 6.6. Ventana independiente y segunda pantalla
 

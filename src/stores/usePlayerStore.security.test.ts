@@ -13,6 +13,7 @@ const { saveTracksMetadata, parseLyrics, fetchLyricsFromLrclib, updateTracksFrom
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn(),
   convertFileSrc: (path: string) => path,
+  isTauri: () => false,
 }));
 
 vi.mock("../lib/ipc", () => ({

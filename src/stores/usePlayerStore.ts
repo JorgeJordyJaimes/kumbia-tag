@@ -13,6 +13,7 @@ import {
 import { useStatsStore } from "./useStatsStore";
 import { ipc } from "../lib/ipc";
 import { saveLyricsForTrack } from "../services/lyricsPersistence";
+import { confirmAction } from "../lib/confirm";
 import {
   initEqualizerEngine,
   updateEqualizerGains,
@@ -572,9 +573,9 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
         );
         if (
           alreadyHasLyrics &&
-          !window.confirm(
+          !(await confirmAction(
             `Ya existe una letra para "${title}". ¿Reemplazarla por la descargada?`
-          )
+          ))
         ) {
           return;
         }

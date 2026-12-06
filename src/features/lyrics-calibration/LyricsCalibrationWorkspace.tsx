@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AlertCircle } from "lucide-react";
 import { useLyricsCalibrationStore } from "../../stores/useLyricsCalibrationStore";
 import { parseLrc } from "../../services/lyricsService";
+import { confirmAction } from "../../lib/confirm";
 import {
   formatCalibrationTimestamp,
   getFirstContentIndex,
@@ -147,7 +148,7 @@ export function LyricsCalibrationWorkspace({
    * Un portapapeles vacío (o ilegible) no cambia nada.
    */
   const handlePasteLyrics = useCallback(async () => {
-    if (dirty && !window.confirm(CONFIRM_REPLACE_DIRTY)) return;
+    if (dirty && !(await confirmAction(CONFIRM_REPLACE_DIRTY))) return;
 
     let text = "";
     try {
@@ -252,12 +253,12 @@ export function LyricsCalibrationWorkspace({
   }, []);
 
   /** Borra todos los inicios y finales del borrador, tras confirmación. */
-  const handleClearAllTimestamps = useCallback(() => {
+  const handleClearAllTimestamps = useCallback(async () => {
     if (!hasTimestamps) return;
     if (
-      !window.confirm(
+      !(await confirmAction(
         "¿Borrar todas las marcas de tiempo de esta canción? La letra se conserva; podrás guardar después."
-      )
+      ))
     ) {
       return;
     }
@@ -397,13 +398,13 @@ export function LyricsCalibrationWorkspace({
 
   /** Cambia de pista en la cola, confirmando antes si hay cambios sin guardar. */
   const requestNavigate = useCallback(
-    (target: number) => {
+    async (target: number) => {
       if (!onNavigate) return;
       if (target < 0 || target >= session.queue.length) return;
       if (target === session.index) return;
 
       commitTextEdit();
-      if (dirty && !window.confirm(CONFIRM_LEAVE_DIRTY)) return;
+      if (dirty && !(await confirmAction(CONFIRM_LEAVE_DIRTY))) return;
       onNavigate(target);
     },
     [commitTextEdit, dirty, onNavigate, session.index, session.queue.length]
@@ -412,17 +413,17 @@ export function LyricsCalibrationWorkspace({
   const handleQueueSelect = useCallback(
     (target: number) => {
       if (target === session.index) return;
-      requestNavigate(target);
+      void requestNavigate(target);
     },
     [requestNavigate, session.index]
   );
 
   const handleQueuePrev = useCallback(() => {
-    requestNavigate(session.index - 1);
+    void requestNavigate(session.index - 1);
   }, [requestNavigate, session.index]);
 
   const handleQueueNext = useCallback(() => {
-    requestNavigate(session.index + 1);
+    void requestNavigate(session.index + 1);
   }, [requestNavigate, session.index]);
 
   /** Cierra la edición de texto pendiente antes de guardar. */

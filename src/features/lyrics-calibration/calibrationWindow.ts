@@ -74,16 +74,17 @@ export async function onCalibrationWindowSession(
 }
 
 /**
- * Intercepta el cierre de la ventana. `canClose` devuelve `false` para
- * cancelarlo; el host muestra la confirmación de cambios sin guardar.
+ * Intercepta el cierre de la ventana. `canClose` puede ser asíncrono y
+ * devuelve `false` para cancelar el cierre; el host muestra la confirmación de
+ * cambios sin guardar y espera la respuesta antes de decidir.
  */
 export async function onCalibrationWindowCloseRequested(
-  canClose: () => boolean
+  canClose: () => boolean | Promise<boolean>
 ): Promise<() => void> {
   try {
     const { getCurrentWindow } = await import("@tauri-apps/api/window");
-    return await getCurrentWindow().onCloseRequested((event) => {
-      if (!canClose()) event.preventDefault();
+    return await getCurrentWindow().onCloseRequested(async (event) => {
+      if (!(await canClose())) event.preventDefault();
     });
   } catch {
     return () => undefined;

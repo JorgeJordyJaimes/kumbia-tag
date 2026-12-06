@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useLyricsCalibrationStore } from "../../stores/useLyricsCalibrationStore";
 import { useThemeStore } from "../../stores/useThemeStore";
 import { saveLyricsForTrack } from "../../services/lyricsPersistence";
+import { confirmAction } from "../../lib/confirm";
 import {
   closeCurrentCalibrationWindow,
   emitCalibrationClosedToMain,
@@ -109,14 +110,14 @@ export function LyricsCalibrationWindow() {
   useEffect(() => {
     let cancelled = false;
     let unlisten: (() => void) | undefined;
-    void onCalibrationWindowCloseRequested(() => {
+    void onCalibrationWindowCloseRequested(async () => {
       const { dirty } = useLyricsCalibrationStore.getState();
       const canClose =
         !dirty ||
-        window.confirm(
+        (await confirmAction(
           "Hay cambios sin guardar en la letra. ¿Cerrar la ventana de calibración?"
-        );
-      if (canClose) void emitCalibrationClosedToMain();
+        ));
+      if (canClose) await emitCalibrationClosedToMain();
       return canClose;
     }).then((stop) => {
       if (cancelled) stop();
