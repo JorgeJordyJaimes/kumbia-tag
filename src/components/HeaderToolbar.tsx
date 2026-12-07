@@ -320,8 +320,18 @@ export const HeaderToolbar: React.FC = () => {
             RENGLÓN 1: HARDWARE OBSIDIAN APPSHELL — PESTAÑAS AMPLIADAS Y CONFIGURACIÓN
             ========================================================================= */}
         <div className="bg-slate-50 dark:bg-[#0B0F12] border-b border-slate-200 dark:border-white/[0.08] px-3.5 py-1.5 flex items-center justify-between gap-3">
-          {/* Lado Izquierdo: Pestañas Principales Visualmente Ampliadas */}
+          {/* Lado Izquierdo: Configuración + Pestañas Principales Visualmente Ampliadas */}
           <div className="flex items-center gap-3">
+            {/* Menú Desplegable de Configuraciones */}
+            <SettingsMenu
+              containerRef={settingsMenuRef}
+              isOpen={isSettingsOpen}
+              onToggle={() => setIsSettingsOpen((prev) => !prev)}
+              onClose={() => setIsSettingsOpen(false)}
+              densityMode={densityMode}
+              onRequestDensityChange={setRestartTargetMode}
+            />
+
             <nav className="flex items-center gap-1.5 bg-slate-200/80 dark:bg-[#070A0E] p-1 rounded-xl border border-slate-300/80 dark:border-white/[0.08] shadow-inner">
               <button
                 type="button"
@@ -367,21 +377,11 @@ export const HeaderToolbar: React.FC = () => {
             </nav>
           </div>
 
-          {/* Lado Derecho: Contador Global, Menú de Configuraciones y Selector de Tema */}
+          {/* Lado Derecho: Contador Global y Selector de Tema */}
           <div className="flex items-center gap-2.5">
             <div className="text-xs font-mono text-slate-500 dark:text-slate-400 px-1 hidden sm:block">
               <span className="text-slate-700 dark:text-slate-300 font-bold">{tracks.length.toLocaleString()}</span> pistas
             </div>
-
-            {/* Menú Desplegable de Configuraciones */}
-            <SettingsMenu
-              containerRef={settingsMenuRef}
-              isOpen={isSettingsOpen}
-              onToggle={() => setIsSettingsOpen((prev) => !prev)}
-              onClose={() => setIsSettingsOpen(false)}
-              densityMode={densityMode}
-              onRequestDensityChange={setRestartTargetMode}
-            />
 
             {/* Selector de Modo Claro / Modo Oscuro */}
             <button

@@ -63,7 +63,7 @@ export const SettingsMenu: React.FC<SettingsMenuProps> = ({
             ? "bg-emerald-500/20 border-emerald-500/50 text-emerald-600 dark:text-emerald-300 font-bold"
             : "bg-white dark:bg-[#0B0F12] border-slate-200 dark:border-white/[0.1] text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-white/25"
         }`}
-        title="Configuración de pantalla, densidad y rendimiento"
+        title="Configuración de pantalla, atajos y rendimiento"
         aria-label="Configuración"
       >
         <Settings className={`w-3.5 h-3.5 ${isOpen ? "text-emerald-500 rotate-45" : "text-slate-500 dark:text-slate-400"} transition-transform duration-200`} />
@@ -73,7 +73,7 @@ export const SettingsMenu: React.FC<SettingsMenuProps> = ({
 
       {/* Popover Desplegable de Configuración */}
       {isOpen && (
-        <div className="absolute right-0 top-full mt-2 w-80 sm:w-96 max-h-[min(82vh,680px)] overflow-y-auto rounded-2xl bg-white dark:bg-[#0E1318] border border-slate-200 dark:border-white/10 shadow-2xl p-4 z-50 animate-in fade-in zoom-in-95 duration-100">
+        <div className="absolute left-0 top-full mt-2 w-80 sm:w-96 max-h-[min(82vh,680px)] overflow-y-auto rounded-2xl bg-white dark:bg-[#0E1318] border border-slate-200 dark:border-white/10 shadow-2xl p-4 z-50 animate-in fade-in zoom-in-95 duration-100 origin-top-left">
           {/* Cabecera del Menú */}
           <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-white/10 mb-3">
             <div className="flex items-center gap-2">
@@ -85,7 +85,7 @@ export const SettingsMenu: React.FC<SettingsMenuProps> = ({
                   Configuración
                 </div>
                 <div className="text-[10px] text-slate-500 dark:text-slate-400">
-                  Ajustes de visualización y hardware
+                  Ajustes de visualización, atajos y hardware
                 </div>
               </div>
             </div>

@@ -13,6 +13,7 @@ import {
   Plus,
   SlidersHorizontal,
   Edit3,
+  AudioLines,
   Keyboard,
   Sliders,
   Laptop,
@@ -240,6 +241,21 @@ export const PlayerView: React.FC = () => {
     });
   };
 
+  /**
+   * Abre el estudio en el modo que decida `openCalibration` según la letra.
+   * Es el acceso universal: con letra vacía abre el modo Texto para escribirla.
+   */
+  const openCalibrationAuto = () => {
+    setShowToolsDrawer(false);
+    void openCalibration({
+      tracks: useLibraryStore.getState().tracks,
+      visiblePaths: useLibraryStore.getState().orderedVisiblePaths,
+      currentPath: usePlayerStore.getState().currentTrack?.path,
+      track: usePlayerStore.getState().currentTrack ?? undefined,
+      initialLyrics: usePlayerStore.getState().lyrics?.raw,
+    });
+  };
+
   return (
     <div className="relative flex-1 w-full h-full flex overflow-hidden bg-[#050505] text-slate-100 select-none">
       {/* ========================================================================= */}
@@ -328,21 +344,8 @@ export const PlayerView: React.FC = () => {
                   {currentTrack.bpm.toFixed(0)} BPM
                 </span>
               )}
-            </div>
 
-            <div className="flex items-center gap-1.5 sm:gap-2">
-              {/* Botón Herramientas */}
-              <button
-                type="button"
-                onClick={() => setShowToolsDrawer(true)}
-                className={`p-1.5 sm:px-2.5 sm:py-1 rounded-lg bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 dark:bg-black/60 dark:hover:bg-black/80 dark:border-white/15 dark:text-slate-200 ${isLaptop ? "text-[11px]" : "text-xs"} font-semibold backdrop-blur-md transition shadow-sm active:scale-95 flex items-center gap-1.5`}
-                title="Abrir panel de herramientas y ajustes (editar timestamps, ecualizador, LRCLIB)"
-              >
-                <SlidersHorizontal className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                <span className="hidden sm:inline">Herramientas</span>
-              </button>
-
-              {/* Botón Cola de Reproducción */}
+              {/* Botón Cola de Reproducción (movido desde la cabecera derecha) */}
               <button
                 type="button"
                 onClick={() => setShowQueueDrawer(true)}
@@ -351,6 +354,19 @@ export const PlayerView: React.FC = () => {
               >
                 <ListMusic className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                 <span className="hidden sm:inline">Cola ({queue.length})</span>
+              </button>
+            </div>
+
+            <div className="flex items-center gap-1.5 sm:gap-2">
+              {/* Botón Herramientas */}
+              <button
+                type="button"
+                onClick={() => setShowToolsDrawer(true)}
+                className={`p-1.5 sm:px-2.5 sm:py-1 rounded-lg bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 dark:bg-black/60 dark:hover:bg-black/80 dark:border-white/15 dark:text-slate-200 ${isLaptop ? "text-[11px]" : "text-xs"} font-semibold backdrop-blur-md transition shadow-sm active:scale-95 flex items-center gap-1.5`}
+                title="Abrir panel de herramientas y ajustes (calibrar, editar timestamps, ecualizador, LRCLIB)"
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                <span className="hidden sm:inline">Herramientas</span>
               </button>
             </div>
           </div>
@@ -1173,11 +1189,34 @@ export const PlayerView: React.FC = () => {
                 </div>
 
                 <div className="space-y-2">
+                  {/* Botón Calibrar letra: acceso universal, también sin letra */}
+                  <button
+                    type="button"
+                    onClick={openCalibrationAuto}
+                    disabled={!currentTrack}
+                    className="w-full flex items-center justify-between p-3 rounded-xl bg-white dark:bg-black/40 border border-slate-200 dark:border-white/10 text-slate-800 dark:text-slate-200 hover:border-emerald-500/50 hover:bg-emerald-50 dark:hover:bg-emerald-950/20 transition active:scale-98 disabled:opacity-40 text-left group"
+                    title="Abrir el estudio para escribir, sincronizar o ajustar la letra; funciona también sin letra"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 rounded-lg bg-emerald-500/15 flex items-center justify-center text-emerald-600 dark:text-emerald-400 group-hover:scale-105 transition-transform">
+                        <AudioLines className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <div className="text-xs font-bold text-slate-900 dark:text-white">
+                          Calibrar letra
+                        </div>
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                          Escribe desde cero, sincroniza o ajusta
+                        </div>
+                      </div>
+                    </div>
+                  </button>
+
                   {/* Botón Modo Edición Milimétrica */}
                   <button
                     type="button"
                     onClick={() => openCalibrationStudio("fine")}
-                    disabled={!lyrics || lyrics.lines.length === 0}
+                    disabled={!currentTrack}
                     className="w-full flex items-center justify-between p-3 rounded-xl bg-white dark:bg-black/40 border border-slate-200 dark:border-white/10 text-slate-800 dark:text-slate-200 hover:border-sky-500/50 hover:bg-sky-50 dark:hover:bg-sky-950/20 transition active:scale-98 disabled:opacity-40 text-left group"
                   >
                     <div className="flex items-center gap-3">
@@ -1199,7 +1238,7 @@ export const PlayerView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => openCalibrationStudio("sync")}
-                    disabled={!lyrics || lyrics.lines.length === 0}
+                    disabled={!currentTrack}
                     className="w-full flex items-center justify-between p-3 rounded-xl bg-white dark:bg-black/40 border border-slate-200 dark:border-white/10 text-slate-800 dark:text-slate-200 hover:border-emerald-500/50 hover:bg-emerald-50 dark:hover:bg-emerald-950/20 transition active:scale-98 disabled:opacity-40 text-left group"
                   >
                     <div className="flex items-center gap-3">

@@ -6,11 +6,19 @@
 > **No contiene (ver):** Hitos futuros y roadmap → [07-gestion/roadmap.md](./roadmap.md); Decisiones técnicas consolidadas → [03-arquitectura/decisiones.md](../03-arquitectura/decisiones.md).  
 > **Depende de:** [07-gestion/git.md](./git.md).  
 > **Entregar a otra IA para:** Conocer el historial de cambios recientes, redactar notas de lanzamiento o auditar la evolución del código.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-12-06 · **Describe la versión:** v0.8.0 + confirmaciones asíncronas (sin publicar)
+> **Estado:** VIGENTE · **Última revisión:** 2026-12-06 · **Describe la versión:** v0.8.0 + reorganización del Karaoke (sin publicar)
 
 ---
 
 ## [Unreleased]
+
+### 🎤 Karaoke — Reorganización y Acceso al Estudio sin Letra
+
+- **Configuración a la izquierda:** el botón `⚙️ Configuración` pasa al inicio de la barra de pestañas, a la izquierda de `Editor`, con el mismo tamaño, estilo e iconografía. El popover se abre hacia la derecha y conserva los perfiles de pantalla y la ayuda de atajos.
+- **Cola reubicada:** el botón `Cola (N)` pasa junto al rótulo **Ficha Fonográfica** y el BPM. El extremo derecho de la cabecera queda **solo** para `Herramientas`.
+- **Calibrar en Herramientas:** se retira el botón **Calibrar** de la franja del escenario. El drawer **Herramientas** incorpora **Calibrar letra**, siempre disponible si hay pista: abre el estudio en `Texto` sin letra, `Sincronizar` si es plana o `Ajuste fino` si ya está sincronizada.
+- **Estudio sin letra:** `Editar Timestamps` y `Grabar con Espacio` dejan de exigir líneas previas. Se puede abrir el estudio con una pista completamente vacía y escribir la letra desde cero; desde el Editor, `Calibrar letra` ya funcionaba así.
+- **Escenario limpio:** la franja del Karaoke conserva únicamente las cuatro opciones de personalización: color del degradado, color de la letra, efecto de barrido y reanudar/pausar la animación fluida. No se elimina ninguna funcionalidad; las herramientas secundarias viven en **Herramientas**.
 
 ### 🎼 Calibración — Flujo «Solo Finales» y Cierre de Huecos
 

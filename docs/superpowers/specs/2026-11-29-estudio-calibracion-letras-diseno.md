@@ -408,8 +408,8 @@ La ventana independiente reutiliza `LyricsCalibrationWorkspace` y `useLyricsCali
 
 **El estudio reemplaza por completo la calibración incrustada (Opción A).**
 
-- `KaraokeStage` vuelve a ser solo reproducción.
-- “Calibrar”, “Editar Timestamps”, “Grabar con Espacio” y “Calibrar letra” abren el estudio en el modo indicado.
+- `KaraokeStage` vuelve a ser solo reproducción y conserva únicamente las cuatro opciones de personalización del escenario (degradado, color de letra, barrido y animación).
+- “Calibrar letra”, “Editar Timestamps”, “Grabar con Espacio” y “Calibrar letra” del Editor abren el estudio en el modo indicado; el acceso desde el reproductor vive en **Herramientas**.
 - El modo incrustado y `isRecordingTapSync` se retiran.
 - La Opción B (conservar un modo rápido) queda descartada.
 
@@ -417,9 +417,9 @@ Mapeo aprobado de entradas:
 
 | Entrada | Modo del estudio |
 |---|---|
-| `KaraokeStage` “Calibrar” | Sincronizar si la letra no tiene tiempos; Ajuste fino si ya los tiene |
-| `PlayerView` “Editar Timestamps” | Ajuste fino |
-| `PlayerView` “Grabar con Espacio” | Sincronizar |
+| `PlayerView` → Herramientas → “Calibrar letra” | Texto si no hay letra; Sincronizar si no tiene tiempos; Ajuste fino si ya los tiene |
+| `PlayerView` “Editar Timestamps” | Ajuste fino (disponible también sin letra) |
+| `PlayerView` “Grabar con Espacio” | Sincronizar (disponible también sin letra) |
 | `MetadataEditor` “Calibrar letra” | Texto si no hay letra; Sincronizar si no tiene tiempos; Ajuste fino si ya los tiene |
 
 ## 12. Lo que queda al constructor

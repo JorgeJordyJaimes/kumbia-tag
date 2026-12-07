@@ -2,11 +2,11 @@
 
 > **Propósito:** Registrar formalmente las decisiones técnicas, de arquitectura y de diseño de producto tomadas en KumbiaTag, con su contexto, justificación y consecuencias.  
 > **Responde a:** ¿Por qué el sistema está construido así? ¿Qué alternativas se evaluaron y por qué se descartaron? ¿Qué decisiones están vigentes o reemplazadas?  
-> **Fuente principal de:** Registro de decisiones (`DEC-001` a `DEC-055`).  
+> **Fuente principal de:** Registro de decisiones (`DEC-001` a `DEC-056`).  
 > **No contiene (ver):** Arquitectura técnica del sistema → [03-arquitectura/arquitectura.md](./arquitectura.md); Requisitos del producto → [02-requisitos/requisitos.md](../02-requisitos/requisitos.md).  
 > **Depende de:** [03-arquitectura/arquitectura.md](./arquitectura.md).  
 > **Entregar a otra IA para:** Comprender el porqué detrás del código antes de proponer refactorizaciones o cambios estructurales que violen decisiones previas.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-12-06 · **Describe la versión:** v0.8.0 + cola desde el editor (sin publicar)
+> **Estado:** VIGENTE · **Última revisión:** 2026-12-06 · **Describe la versión:** v0.8.0 + reorganización del Karaoke (sin publicar)
 
 ---
 
@@ -430,6 +430,12 @@
 - **Contexto:** Al abrir el estudio desde el Editor con **Calibrar letra**, la cola mostraba solo la pista seleccionada, sin `Siguiente` ni `Anterior`. El Inspector pasaba `selectedPaths` a `openCalibration` y `buildCalibrationQueue` prioriza la selección sobre las pistas visibles; el propietario esperaba navegar por las demás pistas de la carpeta como al abrir desde el Reproductor.
 - **Decisión:** El botón del Inspector pasa `visiblePaths` (la carpeta/filtro visible) y `currentPath`, sin `selectedPaths`. La cola arranca en la pista seleccionada y `ensureCurrentTrackInQueue` la conserva si el filtro la dejara fuera. La prioridad selección → visibles → biblioteca se mantiene para los llamadores que sí quieren calibrar solo la selección.
 - **Consecuencias:** `Anterior`, `Siguiente` y `Guardar y siguiente` funcionan igual desde el Editor, el Reproductor y el Karaoke; la cola refleja la carpeta visible. La **prueba B se validó con éxito el 2026-12-06**: en la ventana independiente sonó la pista al abrir, al pasar a la siguiente y al volver a la anterior, con seek y sin errores de audio; el scope `asset`/respaldo cubre la carpeta. Sin cambios en las pruebas automáticas (32 archivos / 251 casos).
+
+### `DEC-056` - Reorganización del Karaoke y Acceso Universal al Estudio
+- **Fecha:** 2026-12-06 · **Estado:** `CONFIRMADA · IMPLEMENTADO`
+- **Contexto:** La pantalla del Karaoke tenía el botón de configuración en el extremo derecho, la **Cola** junto a **Herramientas** y un botón **Calibrar** en el escenario que solo aparecía con letra. Los accesos al estudio (`Editar Timestamps`, `Grabar con Espacio`, `Calibrar`) se deshabilitaban sin letra, obligando a escribir una palabra antes de abrir el estudio. El propietario quería una pantalla más limpia, la configuración a la izquierda, la Cola en otro sitio y poder escribir una letra desde cero en el estudio.
+- **Decisión:** El botón de configuración se mueve al inicio de la barra de pestañas (mismo componente, estilo e iconografía; el popover se abre hacia la derecha). La **Cola** se mueve junto al rótulo *Ficha Fonográfica* y el extremo derecho queda **solo** para **Herramientas**. Se retira **Calibrar** del escenario; en su lugar, el drawer **Herramientas** incorpora un botón **Calibrar letra** universal que abre el estudio en el modo automático (`Texto` sin letra, `Sincronizar` si es plana, `Ajuste fino` si ya está sincronizada). `Editar Timestamps` y `Grabar con Espacio` se habilitan también sin letra. La franja del escenario conserva solo las cuatro opciones de personalización: degradado, color de letra, barrido y animación.
+- **Consecuencias:** El estudio se abre con o sin letra y permite escribirla desde cero; no se exige ninguna palabra previa. La Cola y la configuración conservan su funcionamiento. El escenario queda más limpio y las herramientas secundarias quedan agrupadas. Requiere verificación manual de las nuevas posiciones y del acceso sin letra; las pruebas automáticas se mantienen en 32 archivos / 251 casos.
 
 ---
 
