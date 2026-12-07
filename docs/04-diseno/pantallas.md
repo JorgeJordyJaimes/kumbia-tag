@@ -16,7 +16,7 @@ La ventana de KumbiaTag se estructura verticalmente en cuatro estratos inmutable
 
 ```text
 ┌────────────────────────────────────────────────────────────────────────────────────────┐
-│  [⚙️ Config ⌄]  [ 📝 Editor ]   [ 🧭 Explorador ]   [ 🎧 Reproductor ]     6.863 pistas  [🌙] │ <- Renglón 1: Configuración, Pestañas Ampliadas y Tema
+│  [⚙️ Config ⌄]          [ 📝 Editor ]   [ 🧭 Explorador ]   [ 🎧 Reproductor ]         6.863 pistas  [🌙] │ <- Renglón 1: Configuración, Pestañas Centradas y Tema
 ├────────────────────────────────────────────────────────────────────────────────────────┤
 │  [📁] [🔄] | [☑️] [⬜] [🎛️] | [✨] [📈] [📊] [🎧 VDJ] | 📁 F:\Musica... [🔍 Buscar...]  │ <- Renglón 2: Barra de Acciones y Filtros
 ├────────────────────────────────────────────────────────────────────────────────────────┤
@@ -31,8 +31,8 @@ La ventana de KumbiaTag se estructura verticalmente en cuatro estratos inmutable
 
 ### 1.1. Cabecera Superior, Navegación Principal y Menú de Configuración
 - **Título de Ventana Limpio y Unificado:** La barra de título de la ventana nativa despliega exclusivamente el icono de vinilo y el texto `Kumbia Tag`, eliminando el subtítulo secundario `Modern Audio Tagger & DJ Analyzer` para una estética limpia y profesional idéntica a suites fonográficas como TagScanner.
-- **Pestañas de Navegación Ampliadas (Extremo Izquierdo):** Se eliminó la cápsula de marca duplicada del Renglón 1; el renglón inicia de forma inmediata a la izquierda con las pestañas principales (`Editor`, `Explorador`, `Reproductor`). Cuentan con un diseño visualmente más grande (`px-4 py-2 sm:px-5 sm:py-2`, tipografía `text-sm sm:text-[14px]` en negrita, iconos de 18-20 px y contenedor con relieve interior), otorgando máxima jerarquía y comodidad de clic.
-- **Menú Desplegable Popover de Configuración (`⚙️ Configuración ⌄`):** Botón ubicado **al inicio de la barra de pestañas**, a la izquierda de `Editor`; conserva tamaño, estilo e iconografía. El popover se abre hacia la derecha y centraliza las preferencias de pantalla, atajos y hardware:
+- **Pestañas de Navegación Centradas y Ampliadas:** el renglón usa tres columnas (Configuración a la izquierda, pestañas al centro, contador y tema a la derecha). Las pestañas principales (`Editor`, `Explorador`, `Reproductor`) quedan centradas en la barra y aumentan su tipografía a `text-[15px] sm:text-base` en negrita, con iconos de 18-20 px y contenedor con relieve interior.
+- **Menú Desplegable Popover de Configuración (`⚙️ Configuración ⌄`):** Botón ubicado en el **extremo izquierdo** de la fila; conserva tamaño, estilo e iconografía. El popover se abre hacia la derecha y centraliza las preferencias de pantalla, atajos y hardware:
   - *Modo Laptop (Compacto & Optimizado):* Aplica todas las reducciones para optimizar la experiencia en pantallas portátiles (13"–15"). Desactiva filtros pesados de desenfoque por software (`backdrop-blur`), reduce la carga de la GPU integrada a 60 FPS estables y calibra la escala y márgenes compactos.
   - *Modo Monitor (Escala Completa):* Escala amplia y holgada con efectos visuales completos y tipografías grandes para monitores de escritorio externos de 24"+.
   - *Modal de Reinicio Obligatorio:* Al alternar entre perfiles, la aplicación solicita confirmación y ejecuta el reinicio de la ventana (`window.location.reload()`) para reconfigurar el pipeline de renderizado y garantizar el máximo rendimiento desde el arranque.

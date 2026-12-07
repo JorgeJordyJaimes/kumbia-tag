@@ -319,9 +319,9 @@ export const HeaderToolbar: React.FC = () => {
         {/* =========================================================================
             RENGLÓN 1: HARDWARE OBSIDIAN APPSHELL — PESTAÑAS AMPLIADAS Y CONFIGURACIÓN
             ========================================================================= */}
-        <div className="bg-slate-50 dark:bg-[#0B0F12] border-b border-slate-200 dark:border-white/[0.08] px-3.5 py-1.5 flex items-center justify-between gap-3">
-          {/* Lado Izquierdo: Configuración + Pestañas Principales Visualmente Ampliadas */}
-          <div className="flex items-center gap-3">
+        <div className="bg-slate-50 dark:bg-[#0B0F12] border-b border-slate-200 dark:border-white/[0.08] px-3.5 py-1.5 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+          {/* Lado Izquierdo: Configuración */}
+          <div className="flex items-center justify-self-start">
             {/* Menú Desplegable de Configuraciones */}
             <SettingsMenu
               containerRef={settingsMenuRef}
@@ -331,12 +331,14 @@ export const HeaderToolbar: React.FC = () => {
               densityMode={densityMode}
               onRequestDensityChange={setRestartTargetMode}
             />
+          </div>
 
-            <nav className="flex items-center gap-1.5 bg-slate-200/80 dark:bg-[#070A0E] p-1 rounded-xl border border-slate-300/80 dark:border-white/[0.08] shadow-inner">
+          {/* Centro: Pestañas principales */}
+          <nav className="flex items-center justify-self-center gap-1.5 bg-slate-200/80 dark:bg-[#070A0E] p-1 rounded-xl border border-slate-300/80 dark:border-white/[0.08] shadow-inner">
               <button
                 type="button"
                 onClick={() => setActiveTab("editor")}
-                className={`px-4 py-2 sm:px-5 sm:py-2 rounded-lg text-sm sm:text-[14px] font-bold flex items-center gap-2 transition-all duration-75 active:translate-y-[1px] ${
+                className={`px-4 py-2 sm:px-5 sm:py-2 rounded-lg text-[15px] sm:text-base font-bold flex items-center gap-2 transition-all duration-75 active:translate-y-[1px] ${
                   activeTab === "editor"
                     ? "bg-white dark:bg-[#12181F] text-slate-900 dark:text-emerald-400 border border-slate-300 dark:border-emerald-500/50 shadow-md"
                     : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-300/50 dark:hover:bg-white/[0.06] font-semibold"
@@ -349,7 +351,7 @@ export const HeaderToolbar: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setActiveTab("explorer")}
-                className={`px-4 py-2 sm:px-5 sm:py-2 rounded-lg text-sm sm:text-[14px] font-bold flex items-center gap-2 transition-all duration-75 active:translate-y-[1px] ${
+                className={`px-4 py-2 sm:px-5 sm:py-2 rounded-lg text-[15px] sm:text-base font-bold flex items-center gap-2 transition-all duration-75 active:translate-y-[1px] ${
                   activeTab === "explorer"
                     ? "bg-white dark:bg-[#12181F] text-slate-900 dark:text-emerald-400 border border-slate-300 dark:border-emerald-500/50 shadow-md"
                     : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-300/50 dark:hover:bg-white/[0.06] font-semibold"
@@ -362,7 +364,7 @@ export const HeaderToolbar: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setActiveTab("player")}
-                className={`px-4 py-2 sm:px-5 sm:py-2 rounded-lg text-sm sm:text-[14px] font-bold flex items-center gap-2 transition-all duration-75 active:translate-y-[1px] ${
+                className={`px-4 py-2 sm:px-5 sm:py-2 rounded-lg text-[15px] sm:text-base font-bold flex items-center gap-2 transition-all duration-75 active:translate-y-[1px] ${
                   activeTab === "player"
                     ? "bg-white dark:bg-[#12181F] text-slate-900 dark:text-emerald-400 border border-slate-300 dark:border-emerald-500/50 shadow-md"
                     : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-300/50 dark:hover:bg-white/[0.06] font-semibold"
@@ -375,10 +377,9 @@ export const HeaderToolbar: React.FC = () => {
                 )}
               </button>
             </nav>
-          </div>
 
           {/* Lado Derecho: Contador Global y Selector de Tema */}
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2.5 justify-self-end">
             <div className="text-xs font-mono text-slate-500 dark:text-slate-400 px-1 hidden sm:block">
               <span className="text-slate-700 dark:text-slate-300 font-bold">{tracks.length.toLocaleString()}</span> pistas
             </div>
