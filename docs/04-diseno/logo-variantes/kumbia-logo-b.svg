@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="KumbiaTag, variante B: monograma K de surco">
+  <defs>
+    <linearGradient id="tileB" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0d1218"/>
+      <stop offset="1" stop-color="#050505"/>
+    </linearGradient>
+    <radialGradient id="discB" cx="38%" cy="30%" r="72%">
+      <stop offset="0" stop-color="#18222a"/>
+      <stop offset="0.64" stop-color="#0b0f12"/>
+      <stop offset="1" stop-color="#050505"/>
+    </radialGradient>
+    <linearGradient id="kGradB" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#a7f3d0"/>
+      <stop offset="0.35" stop-color="#34d399"/>
+      <stop offset="1" stop-color="#059669"/>
+    </linearGradient>
+    <filter id="glowB" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="16"/>
+    </filter>
+    <filter id="bevelB" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#000" flood-opacity="0.55"/>
+    </filter>
+  </defs>
+
+  <rect width="512" height="512" rx="112" fill="url(#tileB)"/>
+  <circle cx="256" cy="268" r="188" fill="#10b981" opacity="0.09" filter="url(#glowB)"/>
+
+  <circle cx="256" cy="270" r="160" fill="url(#discB)" stroke="#223039" stroke-width="2"/>
+  <g fill="none" stroke="#34d399" stroke-opacity="0.16">
+    <circle cx="256" cy="270" r="140" stroke-width="1.2"/>
+    <circle cx="256" cy="270" r="124" stroke-width="1"/>
+    <circle cx="256" cy="270" r="108" stroke-width="1"/>
+  </g>
+
+  <g filter="url(#bevelB)">
+    <path d="M 226 196 v 148" stroke="url(#kGradB)" stroke-width="28" stroke-linecap="round"/>
+    <path d="M 226 270 L 306 196" stroke="url(#kGradB)" stroke-width="28" stroke-linecap="round"/>
+    <path d="M 226 270 L 306 344" stroke="url(#kGradB)" stroke-width="28" stroke-linecap="round"/>
+  </g>
+
+  <g filter="url(#bevelB)">
+    <path d="M 316 128 h 46 a 11 11 0 0 1 11 11 v 28 l -17 17 h -40 a 11 11 0 0 1 -11 -11 v -34 a 11 11 0 0 1 11 -11 z" fill="#10b981"/>
+    <circle cx="350" cy="148" r="6" fill="#050505"/>
+    <path d="M 350 160 C 350 184 322 184 316 204" fill="none" stroke="#34d399" stroke-width="3" stroke-linecap="round" opacity="0.8"/>
+  </g>
+</svg>
