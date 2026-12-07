@@ -36,6 +36,7 @@ La ventana de KumbiaTag se estructura verticalmente en cuatro estratos inmutable
   - *Modo Laptop (Compacto & Optimizado):* Aplica todas las reducciones para optimizar la experiencia en pantallas portátiles (13"–15"). Desactiva filtros pesados de desenfoque por software (`backdrop-blur`), reduce la carga de la GPU integrada a 60 FPS estables y calibra la escala y márgenes compactos.
   - *Modo Monitor (Escala Completa):* Escala amplia y holgada con efectos visuales completos y tipografías grandes para monitores de escritorio externos de 24"+.
   - *Modal de Reinicio Obligatorio:* Al alternar entre perfiles, la aplicación solicita confirmación y ejecuta el reinicio de la ventana (`window.location.reload()`) para reconfigurar el pipeline de renderizado y garantizar el máximo rendimiento desde el arranque.
+  - *Atajos del Estudio (desplegable):* sección informativa dentro del popover con `F2`, `Ctrl+Espacio`, `Enter`, `Espacio`, `[`/`]`, `Shift+[`/`]`, `L`, `Ctrl+Z`/`Ctrl+Y`, `Ctrl+Enter`/`Ctrl+S` y `Esc`, para consultar el mapa sin abrir el estudio.
 
 ---
 

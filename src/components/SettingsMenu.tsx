@@ -1,6 +1,29 @@
 import React from "react";
-import { ChevronDown, Laptop, Monitor, Settings, SlidersHorizontal } from "lucide-react";
+import {
+  ChevronDown,
+  Keyboard,
+  Laptop,
+  Monitor,
+  Settings,
+  SlidersHorizontal,
+} from "lucide-react";
 import type { ScreenDensityMode } from "../stores/useSettingsStore";
+
+/** Atajos del estudio de calibración que se muestran en la configuración. */
+const CALIBRATION_SHORTCUTS: Array<{ keys: string; action: string }> = [
+  { keys: "F2 · Ctrl+Espacio", action: "Marcar el inicio de la línea" },
+  { keys: "Enter", action: "Confirmar el texto y avanzar" },
+  { keys: "Espacio", action: "Reproducir / pausar" },
+  { keys: "[ · ]", action: "−50 / +50 ms" },
+  { keys: "Shift + [ · ]", action: "−200 / +200 ms" },
+  { keys: "L", action: "Bucle del verso" },
+  { keys: "Ctrl+Z · Ctrl+Y", action: "Deshacer / rehacer" },
+  { keys: "Ctrl+Enter · Ctrl+S", action: "Guardar" },
+  { keys: "Esc", action: "Volver / cerrar" },
+];
+
+const KBD_CLASS =
+  "whitespace-nowrap rounded border border-slate-300 bg-white px-1 py-0.5 font-mono text-[9.5px] font-bold text-slate-700 shadow-sm dark:border-white/15 dark:bg-white/10 dark:text-slate-200";
 
 interface SettingsMenuProps {
   containerRef: React.RefObject<HTMLDivElement>;
@@ -50,7 +73,7 @@ export const SettingsMenu: React.FC<SettingsMenuProps> = ({
 
       {/* Popover Desplegable de Configuración */}
       {isOpen && (
-        <div className="absolute right-0 top-full mt-2 w-80 sm:w-96 rounded-2xl bg-white dark:bg-[#0E1318] border border-slate-200 dark:border-white/10 shadow-2xl p-4 z-50 animate-in fade-in zoom-in-95 duration-100">
+        <div className="absolute right-0 top-full mt-2 w-80 sm:w-96 max-h-[min(82vh,680px)] overflow-y-auto rounded-2xl bg-white dark:bg-[#0E1318] border border-slate-200 dark:border-white/10 shadow-2xl p-4 z-50 animate-in fade-in zoom-in-95 duration-100">
           {/* Cabecera del Menú */}
           <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-white/10 mb-3">
             <div className="flex items-center gap-2">
@@ -144,6 +167,30 @@ export const SettingsMenu: React.FC<SettingsMenuProps> = ({
               </div>
             </button>
           </div>
+
+          {/* Sección: Atajos del estudio de calibración */}
+          <details className="mt-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 dark:border-white/10 dark:bg-black/20">
+            <summary className="flex cursor-pointer select-none items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <Keyboard className="h-3.5 w-3.5" aria-hidden="true" />
+              Atajos del estudio
+            </summary>
+            <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-[10.5px]">
+              {CALIBRATION_SHORTCUTS.map((shortcut) => (
+                <React.Fragment key={shortcut.keys}>
+                  <dt>
+                    <kbd className={KBD_CLASS}>{shortcut.keys}</kbd>
+                  </dt>
+                  <dd className="text-slate-600 dark:text-slate-300">
+                    {shortcut.action}
+                  </dd>
+                </React.Fragment>
+              ))}
+            </dl>
+            <p className="mt-2 text-[9.5px] leading-snug text-slate-400 dark:text-slate-500">
+              Se aplican con el estudio de calibración abierto. En un campo de
+              texto, Espacio y los corchetes mantienen su función nativa.
+            </p>
+          </details>
 
           {/* Pie de Nota Informativa */}
           <div className="mt-3 pt-2.5 border-t border-slate-200 dark:border-white/10 flex items-center justify-between text-[10.5px] text-slate-500 dark:text-slate-400">

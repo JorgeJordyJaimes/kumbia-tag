@@ -389,7 +389,7 @@ La ventana independiente reutiliza `LyricsCalibrationWorkspace` y `useLyricsCali
 
 1. **Núcleo integrado:** extraer el workspace, el store de calibración y el servicio de guardado; lista editable, transporte, marcas, ajustes, cola, guardar; “Calibrar letra” abre la vista integrada. Retirar el modo de calibración incrustado de `KaraokeStage` y `isRecordingTapSync`. Pruebas unitarias y de componentes.
 2. **Ventana y segunda pantalla:** comando Rust, capabilities, sesión, eventos, audio propio, apertura en el monitor secundario, cierre y sincronización con la principal.
-3. **Pulido:** importar/exportar LRC, distribuir letras planas, undo/redo completo, borrador persistente, virtualización fina, ayuda de atajos y ajustes de densidad.
+3. **Pulido:** importar/exportar LRC, distribuir letras planas, undo/redo completo y ajustes finos de la interfaz. La ayuda de atajos ya vive en **Configuración → Atajos del estudio** (2026-12-06); el borrador persistente y la virtualización quedan descartados por ahora.
 
 ## 10. Decisiones tomadas
 
@@ -425,7 +425,6 @@ Mapeo aprobado de entradas:
 ## 12. Lo que queda al constructor
 
 - Retirar el modo incrustado y `isRecordingTapSync` sin dejar código muerto ni atajos huérfanos.
-- Ajustar la densidad visual y el tamaño de las filas con la biblioteca real.
-- Validar el mapa de atajos en Windows con teclado real.
-- Medido y validado el 2026-12-06: con 240 líneas, tras preservar la identidad de las líneas no editadas, teclear ronda **20–30 ms por pulsación sin tareas largas** en desarrollo y el propietario confirmó que no hay lag ni congelaciones; no hace falta virtualizar a ese tamaño. Revisar si se superan ~500 líneas.
-- Decidir si el borrador se persiste en `localStorage` o solo en memoria.
+- Atajos documentados en el desplegable **Configuración → Atajos del estudio** (2026-12-06); la comprobación física de todos los atajos en Windows queda opcional.
+- Medido y validado el 2026-12-06: con 240 líneas, tras preservar la identidad de las líneas no editadas, teclear ronda **20–30 ms por pulsación sin tareas largas** en desarrollo y el propietario confirmó que no hay lag ni congelaciones. La virtualización se descarta por ahora.
+- Decidido el 2026-12-06: el borrador se mantiene **solo en memoria**; cerrar sin guardar lo pierde (`TD-007`).

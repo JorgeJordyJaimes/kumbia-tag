@@ -30,6 +30,8 @@
 - **Cola desde el Editor:** `Calibrar letra` ya no limita la cola a la única pista seleccionada. Usa la **carpeta visible** y arranca en esa pista, de modo que `Anterior`/`Siguiente` y «Guardar y siguiente» funcionan igual que al abrir desde el Reproductor.
 - **Validación de la prueba de esfuerzo (2026-12-06):** con 240 líneas, el propietario confirmó tecleo fluido, sin lag, congelación ni errores; `Enter` avanza dentro del estudio y los marcados siguen funcionando con el audio. La prueba A queda validada.
 - **Validación del scope `asset` y de la cola (2026-12-06):** desde el Editor, `Calibrar letra` abre la carpeta visible en EN COLA; en la ventana independiente el audio suena al abrir, al pasar a la siguiente pista y al volver a la anterior, con seek. La prueba B queda validada.
+- **Ayuda de atajos en Configuración:** el popover de `⚙️ Configuración` incluye una sección desplegable **Atajos del estudio** con `F2`, `Ctrl+Espacio`, `Enter`, `Espacio`, `[`/`]`, `Shift+[`/`]`, `L`, `Ctrl+Z`/`Ctrl+Y`, `Ctrl+Enter`/`Ctrl+S` y `Esc`. No es un modal; se consulta sin abrir el estudio.
+- **Decisión del borrador (`TD-007`):** se mantiene **solo en memoria**. Si se cierra la aplicación sin guardar, el borrador se pierde; no se persiste en `localStorage`.
 - **Pruebas:** `calibrationUtils` cubre la derivación de inicios, el estiramiento de finales, los huecos grandes, la primera línea manual, los espacios de estrofa, la conversión de un espacio en marcador y la identidad de las líneas no editadas al teclear. Se añade `confirm.test.ts` para el diálogo asíncrono (navegador, Tauri y fallo). El bloque queda en **32 archivos y 251 casos** de frontend; Rust se mantiene en **36 casos**.
 
 ### 🎼 Calibración — Editor de LETRA en Vivo y Redistribución
