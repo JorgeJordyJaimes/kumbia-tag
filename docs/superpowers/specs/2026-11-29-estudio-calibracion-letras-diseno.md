@@ -192,6 +192,7 @@ La interacción principal combina el editor LETRA con la lista TIMESTAMPS:
 
 - **LETRA** muestra una línea por `LyricLine`. Al escribir, `mergeLyricsText` reconcilia el texto con las líneas existentes y conserva `time`, `endTime`, tipo y estrofa; la lista TIMESTAMPS se actualiza al instante.
 - `Enter` en LETRA inserta un salto de línea y crea la fila correspondiente en TIMESTAMPS. Los renglones vacíos se convierten en espacios `♪`/`♫`.
+- Pulsar el número, el estado o el hueco de una fila de TIMESTAMPS enfoca su campo de texto; los botones y chips conservan su interacción.
 - La línea donde está el cursor pasa a ser la línea activa: TIMESTAMPS la resalta en lima y los botones grandes/`F2` actúan sobre ella.
 - En el campo de texto de una fila de TIMESTAMPS, `Enter` confirma el texto y pasa el foco a la siguiente. **No pisa un tiempo existente.**
 - En modo **Sincronizar**, si la fila no tiene tiempo, `Enter` además marca el **inicio** con el tiempo actual y avanza. Si ya tiene tiempo, solo confirma el texto y avanza; para re-marcar el inicio se usa `F2`, `Ctrl+Espacio` o el botón `Inicio` de la fila.
@@ -211,6 +212,7 @@ La interacción principal combina el editor LETRA con la lista TIMESTAMPS:
 - `Ctrl+Z` / `Ctrl+Shift+Z`: deshacer/rehacer. Se guarda **un snapshot por acción discreta** (marcar, ajustar, insertar/eliminar, pegar/importar); el texto se agrupa por campo al salir o tras 500 ms de inactividad. Dentro de un input, `Ctrl+Z` es el undo nativo del texto; fuera del input, el de la sesión.
 - `[` / `]`: −50 / +50 ms; `Shift+[` / `Shift+]`: −200 / +200 ms.
 - `L`: loop del verso actual; `Esc`: salir del modo o cerrar con confirmación si hay cambios.
+- **Aislamiento modal:** mientras el estudio está abierto, los atajos globales de la ventana de fondo (la tabla del Editor, el `Espacio` de `App` y `Ctrl+F/O/Shift+C/V` de la barra) se ignoran. Un `Enter` perdido no puede reproducir la pista seleccionada en el reproductor principal.
 
 El modo **Texto** sirve para pegar, importar y corregir sin marcar. El modo **Sincronizar** sirve para tap con Espacio/F2. El modo **Ajuste fino** prioriza los chips de tiempo, los ±ms y el fin de verso. LETRA y TIMESTAMPS comparten la misma lista; no hay que cambiar de pantalla ni hay dos borradores. El flujo **solo finales** tampoco depende del modo: se marca el final de cada verso con el botón grande y después se pulsa `Cerrar huecos` para derivar los inicios.
 
@@ -424,6 +426,6 @@ Mapeo aprobado de entradas:
 - Retirar el modo incrustado y `isRecordingTapSync` sin dejar código muerto ni atajos huérfanos.
 - Ajustar la densidad visual y el tamaño de las filas con la biblioteca real.
 - Validar el mapa de atajos en Windows con teclado real.
-- Medir el costo de renderizar una letra de 200+ líneas y virtualizar si hace falta.
+- Medido el 2026-12-06: con 240 líneas, tras preservar la identidad de las líneas no editadas, teclear ronda **20–30 ms por pulsación sin tareas largas** en desarrollo; no hace falta virtualizar a ese tamaño. Revisar si se superan ~500 líneas.
 - Decidir si el borrador se persiste en `localStorage` o solo en memoria.
 - Confirmar que el scope `asset` de la app cubre la ventana nueva o, si no, usar el respaldo binario.

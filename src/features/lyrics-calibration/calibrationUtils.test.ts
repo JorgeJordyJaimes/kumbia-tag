@@ -303,6 +303,15 @@ describe("calibrationUtils", () => {
     expect(next[1]).toMatchObject({ time: -1, kind: "note" });
   });
 
+  it("conserva la identidad de las líneas no editadas al teclear", () => {
+    const original = [line(1, "A"), line(2, "B"), line(3, "C")];
+    const next = updateLineText(original, 1, "B2");
+    expect(next[0]).toBe(original[0]);
+    expect(next[2]).toBe(original[2]);
+    expect(next[1]).not.toBe(original[1]);
+    expect(next[1].text).toBe("B2");
+  });
+
   it("inserta un marcador justo debajo sin asignarle tiempo", () => {
     const original = [line(1, "A"), line(2, "B")];
     const next = insertMarkerAfter(original, 0, "instrumental");

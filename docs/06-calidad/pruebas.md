@@ -37,7 +37,7 @@ cargo check --manifest-path src-tauri/Cargo.toml
   npm run test:watch
   ```
   Cubre `lib/multiValue`, `lib/pathMatch`, `lib/confirm`, `explorer/grouping`, `explorer/facets`, `explorer/libraryStats`, `explorer/entityAffinity`, `track-table/grouping`, `inspector/fieldUtils`, `player/karaokeUtils`, `player/stanzaUtils`, `player/noteAnimation`, `player/auroraEnergy`, `lib/format`, `services/artistPortrait`, `services/byteLruCache`, `services/lyricsService`, `services/lyricsPersistence`, `services/audioSource`, `discrepancy-analyzer/mikCommentCleaner`, `tag-clipboard/tagClipboardUtils`, `tag-clipboard/clipboardLimits`, `stores/usePlayerStore.security`, `stores/useLyricsCalibrationStore`, `lyrics-calibration/calibrationUtils`, `lyrics-calibration/calibrationQueue`, `lyrics-calibration/calibrationKeyboard`, `lyrics-calibration/calibrationEvents`, `lyrics-calibration/focusTrap`, `lyrics-calibration/openCalibration` y `services/kumbiaSoundExport`.
-  **Estado actual:** 32 archivos, 250 casos.
+  **Estado actual:** 32 archivos, 251 casos.
 - **Backend (Rust):**
   ```powershell
   cargo test --manifest-path src-tauri/Cargo.toml
@@ -69,6 +69,8 @@ Las recetas de la sección 2 siguen siendo obligatorias para todo cambio visual,
 > **Resultado de la última verificación manual (2026-12-06):** el propietario validó en su PC de dos pantallas el flujo completo de la **Ventana de Calibración / Segunda Pantalla**: apertura maximizada en el monitor secundario, una sola sesión sin doble audio, guardado de una letra parcialmente sincronizada (inicios, finales y líneas sin tiempo), inserción de `♪`/`♫` sin hora en el mismo renglón, reapertura con los tiempos recuperados y cierre con retorno del foco a la ventana principal. También validó **desconectar el monitor** con la ventana abierta: la ventana vuelve a la pantalla encendida, la música sigue y el borrador no se pierde.
 
 > **Incidencias de la ronda de brechas (2026-12-06):** pasaron el **Inspector con cambios sin guardar** y el **guardado en tag + Inspector**. La confirmación de **cambios sin guardar** falló inicialmente: al pulsar **Cancelar** en la cola o en **Volver**, la pista cambiaba o el estudio se cerraba porque el plugin de diálogo sustituye `window.confirm` por una promesa. Se corrigió con `confirmAction` asíncrono (`DEC-053`) y se revalidó con éxito: **Seguir aquí / Seguir editando** conserva la pista y el borrador; **Descartar y cambiar / Descartar y cerrar** avanza o cierra sin guardar.
+
+> **Prueba de esfuerzo de 240 líneas (2026-12-06):** teclear en TIMESTAMPS generaba tareas de ~100 ms por pulsación y, si el foco se perdía, `Enter` llegaba a la tabla de fondo y reproducía la pista seleccionada; el estudio podía quedar sin audio. Se corrigió preservando la identidad de las líneas no editadas, enfocando el texto al pulsar la fila y aislando los atajos de fondo (`DEC-054`). Medición posterior en desarrollo: **20–30 ms por pulsación, sin tareas largas**. Queda pendiente revalidar la prueba A en la app.
 
 ---
 

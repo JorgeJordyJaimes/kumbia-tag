@@ -29,6 +29,7 @@ import {
 import { useLibraryStore } from "../stores/useLibraryStore";
 import { useNavigationStore } from "../stores/useNavigationStore";
 import { usePlayerStore } from "../stores/usePlayerStore";
+import { useLyricsCalibrationStore } from "../stores/useLyricsCalibrationStore";
 import { useSettingsStore, ScreenDensityMode } from "../stores/useSettingsStore";
 import { useFileSystem } from "../hooks/useFileSystem";
 import { ConfirmModal } from "./ConfirmModal";
@@ -186,6 +187,10 @@ export const HeaderToolbar: React.FC = () => {
   // Global hotkeys (Ctrl+F, Ctrl+O, Ctrl+Shift+C, Ctrl+Shift+V)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      // El estudio de calibración es modal: no debe abrir buscador, carpeta ni
+      // modales de etiquetas de la ventana de fondo.
+      if (useLyricsCalibrationStore.getState().isOpen) return;
+
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f") {
         e.preventDefault();
         searchInputRef.current?.focus();

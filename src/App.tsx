@@ -16,6 +16,7 @@ import { useTaskQueueStore } from "./stores/useTaskQueueStore";
 import { useNavigationStore } from "./stores/useNavigationStore";
 import { useThemeStore } from "./stores/useThemeStore";
 import { usePlayerStore } from "./stores/usePlayerStore";
+import { useLyricsCalibrationStore } from "./stores/useLyricsCalibrationStore";
 import { useTauriEvent } from "./hooks/useTauriEvent";
 import { IPC_EVENTS } from "./lib/ipc";
 import { emitCalibrationSaved } from "./features/lyrics-calibration/calibrationEvents";
@@ -43,6 +44,8 @@ export function App() {
   // Global Spacebar shortcut to Play/Pause when not focused on an input
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (useLyricsCalibrationStore.getState().isOpen) return;
+
       if (e.code === "Space") {
         if (e.defaultPrevented) {
           return;

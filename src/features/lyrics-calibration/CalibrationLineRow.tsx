@@ -1,5 +1,8 @@
 import { memo, useCallback, useEffect, useRef, useState } from "react";
-import type { KeyboardEvent as ReactKeyboardEvent } from "react";
+import type {
+  KeyboardEvent as ReactKeyboardEvent,
+  MouseEvent as ReactMouseEvent,
+} from "react";
 import { Eraser, Flag, Minus, Music, Play, Plus, StickyNote, Tag, Trash2 } from "lucide-react";
 import type { LyricLine, LyricLineKind } from "../../services/lyricsService";
 import { useLyricsCalibrationStore } from "../../stores/useLyricsCalibrationStore";
@@ -76,6 +79,7 @@ export const CalibrationLineRow = memo(function CalibrationLineRow({
   const removeLine = useLyricsCalibrationStore((s) => s.removeLine);
 
   const rowRef = useRef<HTMLLIElement | null>(null);
+  const textInputRef = useRef<HTMLInputElement | null>(null);
   const timeInputRef = useRef<HTMLInputElement | null>(null);
   const [editingTime, setEditingTime] = useState<"start" | "end" | null>(null);
   const [timeDraft, setTimeDraft] = useState("");
@@ -90,6 +94,22 @@ export const CalibrationLineRow = memo(function CalibrationLineRow({
   const selectThisLine = useCallback(() => {
     if (!isActive) onSelect(index);
   }, [index, isActive, onSelect]);
+
+  /**
+   * Al pulsar la fila (número, estado o hueco), el foco entra en su texto para
+   * poder escribir sin apuntar a la caja exacta. Los botones y chips conservan
+   * su propia interacción.
+   */
+  const handleRowMouseDown = useCallback(
+    (event: ReactMouseEvent<HTMLLIElement>) => {
+      selectThisLine();
+      const target = event.target as HTMLElement;
+      if (target.closest("button, input, select, textarea, a, [role='button']")) return;
+      event.preventDefault();
+      textInputRef.current?.focus();
+    },
+    [selectThisLine]
+  );
 
   // --- Edición del texto ---------------------------------------------------
 
@@ -328,7 +348,7 @@ export const CalibrationLineRow = memo(function CalibrationLineRow({
       ref={rowRef}
       data-calibration-line={index}
       aria-current={isActive ? "true" : undefined}
-      onMouseDown={selectThisLine}
+      onMouseDown={handleRowMouseDown}
       className={`rounded-lg border px-2 py-1.5 transition ${
         isActive
           ? ACTIVE_TIMESTAMP_ROW
@@ -367,6 +387,7 @@ export const CalibrationLineRow = memo(function CalibrationLineRow({
         </span>
 
         <input
+          ref={textInputRef}
           type="text"
           data-calibration-text="true"
           value={line.text}

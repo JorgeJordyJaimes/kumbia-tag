@@ -116,7 +116,9 @@ export function updateLineText(
   text: string
 ): LyricLine[] {
   return lines.map((line, i) => {
-    if (i !== index || line.text === text) return { ...line };
+    // Las líneas ajenas conservan su identidad para que las filas memoizadas no
+    // se vuelvan a renderizar en cada pulsación (clave con letras largas).
+    if (i !== index || line.text === text) return line;
 
     const next: LyricLine = { ...line, text };
     const kind = lyricKindForText(text, line);

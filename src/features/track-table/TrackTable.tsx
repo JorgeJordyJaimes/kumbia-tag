@@ -17,6 +17,7 @@ import {
 import { useLibraryStore, isTrackMatchingFilters } from "../../stores/useLibraryStore";
 import { useTaskQueueStore } from "../../stores/useTaskQueueStore";
 import { usePlayerStore } from "../../stores/usePlayerStore";
+import { useLyricsCalibrationStore } from "../../stores/useLyricsCalibrationStore";
 import {
   columns,
   DEFAULT_COLUMN_KEYS,
@@ -779,6 +780,10 @@ export const TrackTable: React.FC = () => {
   // Navegación por teclado con flechas Arriba/Abajo para moverse por canciones
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      // El estudio de calibración es un overlay modal: sus teclas no deben
+      // navegar ni reproducir la tabla de fondo.
+      if (useLyricsCalibrationStore.getState().isOpen) return;
+
       const target = e.target as HTMLElement | null;
       if (
         target &&
