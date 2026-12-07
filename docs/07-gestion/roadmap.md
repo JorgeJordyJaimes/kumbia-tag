@@ -58,18 +58,19 @@
 - [-] **Control de Pitch / Velocidad Fina:** descartado por el propietario el 2026-12-06. No se implementará el ajuste fino de velocidad.
 - [x] **Refinamiento de Filtros Facetados:** filtros combinables de género, década y sello con conteos contextuales en el Explorador; estado de sesión y limpieza global. Ver [`backlog-producto.md`](./backlog-producto.md).
 
-> **Cierre de alcance (2026-12-06):** el propietario descartó reverb, pitch y las mediciones/validaciones de rendimiento pendientes. El Hito 2 queda cerrado funcionalmente. Lo que sigue es el instalador (Hito 3, diferido) y la investigación de la red neuronal (backlog #6), que no bloquea el uso diario.
+> **Cierre de alcance (2026-12-06):** el propietario descartó reverb, pitch y las mediciones/validaciones de rendimiento pendientes. El Hito 2 queda cerrado funcionalmente. El **instalador NSIS de v0.9.0 quedó generado**; sigue la investigación de la red neuronal (backlog #6), que no bloquea el uso diario.
 
 ---
 
-## 4. 📦 Hito 3: Instalador Asistido NSIS y Auto-Detección de Hardware (DIFERIDO)
+## 4. 📦 Hito 3: Instalador NSIS y Auto-Detección de Hardware (IMPLEMENTADO v0.9.0)
 
-> **Decisión tomada:** NSIS, sin firma de código, para uso personal y distribución reducida. Se implementará **solo cuando el propietario considere la aplicación “terminada”** ([`DEC-019`](../03-arquitectura/decisiones.md)).
+> **Decisión tomada:** NSIS, sin firma de código, para uso personal. El instalador de v0.9.0 se generó con instalación por usuario, idioma español y accesos directos. Ver [`DEC-019`](../03-arquitectura/decisiones.md).
 
-- [ ] **Setup Wizard NSIS en Español:** Asistente de instalación interactivo con pasos de bienvenida, ruta, detección de hardware, perfil y accesos directos.
-- [ ] **Auto-Detección Silenciosa de Hardware en Instalador:** Detección de núcleos de CPU y memoria RAM durante la instalación, asignando el perfil óptimo (`FULL`, `REDUCED` o `MIN`) sin botones invasivos en la interfaz.
-- [ ] **Configuración de Iconos y Rutas de Sistema:** Registro de accesos directos y configuración inicial de bibliotecas.
-- [ ] **Manejo de SmartScreen:** Documentar la advertencia de “editor desconocido” y las instrucciones de instalación sin firma.
+- [x] **Setup Wizard NSIS en Español:** asistente estándar de NSIS, instalación por usuario y acceso directo en el menú Inicio.
+- [ ] **Auto-Detección Silenciosa de Hardware en Instalador:** queda como evolución futura; la app ya elige Laptop/Monitor en runtime y lo persiste.
+- [x] **Configuración de Iconos y Rutas de Sistema:** icono actual de la app, accesos directos y carpeta `KumbiaTag` en el menú Inicio.
+- [x] **Manejo de SmartScreen:** documentado en `despliegue.md` y el README; el instalador no está firmado.
+- **Salida:** `src-tauri/target/release/bundle/nsis/KumbiaTag_0.9.0_x64-setup.exe` (3.84 MiB).
 
 ---
 

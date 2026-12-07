@@ -14,6 +14,14 @@
 
 ## [0.9.0] - 2026-12-06
 
+### 📦 Instalador NSIS v0.9.0
+
+- **Bundle activo:** `bundle.active: true`, `targets: ["nsis"]`, `productName: "KumbiaTag"` y `mainBinaryName: "kumbia-tag"`.
+- **Instalación:** por usuario (`currentUser`), en español, con acceso directo en la carpeta `KumbiaTag` del menú Inicio. Sin firma de código: SmartScreen puede avisar de «editor desconocido».
+- **Salida:** `src-tauri/target/release/bundle/nsis/KumbiaTag_0.9.0_x64-setup.exe` (3.84 MiB).
+- **Icono:** se mantiene el icono actual de vinilo y onda; el logo nuevo queda para una próxima actualización.
+- **WebView2:** bootstrapper por defecto; si falta el runtime, el instalador lo descarga.
+
 ### 🧹 Retiro del Analizador de BPM por DSP
 
 - **Fuera el cálculo interno:** se eliminan `AnalyzerModal`, `StatusIndicator` y `useTaskQueueStore` del frontend. El botón de análisis del escenario, la barra de herramientas y el enlace «Analizar BPM» del reproductor desaparecen.

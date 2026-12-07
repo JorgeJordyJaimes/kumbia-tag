@@ -3,7 +3,7 @@ name = "kumbia-tag"
 version = "0.9.0"
 default-run = "kumbia-tag"
 description = "Modern Audio Tagger & DJ Analyzer (MATA)"
-authors = ["you"]
+authors = ["Jorge Jordy Jaimes"]
 edition = "2021"
 
 [lib]

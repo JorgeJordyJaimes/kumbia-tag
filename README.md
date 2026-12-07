@@ -8,7 +8,7 @@
 ## ⚡ Stack Tecnológico
 
 * **Backend / Núcleo Nativo:** [Rust](https://www.rust-lang.org/) + [Tauri v2](https://v2.tauri.app/) (Concurrencia multihilo con Tokio y Rayon).
-* **Decodificación & DSP:** `symphonia` (PCM f32), `rustfft` (Spectral Flux y autocorrelación de BPM).
+* **Lectura de audio:** `symphonia` (metadatos y decodificación de soporte).
 * **Etiquetado Universal:** `id3`, `metaflac`, `mp4ameta`, compatibilidad ASF/WMA.
 * **Frontend:** [React 18.3](https://react.dev/) + [TypeScript](https://www.typescriptlang.org/) + [Tailwind CSS](https://tailwindcss.com/) + [Zustand](https://zustand-demo.pmnd.rs/).
 * **Virtualización UI:** `@tanstack/react-virtual` (soporte de más de 50.000 pistas a 60 FPS sin congelamientos).
@@ -51,6 +51,12 @@ npm run tauri dev
 # Modo Previsualización Web Rápida (Vite Dev Server)
 npm run dev
 ```
+
+### Instalador de Windows
+```powershell
+npm run tauri build
+```
+Genera el instalador NSIS en `src-tauri/target/release/bundle/nsis/` (por ejemplo, `KumbiaTag_0.9.0_x64-setup.exe`). Es una instalación **por usuario**, en español y **sin firma de código**: Windows SmartScreen puede mostrar el aviso de «editor desconocido» la primera vez.
 
 ---
 

@@ -157,11 +157,11 @@
 
 ---
 
-### `DEC-019` — Instalador NSIS sin Firma, Diferido
-- **Fecha:** 2026-11-21 · **Estado:** `CONFIRMADA · DIFERIDO`
+### `DEC-019` — Instalador NSIS sin Firma, Implementado
+- **Fecha:** 2026-11-21 · **Estado:** `CONFIRMADA · IMPLEMENTADO` (v0.9.0)
 - **Contexto:** El propietario distribuirá la aplicación de forma personal y a un círculo reducido de amigos, sin fines de lucro y sin presupuesto para firma de código.
-- **Decisión:** Usar **NSIS** con asistente en español y detección de hardware (`FULL`/`REDUCED`/`MIN`), sin firma digital. No se generará instalador hasta que el propietario considere la aplicación “terminada”.
-- **Consecuencias:** `PEND-001` queda decidido pero diferido. Windows SmartScreen mostrará advertencias al instalar; se documentará en `despliegue.md`. `bundle.active` permanece en `false`.
+- **Decisión:** Usar **NSIS** con asistente en español, instalación por usuario, sin firma digital. El instalador se genera con `bundle.active: true`, `targets: ["nsis"]`, `productName: "KumbiaTag"` y `mainBinaryName: "kumbia-tag"`. La auto-detección de hardware/perfil dentro del instalador no se implementó: la app elige el perfil Laptop/Monitor en runtime.
+- **Consecuencias:** El instalador de v0.9.0 queda en `src-tauri/target/release/bundle/nsis/KumbiaTag_0.9.0_x64-setup.exe` (3.84 MiB). Windows SmartScreen mostrará la advertencia de «editor desconocido»; se documenta en `despliegue.md`. La auto-detección de hardware en el instalador queda como evolución futura.
 
 ---
 

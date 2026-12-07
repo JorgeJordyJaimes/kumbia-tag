@@ -12,17 +12,23 @@
 
 ## 1. 📦 Estado Actual y Decisión de Empaquetado
 
-- **Fase de Desarrollo Activa:** La aplicación se ejecuta y prueba mediante `npm run tauri dev`.
-- **Formato decidido:** **NSIS** (`.exe` con asistente gráfico), no MSI. Ver [`DEC-019`](../03-arquitectura/decisiones.md).
-- **Firma de código:** **no se firmará**. Es un proyecto open source sin fines de lucro, distribuido a título personal y a un círculo reducido de amigos.
-- **Consecuencia de no firmar:** Windows SmartScreen mostrará una advertencia de “editor desconocido” la primera vez. Se documentará en las instrucciones de instalación; no se promete una experiencia silenciosa.
-- **Momento de implementación:** **diferido** hasta que el propietario considere que la aplicación está “terminada”. `bundle.active` permanece en `false` y no se genera instalador todavía.
+- **Estado:** Instalador **NSIS generado para v0.9.0**.
+- **Formato:** **NSIS** (`.exe` con asistente gráfico), no MSI. Ver [`DEC-019`](../03-arquitectura/decisiones.md).
+- **Configuración:** `bundle.active: true`, `targets: ["nsis"]`, `productName: "KumbiaTag"`, `mainBinaryName: "kumbia-tag"`, `installMode: currentUser`, `languages: ["Spanish"]`, `startMenuFolder: "KumbiaTag"`.
+- **Build:** `npm run tauri build`.
+- **Salida:** `src-tauri/target/release/bundle/nsis/KumbiaTag_0.9.0_x64-setup.exe` (3.84 MiB).
+- **Firma de código:** **no se firmará**. Es un proyecto personal sin fines de lucro.
+- **Consecuencia de no firmar:** Windows SmartScreen mostrará una advertencia de “editor desconocido” la primera vez. Se documenta en las instrucciones de instalación; no se promete una experiencia silenciosa.
+- **WebView2:** el instalador usa el bootstrapper por defecto; si el runtime falta, lo descarga.
+- **Identificador:** `com.kumbiatag.app`. Tauri avisa que termina en `.app` (solo relevante para macOS); se mantiene para conservar los datos y la configuración de la app.
 
 ---
 
 ## 2. 🧙‍♂️ Especificación del Instalador NSIS (Setup Wizard)
 
-El objetivo es un **asistente de instalación nativo, ligero y en español** con los siguientes pasos:
+El instalador actual usa el **asistente estándar de NSIS**: bienvenida, ruta de instalación, copia de archivos y accesos directos. La auto-detección de hardware/perfil descrita más abajo queda como **evolución futura**; hoy la app elige el perfil Laptop/Monitor en runtime y lo persiste.
+
+**Futuro (no implementado en v0.9.0):**
 
 ```mermaid
 flowchart LR
