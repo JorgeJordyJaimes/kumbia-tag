@@ -660,3 +660,13 @@ html[data-fx="min"] * {
     animation: none !important;
   }
 }
+
+/*
+ * Estudio de calibración: las filas fuera del viewport no se maquetan ni se
+ * pintan. Mantiene el tecleo fluido con letras de 500-1000 líneas sin quitar
+ * las filas del DOM ni alterar la navegación por teclado.
+ */
+[data-calibration-line] {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 58px;
+}

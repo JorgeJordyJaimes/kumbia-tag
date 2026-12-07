@@ -2,7 +2,7 @@
 
 > **Propósito:** Registrar formalmente las decisiones técnicas, de arquitectura y de diseño de producto tomadas en KumbiaTag, con su contexto, justificación y consecuencias.  
 > **Responde a:** ¿Por qué el sistema está construido así? ¿Qué alternativas se evaluaron y por qué se descartaron? ¿Qué decisiones están vigentes o reemplazadas?  
-> **Fuente principal de:** Registro de decisiones (`DEC-001` a `DEC-057`).  
+> **Fuente principal de:** Registro de decisiones (`DEC-001` a `DEC-058`).  
 > **No contiene (ver):** Arquitectura técnica del sistema → [03-arquitectura/arquitectura.md](./arquitectura.md); Requisitos del producto → [02-requisitos/requisitos.md](../02-requisitos/requisitos.md).  
 > **Depende de:** [03-arquitectura/arquitectura.md](./arquitectura.md).  
 > **Entregar a otra IA para:** Comprender el porqué detrás del código antes de proponer refactorizaciones o cambios estructurales que violen decisiones previas.  
@@ -442,6 +442,12 @@
 - **Contexto:** El propietario usa VirtualDJ y Mixed In Key Pro para el tempo y la tonalidad. Mantener un analizador DSP interno duplicaba esa función, añadía dependencias (`rustfft`, hilos de análisis) y ocupaba un botón y un modal en la interfaz.
 - **Decisión:** Se elimina el analizador de BPM/tonalidad por DSP: `AnalyzerModal`, `StatusIndicator`, `useTaskQueueStore`, los comandos `analyze_batch`/`analyze_audio_features`/`cancel_analysis`, el `DspJobRunner`, `infrastructure/dsp`, las métricas `DspPerfMetrics`/`last_dsp` y las dependencias `rustfft` y `crossbeam-channel`. Se conservan el metadato `BPM`, la columna, el filtro, la edición manual y la importación desde VirtualDJ/Mixed In Key. El botón de análisis del reproductor y la barra desaparecen.
 - **Consecuencias:** La app deja de calcular tempo y tonalidad propios; esos valores llegan desde VirtualDJ/MIK o se editan a mano. Se reduce superficie, dependencias y un proceso que competía por CPU. El dominio `Bpm` se mantiene para validar el metadato. Las pruebas Rust bajan de 36 a 34 casos; las de frontend se mantienen en 32 archivos / 251 casos. Se publica como **v0.9.0**.
+
+### `DEC-058` - Letras de 500-1000 Líneas con `content-visibility`
+- **Fecha:** 2026-12-06 · **Estado:** `CONFIRMADA · IMPLEMENTADO`
+- **Contexto:** El propietario tiene parrandas y pegaditos de hasta 15 minutos que pueden superar las 500 o 1000 líneas. En desarrollo, teclear en TIMESTAMPS con 500 líneas costaba 48-65 ms por pulsación y con 1000 llegaba a 85-129 ms, con tareas largas y sensación de lag. Las filas fuera del viewport se maquetaban y pintaban sin necesidad.
+- **Decisión:** Se aplica `content-visibility: auto` y `contain-intrinsic-size: auto 58px` a `[data-calibration-line]` en `index.css`. Las filas siguen en el DOM y el store no cambia; el navegador omite maquetación y pintura de las que están fuera del viewport y las materializa al acercarse. No se virtualiza la lista en esta fase.
+- **Consecuencias:** Medición en desarrollo: **500 líneas** abren en ~388 ms y teclean en 11-32 ms; **1000 líneas** abren en ~648 ms y teclean en 19-44 ms, **sin tareas largas**. El desplazamiento, el foco y la navegación por teclado se conservan. Si en el futuro aparecen filas de altura muy variable o más de ~1500 líneas, se reevalúa la virtualización. Las pruebas automáticas no cambian (32 archivos / 251 casos; Rust 34).
 
 ---
 
