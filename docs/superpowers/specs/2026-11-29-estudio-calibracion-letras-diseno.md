@@ -426,6 +426,6 @@ Mapeo aprobado de entradas:
 - Retirar el modo incrustado y `isRecordingTapSync` sin dejar código muerto ni atajos huérfanos.
 - Ajustar la densidad visual y el tamaño de las filas con la biblioteca real.
 - Validar el mapa de atajos en Windows con teclado real.
-- Medido el 2026-12-06: con 240 líneas, tras preservar la identidad de las líneas no editadas, teclear ronda **20–30 ms por pulsación sin tareas largas** en desarrollo; no hace falta virtualizar a ese tamaño. Revisar si se superan ~500 líneas.
+- Medido y validado el 2026-12-06: con 240 líneas, tras preservar la identidad de las líneas no editadas, teclear ronda **20–30 ms por pulsación sin tareas largas** en desarrollo y el propietario confirmó que no hay lag ni congelaciones; no hace falta virtualizar a ese tamaño. Revisar si se superan ~500 líneas.
 - Decidir si el borrador se persiste en `localStorage` o solo en memoria.
 - Confirmar que el scope `asset` de la app cubre la ventana nueva o, si no, usar el respaldo binario.
