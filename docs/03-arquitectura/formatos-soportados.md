@@ -6,7 +6,7 @@
 > **No contiene (ver):** Mapeo de campos por etiqueta → [03-arquitectura/modelo-de-datos.md](./modelo-de-datos.md); Arquitectura del motor de audio → [03-arquitectura/arquitectura.md](./arquitectura.md).  
 > **Depende de:** [03-arquitectura/modelo-de-datos.md](./modelo-de-datos.md).  
 > **Entregar a otra IA para:** Evaluar la compatibilidad de una colección, agregar un nuevo códec o depurar errores de lectura de cabeceras.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.8.0
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.9.0
 
 ---
 
@@ -14,14 +14,14 @@
 
 La siguiente matriz describe el comportamiento **verificado en código** a través de `TagRepositoryRegistry` (`src-tauri/src/infrastructure/tags/mod.rs`) y de la allowlist de seguridad (`src-tauri/src/infrastructure/fs/security.rs`).
 
-| Extensión | Contenedor | Lectura de tags | Escritura de tags | Carátula (lectura/escritura) | DSP (symphonia `all`) | Adaptador | Observaciones |
-| :--- | :--- | :---: | :---: | :---: | :---: | :--- | :--- |
-| **`.mp3`** | MPEG-1/2 Layer III | ✔ ID3v2 | ✔ ID3v2 | ✔ / ✔ (APIC) | ✔ | `id3` 1.16 | Formato de referencia. Letras en `USLT` + `SYLT`. |
-| **`.flac`** | Free Lossless Audio Codec | ✔ Vorbis Comments | ✔ Vorbis Comments | ✔ / ✔ | ✔ | `metaflac` 0.2 | Letras en `LYRICS`. Preserva bloques de audio. |
-| **`.wav` / `.wave`** | Waveform PCM | ✔ chunk ID3 | ✔ chunk ID3 | ✔ / ✔ | ✔ | `id3` 1.16 | El chunk ID3 se añade al RIFF. |
-| **`.aiff` / `.aif`** | Audio Interchange File Format | ✔ chunk ID3 | ✔ chunk ID3 | ✔ / ✔ | ✔ | `id3` 1.16 | Mismo adaptador que MP3/WAV. |
-| **`.m4a` / `.mp4` / `.aac`** | MPEG-4 Part 14 | ✔ átomos MP4 | ✔ átomos MP4 | ✔ / ✔ | ✔ | `mp4ameta` 0.12 | Campos fonográficos en `----:com.apple.iTunes:*`. |
-| **`.wma` / `.asf`** | Windows Media / ASF | ✔ básico | ✔ básico | ✔ / ✔ (ID3 embebido) | ⚠️ no verificado | Adaptador ASF/WMA propio | **Soporte básico oficial.** Escribe título, artista, álbum, artista del álbum, año, género, BPM, tono, comentario, letra, catálogo y carátula. No escribe campos fonográficos, discos ni letras estructuradas. El inspector deshabilita la pestaña **Avanzadas** para estos formatos. |
+| Extensión | Contenedor | Lectura de tags | Escritura de tags | Carátula (lectura/escritura) | Adaptador | Observaciones |
+| :--- | :--- | :---: | :---: | :---: | :--- | :--- |
+| **`.mp3`** | MPEG-1/2 Layer III | ✔ ID3v2 | ✔ ID3v2 | ✔ / ✔ (APIC) | `id3` 1.16 | Formato de referencia. Letras en `USLT` + `SYLT`. |
+| **`.flac`** | Free Lossless Audio Codec | ✔ Vorbis Comments | ✔ Vorbis Comments | ✔ / ✔ | `metaflac` 0.2 | Letras en `LYRICS`. Preserva bloques de audio. |
+| **`.wav` / `.wave`** | Waveform PCM | ✔ chunk ID3 | ✔ chunk ID3 | ✔ / ✔ | `id3` 1.16 | El chunk ID3 se añade al RIFF. |
+| **`.aiff` / `.aif`** | Audio Interchange File Format | ✔ chunk ID3 | ✔ chunk ID3 | ✔ / ✔ | `id3` 1.16 | Mismo adaptador que MP3/WAV. |
+| **`.m4a` / `.mp4` / `.aac`** | MPEG-4 Part 14 | ✔ átomos MP4 | ✔ átomos MP4 | ✔ / ✔ | `mp4ameta` 0.12 | Campos fonográficos en `----:com.apple.iTunes:*`. |
+| **`.wma` / `.asf`** | Windows Media / ASF | ✔ básico | ✔ básico | ✔ / ✔ (ID3 embebido) | Adaptador ASF/WMA propio | **Soporte básico oficial.** Escribe título, artista, álbum, artista del álbum, año, género, BPM, tono, comentario, letra, catálogo y carátula. No escribe campos fonográficos, discos ni letras estructuradas. El inspector deshabilita la pestaña **Avanzadas** para estos formatos. |
 
 ### 1.1. Leyenda
 
@@ -60,7 +60,7 @@ Antes de aceptar una extensión nueva:
 1. Implementar un `TagRepository` en `infrastructure/tags/`.
 2. Registrarlo en `TagRepositoryRegistry::new()`.
 3. Añadirlo a `SUPPORTED_AUDIO_EXTENSIONS` en `security.rs`.
-4. Verificar lectura, escritura, carátula y DSP con al menos tres archivos reales.
+4. Verificar lectura, escritura y carátula con al menos tres archivos reales.
 5. Añadir sus pruebas unitarias y actualizar esta matriz y `modelo-de-datos.md`.
 
 ---

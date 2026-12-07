@@ -6,11 +6,20 @@
 > **No contiene (ver):** Hitos futuros y roadmap → [07-gestion/roadmap.md](./roadmap.md); Decisiones técnicas consolidadas → [03-arquitectura/decisiones.md](../03-arquitectura/decisiones.md).  
 > **Depende de:** [07-gestion/git.md](./git.md).  
 > **Entregar a otra IA para:** Conocer el historial de cambios recientes, redactar notas de lanzamiento o auditar la evolución del código.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-12-06 · **Describe la versión:** v0.8.0 + reorganización del Karaoke (sin publicar)
+> **Estado:** VIGENTE · **Última revisión:** 2026-12-06 · **Describe la versión:** v0.9.0
 
 ---
 
 ## [Unreleased]
+
+## [0.9.0] - 2026-12-06
+
+### 🧹 Retiro del Analizador de BPM por DSP
+
+- **Fuera el cálculo interno:** se eliminan `AnalyzerModal`, `StatusIndicator` y `useTaskQueueStore` del frontend. El botón de análisis del escenario, la barra de herramientas y el enlace «Analizar BPM» del reproductor desaparecen.
+- **Backend simplificado:** se retiran los comandos `analyze_batch`, `analyze_audio_features` y `cancel_analysis`, el `DspJobRunner`, `infrastructure/dsp`, `AudioAnalysisResult`, `DspPerfMetrics`/`last_dsp`, y las dependencias `rustfft` y `crossbeam-channel`.
+- **Se conserva el BPM como metadato:** columna, filtro, edición manual, `TBPM` y la importación desde VirtualDJ/Mixed In Key siguen funcionando. La app ya no calcula tempo ni tonalidad propios.
+- **Pruebas:** el bloque Rust baja a **34 casos** (se retiran los tests del motor DSP); el frontend se mantiene en **32 archivos / 251 casos**.
 
 ### 🎤 Karaoke — Reorganización y Acceso al Estudio sin Letra
 

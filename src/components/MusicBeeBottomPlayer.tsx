@@ -30,11 +30,6 @@ import { getCachedCoverSync, getTrackCoverBase64 } from "../services/coverCache"
 import { splitMultiValue } from "../lib/multiValue";
 import type { GroupByField } from "../types/explorer";
 
-interface MusicBeeBottomPlayerProps {
-  onOpenDspModal?: () => void;
-  onOpenRenameModal?: () => void;
-}
-
 function formatTime(seconds: number): string {
   if (isNaN(seconds) || seconds < 0) return "0:00";
   const mins = Math.floor(seconds / 60);
@@ -42,7 +37,7 @@ function formatTime(seconds: number): string {
   return `${mins}:${secs < 10 ? "0" : ""}${secs}`;
 }
 
-export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = ({ onOpenDspModal }) => {
+export const MusicBeeBottomPlayer: React.FC = () => {
   const {
     currentTrack,
     isPlaying,
@@ -545,21 +540,6 @@ export const MusicBeeBottomPlayer: React.FC<MusicBeeBottomPlayerProps> = ({ onOp
                     >
                       <Zap className="h-3 w-3 shrink-0" aria-hidden="true" />
                       Energía {energyValue}
-                    </button>
-                  </>
-                )}
-
-                {!bpmDisplay && !keyDisplay && onOpenDspModal && (
-                  <>
-                    <span className="text-slate-400/60 dark:text-white/20 select-none flex-shrink-0 text-[10px]">•</span>
-                    <button
-                      type="button"
-                      onClick={onOpenDspModal}
-                      className="font-mono text-[10px] text-sky-600 dark:text-sky-400/80 hover:text-sky-500 dark:hover:text-sky-300 hover:underline flex items-center gap-1.5 flex-shrink-0 transition-colors"
-                      title="Analizar BPM de esta pista"
-                    >
-                      <Activity className="w-3 h-3 text-sky-500" />
-                      <span>Analizar BPM</span>
                     </button>
                   </>
                 )}

@@ -114,7 +114,6 @@ interface LibraryState {
   clearSelection: () => void;
   invertSelection: () => void;
   updateTracksFromUpdates: (updates: MetadataUpdate[]) => void;
-  updateSingleTrackFeatures: (path: string, bpm?: number, keyCamelot?: string) => void;
   updateSingleTrackCover: (path: string, coverBase64: string | null) => void;
   renameTrack: (oldPath: string, newPath: string, newFilename: string) => void;
 }
@@ -405,21 +404,6 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
 
       return { tracks: nextTracks };
     });
-  },
-
-  updateSingleTrackFeatures: (path, bpm, keyCamelot) => {
-    set((state) => ({
-      tracks: state.tracks.map((t) => {
-        if (t.path === path) {
-          return {
-            ...t,
-            bpm: bpm ?? t.bpm,
-            initial_key: keyCamelot ?? t.initial_key,
-          };
-        }
-        return t;
-      }),
-    }));
   },
 
   updateSingleTrackCover: (path, coverBase64) => {

@@ -15,7 +15,6 @@ import {
   ChevronsUpDown,
 } from "lucide-react";
 import { useLibraryStore, isTrackMatchingFilters } from "../../stores/useLibraryStore";
-import { useTaskQueueStore } from "../../stores/useTaskQueueStore";
 import { usePlayerStore } from "../../stores/usePlayerStore";
 import { useLyricsCalibrationStore } from "../../stores/useLyricsCalibrationStore";
 import {
@@ -59,7 +58,6 @@ export const TrackTable: React.FC = () => {
     isLoading,
     loadingProgress,
   } = useLibraryStore();
-  const { analyzingPaths } = useTaskQueueStore();
   const activePlayingTrack = usePlayerStore((s) => s.currentTrack);
   const isPlaying = usePlayerStore((s) => s.isPlaying);
 
@@ -1288,7 +1286,6 @@ export const TrackTable: React.FC = () => {
                   // 3. Render Track Row
                   const track = item.track;
                   const isSelected = selectedPaths.has(track.path);
-                  const isAnalyzing = analyzingPaths.has(track.path);
                   const isCurrentlyPlaying = activePlayingTrack?.path === track.path && isPlaying;
 
                   const isCursor = focusedPathRef.current === track.path || selectionAnchorPath === track.path;
@@ -1349,7 +1346,7 @@ export const TrackTable: React.FC = () => {
 
                         return (
                           <div key={String(col.key)} className="overflow-hidden">
-                            {col.renderCell(track, item.index, isAnalyzing, {
+                            {col.renderCell(track, item.index, {
                               isRenaming,
                               renameValue,
                               renameError,

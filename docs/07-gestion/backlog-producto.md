@@ -6,7 +6,7 @@
 > **No contiene (ver):** Hitos y estado general → [roadmap.md](./roadmap.md); Decisiones técnicas → [03-arquitectura/decisiones.md](../03-arquitectura/decisiones.md); Deuda y riesgos → [problemas-conocidos.md](./problemas-conocidos.md).  
 > **Depende de:** [roadmap.md](./roadmap.md), [03-arquitectura/decisiones.md](../03-arquitectura/decisiones.md).  
 > **Entregar a otra IA para:** Retomar una recomendación concreta sin redefinir su alcance ni repetir análisis ya hechos.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-12-06 · **Describe la versión:** v0.8.0 + descartes de alcance (sin publicar)
+> **Estado:** VIGENTE · **Última revisión:** 2026-12-06 · **Describe la versión:** v0.9.0
 
 ---
 

@@ -6,7 +6,7 @@
 > **No contiene (ver):** Arquitectura técnica de capas → [03-arquitectura/arquitectura.md](./arquitectura.md); Modelo de datos de entidades → [03-arquitectura/modelo-de-datos.md](./modelo-de-datos.md).  
 > **Depende de:** [03-arquitectura/modelo-de-datos.md](./modelo-de-datos.md).  
 > **Entregar a otra IA para:** Agregar nuevos comandos IPC, crear wrappers en TypeScript o integrar clientes de automatización.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-12-06 · **Describe la versión:** v0.8.0 + ventana independiente (sin publicar)
+> **Estado:** VIGENTE · **Última revisión:** 2026-12-06 · **Describe la versión:** v0.9.0
 
 ---
 
@@ -36,15 +36,12 @@ El frontend no llama a `invoke` de forma dispersa: **toda** la comunicación pas
 | **`save_artist_portrait`** | `name: String`, `dataBase64: String` | `()` | Guarda el retrato WebP de hasta 512 px en `AppData/artists`. No toca el audio. |
 | **`delete_artist_portrait`** | `name: String` | `()` | Elimina el retrato local; la cabecera vuelve a la portada del primer disco. |
 | **`read_audio_file`** | `path: String` | `Vec<u8>` | Respaldo binario de lectura cuando el protocolo directo de Tauri no tiene acceso a la unidad. Límite: 350 MB. |
-| **`analyze_batch`** | `paths: String[]`, `precisionMode?: String` | `()` | Despacha el análisis DSP en Rayon y emite `dsp-progress`, `audio-analyzed` y `dsp-complete`. |
-| **`analyze_audio_features`** | `paths: String[]`, `precisionMode?: String` | `()` | Alias retrocompatible de `analyze_batch`. |
-| **`cancel_analysis`** | Ninguno | `()` | Detiene de forma segura el análisis DSP en curso. |
 | **`preview_rename`** | `paths: String[]`, `pattern: String` | `RenamePreview[]` | Genera la simulación de renombrado sin alterar archivos en disco. |
 | **`execute_rename`** | `previews: RenamePreview[]` | `BatchOperationReport` | Aplica el renombrado transaccional en dos fases. |
 | **`rename_single_file`** | `oldPath: String`, `newName: String` | `SingleRenameResult` | Renombra un único archivo validando que permanezca en su mismo directorio. |
 | **`detect_virtualdj_databases`** | Ninguno | `VirtualDjDatabaseInfo[]` | Busca `database.xml` en las unidades montadas y rutas habituales de VirtualDJ. |
 | **`parse_virtualdj_database`** | `xmlPath: String`, `targetPaths: String[]` | `VirtualDjParseResult` | Parsea la base de VirtualDJ y cruza rutas normalizando letras de volumen. Límite: 250 MB. |
-| **`perf_export_backend`** | Ninguno | `BackendPerfReport` | Exporta las últimas métricas internas de escaneo, guardado y DSP para telemetría. |
+| **`perf_export_backend`** | Ninguno | `BackendPerfReport` | Exporta las últimas métricas internas de escaneo y guardado para telemetría. |
 
 ### 1.1. Tipos de retorno relevantes
 
@@ -57,7 +54,7 @@ El frontend no llama a `invoke` de forma dispersa: **toda** la comunicación pas
 - `RenamePreview`: `original_path`, `current_filename`, `new_filename`, `new_path`, `has_conflict`, `error?`.
 - `SingleRenameResult`: `new_path`, `new_filename`.
 - `VirtualDjParseResult`: contadores, `matches[]` y `unmatched_tracks[]`.
-- `BackendPerfReport`: `last_scan?`, `last_save?`, `last_dsp?`.
+- `BackendPerfReport`: `last_scan?`, `last_save?`.
 
 ---
 
@@ -73,9 +70,6 @@ Los nombres canónicos viven en `IPC_EVENTS` dentro de [`src/lib/ipc.ts`](../../
 | **`library-load-finished`** | `null` | Al concluir la entrega completa o una cancelación. |
 | **`library-drive-status`** | `{ connected: boolean, message: string }` | Cuando se detecta que la unidad externa no está disponible (modo solo lectura). |
 | **`library-path-remapped`** | `newPath: string` | Si la colección cambia de letra de volumen (`F:` a `D:`) y se reasigna por número de serie. |
-| **`dsp-progress`** | `{ current, total, path, result: { path, bpm?, key_camelot?, key_musical?, error? } }` | Al finalizar el análisis de cada pista. **No incluye `percentage`**: la UI lo calcula con `current / total`. |
-| **`audio-analyzed`** | Igual que `dsp-progress` | Evento heredado que emite el mismo payload para compatibilidad. |
-| **`dsp-complete`** | `null` | Al vaciarse la cola de análisis DSP. |
 | **`save-metadata-progress`** | `{ current: number, total: number, path: string }` | Por cada archivo escrito durante un guardado masivo. |
 | **`lyrics-calibration-saved`** | `{ path: string, lrc: string }` | La ventana de calibración guardó una letra; la principal actualiza biblioteca, reproductor e inspector. |
 | **`lyrics-calibration-closed`** | `null` | La ventana de calibración se cerró; la principal recupera el foco. |
@@ -89,7 +83,7 @@ Los nombres canónicos viven en `IPC_EVENTS` dentro de [`src/lib/ipc.ts`](../../
 
 1. **Un solo punto de entrada:** cualquier comando nuevo se declara en Rust, se registra en `lib.rs` y se expone en `src/lib/ipc.ts`. No se permiten `invoke` sueltos en componentes.
 2. **Nombres de eventos:** se añaden a `IPC_EVENTS`; los componentes consumen la constante, nunca el literal.
-3. **Compatibilidad:** si un comando debe cambiar de firma, se crea un alias temporal (como `analyze_audio_features`) y se documenta aquí antes de retirar el anterior.
+3. **Compatibilidad:** si un comando debe cambiar de firma, se crea un alias temporal y se documenta aquí antes de retirar el anterior.
 4. **Errores:** los comandos devuelven `Err(String)` con un mensaje accionable en español; el frontend lo muestra o lo registra sin romper el flujo.
 5. **Límites de memoria:** toda entrada binaria o XML declara su cota en `infrastructure/fs/security.rs` y se refleja en esta tabla.
 

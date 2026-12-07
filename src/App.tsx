@@ -6,13 +6,11 @@ import { ErrorBoundary } from "./components/ErrorBoundary";
 import { MusicBeeBottomPlayer } from "./components/MusicBeeBottomPlayer";
 import { ExplorerView } from "./features/explorer/ExplorerView";
 import { PlayerView } from "./features/player/PlayerView";
-import { AnalyzerModal } from "./features/dsp-analyzer/AnalyzerModal";
 import { BatchRenamerModal } from "./features/batch-renamer/BatchRenamerModal";
 import { EqualizerModal } from "./features/equalizer/EqualizerModal";
 import { LyricsCalibrationHost } from "./features/lyrics-calibration/LyricsCalibrationHost";
 import { PerfDebugPanel } from "./components/PerfDebugPanel";
 import { useLibraryStore } from "./stores/useLibraryStore";
-import { useTaskQueueStore } from "./stores/useTaskQueueStore";
 import { useNavigationStore } from "./stores/useNavigationStore";
 import { useThemeStore } from "./stores/useThemeStore";
 import { usePlayerStore } from "./stores/usePlayerStore";
@@ -21,10 +19,9 @@ import { useTauriEvent } from "./hooks/useTauriEvent";
 import { IPC_EVENTS } from "./lib/ipc";
 import { emitCalibrationSaved } from "./features/lyrics-calibration/calibrationEvents";
 import { isSamePath } from "./lib/pathMatch";
-import { AnalysisProgressPayload, AudioMetadata, FolderStats } from "./types";
+import { AudioMetadata, FolderStats } from "./types";
 
 export function App() {
-  const [isDspModalOpen, setIsDspModalOpen] = useState(false);
   const [isRenameModalOpen, setIsRenameModalOpen] = useState(false);
   const [driveWarning, setDriveWarning] = useState<string | null>(null);
 
@@ -32,14 +29,12 @@ export function App() {
   const { theme } = useThemeStore();
 
   const {
-    updateSingleTrackFeatures,
     startLoading,
     appendTracksBatch,
     finishLoading,
     setFolderStats,
     setCurrentPath,
   } = useLibraryStore();
-  const { updateProgress, finishAnalysis } = useTaskQueueStore();
 
   // Global Spacebar shortcut to Play/Pause when not focused on an input
   useEffect(() => {
@@ -103,22 +98,7 @@ export function App() {
     setCurrentPath(remappedPath);
   });
 
-  // 2. Listen to DSP progress stream emitted by Rayon backend
-  useTauriEvent<AnalysisProgressPayload>(IPC_EVENTS.dspProgress, (payload) => {
-    updateProgress(payload.current, payload.total, payload.path);
-    updateSingleTrackFeatures(
-      payload.path,
-      payload.result.bpm || undefined,
-      undefined // Solo analiza BPM; Camelot se introduce manualmente
-    );
-  });
-
-  // 3. Listen to DSP completion
-  useTauriEvent(IPC_EVENTS.dspComplete, () => {
-    finishAnalysis();
-  });
-
-  // 4. Guardado desde la ventana independiente de calibración.
+  // 2. Guardado desde la ventana independiente de calibración.
   useTauriEvent<{ path: string; lrc: string }>(
     IPC_EVENTS.lyricsCalibrationSaved,
     (payload) => {
@@ -202,17 +182,9 @@ export function App() {
       </div>
 
       {/* Persistent Bottom Player (MusicBee style, visible in ALL tabs) */}
-      <MusicBeeBottomPlayer
-        onOpenDspModal={() => setIsDspModalOpen(true)}
-        onOpenRenameModal={() => setIsRenameModalOpen(true)}
-      />
+      <MusicBeeBottomPlayer />
 
       {/* Modals */}
-      <AnalyzerModal
-        isOpen={isDspModalOpen}
-        onClose={() => setIsDspModalOpen(false)}
-      />
-
       <BatchRenamerModal
         isOpen={isRenameModalOpen}
         onClose={() => setIsRenameModalOpen(false)}

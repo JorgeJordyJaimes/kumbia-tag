@@ -6,7 +6,7 @@
 > **No contiene (ver):** Invariantes de dominio → [01-proyecto/dominio.md](./dominio.md); Mapeo técnico de tags → [03-arquitectura/modelo-de-datos.md](../03-arquitectura/modelo-de-datos.md).  
 > **Depende de:** Ninguno.  
 > **Entregar a otra IA para:** Cualquier tarea que requiera comprender el vocabulario de la cumbia peruana, fonografía o arquitectura técnica de KumbiaTag.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.8.0
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.9.0
 
 ---
 
@@ -56,9 +56,9 @@
 
 | Término | Definición Técnica | Relevancia en KumbiaTag |
 | :--- | :--- | :--- |
-| **BPM (Beats Per Minute)** | Tempo o velocidad rítmica de la canción medido en pulsos por minuto. | Calculado automáticamente por el motor DSP de Rust (`symphonia`) o importado de VirtualDJ. |
+| **BPM (Beats Per Minute)** | Tempo o velocidad rítmica de la canción medido en pulsos por minuto. | Importado de VirtualDJ/Mixed In Key o editado a mano. El motor DSP interno se retiró en v0.9.0. |
 | **Rueda de Camelot (Camelot Key)** | Sistema de notación armónica estricto de 24 casillas (`1A` a `12A` para tonos menores, `1B` a `12B` para tonos mayores). Reemplaza la notación clásica (`Am`, `C`). | Identificación visual con paleta cromática oficial de Camelot en la tabla y reproductor. |
-| **Flujo Espectral (Spectral Flux)** | Medida de la tasa de cambio local en el espectro de magnitud del audio, utilizada por algoritmos DSP para detectar transitorios rítmicos (*onsets*). | Base del algoritmo de detección de tempo. |
+| **Flujo Espectral (Spectral Flux)** | Medida de la tasa de cambio local en el espectro de magnitud del audio, utilizada por algoritmos DSP para detectar transitorios rítmicos (*onsets*). | Concepto histórico del analizador de BPM retirado en v0.9.0; la app ya no calcula tempo. |
 | **Filtro Biquad (Biquad Filter)** | Filtro digital de segundo orden con respuesta de fase mínima (IIR). | Empleado en cascada de 20 bandas en el ecualizador Web Audio. |
 | **Preamp (Preamplificación)** | Atenuación o amplificación lineal en decibeles aplicada a la señal antes de ingresar a los filtros de ecualización para prevenir saturación (*clipping*). | Control deslizante en `EqualizerModal`. |
 

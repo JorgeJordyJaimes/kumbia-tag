@@ -1,6 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
 import type {
-  AnalysisProgressPayload,
   AudioMetadata,
   BackendPerfReport,
   BatchOperationReport,
@@ -70,15 +69,6 @@ export const ipc = {
       invoke<void>("delete_artist_portrait", { name }),
   },
 
-  dsp: {
-    analyzeBatch: (paths: string[], precisionMode?: string) =>
-      invoke<void>("analyze_batch", { paths, precisionMode }),
-    analyzeAudioFeatures: (paths: string[], precisionMode?: string) =>
-      invoke<void>("analyze_audio_features", { paths, precisionMode }),
-    cancelAnalysis: () =>
-      invoke<void>("cancel_analysis"),
-  },
-
   renamer: {
     previewRename: (paths: string[], pattern: string) =>
       invoke<RenamePreview[]>("preview_rename", { paths, pattern }),
@@ -112,9 +102,6 @@ export const IPC_EVENTS = {
   libraryLoadFinished: "library-load-finished",
   libraryDriveStatus: "library-drive-status",
   libraryPathRemapped: "library-path-remapped",
-  dspProgress: "dsp-progress",
-  audioAnalyzed: "audio-analyzed",
-  dspComplete: "dsp-complete",
   saveMetadataProgress: "save-metadata-progress",
   lyricsCalibrationSaved: "lyrics-calibration-saved",
   lyricsCalibrationClosed: "lyrics-calibration-closed",
@@ -133,9 +120,6 @@ export interface IpcEventPayloads {
   [IPC_EVENTS.libraryLoadFinished]: void;
   [IPC_EVENTS.libraryDriveStatus]: { connected: boolean; message: string };
   [IPC_EVENTS.libraryPathRemapped]: string;
-  [IPC_EVENTS.dspProgress]: AnalysisProgressPayload;
-  [IPC_EVENTS.audioAnalyzed]: AnalysisProgressPayload;
-  [IPC_EVENTS.dspComplete]: void;
   [IPC_EVENTS.saveMetadataProgress]: {
     current: number;
     total: number;

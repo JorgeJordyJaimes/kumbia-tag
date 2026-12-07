@@ -13,7 +13,6 @@ import {
   Headphones,
   Search,
   Sparkles,
-  Activity,
   Loader2,
   Sun,
   Moon,
@@ -36,7 +35,6 @@ import { ConfirmModal } from "./ConfirmModal";
 import { SettingsMenu } from "./SettingsMenu";
 import { getFormatColor } from "./FormatBadge";
 import { DiscrepancyAnalyzerModal } from "../features/discrepancy-analyzer/DiscrepancyAnalyzerModal";
-import { AnalyzerModal } from "../features/dsp-analyzer/AnalyzerModal";
 import { ExportMetadataModal } from "../features/export/ExportMetadataModal";
 import { VirtualDjModal } from "../features/virtualdj/VirtualDjModal";
 import { TagCopyPasteModal } from "../features/tag-clipboard/TagCopyPasteModal";
@@ -50,7 +48,6 @@ import {
 } from "../features/tag-clipboard/clipboardLimits";
 import { getTrackCoverBase64 } from "../services/coverCache";
 import { ipc } from "../lib/ipc";
-import { useTaskQueueStore } from "../stores/useTaskQueueStore";
 import { useThemeStore } from "../stores/useThemeStore";
 
 export const HeaderToolbar: React.FC = () => {
@@ -95,13 +92,11 @@ export const HeaderToolbar: React.FC = () => {
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
   const [isReloadModalOpen, setIsReloadModalOpen] = useState(false);
   const [isDiscrepancyModalOpen, setIsDiscrepancyModalOpen] = useState(false);
-  const [isDspModalOpen, setIsDspModalOpen] = useState(false);
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
   const [isVdjModalOpen, setIsVdjModalOpen] = useState(false);
   const [isPasteModalOpen, setIsPasteModalOpen] = useState(false);
   const [isCopyingTags, setIsCopyingTags] = useState(false);
   const [copyToast, setCopyToast] = useState<string | null>(null);
-  const { isAnalyzing, currentProgress } = useTaskQueueStore();
 
   // Settings dropdown and density restart state
   const { densityMode, setDensityMode } = useSettingsStore();
@@ -515,33 +510,7 @@ export const HeaderToolbar: React.FC = () => {
                 <Sparkles className="w-4 h-4" />
               </button>
 
-              {/* Botón 8: Analizar BPM y Tonalidad DSP */}
-              <button
-                type="button"
-                onClick={() => setIsDspModalOpen(true)}
-                disabled={tracks.length === 0 || isAnalyzing}
-                className={`p-1.5 rounded-md border text-xs font-semibold shadow-sm transition active:translate-y-[1px] disabled:opacity-30 flex-shrink-0 ${
-                  isAnalyzing
-                    ? "bg-amber-950/80 text-amber-300 border-amber-400/50 animate-pulse"
-                    : "bg-white dark:bg-[#12181D] hover:bg-slate-100 dark:hover:bg-[#1A2229] text-amber-600 dark:text-amber-400 border-slate-200 dark:border-amber-500/30"
-                }`}
-                title={
-                  isAnalyzing
-                    ? currentProgress
-                      ? `Analizando BPM (${currentProgress.percentage}%)`
-                      : "Analizando BPM..."
-                    : "Analizar BPM y tonalidad por procesamiento DSP"
-                }
-                aria-label="Analizar BPM"
-              >
-                {isAnalyzing ? (
-                  <Loader2 className="w-4 h-4 animate-spin text-amber-400" />
-                ) : (
-                  <Activity className="w-4 h-4" />
-                )}
-              </button>
-
-              {/* Botón 8b: Importar BPM y Tonalidad desde Virtual DJ */}
+              {/* Botón 8: Importar BPM y Tonalidad desde Virtual DJ */}
               <button
                 type="button"
                 onClick={() => setIsVdjModalOpen(true)}
@@ -1035,16 +1004,6 @@ export const HeaderToolbar: React.FC = () => {
       <DiscrepancyAnalyzerModal
         isOpen={isDiscrepancyModalOpen}
         onClose={() => setIsDiscrepancyModalOpen(false)}
-      />
-
-      {/* Modal Analizador de BPM y Tonalidad DSP */}
-      <AnalyzerModal
-        isOpen={isDspModalOpen}
-        onClose={() => setIsDspModalOpen(false)}
-        onOpenVirtualDj={() => {
-          setIsDspModalOpen(false);
-          setIsVdjModalOpen(true);
-        }}
       />
 
       {/* Modal Exportador de Metadatos Kumbia Sound CSV */}

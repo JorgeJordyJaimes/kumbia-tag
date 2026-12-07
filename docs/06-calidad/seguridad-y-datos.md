@@ -6,7 +6,7 @@
 > **No contiene (ver):** Mapeo técnico de tags → [03-arquitectura/modelo-de-datos.md](../03-arquitectura/modelo-de-datos.md); Resiliencia ante códecs dañados → [03-arquitectura/formatos-soportados.md](../03-arquitectura/formatos-soportados.md).  
 > **Depende de:** [02-requisitos/requisitos.md](../02-requisitos/requisitos.md).  
 > **Entregar a otra IA para:** Auditar la seguridad de operaciones de guardado, implementar mecanismos de respaldo o revisar el manejo de errores de disco.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.8.0
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.9.0
 
 ---
 
@@ -47,7 +47,7 @@ Muchos usuarios operan con discos duros externos conectados por USB:
 ## 3. 🔒 Privacidad Absoluta y Tratamiento de Datos
 
 1. **Operación 100% Local por Defecto:**
-   - KumbiaTag no envía telemetría ni datos de la fonoteca a servidores externos. Todo el escaneo, indexación, análisis DSP y reproducción ocurren en la máquina del usuario.
+   - KumbiaTag no envía telemetría ni datos de la fonoteca a servidores externos. Todo el escaneo, indexación y reproducción ocurren en la máquina del usuario.
    - La única excepción es la **búsqueda opcional de letras en LRCLIB** (`https://lrclib.net`), que el usuario activa manualmente y que solo transmite título/artista/duración de la pista consultada. Si no se usa, la aplicación funciona completamente offline.
 2. **Cero Telemetría Externa:**
    - Las métricas de rendimiento y diagnósticos se almacenan exclusivamente en la memoria local de la aplicación o en archivos explícitos dentro de la carpeta `docs/` del repositorio.
@@ -72,8 +72,8 @@ A raíz de la auditoría de seguridad del codebase, se formalizaron las siguient
    - Configuración restrictiva de CSP que confina la ejecución de scripts al origen empaquetado (`'self'`), habilita la reproducción de audio/imágenes locales mediante el protocolo de activos seguro (`asset:`, `https://asset.localhost`), limita las conexiones salientes exclusivamente a la API pública de letras (`https://lrclib.net`) y declara `object-src`, `base-uri`, `frame-ancestors` y `form-action` en `'none'`. `connect-src` ya no incluye `asset:`: solo los elementos de imagen/audio pueden usar el protocolo local.
 5. **Sanitización de Inyección de Fórmulas CSV (CWE-1236):**
    - En la exportación a hoja de cálculo (`escapeCsvField`), se neutralizan los caracteres de inicio que disparan ejecución de fórmulas en Microsoft Excel o Google Sheets (`=`, `+`, `-`, `@`, `\t`, `\r`) anteponiendo un apóstrofe escapador.
-6. **Salvaguarda de Límites de Canales en Decodificador DSP (`decoder.rs`):**
-   - La decodificación mono acota dinámicamente el conteo de canales leyendo `buf.spec().channels.count().min(channels).max(1)`, eliminando cualquier panic por desbordamiento de búfer ante archivos de audio corruptos o maliciosamente alterados.
+6. **Salvaguarda de Límites de Canales en Decodificación de Audio (`decoder.rs`):**
+   - La decodificación mono acota dinámicamente el conteo de canales leyendo `buf.spec().channels.count().min(channels).max(1)`, eliminando cualquier panic por desbordamiento de búfer ante archivos de audio corruptos o maliciosamente alterados. **El analizador DSP se retiró en v0.9.0; esta salvaguarda se conserva como referencia histórica.**
 7. **Ingesta Remota de Letras Acotada y Ligada a la Pista (`lyricsService.ts`, `usePlayerStore.ts`):**
    - La descarga de LRCLIB usa un `AbortController` con 15 s de timeout, valida `Content-Type: application/json`, corta el cuerpo a 2 MB durante la lectura del stream y rechaza letras de más de 64 KB.
    - La respuesta se aplica y se guarda solo si la pista activa sigue siendo la misma que originó la consulta (`isSamePath`); cambiar de pista aborta la petición y descarta el resultado.
@@ -85,13 +85,12 @@ A raíz de la auditoría de seguridad del codebase, se formalizaron las siguient
 10. **Sin Borrado de Carátulas de Carpeta:**
    - Al quitar la portada incrustada solo se elimina el arte del tag. La app ya no borra `cover.jpg`, `folder.jpg`, `cover.png` ni `folder.png` del directorio, porque pueden pertenecer a otros álbumes o al usuario.
 11. **Allowlist de Raíces de Biblioteca (`infrastructure/fs/allowlist.rs`):**
-   - `scan_directory` y `load_library_stream` registran la raíz canónica. Las lecturas de audio/carátulas, guardados de tags, renombrados y análisis DSP exigen que la ruta resuelta quede dentro de una raíz registrada; si no, se rechazan antes de tocar disco.
+   - `scan_directory` y `load_library_stream` registran la raíz canónica. Las lecturas de audio/carátulas, guardados de tags, renombrados exigen que la ruta resuelta quede dentro de una raíz registrada; si no, se rechazan antes de tocar disco.
 12. **Alcance `asset` Restringido a la Biblioteca:**
    - El protocolo de activos arranca sin scope estático. Al cargar una carpeta se amplía exclusivamente esa raíz con `allow_directory`; ya no se expone `**` ni `C:`–`H:` a la webview.
 13. **Validación del Índice (`app/library_index.rs`):**
    - Tope de 256 MB al deserializar, rechazo de rutas relativas absolutas o con `..`, guardado serializado con mutex (el temporal es fijo) y fallback a un directorio temporal del usuario si `LOCALAPPDATA` no está disponible.
-14. **Análisis DSP Acotado (`infrastructure/dsp`, `commands/dsp.rs`):**
-   - La ventana máxima es de 180 s incluso en modo `full`, con un tope absoluto de 12 millones de frames; `sample_rate` se acota a 8–384 kHz y los canales a 1–8. Solo puede ejecutarse una tanda de análisis a la vez (semáforo de 1) y el canal de progreso es acotado (64), aplicando contrapresión al productor.
+14. **Análisis DSP Acotado (retirado en v0.9.0):** el analizador de BPM/tonalidad se eliminó; `infrastructure/dsp` y `commands/dsp.rs` ya no forman parte de la app. Las salvaguardas de esa sección quedan como referencia histórica.
 15. **Portapapeles de Etiquetas Acotado (`tag-clipboard/clipboardLimits.ts`):**
    - Máximo 500 pistas y 64 MB de carátulas/letras al copiar, al respaldar el destino para Deshacer y al construir el pegado. Si se supera, se avisa y no se envía el lote por IPC.
 

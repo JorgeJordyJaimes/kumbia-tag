@@ -165,15 +165,6 @@ impl MetadataUpdate {
     }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct AudioAnalysisResult {
-    pub path: String,
-    pub bpm: Option<f32>,
-    pub key_camelot: Option<String>,
-    pub key_musical: Option<String>,
-    pub error: Option<String>,
-}
-
 /// Parsea el nivel de energía DJ (1 al 10) desde textos como "6", "06", "Energy 6".
 pub fn parse_energy_level(raw: &str) -> Option<u8> {
     let trimmed = raw.trim();

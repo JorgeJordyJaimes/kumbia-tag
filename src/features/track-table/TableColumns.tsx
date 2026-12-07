@@ -1,5 +1,5 @@
 import React from "react";
-import { Activity, Image as ImageIcon, ScrollText, Zap } from "lucide-react";
+import { Image as ImageIcon, ScrollText, Zap } from "lucide-react";
 import { AudioMetadata } from "../../types";
 import { FormatBadge } from "../../components/FormatBadge";
 import { getCamelotColor } from "./camelotColors";
@@ -27,7 +27,6 @@ export interface ColumnDef {
   renderCell: (
     track: AudioMetadata,
     index: number,
-    isAnalyzing?: boolean,
     extra?: {
       isRenaming?: boolean;
       renameValue?: string;
@@ -49,7 +48,7 @@ export const columns: ColumnDef[] = [
     label: "Archivo",
     defaultWidth: 220,
     minWidth: 110,
-    renderCell: (track, _idx, _analyzing, extra) => {
+    renderCell: (track, _idx, extra) => {
       // Icono de carátula: ámbar enjoyado cuando existe, o espacio reservado
       const coverIcon = track.has_cover ? (
         <span title="Contiene carátula incrustada" className="flex-shrink-0 flex items-center">
@@ -136,7 +135,7 @@ export const columns: ColumnDef[] = [
     label: "Título",
     defaultWidth: 200,
     minWidth: 90,
-    renderCell: (track, _idx, _analyzing, extra) => {
+    renderCell: (track, _idx, extra) => {
       const isPlaying = extra?.isPlaying;
       return (
         <div
@@ -244,11 +243,9 @@ export const columns: ColumnDef[] = [
     defaultWidth: 75,
     minWidth: 55,
     headerAlign: "center",
-    renderCell: (track, _idx, isAnalyzing) => (
+    renderCell: (track) => (
       <div className="text-center font-mono">
-        {isAnalyzing ? (
-          <Activity className="w-3.5 h-3.5 mx-auto text-amber-400 animate-pulse drop-shadow-[0_0_8px_#FBBF24]" />
-        ) : track.bpm ? (
+        {track.bpm ? (
           <span className="font-mono text-[11px] font-bold tabular-nums text-amber-700 dark:text-amber-400">
             {track.bpm.toFixed(1)}
           </span>

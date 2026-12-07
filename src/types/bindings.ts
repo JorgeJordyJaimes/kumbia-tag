@@ -136,21 +136,6 @@ export interface RenamePreview {
   error?: string;
 }
 
-export interface AudioAnalysisResult {
-  path: string;
-  bpm?: number;
-  key_camelot?: string;
-  key_musical?: string;
-  error?: string;
-}
-
-export interface AnalysisProgressPayload {
-  current: number;
-  total: number;
-  path: string;
-  result: AudioAnalysisResult;
-}
-
 export interface SingleRenameResult {
   new_path: string;
   new_filename: string;
@@ -176,16 +161,9 @@ export interface SavePerfMetrics {
   avg_save_per_file_ms: number;
 }
 
-export interface DspPerfMetrics {
-  total_analyzed: number;
-  duration_ms: number;
-  avg_bpm_per_file_ms: number;
-}
-
 export interface BackendPerfReport {
   last_scan?: ScanPerfMetrics;
   last_save?: SavePerfMetrics;
-  last_dsp?: DspPerfMetrics;
 }
 
 export interface VirtualDjDatabaseInfo {

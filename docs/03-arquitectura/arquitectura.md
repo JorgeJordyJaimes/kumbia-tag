@@ -6,7 +6,7 @@
 > **No contiene (ver):** Mapeo de campos y etiquetas → [03-arquitectura/modelo-de-datos.md](./modelo-de-datos.md); Contrato de comandos IPC → [03-arquitectura/interfaces.md](./interfaces.md); Decisiones técnicas → [03-arquitectura/decisiones.md](./decisiones.md).  
 > **Depende de:** [02-requisitos/requisitos.md](../02-requisitos/requisitos.md).  
 > **Entregar a otra IA para:** Modificar el backend de Rust, agregar nuevos comandos IPC, optimizar el rendimiento del motor o implementar nuevos procesadores de audio.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-12-06 · **Describe la versión:** v0.8.0 + ventana independiente (sin publicar)
+> **Estado:** VIGENTE · **Última revisión:** 2026-12-06 · **Describe la versión:** v0.9.0
 
 ---
 
@@ -29,7 +29,7 @@ flowchart TD
 
     subgraph Backend["3. Núcleo Nativo en Rust (src-tauri)"]
         Tokio["Runtime Asíncrono Tokio\n(E/S, Escaneo recursivo de directorios, Lectura/Escritura)"]
-        Rayon["ThreadPool Paralelo Rayon\n(DSP, Decodificación PCM Symphonia, Cálculo FFT)"]
+        Rayon["ThreadPool Paralelo Rayon\n(Lectura/guardado de etiquetas y lotes)"]
         Adapters["Adaptadores de Etiquetas Físicas\n(id3, metaflac, mp4ameta, wma)"]
     end
 
@@ -51,11 +51,11 @@ Para garantizar que la interfaz gráfica permanezca inmune a bloqueos con biblio
 1. **Tokio Async Runtime (E/S No Bloqueante):**
    - **Responsabilidad:** Escaneo recursivo del sistema de archivos (`walkdir`), lectura de cabeceras de metadatos, streaming de lotes de pistas hacia la UI y persistencia física de tags.
    - **Ventaja:** Evita el consumo de hilos nativos del sistema durante esperas de disco, permitiendo pausar o cancelar operaciones de lectura al instante.
-2. **Rayon ThreadPool (Cómputo Matemático DSP Paralelo):**
-   - **Responsabilidad:** Procesamiento intensivo de señal de audio (decodificación de muestras PCM con `symphonia`, transformada rápida de Fourier FFT y cálculo de autocorrelación para BPM).
-   - **Ventaja:** Distribuye el cálculo rítmico entre todos los núcleos lógicos de la CPU al $100\%$ de eficiencia sin interferir en el hilo de la interfaz.
-3. **Canales `crossbeam-channel`:**
-   - Comunican los hilos de cálculo de Rayon con las tareas asíncronas de Tokio sin bloqueos de mutex ni contención de memoria.
+2. **Rayon ThreadPool (Lectura y guardado paralelo):**
+   - **Responsabilidad:** Lectura de metadatos y guardado por lotes en paralelo, con un pool acotado para no competir con el hilo principal.
+   - **Ventaja:** Aprovecha los núcleos lógicos de la CPU sin bloquear la interfaz.
+3. **Canales de progreso:**
+   - El escaneo y el guardado emiten lotes y progreso a la UI mediante eventos de Tauri, sin bloquear el hilo principal.
 
 ---
 
@@ -68,13 +68,11 @@ src-tauri/src/
 ├── app/                    # Casos de uso de aplicación
 │   ├── library_scanner.rs  # Escaneo recursivo y agrupación de carpetas
 │   ├── library_index.rs    # Índice persistente, validación delta y remapeo de volumen
-│   ├── job_runner.rs       # Planificador de tareas DSP sobre Rayon
 │   └── batch_tagger.rs     # Escritor concurrente de etiquetas y progreso
 ├── commands/               # Controladores de entrada IPC expuestos al frontend
 │   ├── library.rs          # scan_directory, load_library_stream, reindex_library
 │   ├── tags.rs             # read_tracks_metadata, save_tracks_metadata, read_track_cover
 │   ├── artists.rs          # read/save/delete_artist_portrait (WebP en AppData)
-│   ├── dsp.rs              # analyze_batch, analyze_audio_features, cancel_analysis
 │   ├── renamer.rs          # preview_rename, execute_rename, rename_single_file
 │   ├── perf.rs             # perf_export_backend y registro de métricas
 │   ├── lyrics.rs           # parse_lyrics (parser LRC nativo)
@@ -83,13 +81,12 @@ src-tauri/src/
 ├── domain/                 # Entidades y objetos de valor puros
 │   ├── metadata.rs         # AudioMetadata, MetadataUpdate, FolderStats
 │   ├── track.rs            # TrackSummary, RenamePreview, BatchOperationReport
-│   ├── bpm.rs              # Rango y normalización de tempo
+│   ├── bpm.rs              # Rango y normalización de tempo (metadato)
 │   ├── musical_key.rs      # Clave musical y conversión Camelot
 │   ├── lyrics.rs           # LyricLine, ParsedLyrics y parse_lrc
-│   └── traits/             # TagRepository, AudioAnalyzer
+│   └── traits/             # TagRepository
 └── infrastructure/         # Adaptadores de integración con librerías nativas
     ├── tags/               # id3, flac, mp4, wma y registro de adaptadores
-    ├── dsp/                # decoder (symphonia), tempo (FFT/autocorrelación), key
     ├── cover_thumb.rs      # miniaturas JPEG 256 px cacheadas por hash
     └── fs/                 # security.rs (validación/límites), allowlist.rs (raíces) y file_renamer.rs
 ```
@@ -122,7 +119,6 @@ src/
 │   ├── equalizer/           # EqualizerModal
 │   ├── discrepancy-analyzer/# Modal + discrepancyService
 │   ├── batch-renamer/       # Modal, PatternInput, DiffPreview
-│   ├── dsp-analyzer/        # AnalyzerModal, StatusIndicator
 │   ├── virtualdj/           # VirtualDjModal
 │   └── export/              # ExportMetadataModal
 ├── services/                # Lógica de infraestructura del frontend
@@ -136,7 +132,7 @@ src/
 │   ├── kumbiaSoundExport.ts # CSV RFC 4180 de 31 columnas
 │   ├── imageOptimizer.ts    # Carátulas JPEG 2048 y retratos WebP 512
 │   └── virtualDjService.ts  # Orquestación de importación VirtualDJ
-├── stores/                  # 10 stores Zustand por dominio (incluye useLyricsCalibrationStore)
+├── stores/                  # 9 stores Zustand por dominio (incluye useLyricsCalibrationStore)
 ├── hooks/                   # useTauriEvent, useFileSystem
 └── types/                   # bindings.ts (espejo de Rust), explorer.ts (GroupByField) y ui.ts
 ```

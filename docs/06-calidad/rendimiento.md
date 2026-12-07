@@ -6,7 +6,7 @@
 > **No contiene (ver):** Resultados medidos → [registro-mediciones/bitacora-laptops.md](./registro-mediciones/bitacora-laptops.md) y [registro-mediciones/bitacora-pc-escritorio.md](./registro-mediciones/bitacora-pc-escritorio.md); Definición de perfiles `FULL/REDUCED/MIN` → [03-arquitectura/perfiles-de-hardware.md](../03-arquitectura/perfiles-de-hardware.md); Pruebas funcionales → [pruebas.md](./pruebas.md).
 > **Depende de:** [02-requisitos/requisitos.md](../02-requisitos/requisitos.md), [05-entorno-y-operacion/instalacion-y-entorno.md](../05-entorno-y-operacion/instalacion-y-entorno.md).
 > **Entregar a otra IA para:** Ejecutar una corrida de medición, replicarla en otro equipo, auditar regresiones o proponer optimizaciones.
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-27 · **Describe la versión:** v0.8.0
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-27 · **Describe la versión:** v0.9.0
 
 > **Nota de vigencia:** el protocolo no cambió en v0.3.1; solo se actualizó la versión de referencia. Las mediciones siguen siendo evidencia inmutable en `registro-mediciones/`.
 
@@ -92,8 +92,6 @@ Origen: `[doc]` = ya definido en documentación previa; `[prop]` = propuesto a p
 | Escaneo en SSD (E2a) | > 2.500 pistas/s | > 1.000 pistas/s | ≤ 1.000 | [doc] |
 | Congelamiento de ventana durante lectura masiva | 0 ms | 0 ms | > 0 ms | [doc] |
 | Arranque en frío (E1) | ≤ 1.2 s | ≤ 2.0 s | > 2.0 s | [prop] |
-| UI durante análisis DSP (E12) | ≥ 58 FPS, 0 tareas largas, CPU ≤ 80 % | ≥ 50 FPS | < 50 FPS | [doc] |
-| Precisión de BPM (solo si cambió el DSP) | ≥ 95 % dentro de ±1 BPM | — | < 95 % | [doc] |
 | Estabilidad E16 | Heap JS +≤ 10 % entre min 15 y 30; nodos DOM < 850 | — | crecimiento sostenido | [prop] |
 
 **Informativo (sin umbral, por ser físico):** velocidad de escaneo y guardado sobre el disco USB mecánico (E2a/E11 en `DSK-01`). Se registran y se comparan entre corridas, pero no se califican.
@@ -120,7 +118,6 @@ Origen: `[doc]` = ya definido en documentación previa; `[prop]` = propuesto a p
 | **E9** | Reproducción en Editor con ecualizador de 20 bandas y espectro FFT | S | CPU/RND | 60 s de audio con ecualizador AIMP activo | CPU y FPS |
 | **E10** | Reproductor inmersivo (carátula HD + halos) | S | RND (GPU) | 60 s con la carátula abierta | FPS, p95, GPU |
 | **E11** | Guardado en lote (100 pistas; opcional 500) | **copia** de M | IO | **Sobre copias** en una unidad del mismo tipo que la biblioteca. Cambio reversible (p. ej. campo Comentario) | Informativo; sin congelar la UI |
-| **E12** | Análisis DSP de BPM (200 pistas) | S | CPU | **Desmarcar** "Omitir pistas con BPM ya analizado"; ventana Estándar (60 s); medir tiempo total, CPU y FPS durante el análisis | UI fluida (sección 3) |
 | **E13** | Explorador facetado | M | RND | Artista con 15+ LPs, navegar por facetas | FPS y p95 |
 | **E14** | Auditoría de discrepancias | L | JS | Análisis por Álbum / Sello | Sin tareas largas > 1 |
 | **E15** | Alternancia de tema | M | RND | Claro ↔ Oscuro × 5 | FPS y p95 |

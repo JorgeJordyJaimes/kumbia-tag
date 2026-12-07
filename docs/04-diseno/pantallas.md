@@ -6,7 +6,7 @@
 > **No contiene (ver):** Tokens de diseño y colores → [04-diseno/sistema-visual.md](./sistema-visual.md); Atajos de teclado y flujos → [02-requisitos/flujos-de-usuario.md](../02-requisitos/flujos-de-usuario.md).  
 > **Depende de:** [04-diseno/sistema-visual.md](./sistema-visual.md).  
 > **Entregar a otra IA para:** Maquetar nuevas vistas, refactorizar componentes de interfaz o diseñar pruebas de regresión visual.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-12-06 · **Describe la versión:** v0.8.0 + ventana independiente (sin publicar)
+> **Estado:** VIGENTE · **Última revisión:** 2026-12-06 · **Describe la versión:** v0.9.0
 
 ---
 
@@ -156,7 +156,7 @@ El Explorador ofrece cuatro sub-vistas que se adaptan al filtro activo:
 - **Drawer Lateral de Herramientas y Ajustes del Reproductor:** Panel deslizante derecho que agrupa de manera organizada:
   - Diseño de Pantalla: selector de densidad de pantalla (`Laptop` vs. `Monitor`) y conmutador para mostrar/ocultar el recuadro de 3 pistas en cola.
   - Herramientas de Letras: estado de sincronía y botón `[🎵 Calibrar letra]` **siempre disponible** (abre el estudio en el modo que corresponda; con la letra vacía abre el modo **Texto** para escribirla). Debajo, `[✏️ Editar Timestamps]` (modo **Ajuste fino**) y `[⚡ Grabar con Espacio]` (modo **Sincronizar**), disponibles también sin letra, y `[🔍 Buscar Letra Online (LRCLIB)]`. La búsqueda se aborta al cambiar de pista, descarta respuestas de más de 2 MB o letras de más de 64 KB y pide confirmación si la pista ya tiene una letra local.
-  - Acústica y Espectro FFT: visualizador de espectro reactivo de 24 barras en tiempo real, detección de BPM y botón directo al Ecualizador de 20 bandas (AIMP).
+  - Acústica y Espectro FFT: visualizador de espectro reactivo de 24 barras en tiempo real y botón directo al Ecualizador de 20 bandas (AIMP).
   - Preferencias: visor/ocultador del resumen de 3 pistas en la Ficha Editorial.
   - Diagnóstico y Rendimiento: botón directo `[🧪 Test de Rendimiento // Profiler]` para alternar el HUD de telemetría de FPS, tareas largas y aislamiento de efectos (con atajo global `Ctrl+Shift+P`).
 - **Drawer de Cola de Reproducción:** Panel lateral deslizable para buscar temas en la cola, agregar canciones de la biblioteca o vaciar la lista.
@@ -171,7 +171,7 @@ El Explorador ofrece cuatro sub-vistas que se adaptan al filtro activo:
 | **Ecualizador AIMP** | `EqualizerModal.tsx` | Ventana Obsidian Glass de 20 bandas (31 Hz a 22 kHz), curva spline interactiva, faders intercalados, preamplificación, selector de presets y reinicio con clic derecho. |
 | **Sincronizador VirtualDJ** | `VirtualDjModal.tsx` | Selector de `database.xml`, barra de progreso con tiempo restante, visor de coincidencias y discrepancias de ruta de audio. |
 | **Exportador Kumbia Sound** | `ExportMetadataModal.tsx`| Generador de CSV RFC 4180 de 31 columnas para ingesta fonográfica masiva con validación previa de invariantes. |
-| **Analizador de Tempo DSP** | `AnalyzerModal.tsx` | Configuración y ejecución de análisis rítmico multihilo Rayon para BPM con barra de avance porcentual. |
+| **Analizador de Tempo DSP** | `AnalyzerModal.tsx` | **Retirado en v0.9.0.** El BPM se importa desde VirtualDJ o se edita a mano. |
 | **Renombrador Masivo** | `BatchRenamerModal.tsx` | Renombrador en dos fases con previsualización en vivo, tokens de formato y prevención de colisiones. |
 | **Analizador de Discrepancias** | `DiscrepancyAnalyzerModal.tsx` | Auditoría ortográfica por columnas críticas con unificación canónica y pila de Deshacer (*Undo*). Incluye detector y reparador especializado de caracteres corruptos de reemplazo unicode (`\uFFFD` / ) y secuencias mojibake en títulos, metadatos y letras (Karaoke), con sugerencias automáticas de tildes en español y decodificación tolerante ANSI/Windows-1252. |
 | **Visor de Carátula en Tamaño Original** | `FullCoverModal.tsx` | Lightbox flotante frontal directo renderizado vía portal en `document.body` para centrarse sobre toda la ventana de la aplicación, proyectando la carátula al 100% en tamaño original nativo o ajustada a pantalla con alternancia de zoom interactivo (1:1), controles armonizados para modo claro y oscuro, y cierre inmediato mediante fondo o Esc. |

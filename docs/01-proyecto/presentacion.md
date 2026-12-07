@@ -6,7 +6,7 @@
 > **No contiene (ver):** Vocabulario y definiciones → [01-proyecto/glosario.md](./glosario.md); Invariantes y reglas históricas → [01-proyecto/dominio.md](./dominio.md); Requisitos técnicos verificables → [02-requisitos/requisitos.md](../02-requisitos/requisitos.md).  
 > **Depende de:** [01-proyecto/glosario.md](./glosario.md).  
 > **Entregar a otra IA para:** Poner en contexto a cualquier modelo sobre qué es la herramienta, sus usuarios objetivo y sus principios de diseño antes de iniciar tareas de arquitectura o interfaz.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.8.0
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.9.0
 
 ---
 
@@ -35,7 +35,7 @@ Durante décadas, los administradores de música tropical se vieron obligados a 
 
 KumbiaTag une la **velocidad extrema y seguridad de memoria de Rust** con una **interfaz gráfica moderna, táctil y virtualizada en React**:
 
-- **Motor Híbrido Asíncrono Tokio + Rayon:** Desacopla la lectura/escritura de archivos de audio del análisis matemático multihilo (DSP).
+- **Motor Híbrido Asíncrono Tokio + Rayon:** Desacopla la lectura/escritura de archivos de audio de la lectura y guardado de etiquetas en paralelo.
 - **Tabla Virtualizada a 60 FPS:** Manejo plano de memoria mediante `@tanstack/react-virtual`, permitiendo desplazamiento instantáneo a través de 50.000 canciones.
 - **Ecualizador Gráfico de 20 Bandas estilo AIMP:** Procesamiento Web Audio API con filtros biquad de fase mínima IIR a 64 bits, curva spline interactiva y respuesta en tiempo real.
 - **Importador de Metadatos VirtualDJ:** Sincronización ultrarrápida de BPM y Clave armónica Camelot desde el archivo `database.xml`.
@@ -49,7 +49,7 @@ KumbiaTag une la **velocidad extrema y seguridad de memoria de Rust** con una **
 
 | Capa | Tecnologías | Propósito |
 | :--- | :--- | :--- |
-| **Backend Nativo** | Tauri v2, Rust 1.80+, Tokio, Rayon, Symphonia | E/S no bloqueante, análisis DSP rítmico, adaptadores de tags ID3/FLAC/MP4/WMA. |
+| **Backend Nativo** | Tauri v2, Rust 1.80+, Tokio, Rayon, Symphonia | E/S no bloqueante, lectura/guardado de etiquetas y adaptadores ID3/FLAC/MP4/WMA. |
 | **Frontend UI** | React 18.3, TypeScript 5.7, Tailwind CSS 3.4 | Interfaz gráfica Obsidian Glass, componentes modulares y tipado estricto. |
 | **Estado Global** | Zustand 5.0 | Gestión de estado desacoplada, reactiva y atómica por dominios. |
 | **Virtualización** | `@tanstack/react-virtual` 3.13 | Renderizado en DOM exclusivo para nodos visibles en viewport. |

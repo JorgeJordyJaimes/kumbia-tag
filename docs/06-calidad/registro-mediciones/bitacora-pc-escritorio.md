@@ -9,6 +9,8 @@
 
 ---
 
+> **Nota v0.9.0:** las mediciones **E12** y **R2-4** corresponden al analizador DSP de BPM retirado en v0.9.0; se conservan como registro histórico.
+
 ## 🖥️ Registro de Equipos
 
 > Fuente de verdad del hardware. Cada equipo se registra **una sola vez**; las corridas solo referencian su ID. Los periféricos/almacenamiento transversal se registran en el catálogo de unidades.

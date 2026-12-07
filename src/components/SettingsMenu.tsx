@@ -90,7 +90,7 @@ export const SettingsMenu: React.FC<SettingsMenuProps> = ({
               </div>
             </div>
             <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-white/10 font-bold">
-              v0.4.0
+              v0.9.0
             </span>
           </div>
 

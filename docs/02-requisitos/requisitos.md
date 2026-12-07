@@ -6,7 +6,7 @@
 > **No contiene (ver):** Casos de uso y atajos de teclado → [02-requisitos/flujos-de-usuario.md](./flujos-de-usuario.md); Arquitectura interna de software → [03-arquitectura/arquitectura.md](../03-arquitectura/arquitectura.md).  
 > **Depende de:** [01-proyecto/glosario.md](../01-proyecto/glosario.md), [01-proyecto/dominio.md](../01-proyecto/dominio.md).  
 > **Entregar a otra IA para:** Verificar cumplimiento de funcionalidad, diseñar pruebas de aceptación automatizadas o evaluar el impacto de un cambio.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.8.0
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.9.0
 
 ---
 
@@ -23,7 +23,7 @@
 | **`RF-007`** | **Catalogación Fonográfica Avanzada** | Pestaña desplegable *Avanzadas* con activación contextual según formato físico (`45`, `LP`, `EP`, `CASSETE`, `CD`) para catalogación fonográfica completa. | CONFIRMADA · IMPLEMENTADO |
 | **`RF-008`** | **Exportación Kumbia Sound (CSV RFC 4180)** | Generación de un único archivo CSV unificado codificado en UTF-8 con delimitador coma/punto y coma y 31 encabezados estrictos para ingesta musicológica. | CONFIRMADA · IMPLEMENTADO |
 | **`RF-009`** | **Gestor y Optimizador de Carátulas** | Extracción, visualización HD (modal con zoom) y compresión automática de imágenes incrustadas para evitar saturación del Explorador de Windows. Botón de guardado independiente de carátula. | CONFIRMADA · IMPLEMENTADO |
-| **`RF-010`** | **Análisis DSP de BPM** | Motor de análisis de tempo por autocorrelación y flujo espectral en segundo plano mediante Rayon multihilo. Preserva intacta la tonalidad Camelot. | CONFIRMADA · IMPLEMENTADO |
+| **`RF-010`** | **Análisis DSP de BPM** | **RETIRADA en v0.9.0.** El motor de tempo por DSP se eliminó; el BPM se importa desde VirtualDJ o se edita a mano. La columna, el filtro y el metadato `TBPM` se conservan. | RETIRADA · v0.9.0 |
 | **`RF-011`** | **Importador de Metadatos VirtualDJ** | Módulo para parsear el archivo `database.xml` de VirtualDJ, comparar rutas con normalización de volúmenes e importar masivamente BPM y clave Camelot. | CONFIRMADA · IMPLEMENTADO |
 | **`RF-012`** | **Ecualizador de 20 Bandas estilo AIMP** | Ventana modal de ecualización gráfica Web Audio API con 20 filtros biquad, preamplificación (-15 a +15 dB), curva spline SVG interactiva, presets y bypass. | CONFIRMADA · IMPLEMENTADO |
 | **`RF-013`** | **Consola Inferior MusicBee** | Barra permanente de reproducción en dos niveles con miniatura de carátula interactiva, transporte joya, volumen, contador de tiempo con alerta serena, calificación de 5 estrellas y ficha de metadatos con energía e iconos. Grupo, Cantante, Álbum, Género, BPM, Camelot y Energía abren el Explorador agrupado por ese valor. | CONFIRMADA · IMPLEMENTADO |
@@ -44,9 +44,9 @@
 | ID | Nombre | Especificación Cuantitativa y Criterio de Aceptación |
 | :--- | :--- | :--- |
 | **`RNF-001`** | **Rendimiento de Renderizado** | Tasa de refresco **≥ 55 FPS sostenidos** durante scroll vertical rápido en la tabla con 50.000 pistas cargadas en hardware de referencia (Ryzen 7 y Core i5). |
-| **`RNF-002`** | **Cero Bloqueo de Interfaz (Zero-Freeze)** | Ninguna operación de lectura de archivos, guardado por lote o análisis matemático DSP puede bloquear el hilo principal de React por más de **16 ms**. |
+| **`RNF-002`** | **Cero Bloqueo de Interfaz (Zero-Freeze)** | Ninguna operación de lectura de archivos o guardado por lote puede bloquear el hilo principal de React por más de **16 ms**. |
 | **`RNF-003`** | **Consumo de Memoria Controlado** | Consumo de memoria RAM del proceso frontend **< 500 MB** al cargar bibliotecas de 30.000 canciones gracias a virtualización estricta. |
-| **`RNF-004`** | **Soporte Offline Absoluto** | Todas las funcionalidades nucleares (escaneo, etiquetado, reproducción, DSP, exportación) operan **100% offline**. La única función opcional que usa red es la búsqueda de letras en LRCLIB, que el usuario activa manualmente y cuya ausencia no degrada el resto. |
+| **`RNF-004`** | **Soporte Offline Absoluto** | Todas las funcionalidades nucleares (escaneo, etiquetado, reproducción, exportación) operan **100% offline**. La única función opcional que usa red es la búsqueda de letras en LRCLIB, que el usuario activa manualmente y cuya ausencia no degrada el resto. |
 | **`RNF-005`** | **Resiliencia ante Desconexión** | Si una unidad de disco externa se desconecta durante la sesión, la app pasa a **modo solo lectura** con banner amigable sin abortar ni corromper el estado. |
 | **`RNF-006`** | **Escritura Física Atómica** | Las operaciones de escritura en disco deben asegurar la integridad de la cabecera del archivo de audio mediante librerías nativas probadas (`id3`, `metaflac`, `mp4ameta`), preservando el flujo de audio intacto. |
 | **`RNF-007`** | **Blindaje del Puente IPC** | Todo comando que recibe rutas valida que el archivo exista, sea regular y tenga extensión de audio permitida. Se prohíbe el cruce de directorios en renombrados y se imponen cotas de 350 MB (audio), 25 MB (carátula base64) y 250 MB (XML de VirtualDJ). |
