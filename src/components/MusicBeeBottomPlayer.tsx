@@ -419,13 +419,13 @@ export const MusicBeeBottomPlayer: React.FC = () => {
 
         {/* =================================================================== */}
         {/* ZONA CENTRAL: ARQUITECTURA DE DOS PISOS (h-16 / 64px) */}
-        {/* Piso 1: Título • Grupo • Cantante */}
-        {/* Piso 2: Álbum • [Badge Género] • BPM • Key */}
+        {/* Piso 1: Título • Grupo • Cantante • Álbum */}
+        {/* Piso 2: Género • BPM • Key • Energía */}
         {/* =================================================================== */}
         <div className="flex flex-col justify-center min-w-0 flex-1 px-3 sm:px-4 border-x border-slate-200 dark:border-white/[0.06] h-full overflow-hidden">
           {currentTrack ? (
             <div className={`flex flex-col justify-center ${isLaptop ? "gap-1" : "gap-1.5"} min-w-0 overflow-hidden`}>
-              {/* Piso 1: Identidad Principal */}
+              {/* Piso 1: Identidad Principal (Título • Grupo • Cantante • Álbum) */}
               <div className={`flex items-center ${isLaptop ? "gap-2.5 sm:gap-3" : "gap-3 sm:gap-3.5"} min-w-0 overflow-hidden text-xs`}>
                 <span
                   className="font-sans font-semibold text-slate-900 dark:text-slate-100 truncate flex-shrink-0 max-w-[280px] sm:max-w-[420px]"
@@ -463,10 +463,9 @@ export const MusicBeeBottomPlayer: React.FC = () => {
                     </button>
                   </>
                 )}
-              </div>
 
-              {/* Piso 2: Contexto Técnico y Catalogación */}
-              <div className={`flex items-center ${isLaptop ? "gap-2.5 sm:gap-3" : "gap-3 sm:gap-3.5"} min-w-0 overflow-hidden text-[11px]`}>
+                {/* Álbum: cuarto elemento del piso superior */}
+                <span className="text-slate-400/60 dark:text-white/20 select-none flex-shrink-0 text-[10px]">•</span>
                 {albumName ? (
                   <button
                     type="button"
@@ -483,10 +482,12 @@ export const MusicBeeBottomPlayer: React.FC = () => {
                     Sin Álbum
                   </span>
                 )}
+              </div>
 
+              {/* Piso 2: Contexto Técnico y Catalogación (Género • BPM • Key • Energía) */}
+              <div className={`flex items-center ${isLaptop ? "gap-2.5 sm:gap-3" : "gap-3 sm:gap-3.5"} min-w-0 overflow-hidden text-[11px]`}>
                 {genreName && (
                   <>
-                    <span className="text-slate-400/60 dark:text-white/20 select-none flex-shrink-0 text-[10px]">•</span>
                     <button
                       type="button"
                       onClick={() => openMetadata("genre", genreTarget)}
