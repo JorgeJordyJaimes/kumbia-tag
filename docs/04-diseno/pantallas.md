@@ -185,7 +185,7 @@ Superficie de trabajo dedicada a escribir, marcar y ajustar la letra de una pist
 ### 7.1. Puntos de Entrada
 | Origen | Control | Modo inicial |
 | :--- | :--- | :--- |
-| Inspector del Editor | Botón `[🎵 Calibrar letra]` junto a la cabecera de *Letra de la canción* | Solo aparece con **una única pista seleccionada**. El modo se elige según la letra: `Texto` sin letra, `Sincronizar` si es plana y `Ajuste fino` si ya está sincronizada. Envía el borrador del campo aunque no esté guardado. |
+| Inspector del Editor | Botón `[🎵 Calibrar letra]` junto a la cabecera de *Letra de la canción* | Solo aparece con **una única pista seleccionada**. El modo se elige según la letra: `Texto` sin letra, `Sincronizar` si es plana y `Ajuste fino` si ya está sincronizada. Envía el borrador del campo aunque no esté guardado. La **cola es la carpeta visible** y arranca en la pista seleccionada, para poder usar `Anterior`/`Siguiente`. |
 | Reproductor Inmersivo → Drawer *Herramientas* | `[✏️ Editar Timestamps]` | `Ajuste fino`. Deshabilitado si la pista no tiene líneas. |
 | Reproductor Inmersivo → Drawer *Herramientas* | `[⚡ Grabar con Espacio]` | `Sincronizar`. Deshabilitado si la pista no tiene líneas. |
 | Escenario de Karaoke | Botón `[✏️ Calibrar]` de la franja superior | Solo aparece cuando la pista tiene líneas (`lines.length > 0`). El modo se elige según la letra disponible, igual que el Editor. |

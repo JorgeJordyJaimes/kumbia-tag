@@ -1237,7 +1237,11 @@ export const MetadataEditor: React.FC = () => {
                         onClick={() => {
                           void openCalibration({
                             tracks,
-                            selectedPaths,
+                            // La cola del estudio es la carpeta visible, no la
+                            // única fila seleccionada: así se puede pasar a la
+                            // siguiente pista con «Siguiente» desde el Editor.
+                            visiblePaths:
+                              useLibraryStore.getState().orderedVisiblePaths,
                             currentPath: current.path,
                             track: current,
                             initialLyrics: lyrics,

@@ -2,11 +2,11 @@
 
 > **Propósito:** Registrar formalmente las decisiones técnicas, de arquitectura y de diseño de producto tomadas en KumbiaTag, con su contexto, justificación y consecuencias.  
 > **Responde a:** ¿Por qué el sistema está construido así? ¿Qué alternativas se evaluaron y por qué se descartaron? ¿Qué decisiones están vigentes o reemplazadas?  
-> **Fuente principal de:** Registro de decisiones (`DEC-001` a `DEC-054`).  
+> **Fuente principal de:** Registro de decisiones (`DEC-001` a `DEC-055`).  
 > **No contiene (ver):** Arquitectura técnica del sistema → [03-arquitectura/arquitectura.md](./arquitectura.md); Requisitos del producto → [02-requisitos/requisitos.md](../02-requisitos/requisitos.md).  
 > **Depende de:** [03-arquitectura/arquitectura.md](./arquitectura.md).  
 > **Entregar a otra IA para:** Comprender el porqué detrás del código antes de proponer refactorizaciones o cambios estructurales que violen decisiones previas.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-12-06 · **Describe la versión:** v0.8.0 + tecleo fluido y aislamiento modal (sin publicar)
+> **Estado:** VIGENTE · **Última revisión:** 2026-12-06 · **Describe la versión:** v0.8.0 + cola desde el editor (sin publicar)
 
 ---
 
@@ -424,6 +424,12 @@
 - **Contexto:** En la prueba de esfuerzo con 240 líneas, escribir en TIMESTAMPS con el audio sonando provocaba tareas de ~100 ms por pulsación (la app se sentía congelada). Además, si el foco no estaba en el campo, `Enter` llegaba a la tabla de fondo y reproducía la pista seleccionada en el reproductor principal; el estudio podía quedarse sin audio y mostraba «No se pudo reproducir el audio de la pista». El problema de rendimiento era que `updateLineText` clonaba todas las líneas en cada pulsación, invalidando el `memo` de las 240 filas.
 - **Decisión:** `updateLineText` devuelve la misma referencia para las líneas no editadas, de modo que solo se re-renderiza la fila que cambia. Pulsar el número, el estado o el hueco de una fila enfoca su campo de texto. Los atajos globales de la ventana de fondo (tabla, `Espacio` de `App`, `Ctrl+F/O/Shift+C/V` de la barra) comprueban `useLyricsCalibrationStore.isOpen` y se ignoran mientras el estudio está abierto; `Enter` ya no puede disparar el reproductor principal desde la tabla.
 - **Consecuencias:** Medición en desarrollo con 240 líneas: el tecleo baja de ~100 ms por pulsación con tareas largas a **~20–30 ms sin tareas largas**; no se virtualiza a ese tamaño. El foco se mantiene al escribir y `Enter` avanza la línea del estudio, no la reproducción de fondo. La **prueba A se revalidó con éxito el 2026-12-06** con 240 líneas: tecleo fluido, sin lag, congelación ni errores de audio. Queda revisar si conviene virtualizar por encima de ~500 líneas. El frontend queda en **32 archivos / 251 casos**; Rust se mantiene en **36**.
+
+### `DEC-055` - Cola de Calibración Desde el Inspector
+- **Fecha:** 2026-12-06 · **Estado:** `CONFIRMADA · IMPLEMENTADO`
+- **Contexto:** Al abrir el estudio desde el Editor con **Calibrar letra**, la cola mostraba solo la pista seleccionada, sin `Siguiente` ni `Anterior`. El Inspector pasaba `selectedPaths` a `openCalibration` y `buildCalibrationQueue` prioriza la selección sobre las pistas visibles; el propietario esperaba navegar por las demás pistas de la carpeta como al abrir desde el Reproductor.
+- **Decisión:** El botón del Inspector pasa `visiblePaths` (la carpeta/filtro visible) y `currentPath`, sin `selectedPaths`. La cola arranca en la pista seleccionada y `ensureCurrentTrackInQueue` la conserva si el filtro la dejara fuera. La prioridad selección → visibles → biblioteca se mantiene para los llamadores que sí quieren calibrar solo la selección.
+- **Consecuencias:** `Anterior`, `Siguiente` y `Guardar y siguiente` funcionan igual desde el Editor, el Reproductor y el Karaoke; la cola refleja la carpeta visible. La prueba B (scope `asset` con cambio de pista en la ventana) queda pendiente de revalidar con esta corrección. Sin cambios en las pruebas automáticas (32 archivos / 251 casos).
 
 ---
 
