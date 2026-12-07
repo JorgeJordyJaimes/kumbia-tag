@@ -15,6 +15,7 @@ import { useNavigationStore } from "./stores/useNavigationStore";
 import { useThemeStore } from "./stores/useThemeStore";
 import { usePlayerStore } from "./stores/usePlayerStore";
 import { useLyricsCalibrationStore } from "./stores/useLyricsCalibrationStore";
+import { confirmAction } from "./lib/confirm";
 import { useTauriEvent } from "./hooks/useTauriEvent";
 import { IPC_EVENTS } from "./lib/ipc";
 import { emitCalibrationSaved } from "./features/lyrics-calibration/calibrationEvents";
@@ -130,6 +131,43 @@ export function App() {
         // Fuera de Tauri no hay ventana que enfocar.
       });
   });
+
+  // 6. La X de la ventana principal cierra el estudio integrado antes que la
+  // app. El siguiente clic (sin estudio) sí cierra la aplicación.
+  useEffect(() => {
+    let cancelled = false;
+    let unlisten: (() => void) | undefined;
+
+    void import("@tauri-apps/api/window")
+      .then(({ getCurrentWindow }) =>
+        getCurrentWindow().onCloseRequested(async (event) => {
+          const state = useLyricsCalibrationStore.getState();
+          if (!state.isOpen || state.host !== "integrated") return;
+
+          const canClose =
+            !state.dirty ||
+            (await confirmAction(
+              "Hay cambios sin guardar. Si cierras el estudio, se descartarán. ¿Cerrar sin guardar?",
+              { okLabel: "Descartar y cerrar", cancelLabel: "Seguir editando" }
+            ));
+
+          if (canClose) state.close();
+          event.preventDefault();
+        })
+      )
+      .then((stop) => {
+        if (cancelled) stop();
+        else unlisten = stop;
+      })
+      .catch(() => {
+        // Fuera de Tauri (tests o navegador) no hay ventana que interceptar.
+      });
+
+    return () => {
+      cancelled = true;
+      unlisten?.();
+    };
+  }, []);
 
   return (
     <div className={`flex flex-col h-screen w-screen overflow-hidden ${theme === "dark" ? "bg-studio-bg text-slate-100" : "bg-slate-100 text-slate-900"} font-sans`}>
