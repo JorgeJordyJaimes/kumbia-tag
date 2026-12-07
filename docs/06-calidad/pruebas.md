@@ -72,6 +72,8 @@ Las recetas de la sección 2 siguen siendo obligatorias para todo cambio visual,
 
 > **Prueba de esfuerzo de 240 líneas (2026-12-06):** se detectaron dos problemas: teclear generaba tareas de ~100 ms por pulsación y, si el foco se perdía, `Enter` llegaba a la tabla de fondo y reproducía la pista seleccionada; el estudio podía quedar sin audio. Se corrigió preservando la identidad de las líneas no editadas, enfocando el texto al pulsar la fila y aislando los atajos de fondo (`DEC-054`). **Revalidado con éxito por el propietario:** 240 líneas, tecleo fluido, `Enter` avanza dentro del estudio, sin errores de audio ni congelaciones. Medición en desarrollo tras el arreglo: **20–30 ms por pulsación, sin tareas largas**; no hace falta virtualizar a ese tamaño.
 
+> **Prueba B — scope `asset` y cola desde el Editor (2026-12-06):** tras corregir la cola del Inspector para usar la carpeta visible (`DEC-055`), el propietario validó en la ventana independiente el audio al abrir, al pasar a la **siguiente** pista y al volver a la **anterior**, además de reproducir y buscar dentro de la pista sin errores. El scope `asset` (o su respaldo binario) cubre la carpeta y el cambio de pista. Prueba B validada.
+
 ---
 
 ## 3. Actualizar cuando
