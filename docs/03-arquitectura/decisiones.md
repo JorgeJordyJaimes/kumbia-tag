@@ -2,7 +2,7 @@
 
 > **Propósito:** Registrar formalmente las decisiones técnicas, de arquitectura y de diseño de producto tomadas en KumbiaTag, con su contexto, justificación y consecuencias.  
 > **Responde a:** ¿Por qué el sistema está construido así? ¿Qué alternativas se evaluaron y por qué se descartaron? ¿Qué decisiones están vigentes o reemplazadas?  
-> **Fuente principal de:** Registro de decisiones (`DEC-001` a `DEC-059`).  
+> **Fuente principal de:** Registro de decisiones (`DEC-001` a `DEC-060`).  
 > **No contiene (ver):** Arquitectura técnica del sistema → [03-arquitectura/arquitectura.md](./arquitectura.md); Requisitos del producto → [02-requisitos/requisitos.md](../02-requisitos/requisitos.md).  
 > **Depende de:** [03-arquitectura/arquitectura.md](./arquitectura.md).  
 > **Entregar a otra IA para:** Comprender el porqué detrás del código antes de proponer refactorizaciones o cambios estructurales que violen decisiones previas.  
@@ -454,6 +454,12 @@
 - **Contexto:** El campo `genre` es multivalor y guarda los géneros separados por `;`. El Explorador filtraba y agrupaba sin distinguir el género principal de los complementarios, aunque el orden del campo ya expresa esa jerarquía. El propietario pidió que, al filtrar por un género, los resultados aparezcan primero como principales y después como complementarios, **en el listado de la izquierda** y no dentro de los temas de un artista.
 - **Decisión:** Se define el **primer valor** de `splitMultiValue(track.genre)` como género principal y los siguientes como complementarios. `genreRoleOfTrack` devuelve el papel de una pista y `genreRoleOfGroup` el de una entidad: basta una pista principal para que la entidad caiga en el bloque principal; si solo aparece como complementaria, va al complementario. El **directorio izquierdo** del Explorador (cantantes, grupos, álbumes, géneros, años, sellos, BPM, Camelot y energía) inserta dos encabezados de sección: **Género principal** en verde esmeralda y **También aparece como género complementario** en azul cielo, con el conteo de entidades. Se usa el filtro de género activo; sin filtro el directorio no se divide. Los bloques vacíos se ocultan, cada entidad aparece una sola vez y se conservan el orden, la búsqueda, la selección y la tabla de temas del artista.
 - **Consecuencias:** La jerarquía se aplica al directorio sin cambiar el esquema de datos ni el diseño de la tabla de canciones. La tabla de temas del artista vuelve a su comportamiento original. `genreHierarchy.test.ts` cubre pista principal/complementaria, mayúsculas/espacios, duplicados y el papel de una entidad; el frontend queda en **33 archivos / 259 casos** y Rust en **34**. Queda en `[Unreleased]` hasta la próxima publicación.
+
+### `DEC-060` - Vista Global de Canciones al Filtrar por Género
+- **Fecha:** 2026-12-09 · **Estado:** `CONFIRMADA · IMPLEMENTADO`
+- **Contexto:** El directorio del Explorador solo ofrecía la vista clasificada (entidades con el género principal y entidades con el género complementario). El propietario necesitaba además una vista global para ver y reproducir de un tirón todas las canciones que contienen el género, sin importar la posición que ocupe en los metadatos.
+- **Decisión:** Con un género filtrado, el directorio antepone una sección **Todas las canciones con _género_** con el total de coincidencias y una entrada de colección propia. `tracksWithGenre` reúne las pistas que contienen el género en cualquier posición, sin duplicados y conservando el orden. Al seleccionar la entrada, el Explorador usa una entidad sintética: la pestaña pasa a llamarse **Canciones** con el número de pistas, la tabla muestra todas las coincidencias en un único contenedor y el botón **Reproducir todo** (también en la fila del directorio) encola todas las canciones. El carrusel de producciones se oculta en esta vista.
+- **Consecuencias:** Se conservan las dos secciones clasificadas y la tabla de temas de cada entidad. Una canción aparece en la vista global y además en su bloque clasificado, porque son dos formas de consultar el mismo filtro. No se tocan los metadatos ni los archivos. `genreHierarchy.test.ts` suma 4 casos de `tracksWithGenre`; el frontend queda en **33 archivos / 263 casos** y Rust en **34**. Queda en `[Unreleased]` hasta la próxima publicación.
 
 ---
 

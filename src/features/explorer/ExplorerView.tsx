@@ -19,6 +19,7 @@ import {
   Laptop,
   Monitor,
   Music2,
+  ListMusic,
   Mic2,
   Building2,
   BarChart3,
@@ -69,7 +70,31 @@ import {
   type FacetFilters,
 } from "./facets";
 import { formatMultiValue } from "../../lib/multiValue";
-import { genreRoleOfGroup } from "./genreHierarchy";
+import { genreRoleOfGroup, tracksWithGenre } from "./genreHierarchy";
+
+/** Clave de selección de la entrada global "Todas las canciones con <género>". */
+const ALL_GENRE_TRACKS_KEY = "__todas_las_canciones_del_genero__";
+
+/** Estilos de los encabezados de sección del directorio lateral. */
+const DIRECTORY_SECTION_STYLES = {
+  all: {
+    box: "bg-violet-50/80 dark:bg-violet-500/[0.07] border-violet-500/20",
+    icon: "text-violet-600 dark:text-violet-400",
+    text: "text-violet-700 dark:text-violet-300",
+  },
+  primary: {
+    box: "bg-emerald-50/80 dark:bg-emerald-500/[0.07] border-emerald-500/20",
+    icon: "text-emerald-600 dark:text-emerald-400",
+    text: "text-emerald-700 dark:text-emerald-300",
+  },
+  secondary: {
+    box: "bg-sky-50/80 dark:bg-sky-500/[0.06] border-sky-500/20",
+    icon: "text-sky-600 dark:text-sky-400",
+    text: "text-sky-700 dark:text-sky-300",
+  },
+} as const;
+
+type DirectorySectionVariant = keyof typeof DIRECTORY_SECTION_STYLES;
 
 /** Entidad del directorio izquierdo (cantante, grupo, género, año, sello…). */
 interface ExplorerDirectoryGroup {
@@ -86,9 +111,13 @@ type EntityDirectoryRow =
       label: string;
       detail: string;
       count: number;
-      variant: "primary" | "secondary";
+      variant: DirectorySectionVariant;
     }
-  | { type: "entity"; group: ExplorerDirectoryGroup };
+  | {
+      type: "entity";
+      group: ExplorerDirectoryGroup;
+      isCollection?: boolean;
+    };
 
 const STAT_DIMENSIONS: Array<{
   key: StatDimension;
@@ -426,14 +455,43 @@ export const ExplorerView: React.FC = () => {
   }, [entityGroups, artistSearchQuery, sortCriteria, sortAscending]);
 
   /**
-   * Filas del directorio izquierdo. Con un género filtrado, el listado se
-   * divide en dos bloques: entidades donde ese género es principal y entidades
-   * donde solo aparece como complementario. Cada entidad cae en un único
-   * bloque y se respeta el orden y el filtro de búsqueda actuales.
+   * Sección global del filtro de género: todas las pistas que contienen el
+   * género, sin importar la posición que ocupe en sus metadatos. Se usa como
+   * entrada del directorio y como vista de reproducción completa.
+   */
+  const genreCollection = useMemo(() => {
+    const genre = selectedSecondaryGenre;
+    if (genre === FACET_ALL) return null;
+
+    const tracks = tracksWithGenre(filteredTracks, genre);
+    if (tracks.length === 0) return null;
+
+    const totalPlays = tracks.reduce(
+      (acc, t) => acc + (trackStats[t.path]?.playCount || 0),
+      0
+    );
+
+    return {
+      key: `Todas las canciones con ${genre}`,
+      genre,
+      count: tracks.length,
+      tracks,
+      totalPlays,
+      kind: groupBy,
+      allTracks: tracks,
+      isGenreCollection: true as const,
+    };
+  }, [filteredTracks, selectedSecondaryGenre, trackStats, groupBy]);
+
+  /**
+   * Filas del directorio izquierdo. Con un género filtrado, el listado empieza
+   * por la sección global (todas las canciones con el género) y después se
+   * clasifica en entidades con el género principal y entidades donde solo
+   * aparece como complementario.
    */
   const directoryRows = useMemo<EntityDirectoryRow[]>(() => {
     const genre = selectedSecondaryGenre;
-    if (genre === FACET_ALL) {
+    if (genre === FACET_ALL || !genreCollection) {
       return sortedEntityGroups.map((group) => ({ type: "entity", group }));
     }
 
@@ -445,8 +503,20 @@ export const ExplorerView: React.FC = () => {
       else if (role === "secondary") secondary.push(group);
     }
 
-    const rows: EntityDirectoryRow[] = [];
-    if (secondary.length > 0 && primary.length > 0) {
+    const rows: EntityDirectoryRow[] = [
+      {
+        type: "section",
+        key: "genre-all",
+        label: genreCollection.key,
+        detail:
+          "Todas las pistas que contienen el género, sin importar la posición que ocupe.",
+        count: genreCollection.count,
+        variant: "all",
+      },
+      { type: "entity", group: genreCollection, isCollection: true },
+    ];
+
+    if (primary.length > 0) {
       rows.push({
         type: "section",
         key: "genre-primary",
@@ -455,8 +525,8 @@ export const ExplorerView: React.FC = () => {
         count: primary.length,
         variant: "primary",
       });
+      for (const group of primary) rows.push({ type: "entity", group });
     }
-    for (const group of primary) rows.push({ type: "entity", group });
 
     if (secondary.length > 0) {
       rows.push({
@@ -471,7 +541,7 @@ export const ExplorerView: React.FC = () => {
     }
 
     return rows;
-  }, [sortedEntityGroups, selectedSecondaryGenre]);
+  }, [sortedEntityGroups, selectedSecondaryGenre, genreCollection]);
 
   // Todas las pistas de una entidad, sin facetas, para el perfil de afinidad.
   const allTracksByKey = useMemo(
@@ -481,6 +551,10 @@ export const ExplorerView: React.FC = () => {
 
   // Active entity selection (mantiene la clave seleccionada si sigue existiendo)
   const activeEntity = useMemo(() => {
+    if (selectedArtistKey === ALL_GENRE_TRACKS_KEY && genreCollection) {
+      return genreCollection;
+    }
+
     const group = selectedArtistKey
       ? sortedEntityGroups.find((g) => g.key === selectedArtistKey) ??
         sortedEntityGroups[0] ??
@@ -491,8 +565,9 @@ export const ExplorerView: React.FC = () => {
       ...group,
       kind: groupBy,
       allTracks: allTracksByKey.get(group.key) ?? group.tracks,
+      isGenreCollection: false as const,
     };
-  }, [sortedEntityGroups, selectedArtistKey, groupBy, allTracksByKey]);
+  }, [sortedEntityGroups, selectedArtistKey, groupBy, allTracksByKey, genreCollection]);
 
   // Foto o pista representativa con carátula del artista activo
   const artistPhotoTrack = useMemo(() => {
@@ -503,6 +578,27 @@ export const ExplorerView: React.FC = () => {
   // 3. Classify Artist's Tracks into Releases (LPs vs Singles 45 RPM)
   const artistReleases = useMemo(() => {
     if (!activeEntity) return [];
+
+    // La entrada global "Todas las canciones con <género>" se presenta como un
+    // único contenedor con todas las coincidencias, sin agrupar por disco.
+    if (activeEntity.isGenreCollection) {
+      const repTrack = activeEntity.tracks.find((t) => t.has_cover) ||
+        activeEntity.tracks[0];
+      if (!repTrack) return [];
+      return [
+        {
+          id: "GENRE_ALL",
+          isSingle: false,
+          displayTitle: activeEntity.key,
+          badgeText: `${activeEntity.count} ${
+            activeEntity.count === 1 ? "tema" : "temas"
+          }`,
+          tracks: [...activeEntity.tracks],
+          totalPlays: activeEntity.totalPlays,
+          repTrack,
+        } satisfies ReleaseContainer,
+      ];
+    }
 
     // Paso 1: Agrupar preliminarmente por disco físico / producción
     // Un LP o Single se identifica por su álbum + grupo, o por su número de catálogo,
@@ -778,6 +874,8 @@ export const ExplorerView: React.FC = () => {
   // Release sintético con todos los temas del artista (primera tarjeta del carrusel)
   const allTracksRelease = useMemo<ReleaseContainer | null>(() => {
     if (!activeEntity) return null;
+    // La entrada global ya contiene todas las canciones en un solo contenedor.
+    if (activeEntity.isGenreCollection) return null;
     return {
       id: "ALL",
       isSingle: false,
@@ -1214,36 +1312,28 @@ export const ExplorerView: React.FC = () => {
             ) : (
               directoryRows.map((row) => {
                 if (row.type === "section") {
+                  const styles = DIRECTORY_SECTION_STYLES[row.variant];
                   const labels = getEntityLabels(groupBy);
-                  const noun = (
-                    row.count === 1 ? labels.singular : labels.plural
-                  ).toLocaleLowerCase();
+                  const noun =
+                    row.variant === "all"
+                      ? row.count === 1
+                        ? "tema"
+                        : "temas"
+                      : (row.count === 1 ? labels.singular : labels.plural).toLocaleLowerCase();
                   return (
                     <div
                       key={row.key}
                       title={row.detail}
-                      className={`px-3 py-1.5 border-y ${
-                        row.variant === "primary"
-                          ? "bg-emerald-50/80 dark:bg-emerald-500/[0.07] border-emerald-500/20"
-                          : "bg-sky-50/80 dark:bg-sky-500/[0.06] border-sky-500/20"
-                      }`}
+                      className={`px-3 py-1.5 border-y ${styles.box}`}
                     >
                       <div className="flex items-start gap-1.5">
                         <Music2
-                          className={`w-3 h-3 mt-0.5 shrink-0 ${
-                            row.variant === "primary"
-                              ? "text-emerald-600 dark:text-emerald-400"
-                              : "text-sky-600 dark:text-sky-400"
-                          }`}
+                          className={`w-3 h-3 mt-0.5 shrink-0 ${styles.icon}`}
                           aria-hidden="true"
                         />
                         <div className="min-w-0">
                           <div
-                            className={`text-[10px] font-bold uppercase tracking-[0.06em] leading-snug ${
-                              row.variant === "primary"
-                                ? "text-emerald-700 dark:text-emerald-300"
-                                : "text-sky-700 dark:text-sky-300"
-                            }`}
+                            className={`text-[10px] font-bold uppercase tracking-[0.06em] leading-snug ${styles.text}`}
                           >
                             {row.label}
                           </div>
@@ -1274,7 +1364,9 @@ export const ExplorerView: React.FC = () => {
                   <div
                     key={g.key}
                     onClick={() => {
-                      setSelectedArtistKey(g.key);
+                      setSelectedArtistKey(
+                        row.isCollection ? ALL_GENRE_TRACKS_KEY : g.key
+                      );
                       setSelectedReleaseId(null);
                     }}
                     className={`px-3 py-2.5 flex items-center gap-3.5 cursor-pointer transition-colors ${
@@ -1284,12 +1376,18 @@ export const ExplorerView: React.FC = () => {
                     }`}
                   >
                     {/* Real Cover Thumbnail or Initials Avatar */}
-                    <LazyArtistAvatar
-                      artistKey={g.key !== "(Sin especificar)" ? g.key : undefined}
-                      tracks={g.tracks}
-                      isSelected={isSelected}
-                      initials={initials}
-                    />
+                    {row.isCollection ? (
+                      <div className="w-12 h-12 rounded-lg shrink-0 flex items-center justify-center bg-gradient-to-br from-violet-500/25 to-fuchsia-500/15 border border-violet-500/30 text-violet-600 dark:text-violet-300">
+                        <ListMusic className="w-5 h-5" aria-hidden="true" />
+                      </div>
+                    ) : (
+                      <LazyArtistAvatar
+                        artistKey={g.key !== "(Sin especificar)" ? g.key : undefined}
+                        tracks={g.tracks}
+                        isSelected={isSelected}
+                        initials={initials}
+                      />
+                    )}
 
                     <div className="min-w-0 flex-1">
                       <div
@@ -1314,6 +1412,22 @@ export const ExplorerView: React.FC = () => {
                         )}
                       </div>
                     </div>
+
+                    {row.isCollection && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (g.tracks.length > 0) {
+                            playTrack(g.tracks[0], g.tracks);
+                          }
+                        }}
+                        className="w-7 h-7 rounded-full shrink-0 flex items-center justify-center bg-violet-500/15 hover:bg-violet-500/25 border border-violet-500/40 text-violet-600 dark:text-violet-300 transition active:scale-95"
+                        title="Reproducir todas las canciones con este género"
+                      >
+                        <Play className="w-3 h-3 fill-current" aria-hidden="true" />
+                      </button>
+                    )}
                   </div>
                 );
               })
@@ -1353,25 +1467,49 @@ export const ExplorerView: React.FC = () => {
 
                   {/* Retrato del artista/grupo: foto local con respaldo a la portada del primer disco */}
                   <div className={`${isLaptop ? "w-14 h-14" : "w-20 h-20"} group rounded-lg overflow-hidden ring-2 ring-emerald-500/40 shadow-xl relative bg-slate-200 dark:bg-black/60 flex-shrink-0 flex items-center justify-center`}>
-                    <ArtistPortrait
-                      key={activeEntity.key}
-                      artistKey={activeEntity.key}
-                      fallbackTrack={artistPhotoTrack}
-                      isLaptop={isLaptop}
-                    />
+                    {activeEntity.isGenreCollection ? (
+                      <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-violet-600 via-violet-500 to-fuchsia-600 text-white">
+                        <ListMusic
+                          className={isLaptop ? "w-6 h-6" : "w-9 h-9"}
+                          aria-hidden="true"
+                        />
+                      </div>
+                    ) : (
+                      <ArtistPortrait
+                        key={activeEntity.key}
+                        artistKey={activeEntity.key}
+                        fallbackTrack={artistPhotoTrack}
+                        isLaptop={isLaptop}
+                      />
+                    )}
                   </div>
 
                   {/* Nombre en Grande y Estadísticas Destacadas Debajo */}
                   <div className="min-w-0">
                     <div className="flex items-center gap-2.5">
-                      <h2 className={`${isLaptop ? "text-2xl sm:text-3xl" : "text-3xl sm:text-4xl"} font-black text-slate-900 dark:text-white tracking-tight truncate max-w-lg lg:max-w-2xl`}>
+                      <h2
+                        title={activeEntity.key}
+                        className={`${
+                          activeEntity.isGenreCollection
+                            ? isLaptop
+                              ? "text-lg sm:text-xl"
+                              : "text-xl sm:text-2xl lg:text-3xl"
+                            : isLaptop
+                            ? "text-2xl sm:text-3xl"
+                            : "text-3xl sm:text-4xl"
+                        } font-black text-slate-900 dark:text-white tracking-tight truncate max-w-lg lg:max-w-2xl`}
+                      >
                         {activeEntity.key}
                       </h2>
                       <button
                         type="button"
                         onClick={handlePlayAllArtist}
                         className="w-9 h-9 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 flex items-center justify-center shadow-[0_0_12px_rgba(52,211,153,0.4)] transition active:scale-95 flex-shrink-0"
-                        title="Reproducir todo este artista"
+                        title={
+                          activeEntity.isGenreCollection
+                            ? "Reproducir todas las canciones con este género"
+                            : "Reproducir todo este artista"
+                        }
                       >
                         <Play className="w-4 h-4 fill-slate-950 text-slate-950 ml-0.5" />
                       </button>
@@ -1382,15 +1520,28 @@ export const ExplorerView: React.FC = () => {
                       <span className="text-emerald-600 dark:text-emerald-400 font-bold">
                         ▶ {activeEntity.totalPlays} reproducciones
                       </span>
-                      <span>·</span>
-                      <span className="text-slate-800 dark:text-slate-200">
-                        {artistReleases.length}{" "}
-                        {artistReleases.length === 1
-                          ? "producción"
-                          : "producciones"}
-                      </span>
-                      <span>·</span>
-                      <span className="text-slate-500 dark:text-slate-400">{activeEntity.count} temas locales</span>
+                      {activeEntity.isGenreCollection ? (
+                        <>
+                          <span>·</span>
+                          <span className="text-slate-500 dark:text-slate-400">
+                            {activeEntity.count}{" "}
+                            {activeEntity.count === 1 ? "tema" : "temas"} con{" "}
+                            {activeEntity.genre}
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          <span>·</span>
+                          <span className="text-slate-800 dark:text-slate-200">
+                            {artistReleases.length}{" "}
+                            {artistReleases.length === 1
+                              ? "producción"
+                              : "producciones"}
+                          </span>
+                          <span>·</span>
+                          <span className="text-slate-500 dark:text-slate-400">{activeEntity.count} temas locales</span>
+                        </>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -1464,9 +1615,15 @@ export const ExplorerView: React.FC = () => {
                   }`}
                 >
                   <Disc className="w-4 h-4" />
-                  <span>{getEntityLabels(groupBy).contentTab}</span>
+                  <span>
+                    {activeEntity.isGenreCollection
+                      ? "Canciones"
+                      : getEntityLabels(groupBy).contentTab}
+                  </span>
                   <span className="px-1.5 py-0.2 rounded bg-slate-200 text-[11px] font-mono text-slate-600 dark:bg-white/[0.06] dark:text-slate-300">
-                    {artistReleases.length}
+                    {activeEntity.isGenreCollection
+                      ? activeEntity.count
+                      : artistReleases.length}
                   </span>
                 </button>
 
@@ -1584,10 +1741,12 @@ export const ExplorerView: React.FC = () => {
                         </div>
 
                         {/* 2. Cantante / Artista Principal */}
-                        <div className={`flex items-center justify-center gap-1.5 ${isLaptop ? "text-xs" : "text-sm mt-0.5"} text-emerald-300 font-medium`}>
-                          <User className="w-4 h-4 text-emerald-400 flex-shrink-0" />
-                          <span className="truncate">{activeEntity.key}</span>
-                        </div>
+                        {!activeEntity.isGenreCollection && (
+                          <div className={`flex items-center justify-center gap-1.5 ${isLaptop ? "text-xs" : "text-sm mt-0.5"} text-emerald-300 font-medium`}>
+                            <User className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+                            <span className="truncate">{activeEntity.key}</span>
+                          </div>
+                        )}
 
                         {/* 3. Grupo (si difiere del cantante) */}
                         {currentRelease.groupName && currentRelease.groupName.toLowerCase() !== activeEntity.key.toLowerCase() && (
@@ -1644,11 +1803,19 @@ export const ExplorerView: React.FC = () => {
                             type="button"
                             onClick={() => handlePlayRelease(currentRelease)}
                             className="ml-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 text-xs font-semibold flex items-center gap-1.5 transition active:scale-95 flex-shrink-0"
-                            title={currentRelease.id === "ALL" ? "Reproducir todos los temas del artista" : "Reproducir este lanzamiento"}
+                            title={
+                              activeEntity.isGenreCollection
+                                ? "Reproducir todas las canciones con este género"
+                                : currentRelease.id === "ALL"
+                                ? "Reproducir todos los temas del artista"
+                                : "Reproducir este lanzamiento"
+                            }
                           >
                             <Play className="w-3 h-3 fill-emerald-300" />
                             <span className="hidden sm:inline">
-                              {currentRelease.id === "ALL"
+                              {activeEntity.isGenreCollection
+                                ? "Reproducir todo"
+                                : currentRelease.id === "ALL"
                                 ? "Reproducir todo"
                                 : `Reproducir ${currentRelease.isSingle ? "Single" : "Álbum"}`}
                             </span>
@@ -1823,6 +1990,7 @@ export const ExplorerView: React.FC = () => {
                 ) : null}
 
                 {/* CARRUSEL INFERIOR DE ÁLBUMES Y SINGLES */}
+                {!activeEntity.isGenreCollection && (
                 <div className={`border-t border-slate-200 dark:border-white/[0.08] bg-slate-50 dark:bg-[#07090c] ${isLaptop ? "p-1.5 pb-2" : "p-2.5"} flex-shrink-0 relative`}>
                   
                   {/* Encabezado del Carrusel con Controles de Desplazamiento */}
@@ -1991,6 +2159,7 @@ export const ExplorerView: React.FC = () => {
                   </div>
 
                 </div>
+                )}
 
               </div>
             )}

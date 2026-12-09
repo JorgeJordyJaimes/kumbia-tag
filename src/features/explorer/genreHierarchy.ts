@@ -61,6 +61,30 @@ export function genreRoleOfGroup(
 }
 
 /**
+ * Todas las pistas que contienen el género seleccionado, sin importar la
+ * posición que ocupe en su lista de géneros y sin repetir ninguna pista.
+ */
+export function tracksWithGenre(
+  tracks: AudioMetadata[],
+  selectedGenre: string
+): AudioMetadata[] {
+  const target = selectedGenre.trim();
+  if (!target) return [];
+
+  const seen = new Set<string>();
+  const result: AudioMetadata[] = [];
+
+  for (const track of tracks) {
+    if (seen.has(track.path)) continue;
+    if (genreRoleOfTrack(track, target) === null) continue;
+    seen.add(track.path);
+    result.push(track);
+  }
+
+  return result;
+}
+
+/**
  * Separa las pistas según el papel del género seleccionado en su lista de
  * géneros. La app guarda los géneros multivalor separados por `;` y conserva
  * el orden: el primero es el principal y los siguientes son complementarios.

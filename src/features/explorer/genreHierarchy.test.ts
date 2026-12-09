@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { AudioMetadata } from "../../types";
-import { genreRoleOfGroup, splitTracksByGenreRole } from "./genreHierarchy";
+import {
+  genreRoleOfGroup,
+  splitTracksByGenreRole,
+  tracksWithGenre,
+} from "./genreHierarchy";
 
 const track = (path: string, genre?: string): AudioMetadata =>
   ({ path, filename: path, format: "MP3", genre } as AudioMetadata);
@@ -42,8 +46,7 @@ describe("splitTracksByGenreRole", () => {
   });
 });
 
-describe("genreRoleOfGroup", () => {
-  it("marca la entidad como principal si alguna pista lo tiene primero", () => {
+describe("genreRoleOfGroup", () => {  it("marca la entidad como principal si alguna pista lo tiene primero", () => {
     const tracks = [
       track("a.mp3", "Cumbia; Chicha"),
       track("b.mp3", "Chicha; Cumbia"),
@@ -68,5 +71,38 @@ describe("genreRoleOfGroup", () => {
     expect(genreRoleOfGroup([track("a.mp3", "  cumbia ; chicha")], "CUMBIA")).toBe(
       "primary"
     );
+  });
+});
+
+describe("tracksWithGenre", () => {
+  it("reúne las pistas con el género en cualquier posición", () => {
+    const tracks = [
+      track("a.mp3", "Cumbia; Chicha"),
+      track("b.mp3", "Chicha; Cumbia"),
+      track("c.mp3", "Mosaico; Chicha; Cumbia"),
+      track("d.mp3", "Chicha"),
+    ];
+    expect(tracksWithGenre(tracks, "Cumbia").map((t) => t.path)).toEqual([
+      "a.mp3",
+      "b.mp3",
+      "c.mp3",
+    ]);
+  });
+
+  it("no repite pistas aunque lleguen duplicadas y conserva el orden", () => {
+    const second = track("b.mp3", "Chicha; Cumbia");
+    const first = track("a.mp3", "Cumbia");
+    expect(tracksWithGenre([second, first, second], "Cumbia").map((t) => t.path)).toEqual([
+      "b.mp3",
+      "a.mp3",
+    ]);
+  });
+
+  it("devuelve una lista vacía si no hay género seleccionado", () => {
+    expect(tracksWithGenre([track("a.mp3", "Cumbia")], "   ")).toEqual([]);
+  });
+
+  it("ignora mayúsculas y espacios sobrantes", () => {
+    expect(tracksWithGenre([track("a.mp3", "  cumbia ; chicha")], " CUMBIA ")).toHaveLength(1);
   });
 });
