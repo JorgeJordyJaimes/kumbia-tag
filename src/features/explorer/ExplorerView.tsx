@@ -117,6 +117,8 @@ type EntityDirectoryRow =
       type: "entity";
       group: ExplorerDirectoryGroup;
       isCollection?: boolean;
+      /** Título visible cuando no debe usarse la clave interna. */
+      label?: string;
     };
 
 const STAT_DIMENSIONS: Array<{
@@ -472,7 +474,8 @@ export const ExplorerView: React.FC = () => {
     );
 
     return {
-      key: `Todas las canciones con ${genre}`,
+      key: ALL_GENRE_TRACKS_KEY,
+      displayName: genre,
       genre,
       count: tracks.length,
       tracks,
@@ -495,9 +498,16 @@ export const ExplorerView: React.FC = () => {
       return sortedEntityGroups.map((group) => ({ type: "entity", group }));
     }
 
+    // Al navegar por Géneros, el género filtrado ya está en la entrada global:
+    // se omite del listado clasificado para no duplicarlo.
+    const genreKey = genre.trim().toLocaleLowerCase();
+    const isSameGenre = (group: ExplorerDirectoryGroup) =>
+      groupBy === "genre" && group.key.trim().toLocaleLowerCase() === genreKey;
+
     const primary: ExplorerDirectoryGroup[] = [];
     const secondary: ExplorerDirectoryGroup[] = [];
     for (const group of sortedEntityGroups) {
+      if (isSameGenre(group)) continue;
       const role = genreRoleOfGroup(group.tracks, genre);
       if (role === "primary") primary.push(group);
       else if (role === "secondary") secondary.push(group);
@@ -507,13 +517,18 @@ export const ExplorerView: React.FC = () => {
       {
         type: "section",
         key: "genre-all",
-        label: genreCollection.key,
+        label: `Todas las canciones con ${genre}`,
         detail:
           "Todas las pistas que contienen el género, sin importar la posición que ocupe.",
         count: genreCollection.count,
         variant: "all",
       },
-      { type: "entity", group: genreCollection, isCollection: true },
+      {
+        type: "entity",
+        group: genreCollection,
+        isCollection: true,
+        label: genreCollection.displayName,
+      },
     ];
 
     if (primary.length > 0) {
@@ -541,7 +556,7 @@ export const ExplorerView: React.FC = () => {
     }
 
     return rows;
-  }, [sortedEntityGroups, selectedSecondaryGenre, genreCollection]);
+  }, [sortedEntityGroups, selectedSecondaryGenre, genreCollection, groupBy]);
 
   // Todas las pistas de una entidad, sin facetas, para el perfil de afinidad.
   const allTracksByKey = useMemo(
@@ -563,6 +578,7 @@ export const ExplorerView: React.FC = () => {
     if (!group) return null;
     return {
       ...group,
+      displayName: group.key,
       kind: groupBy,
       allTracks: allTracksByKey.get(group.key) ?? group.tracks,
       isGenreCollection: false as const,
@@ -579,8 +595,8 @@ export const ExplorerView: React.FC = () => {
   const artistReleases = useMemo(() => {
     if (!activeEntity) return [];
 
-    // La entrada global "Todas las canciones con <género>" se presenta como un
-    // único contenedor con todas las coincidencias, sin agrupar por disco.
+    // La entrada global del género se presenta como un único contenedor con
+    // todas las coincidencias, sin agrupar por disco.
     if (activeEntity.isGenreCollection) {
       const repTrack = activeEntity.tracks.find((t) => t.has_cover) ||
         activeEntity.tracks[0];
@@ -589,7 +605,7 @@ export const ExplorerView: React.FC = () => {
         {
           id: "GENRE_ALL",
           isSingle: false,
-          displayTitle: activeEntity.key,
+          displayTitle: activeEntity.displayName,
           badgeText: `${activeEntity.count} ${
             activeEntity.count === 1 ? "tema" : "temas"
           }`,
@@ -1347,6 +1363,7 @@ export const ExplorerView: React.FC = () => {
                 }
 
                 const g = row.group;
+                const displayName = row.label ?? g.key;
                 const isSelected = activeEntity?.key === g.key;
                 const artistPlays = g.totalPlays;
 
@@ -1396,9 +1413,9 @@ export const ExplorerView: React.FC = () => {
                             ? "text-emerald-900 dark:text-emerald-300 font-bold"
                             : "text-slate-800 dark:text-slate-100"
                         }`}
-                        title={g.key}
+                        title={displayName}
                       >
-                        {g.key}
+                        {displayName}
                       </div>
                       <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono mt-1 flex items-center gap-1.5">
                         <span>
@@ -1488,7 +1505,7 @@ export const ExplorerView: React.FC = () => {
                   <div className="min-w-0">
                     <div className="flex items-center gap-2.5">
                       <h2
-                        title={activeEntity.key}
+                        title={activeEntity.displayName}
                         className={`${
                           activeEntity.isGenreCollection
                             ? isLaptop
@@ -1499,7 +1516,7 @@ export const ExplorerView: React.FC = () => {
                             : "text-3xl sm:text-4xl"
                         } font-black text-slate-900 dark:text-white tracking-tight truncate max-w-lg lg:max-w-2xl`}
                       >
-                        {activeEntity.key}
+                        {activeEntity.displayName}
                       </h2>
                       <button
                         type="button"
@@ -2177,7 +2194,7 @@ export const ExplorerView: React.FC = () => {
                     </h3>
                     <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
                       {activeEntity
-                        ? `${getEntityLabels(activeEntity.kind).plural} afines a ${activeEntity.key}.`
+                        ? `${getEntityLabels(activeEntity.kind).plural} afines a ${activeEntity.displayName}.`
                         : "Calculado en tu PC."}{" "}
                       Combina distribución de géneros, artistas, sello, época y BPM (100% offline).
                     </p>
@@ -2485,7 +2502,7 @@ export const ExplorerView: React.FC = () => {
                 <div className="bg-gradient-to-b from-white to-slate-50 border border-slate-200 rounded-xl overflow-hidden shadow-lg dark:from-[#0e141c] dark:to-[#070a0e] dark:border-white/[0.08]">
                   <div className="p-3 bg-slate-100 border-b border-slate-200 dark:bg-black/40 dark:border-white/[0.08] flex justify-between items-center text-xs">
                     <span className="font-bold text-slate-900 dark:text-white">
-                      Top Canciones Más Escuchadas de {activeEntity.key}
+                      Top Canciones Más Escuchadas de {activeEntity.displayName}
                     </span>
                     <span className="text-[10px] font-mono text-emerald-600 dark:text-emerald-400">
                       Contabilizado automáticamente

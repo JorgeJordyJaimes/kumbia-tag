@@ -14,8 +14,8 @@
 
 ### 🎼 Explorador — Jerarquía de Género
 
-- **Vista global primero:** al filtrar por género, el directorio abre la sección **Todas las canciones con _género_** con el total de coincidencias y una entrada que reúne todas las canciones, sin importar la posición del género. Al seleccionarla, la pestaña **Canciones** muestra la lista completa con **Reproducir todo**.
-- **Dos bloques de clasificación:** debajo se conservan **Género principal** y **También aparece como género complementario**, con el conteo de entidades. La jerarquía usa el orden del campo multivalor: el primer valor es principal y los siguientes son complementarios.
+- **Vista global primero:** al filtrar por género, el directorio abre la sección **Todas las canciones con _género_** con el total de coincidencias y una entrada titulada con el nombre del género que reúne todas las canciones, sin importar la posición. Al seleccionarla, la pestaña **Canciones** muestra la lista completa con **Reproducir todo**.
+- **Dos bloques de clasificación:** debajo se conservan **Género principal** y **También aparece como género complementario**, con el conteo de entidades. La jerarquía usa el orden del campo multivalor: el primer valor es principal y los siguientes son complementarios. Al navegar por Géneros, el género filtrado se omite de estos bloques porque ya está en la entrada global.
 - **Sin duplicados dentro de cada sección:** cada entidad aparece una sola vez en su bloque; una canción puede estar en la vista global y además en su bloque clasificado, porque son dos formas de consultar el mismo filtro. La tabla de temas del artista conserva su comportamiento original.
 - **Pruebas:** `genreHierarchy.test.ts` con 12 casos (pista principal, complementaria, mayúsculas/espacios, duplicados, papel de una entidad y vista global). El frontend queda en **33 archivos / 263 casos**; Rust se mantiene en **34**.
 
