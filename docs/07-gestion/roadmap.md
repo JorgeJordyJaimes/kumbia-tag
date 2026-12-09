@@ -58,7 +58,7 @@
 - [-] **Control de Pitch / Velocidad Fina:** descartado por el propietario el 2026-12-06. No se implementará el ajuste fino de velocidad.
 - [x] **Refinamiento de Filtros Facetados:** filtros combinables de género, década y sello con conteos contextuales en el Explorador; estado de sesión y limpieza global. Ver [`backlog-producto.md`](./backlog-producto.md).
 
-> **Cierre de alcance (2026-12-06):** el propietario descartó reverb, pitch y las mediciones/validaciones de rendimiento pendientes. El Hito 2 queda cerrado funcionalmente. El **instalador NSIS de v0.9.0 quedó generado**; sigue la investigación de la red neuronal (backlog #6), que no bloquea el uso diario.
+> **Cierre de alcance (2026-12-06):** el propietario descartó reverb, pitch y las mediciones/validaciones de rendimiento pendientes. El Hito 2 queda cerrado funcionalmente. El **instalador NSIS de v0.9.0 quedó generado**; siguen abiertas la investigación de la red neuronal (backlog #6) y el paquete de imágenes precargadas (backlog #7), que no bloquean el uso diario.
 
 ---
 

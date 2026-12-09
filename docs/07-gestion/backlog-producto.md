@@ -6,7 +6,7 @@
 > **No contiene (ver):** Hitos y estado general → [roadmap.md](./roadmap.md); Decisiones técnicas → [03-arquitectura/decisiones.md](../03-arquitectura/decisiones.md); Deuda y riesgos → [problemas-conocidos.md](./problemas-conocidos.md).  
 > **Depende de:** [roadmap.md](./roadmap.md), [03-arquitectura/decisiones.md](../03-arquitectura/decisiones.md).  
 > **Entregar a otra IA para:** Retomar una recomendación concreta sin redefinir su alcance ni repetir análisis ya hechos.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-12-06 · **Describe la versión:** v0.9.0
+> **Estado:** VIGENTE · **Última revisión:** 2026-12-09 · **Describe la versión:** v0.9.0 + jerarquía de género (sin publicar)
 
 ---
 
@@ -23,8 +23,9 @@ Leyenda: `[x]` implementado · `[ ]` pendiente · `[-]` descartado o diferido.
 | **5** | Motor de letras nativo (Rust) — fase 1: parsing | Alto | `[x]` Fase 1 implementada (`726313b`) |
 | **5b** | Motor de letras - fase 2: render canvas/WebGL | Alto | `[-]` No justificada en EQ-D01 (RN-D-0002) ni en EQ-L01 (RN-L-0004); reevaluar solo en un equipo nivel A real si E17 falla |
 | **6** | Red neuronal de audio para afinidad y búsqueda de cantantes (modelo opcional) | Alto | `[ ]` Pendiente · solo viabilidad evaluada; no aprobada |
+| **7** | Paquete de imágenes precargadas para géneros, sellos, grupos y vocalistas | Medio-alto | `[ ]` Pendiente · recomendación híbrida definida (2026-12-09) |
 
-**Resultado actual:** 2 de 6 recomendaciones implementadas (la 5 en su fase nativa de parsing). Las recomendaciones 1 y 2 quedaron descartadas por el propietario el 2026-12-06; la 4 sigue diferida para el cierre y la 6 continúa como investigación pendiente.
+**Resultado actual:** 2 de 7 recomendaciones implementadas (la 5 en su fase nativa de parsing). Las recomendaciones 1 y 2 quedaron descartadas por el propietario el 2026-12-06; la 4 sigue diferida para el cierre, la 6 continúa como investigación pendiente y la 7 queda registrada con una recomendación de arquitectura.
 
 ---
 
@@ -99,6 +100,24 @@ Leyenda: `[x]` implementado · `[ ]` pendiente · `[-]` descartado o diferido.
 - **Riesgos:** calidad en cumbia peruana, vinilo, en vivo, medleys y grupos con varias voces; análisis de 6 900 pistas durante horas o días en CPU; tamaño de los modelos; licencias; falsa confianza; grupo vs. voz líder.
 - **Esfuerzo:** alto.
 - **Próximo paso:** experimento offline con 300–500 pistas, sin tocar la app, comparando modelos ligeros (p. ej. PANNs + ECAPA + chroma) y midiendo similitud y top-k de cantante con pistas apartadas. Solo si el resultado convence se escribe el diseño y se integra.
+
+---
+
+### [ ] 7. 🖼️ Paquete de imágenes precargadas para géneros, sellos, grupos y vocalistas
+
+- **Estado:** `PENDIENTE` desde el 2026-12-09. Solo definición y recomendación de arquitectura; no está aprobada ni iniciada.
+- **Qué es:** que la app muestre una imagen propia para **géneros** (81), **sellos** (202), **vocalistas/cantantes** (329) y **grupos** (575) sin que el usuario tenga que subir una foto por entidad. Hoy el Explorador resuelve retrato del artista → carátula del disco → iniciales (`artistPortrait.ts`), y las imágenes personalizadas viven en `AppData/artists/` como WebP de 512 px.
+- **Recomendación (híbrido, no “todo dentro del instalador” ni “todo remoto”):**
+  1. **Empaquetado en el instalador:** un lote base pequeño y estable con los 81 géneros, los 202 sellos y los grupos/vocalistas más frecuentes (por ejemplo los 100–150 primeros). A 256–512 px WebP ocupa unos 5–8 MB y garantiza que la app se vea completa desde el primer arranque, sin red.
+  2. **Repositorio versionado para el resto:** un `art-pack` remoto (GitHub Releases o hosting estático) con manifiesto JSON (`key`, `type`, `file`, `sha256`, `size`, `source`, `license`, `version`) y paquetes separados por tipo. La app descarga lo que falte en segundo plano o con un botón **Actualizar imágenes**, verifica el hash y escribe de forma atómica en `AppData/art-pack/<tipo>/`.
+  3. **Respaldo siempre disponible:** usuario → pack → carátula → iniciales. Sin red, la app sigue igual que hoy.
+- **Por qué híbrido:** lo que no cambia casi nunca (géneros y sellos) viaja en el instalador; lo que crece con la biblioteca (artistas) se actualiza sin reinstalar. Evita un instalador de 40–50 MB que se vuelve a publicar por cada foto nueva, y evita que un usuario sin internet abra la app con todo en iniciales.
+- **Tamaños estimados (WebP, calidad de avatar):** géneros ~3 MB · sellos ~8–10 MB · ~800 artistas únicos a 256 px ~15 MB, a 512 px ~40 MB. El instalador actual de v0.9.0 pesa 3,84 MiB, así que empaquetar el catálogo completo lo multiplicaría por 10 o más; el lote base lo deja en ~10–12 MB.
+- **Derechos (el punto crítico):** las fotos de artistas tienen derechos de autor; empaquetarlas y redistribuirlas en una release pública es el mayor riesgo legal. Fuentes aceptables: imágenes generadas o propias, escaneos con permiso, material de prensa oficial o licencias libres. Los logos de sellos son marcas: usarlos para identificar el sello es uso nominativo razonable, pero conviene registrar `source`/`license` por archivo y no raspar Discogs/Wikipedia sin permiso.
+- **Cómo se haría:** servicio `entityImage` o ampliación de `artistPortrait` con resolución por prioridad; manifiesto y descarga con progreso, cancelación y `sha256`; carpeta `art-pack` separada de `artists` para que una actualización nunca pise una foto subida por el usuario; comando Rust para listar/instalar packs; botón en Configuración; precarga del lote base desde `src-tauri/resources` en el primer arranque; invalidación de caché en memoria al terminar la descarga.
+- **Riesgos:** derechos de imagen, peso del instalador, nombres con acentos/mayúsculas y variantes (`Cumbia Ritmica` vs `Cumbia Rítmica`), entidades homónimas entre tipos, usuarios sin conexión, actualizaciones y un catálogo que crezca sin control.
+- **Esfuerzo:** medio-alto.
+- **Próximo paso:** definir el catálogo y la fuente legal de las primeras 20–30 imágenes, medir su peso real en WebP y validar el manifiesto con un prototipo de descarga + caché antes de tocar la UI.
 
 ---
 
