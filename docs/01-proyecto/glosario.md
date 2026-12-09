@@ -49,7 +49,7 @@
 | **Cumbia Norteña / Orquestal** | Nacida en Piura, Chiclayo y Trujillo (1980). Gran sección de vientos (trompetas, trombones), timbales y temáticas románticas. | *Armonía 10*, *Agua Marina*, *Grupo 5*. |
 | **Tecnocumbia / Sanjuanera** | Auge (1995–2005). Sintetizadores, bajo sintetizado, cajas de ritmo y guitarra sanjuanera de compás acelerado. | *Rossy War*, *Euforia*, *Corazón Serrano*. |
 | **Mosaico (Popurrí)** | Pista continua que enlaza fragmentos sucesivos de varias canciones sin interrupción de audio. | Checkbox booleano `ES_MOSAICO`. |
-| **Género principal / complementario** | Jerarquía dentro del campo multivalor `genre`. El **primer** género de la lista separada por `;` es el principal; los siguientes son complementarios, influencias o fusiones. | El Explorador usa esa jerarquía al filtrar por género: primero las pistas donde el género es principal y después las complementarias. |
+| **Género principal / complementario** | Jerarquía dentro del campo multivalor `genre`. El **primer** género de la lista separada por `;` es el principal; los siguientes son complementarios, influencias o fusiones. | El Explorador usa esa jerarquía en el **directorio de la izquierda** al filtrar por género: primero las entidades con ese género principal y después las que lo tienen solo como complementario. |
 
 ---
 

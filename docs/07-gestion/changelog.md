@@ -14,9 +14,9 @@
 
 ### 🎼 Explorador — Jerarquía de Género
 
-- **Dos bloques al filtrar por género:** el listado de canciones muestra primero **Género principal** y después **También aparece como género complementario**. La jerarquía usa el orden del campo multivalor: el primer valor es principal y los siguientes son complementarios.
-- **Sin duplicados y sin bloques vacíos:** cada pista aparece una sola vez en el bloque que le corresponde; si un bloque no tiene resultados, se oculta junto con su encabezado. Se conservan el orden, la numeración, la reproducción y el menú contextual.
-- **Pruebas:** nuevo `genreHierarchy.test.ts` con 4 casos (principal, complementario, mayúsculas/espacios, duplicados). El frontend queda en **33 archivos / 255 casos**; Rust se mantiene en **34**.
+- **Dos bloques en el directorio izquierdo:** al filtrar por género, la lista de cantantes, grupos, álbumes, géneros, años o sellos muestra primero **Género principal** y después **También aparece como género complementario**, con el conteo de entidades. La jerarquía usa el orden del campo multivalor: el primer valor es principal y los siguientes son complementarios.
+- **Sin duplicados y sin bloques vacíos:** cada entidad aparece una sola vez en el bloque que le corresponde; si no hay entidades complementarias, la lista queda sin encabezados ni separadores. La tabla de temas del artista conserva su comportamiento original.
+- **Pruebas:** `genreHierarchy.test.ts` con 8 casos (pista principal, complementaria, mayúsculas/espacios, duplicados y papel de una entidad). El frontend queda en **33 archivos / 259 casos**; Rust se mantiene en **34**.
 
 ## [0.9.0] - 2026-12-06
 

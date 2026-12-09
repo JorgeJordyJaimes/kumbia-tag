@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AudioMetadata } from "../../types";
-import { splitTracksByGenreRole } from "./genreHierarchy";
+import { genreRoleOfGroup, splitTracksByGenreRole } from "./genreHierarchy";
 
 const track = (path: string, genre?: string): AudioMetadata =>
   ({ path, filename: path, format: "MP3", genre } as AudioMetadata);
@@ -39,5 +39,34 @@ describe("splitTracksByGenreRole", () => {
     const result = splitTracksByGenreRole([track("a.mp3", "Cumbia")], "  ");
     expect(result.primary).toEqual([]);
     expect(result.secondary).toEqual([]);
+  });
+});
+
+describe("genreRoleOfGroup", () => {
+  it("marca la entidad como principal si alguna pista lo tiene primero", () => {
+    const tracks = [
+      track("a.mp3", "Cumbia; Chicha"),
+      track("b.mp3", "Chicha; Cumbia"),
+    ];
+    expect(genreRoleOfGroup(tracks, "Cumbia")).toBe("primary");
+  });
+
+  it("marca la entidad como complementaria si solo aparece después", () => {
+    const tracks = [
+      track("a.mp3", "Chicha; Cumbia"),
+      track("b.mp3", "Mosaico; Cumbia"),
+    ];
+    expect(genreRoleOfGroup(tracks, "Cumbia")).toBe("secondary");
+  });
+
+  it("devuelve null si ninguna pista contiene el género", () => {
+    const tracks = [track("a.mp3", "Chicha"), track("b.mp3", "Salsa")];
+    expect(genreRoleOfGroup(tracks, "Cumbia")).toBeNull();
+  });
+
+  it("ignora mayúsculas y espacios sobrantes en la entidad", () => {
+    expect(genreRoleOfGroup([track("a.mp3", "  cumbia ; chicha")], "CUMBIA")).toBe(
+      "primary"
+    );
   });
 });

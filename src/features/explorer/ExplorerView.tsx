@@ -69,18 +69,26 @@ import {
   type FacetFilters,
 } from "./facets";
 import { formatMultiValue } from "../../lib/multiValue";
-import { splitTracksByGenreRole } from "./genreHierarchy";
+import { genreRoleOfGroup } from "./genreHierarchy";
 
-type TrackTableRow =
+/** Entidad del directorio izquierdo (cantante, grupo, género, año, sello…). */
+interface ExplorerDirectoryGroup {
+  key: string;
+  count: number;
+  tracks: AudioMetadata[];
+  totalPlays: number;
+}
+
+type EntityDirectoryRow =
   | {
-      type: "header";
+      type: "section";
       key: string;
       label: string;
       detail: string;
       count: number;
       variant: "primary" | "secondary";
     }
-  | { type: "track"; track: AudioMetadata; idx: number };
+  | { type: "entity"; group: ExplorerDirectoryGroup };
 
 const STAT_DIMENSIONS: Array<{
   key: StatDimension;
@@ -416,6 +424,54 @@ export const ExplorerView: React.FC = () => {
       return 0;
     });
   }, [entityGroups, artistSearchQuery, sortCriteria, sortAscending]);
+
+  /**
+   * Filas del directorio izquierdo. Con un género filtrado, el listado se
+   * divide en dos bloques: entidades donde ese género es principal y entidades
+   * donde solo aparece como complementario. Cada entidad cae en un único
+   * bloque y se respeta el orden y el filtro de búsqueda actuales.
+   */
+  const directoryRows = useMemo<EntityDirectoryRow[]>(() => {
+    const genre = selectedSecondaryGenre;
+    if (genre === FACET_ALL) {
+      return sortedEntityGroups.map((group) => ({ type: "entity", group }));
+    }
+
+    const primary: ExplorerDirectoryGroup[] = [];
+    const secondary: ExplorerDirectoryGroup[] = [];
+    for (const group of sortedEntityGroups) {
+      const role = genreRoleOfGroup(group.tracks, genre);
+      if (role === "primary") primary.push(group);
+      else if (role === "secondary") secondary.push(group);
+    }
+
+    const rows: EntityDirectoryRow[] = [];
+    if (secondary.length > 0 && primary.length > 0) {
+      rows.push({
+        type: "section",
+        key: "genre-primary",
+        label: `Género principal: ${genre}`,
+        detail: "Entidades donde el género es el primero de su lista de géneros.",
+        count: primary.length,
+        variant: "primary",
+      });
+    }
+    for (const group of primary) rows.push({ type: "entity", group });
+
+    if (secondary.length > 0) {
+      rows.push({
+        type: "section",
+        key: "genre-secondary",
+        label: `También aparece como género complementario: ${genre}`,
+        detail: "Entidades donde el género solo aparece después del principal.",
+        count: secondary.length,
+        variant: "secondary",
+      });
+      for (const group of secondary) rows.push({ type: "entity", group });
+    }
+
+    return rows;
+  }, [sortedEntityGroups, selectedSecondaryGenre]);
 
   // Todas las pistas de una entidad, sin facetas, para el perfil de afinidad.
   const allTracksByKey = useMemo(
@@ -822,73 +878,6 @@ export const ExplorerView: React.FC = () => {
     return artistReleases[0] || null;
   }, [artistReleases, selectedReleaseId, allTracksRelease]);
 
-  // Género activo para separar los temas por jerarquía. Se prioriza el filtro
-  // de género; si no hay filtro y se navega por géneros, se usa el género de
-  // la entidad seleccionada.
-  const genreRoleFilter = useMemo<string | null>(() => {
-    if (selectedSecondaryGenre !== FACET_ALL) return selectedSecondaryGenre;
-    if (groupBy === "genre" && activeEntity?.kind === "genre") {
-      return activeEntity.key;
-    }
-    return null;
-  }, [selectedSecondaryGenre, groupBy, activeEntity]);
-
-  /**
-   * Filas del listado de canciones. Con un género activo, inserta dos bloques:
-   * primero donde es principal y después donde es complementario. Conserva el
-   * índice original de cada pista para numeración, orden y reproducción.
-   */
-  const trackTableRows = useMemo<TrackTableRow[]>(() => {
-    const all = currentRelease?.tracks ?? [];
-    const asTracks = all.map((track, idx) => ({ type: "track" as const, track, idx }));
-    if (!genreRoleFilter) return asTracks;
-
-    const { primary, secondary } = splitTracksByGenreRole(all, genreRoleFilter);
-    if (primary.length === 0 && secondary.length === 0) return asTracks;
-
-    const primaryPaths = new Set(primary.map((track) => track.path));
-    const secondaryPaths = new Set(secondary.map((track) => track.path));
-    const rows: TrackTableRow[] = [];
-
-    if (primary.length > 0) {
-      rows.push({
-        type: "header",
-        key: "genre-primary",
-        label: `Género principal: ${genreRoleFilter}`,
-        detail: "El primer género de la lista se considera el principal.",
-        count: primary.length,
-        variant: "primary",
-      });
-      all.forEach((track, idx) => {
-        if (primaryPaths.has(track.path)) rows.push({ type: "track", track, idx });
-      });
-    }
-
-    if (secondary.length > 0) {
-      rows.push({
-        type: "header",
-        key: "genre-secondary",
-        label: `También aparece como género complementario: ${genreRoleFilter}`,
-        detail: "El género aparece después del principal en la lista.",
-        count: secondary.length,
-        variant: "secondary",
-      });
-      all.forEach((track, idx) => {
-        if (secondaryPaths.has(track.path)) rows.push({ type: "track", track, idx });
-      });
-    }
-
-    // Cualquier pista que no contenga el género activo se conserva al final
-    // para no ocultar resultados ajenos al filtro.
-    all.forEach((track, idx) => {
-      if (!primaryPaths.has(track.path) && !secondaryPaths.has(track.path)) {
-        rows.push({ type: "track", track, idx });
-      }
-    });
-
-    return rows;
-  }, [currentRelease, genreRoleFilter]);
-
   // 4. Afinidad musical entre entidades del mismo tipo
   const affinityResults = useMemo(() => {
     if (!activeEntity) return [];
@@ -1223,7 +1212,51 @@ export const ExplorerView: React.FC = () => {
                 No se encontraron resultados para "{artistSearchQuery}".
               </div>
             ) : (
-              sortedEntityGroups.map((g) => {
+              directoryRows.map((row) => {
+                if (row.type === "section") {
+                  const labels = getEntityLabels(groupBy);
+                  const noun = (
+                    row.count === 1 ? labels.singular : labels.plural
+                  ).toLocaleLowerCase();
+                  return (
+                    <div
+                      key={row.key}
+                      title={row.detail}
+                      className={`px-3 py-1.5 border-y ${
+                        row.variant === "primary"
+                          ? "bg-emerald-50/80 dark:bg-emerald-500/[0.07] border-emerald-500/20"
+                          : "bg-sky-50/80 dark:bg-sky-500/[0.06] border-sky-500/20"
+                      }`}
+                    >
+                      <div className="flex items-start gap-1.5">
+                        <Music2
+                          className={`w-3 h-3 mt-0.5 shrink-0 ${
+                            row.variant === "primary"
+                              ? "text-emerald-600 dark:text-emerald-400"
+                              : "text-sky-600 dark:text-sky-400"
+                          }`}
+                          aria-hidden="true"
+                        />
+                        <div className="min-w-0">
+                          <div
+                            className={`text-[10px] font-bold uppercase tracking-[0.06em] leading-snug ${
+                              row.variant === "primary"
+                                ? "text-emerald-700 dark:text-emerald-300"
+                                : "text-sky-700 dark:text-sky-300"
+                            }`}
+                          >
+                            {row.label}
+                          </div>
+                          <div className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
+                            · {row.count} {noun}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                }
+
+                const g = row.group;
                 const isSelected = activeEntity?.key === g.key;
                 const artistPlays = g.totalPlays;
 
@@ -1653,38 +1686,7 @@ export const ExplorerView: React.FC = () => {
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-slate-200 dark:divide-white/[0.03]">
-                            {trackTableRows.map((row) => {
-                              if (row.type === "header") {
-                                return (
-                                  <tr
-                                    key={row.key}
-                                    className={`border-t ${
-                                      row.variant === "primary"
-                                        ? "border-emerald-500/20 bg-emerald-500/[0.06]"
-                                        : "border-sky-500/20 bg-sky-500/[0.05]"
-                                    }`}
-                                  >
-                                    <td colSpan={9} className="px-3 py-1.5">
-                                      <span
-                                        className={`inline-flex items-center gap-1.5 text-[11px] font-semibold ${
-                                          row.variant === "primary"
-                                            ? "text-emerald-700 dark:text-emerald-300"
-                                            : "text-sky-700 dark:text-sky-300"
-                                        }`}
-                                        title={row.detail}
-                                      >
-                                        <Music2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                                        <span>{row.label}</span>
-                                        <span className="font-mono text-[10px] font-normal text-slate-500 dark:text-slate-400">
-                                          · {row.count} {row.count === 1 ? "tema" : "temas"}
-                                        </span>
-                                      </span>
-                                    </td>
-                                  </tr>
-                                );
-                              }
-
-                              const { track, idx } = row;
+                            {currentRelease.tracks.map((track, idx) => {
                               const isThisTrackPlaying =
                                 currentTrack?.path === track.path && isPlaying;
                               const isThisTrackCurrent =
