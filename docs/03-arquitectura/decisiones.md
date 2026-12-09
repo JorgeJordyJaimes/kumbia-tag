@@ -2,11 +2,11 @@
 
 > **Propósito:** Registrar formalmente las decisiones técnicas, de arquitectura y de diseño de producto tomadas en KumbiaTag, con su contexto, justificación y consecuencias.  
 > **Responde a:** ¿Por qué el sistema está construido así? ¿Qué alternativas se evaluaron y por qué se descartaron? ¿Qué decisiones están vigentes o reemplazadas?  
-> **Fuente principal de:** Registro de decisiones (`DEC-001` a `DEC-058`).  
+> **Fuente principal de:** Registro de decisiones (`DEC-001` a `DEC-059`).  
 > **No contiene (ver):** Arquitectura técnica del sistema → [03-arquitectura/arquitectura.md](./arquitectura.md); Requisitos del producto → [02-requisitos/requisitos.md](../02-requisitos/requisitos.md).  
 > **Depende de:** [03-arquitectura/arquitectura.md](./arquitectura.md).  
 > **Entregar a otra IA para:** Comprender el porqué detrás del código antes de proponer refactorizaciones o cambios estructurales que violen decisiones previas.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-12-06 · **Describe la versión:** v0.9.0
+> **Estado:** VIGENTE · **Última revisión:** 2026-12-09 · **Describe la versión:** v0.9.0 + jerarquía de género (sin publicar)
 
 ---
 
@@ -448,6 +448,12 @@
 - **Contexto:** El propietario tiene parrandas y pegaditos de hasta 15 minutos que pueden superar las 500 o 1000 líneas. En desarrollo, teclear en TIMESTAMPS con 500 líneas costaba 48-65 ms por pulsación y con 1000 llegaba a 85-129 ms, con tareas largas y sensación de lag. Las filas fuera del viewport se maquetaban y pintaban sin necesidad.
 - **Decisión:** Se aplica `content-visibility: auto` y `contain-intrinsic-size: auto 58px` a `[data-calibration-line]` en `index.css`. Las filas siguen en el DOM y el store no cambia; el navegador omite maquetación y pintura de las que están fuera del viewport y las materializa al acercarse. No se virtualiza la lista en esta fase.
 - **Consecuencias:** Medición en desarrollo: **500 líneas** abren en ~388 ms y teclean en 11-32 ms; **1000 líneas** abren en ~648 ms y teclean en 19-44 ms, **sin tareas largas**. El desplazamiento, el foco y la navegación por teclado se conservan. Si en el futuro aparecen filas de altura muy variable o más de ~1500 líneas, se reevalúa la virtualización. Las pruebas automáticas no cambian (32 archivos / 251 casos; Rust 34).
+
+### `DEC-059` - Jerarquía de Género en el Explorador
+- **Fecha:** 2026-12-09 · **Estado:** `CONFIRMADA · IMPLEMENTADO`
+- **Contexto:** El campo `genre` es multivalor y guarda los géneros separados por `;`. El Explorador filtraba y agrupaba sin distinguir el género principal de los complementarios, aunque el orden del campo ya expresa esa jerarquía. El propietario pidió que, al filtrar por un género, las canciones aparezcan primero como principales y después como complementarias.
+- **Decisión:** Se define el **primer valor** de `splitMultiValue(track.genre)` como género principal y los siguientes como complementarios. `splitTracksByGenreRole` separa las pistas sin duplicarlas y el listado de canciones del Explorador inserta dos encabezados de sección: **Género principal** y **También aparece como género complementario**. Se usa el filtro de género activo; si no hay filtro y se navega por géneros, se usa el género de la entidad seleccionada. Los bloques vacíos se ocultan y el orden, la numeración original, la reproducción y el menú contextual se conservan.
+- **Consecuencias:** El filtro respeta la jerarquía sin cambiar el esquema de datos ni el diseño de las filas. Una pista aparece una sola vez. Las columnas, el ordenamiento y la selección siguen igual. `genreHierarchy.test.ts` cubre principal, complementario, mayúsculas/espacios y duplicados; el frontend queda en **33 archivos / 255 casos** y Rust en **34**. Queda en `[Unreleased]` hasta la próxima publicación.
 
 ---
 

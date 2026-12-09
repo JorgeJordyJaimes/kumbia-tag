@@ -12,6 +12,12 @@
 
 ## [Unreleased]
 
+### 🎼 Explorador — Jerarquía de Género
+
+- **Dos bloques al filtrar por género:** el listado de canciones muestra primero **Género principal** y después **También aparece como género complementario**. La jerarquía usa el orden del campo multivalor: el primer valor es principal y los siguientes son complementarios.
+- **Sin duplicados y sin bloques vacíos:** cada pista aparece una sola vez en el bloque que le corresponde; si un bloque no tiene resultados, se oculta junto con su encabezado. Se conservan el orden, la numeración, la reproducción y el menú contextual.
+- **Pruebas:** nuevo `genreHierarchy.test.ts` con 4 casos (principal, complementario, mayúsculas/espacios, duplicados). El frontend queda en **33 archivos / 255 casos**; Rust se mantiene en **34**.
+
 ## [0.9.0] - 2026-12-06
 
 ### 📦 Instalador NSIS v0.9.0
