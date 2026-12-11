@@ -16,6 +16,10 @@ import { useThemeStore } from "./stores/useThemeStore";
 import { usePlayerStore } from "./stores/usePlayerStore";
 import { useLyricsCalibrationStore } from "./stores/useLyricsCalibrationStore";
 import { confirmAction } from "./lib/confirm";
+import {
+  buscarActualizacion,
+  instalarActualizacion,
+} from "./services/appUpdater";
 import { useTauriEvent } from "./hooks/useTauriEvent";
 import { IPC_EVENTS } from "./lib/ipc";
 import { emitCalibrationSaved } from "./features/lyrics-calibration/calibrationEvents";
@@ -36,6 +40,39 @@ export function App() {
     setFolderStats,
     setCurrentPath,
   } = useLibraryStore();
+
+  // Actualizaciones automáticas: comprobación silenciosa unos segundos
+  // después de abrir (solo en la versión instalada, nunca en desarrollo).
+  useEffect(() => {
+    if (import.meta.env.DEV) return;
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      try {
+        const info = await buscarActualizacion();
+        if (!info || cancelled) return;
+        const notas = info.notes ? `\n\n${info.notes}` : "";
+        const acepta = await confirmAction(
+          `Está disponible la versión v${info.version} (ahora tienes la v${info.currentVersion}).${notas}\n\n¿Descargar e instalar ahora? La app se cerrará durante la instalación y volverá a abrirse.`,
+          {
+            title: "Actualización disponible",
+            kind: "info",
+            okLabel: "Actualizar ahora",
+            cancelLabel: "Más tarde",
+          }
+        );
+        if (acepta && !cancelled) {
+          await instalarActualizacion();
+        }
+      } catch (error) {
+        // Sin red o endpoint no disponible: la app sigue igual, sin avisar.
+        console.warn("No se pudo comprobar actualizaciones:", error);
+      }
+    }, 4000);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, []);
 
   // Global Spacebar shortcut to Play/Pause when not focused on an input
   useEffect(() => {

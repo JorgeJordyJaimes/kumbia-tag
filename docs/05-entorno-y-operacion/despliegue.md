@@ -6,17 +6,17 @@
 > **No contiene (ver):** Toolchain de desarrollo → [05-entorno-y-operacion/instalacion-y-entorno.md](./instalacion-y-entorno.md); Perfiles de hardware y heurística → [03-arquitectura/perfiles-de-hardware.md](../03-arquitectura/perfiles-de-hardware.md).  
 > **Depende de:** [03-arquitectura/perfiles-de-hardware.md](../03-arquitectura/perfiles-de-hardware.md).  
 > **Entregar a otra IA para:** Configurar Tauri Bundler con NSIS, crear el asistente en español o empaquetar ejecutables para distribución.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.9.0
+> **Estado:** VIGENTE · **Última revisión:** 2026-12-11 · **Describe la versión:** v0.9.1 (con actualizador automático)
 
 ---
 
 ## 1. 📦 Estado Actual y Decisión de Empaquetado
 
-- **Estado:** Instalador **NSIS generado para v0.9.0**.
+- **Estado:** Instalador **NSIS generado para v0.9.0**; **v0.9.1** añade el actualizador automático (sección 4).
 - **Formato:** **NSIS** (`.exe` con asistente gráfico), no MSI. Ver [`DEC-019`](../03-arquitectura/decisiones.md).
 - **Configuración:** `bundle.active: true`, `targets: ["nsis"]`, `productName: "KumbiaTag"`, `mainBinaryName: "kumbia-tag"`, `installMode: currentUser`, `languages: ["Spanish"]`, `startMenuFolder: "KumbiaTag"`.
 - **Build:** `npm run tauri build`.
-- **Salida:** `src-tauri/target/release/bundle/nsis/KumbiaTag_0.9.0_x64-setup.exe` (3.84 MiB).
+- **Salida:** `src-tauri/target/release/bundle/nsis/KumbiaTag_0.9.0_x64-setup.exe` (3.84 MiB); v0.9.1: `KumbiaTag_0.9.1_x64-setup.exe` (5.30 MiB) + `.sig` + `latest.json`.
 - **Firma de código:** **no se firmará**. Es un proyecto personal sin fines de lucro.
 - **Consecuencia de no firmar:** Windows SmartScreen mostrará una advertencia de “editor desconocido” la primera vez. Se documenta en las instrucciones de instalación; no se promete una experiencia silenciosa.
 - **WebView2:** el instalador usa el bootstrapper por defecto; si el runtime falta, lo descarga.
@@ -57,8 +57,31 @@ Muchos coleccionistas administran sus pistas en discos duros portátiles externo
 
 ---
 
-## 4. Actualizar cuando
+## 4. 🔄 Actualizaciones automáticas (desde v0.9.1)
+
+Mecanismo: **`tauri-plugin-updater` + `tauri-plugin-process`** (DEC-062). La app consulta `https://github.com/JorgeJordyJaimes/kumbia-tag/releases/latest/download/latest.json`; si hay una versión mayor, descarga el instalador firmado, verifica la firma minisign con la llave pública de `tauri.conf.json` (`plugins.updater.pubkey`) e instala en segundo plano (`windows.installMode: passive`). Comprobación silenciosa al abrir (solo en la versión instalada, nunca en desarrollo) y botón manual **Configuración → Actualizaciones**. Los datos del usuario (`%LOCALAPPDATA%\KumbiaTag\`) no se tocan.
+
+**Custodia de la llave privada (crítica):** el par se generó con `npm run tauri signer generate`; la **privada vive fuera del repo** en `Documentos\KumbiaTag\updater.key` (sin contraseña) y **nunca se commitea ni se comparte**. Si se pierde, las copias instaladas no podrán verificar actualizaciones futuras y habrá que reinstalar a mano una versión con la nueva llave pública. Hacer una **copia de seguridad** de ese archivo (USB/gestor de contraseñas) y tratarlo como una contraseña.
+
+**Para publicar una versión nueva:**
+
+1. Subir la versión en `package.json`, `src-tauri/tauri.conf.json` y `src-tauri/Cargo.toml` (deben coincidir).
+2. Compilar con la llave en el entorno (PowerShell):
+
+   ```powershell
+   $env:TAURI_SIGNING_PRIVATE_KEY='C:\Users\CACTU\Documents\KumbiaTag\updater.key'
+   $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD=''
+   npm run tauri build
+   node scripts/generar-latest.mjs --notas "texto de la versión"
+   ```
+
+3. Crear la GitHub Release con el tag de la versión y subir **tres archivos**: el `KumbiaTag_<versión>_x64-setup.exe`, su `.sig` y el `latest.json` generado.
+4. Las copias con updater detectan la versión al abrir; las de **v0.9.0 no** (no llevan el plugin): necesitan una instalación manual única de la primera versión con updater.
+
+---
+
+## 5. Actualizar cuando
 
 - Se active la generación del instalador final (`tauri.conf.json` bundle active: true).
 - Se incorpore firma digital de código (*code signing*).
-- Se defina un mecanismo de actualizaciones automáticas (*Tauri Updater*).
+- Cambie el mecanismo de actualizaciones automáticas (*Tauri Updater*) o la custodia de su llave.

@@ -1,13 +1,33 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import {
+  AlertTriangle,
+  CheckCircle2,
   ChevronDown,
+  Download,
   Keyboard,
   Laptop,
+  Loader2,
   Monitor,
+  RefreshCw,
   Settings,
   SlidersHorizontal,
 } from "lucide-react";
+import { getVersion } from "@tauri-apps/api/app";
 import type { ScreenDensityMode } from "../stores/useSettingsStore";
+import {
+  buscarActualizacion,
+  instalarActualizacion,
+  type AppUpdateInfo,
+} from "../services/appUpdater";
+
+type UpdateUiState =
+  | "idle"
+  | "checking"
+  | "available"
+  | "downloading"
+  | "uptodate"
+  | "installed"
+  | "error";
 
 /** Atajos del estudio de calibración que se muestran en la configuración. */
 const CALIBRATION_SHORTCUTS: Array<{ keys: string; action: string }> = [
@@ -53,6 +73,73 @@ export const SettingsMenu: React.FC<SettingsMenuProps> = ({
     onClose();
   };
 
+  const [appVersion, setAppVersion] = useState("0.9.1");
+  useEffect(() => {
+    let active = true;
+    getVersion()
+      .then((version) => {
+        if (active && version) setAppVersion(version);
+      })
+      .catch(() => {
+        // Fuera de Tauri (web/tests) se conserva la versión de respaldo.
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const [updateState, setUpdateState] = useState<UpdateUiState>("idle");
+  const [updateInfo, setUpdateInfo] = useState<AppUpdateInfo | null>(null);
+  const [updateProgress, setUpdateProgress] = useState(0);
+  const [updateMessage, setUpdateMessage] = useState("");
+
+  const handleCheckUpdates = async () => {
+    setUpdateState("checking");
+    setUpdateMessage("");
+    try {
+      const info = await buscarActualizacion();
+      if (!info) {
+        setUpdateState("uptodate");
+        setUpdateMessage(
+          import.meta.env.DEV
+            ? "La búsqueda de actualizaciones solo funciona en la versión instalada."
+            : "Ya estás en la última versión."
+        );
+        return;
+      }
+      setUpdateInfo(info);
+      setUpdateState("available");
+    } catch (error) {
+      setUpdateState("error");
+      setUpdateMessage(
+        error instanceof Error
+          ? `No se pudo buscar: ${error.message}`
+          : "No se pudo buscar actualizaciones (¿sin conexión?)."
+      );
+    }
+  };
+
+  const handleInstallUpdate = async () => {
+    setUpdateState("downloading");
+    setUpdateProgress(0);
+    setUpdateMessage("");
+    try {
+      await instalarActualizacion((percent) => setUpdateProgress(percent));
+      setUpdateState("installed");
+      setUpdateMessage("Actualización instalada. La app se está reiniciando…");
+    } catch (error) {
+      setUpdateState("error");
+      setUpdateMessage(
+        error instanceof Error
+          ? `No se pudo instalar: ${error.message}`
+          : "No se pudo instalar la actualización."
+      );
+    }
+  };
+
+  const updateBusy =
+    updateState === "checking" || updateState === "downloading";
+
   return (
     <div className="relative" ref={containerRef}>
       <button
@@ -90,7 +177,7 @@ export const SettingsMenu: React.FC<SettingsMenuProps> = ({
               </div>
             </div>
             <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-white/10 font-bold">
-              v0.9.0
+              v{appVersion}
             </span>
           </div>
 
@@ -166,6 +253,87 @@ export const SettingsMenu: React.FC<SettingsMenuProps> = ({
                 </p>
               </div>
             </button>
+          </div>
+
+          {/* Sección: Actualizaciones de la app */}
+          <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 dark:border-white/10 dark:bg-black/20">
+            <div className="flex items-center justify-between gap-2">
+              <span className="flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                Actualizaciones
+              </span>
+              {updateState !== "idle" && updateState !== "checking" && (
+                <span
+                  className={`flex items-center gap-1 text-[10px] font-bold ${
+                    updateState === "error"
+                      ? "text-rose-500"
+                      : "text-emerald-500"
+                  }`}
+                >
+                  {updateState === "error" ? (
+                    <AlertTriangle className="h-3 w-3" aria-hidden="true" />
+                  ) : (
+                    <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                  )}
+                  {updateState === "available"
+                    ? `v${updateInfo?.version} disponible`
+                    : updateState === "downloading"
+                    ? `Instalando… ${updateProgress}%`
+                    : updateState === "installed"
+                    ? "Instalada"
+                    : updateState === "error"
+                    ? "Error"
+                    : "Al día"}
+                </span>
+              )}
+            </div>
+
+            {updateState === "downloading" && (
+              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-white/10">
+                <div
+                  className="h-full rounded-full bg-emerald-500 transition-all"
+                  style={{ width: `${updateProgress}%` }}
+                />
+              </div>
+            )}
+
+            {updateMessage && (
+              <p className="mt-1.5 text-[10.5px] leading-snug text-slate-500 dark:text-slate-400">
+                {updateMessage}
+              </p>
+            )}
+
+            {updateState === "available" && updateInfo ? (
+              <button
+                type="button"
+                onClick={handleInstallUpdate}
+                disabled={updateBusy}
+                className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-lg bg-emerald-500 px-3 py-1.5 text-[11px] font-bold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-60"
+              >
+                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                Descargar e instalar v{updateInfo.version}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={handleCheckUpdates}
+                disabled={updateBusy}
+                className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-700 transition hover:border-emerald-400 hover:text-emerald-600 disabled:opacity-60 dark:border-white/15 dark:bg-black/30 dark:text-slate-200 dark:hover:border-emerald-400/60"
+              >
+                {updateState === "checking" ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                ) : (
+                  <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+                {updateState === "checking"
+                  ? "Buscando actualizaciones…"
+                  : "Buscar actualizaciones"}
+              </button>
+            )}
+            <p className="mt-1.5 text-[9.5px] leading-snug text-slate-400 dark:text-slate-500">
+              Al abrir la app se comprueba en silencio. Tus datos e imágenes
+              subidas se conservan siempre.
+            </p>
           </div>
 
           {/* Sección: Atajos del estudio de calibración */}

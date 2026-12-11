@@ -2,11 +2,11 @@
 
 > **Propósito:** Registrar formalmente las decisiones técnicas, de arquitectura y de diseño de producto tomadas en KumbiaTag, con su contexto, justificación y consecuencias.  
 > **Responde a:** ¿Por qué el sistema está construido así? ¿Qué alternativas se evaluaron y por qué se descartaron? ¿Qué decisiones están vigentes o reemplazadas?  
-> **Fuente principal de:** Registro de decisiones (`DEC-001` a `DEC-061`).  
+> **Fuente principal de:** Registro de decisiones (`DEC-001` a `DEC-062`).  
 > **No contiene (ver):** Arquitectura técnica del sistema → [03-arquitectura/arquitectura.md](./arquitectura.md); Requisitos del producto → [02-requisitos/requisitos.md](../02-requisitos/requisitos.md).  
 > **Depende de:** [03-arquitectura/arquitectura.md](./arquitectura.md).  
 > **Entregar a otra IA para:** Comprender el porqué detrás del código antes de proponer refactorizaciones o cambios estructurales que violen decisiones previas.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-12-09 · **Describe la versión:** v0.9.0 + jerarquía de género (sin publicar)
+> **Estado:** VIGENTE · **Última revisión:** 2026-12-11 · **Describe la versión:** v0.9.1 (sin publicar)
 
 ---
 
@@ -466,6 +466,12 @@
 - **Contexto:** El Explorador mostraba cada entidad con foto del usuario (si existía), carátula del primer disco o iniciales. En una instalación nueva todo se veía con iniciales o carátulas ajenas (en Sellos, la carátula de un disco cualquiera). El propietario pidió imágenes precargadas para sellos y cantantes, aportadas por él, y decidió la fase 1: 202 sellos + top 100 artistas.
 - **Decisión:** Los originales aportados viven solo en el equipo del propietario (`assets/entity-images/inbox/`, ignorados por git); `procesar_imagenes.py` los convierte a WebP cuadrados de 512 px con `manifest.json` (clave exacta, sha256, tamaño, origen) y las WebP procesadas se versionan en `src/assets/entity-images/` como activos del frontend, así que viajan dentro del instalador sin tocar Rust ni el CSP. `src/services/entityImages.ts` resuelve por tipo+clave con comparación exacta y tolerante (acentos, mayúsculas y espacios: `Sono Radio` ≡ `Sonoradio`). La prioridad visual en `ArtistAvatar` y `ArtistPortrait` es **foto del usuario → precargada → carátula → iniciales**: una foto subida por el usuario nunca es pisada por el lote.
 - **Consecuencias:** Primer lote integrado: **42/202 sellos** (~426 KB en WebP). El lote de artistas y los 160 sellos restantes se añaden copiando WebP + regenerando el manifiesto, sin cambios de código. `entityImages.test.ts` cubre clave exacta, acentos, variante con espacio y ausencias; el frontend queda en **34 archivos / 267 casos** y Rust en **34**. Queda en `[Unreleased]` hasta la próxima publicación.
+
+### `DEC-062` - Actualizaciones Automáticas con Tauri Updater
+- **Fecha:** 2026-12-11 · **Estado:** `CONFIRMADA · IMPLEMENTADO`
+- **Contexto:** La v0.9.0 instalada solo podía actualizarse reinstalando manualmente el nuevo `setup.exe`. Con el lote de imágenes y los cambios de Explorador llegando por tandas, el propietario pidió que las PC ya instaladas reciban las novedades sin reinstalar a mano.
+- **Decisión:** Se integra `tauri-plugin-updater` + `tauri-plugin-process`: endpoint estático `releases/latest/download/latest.json` en GitHub, llave pública minisign en `tauri.conf.json` (`plugins.updater.pubkey`, instalación Windows `passive`), `bundle.createUpdaterArtifacts: true` y permisos `updater:default`/`process:default`. La **llave privada vive fuera del repo** (`Documentos\KumbiaTag\updater.key`, sin contraseña); perderla impide firmar actualizaciones para las copias ya instaladas. `src/services/appUpdater.ts` descarga e instala con progreso y reinicia; comprobación silenciosa al abrir (solo producción) con confirmación nativa, y botón manual en **Configuración → Actualizaciones**. `scripts/generar-latest.mjs` produce el `latest.json` de cada release. Versión sincronizada en `package.json`, `tauri.conf.json` y `Cargo.toml`: **0.9.1**.
+- **Consecuencias:** Cada release debe subir tres archivos (instalador, `.sig` y `latest.json`) firmados con la misma llave. Las copias **v0.9.0 no llevan el plugin** y necesitan una instalación manual única de v0.9.1; desde ahí todo es automático y los datos de `%LOCALAPPDATA%\KumbiaTag\` se conservan. `appUpdater.test.ts` cubre la comparación de versiones; el frontend queda en **35 archivos / 272 casos** y Rust en **34**. El build firmado de v0.9.1 se verificó (instalador 5.30 MiB + `.sig` + `latest.json`). Queda en `[Unreleased]` hasta publicar la release.
 
 ---
 

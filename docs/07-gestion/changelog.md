@@ -12,6 +12,12 @@
 
 ## [Unreleased]
 
+### 🔄 Actualizaciones Automáticas (v0.9.1)
+
+- **La app se actualiza sola:** al abrir, avisa si hay una versión nueva en GitHub Releases y la descarga e instala verificando su firma, sin reinstalar a mano. Botón manual **Configuración → Actualizaciones** con progreso de descarga.
+- **Transición única:** las copias v0.9.0 no llevan el actualizador; necesitan instalar v0.9.1 a mano una vez. Los datos (`%LOCALAPPDATA%\KumbiaTag\`) se conservan siempre.
+- **Versión 0.9.1** sincronizada en `package.json`, `tauri.conf.json` y `Cargo.toml`; `scripts/generar-latest.mjs` genera el `latest.json` de cada release. Ver `DEC-062`.
+
 ### 📦 Backlog — Imágenes Precargadas por Entidad
 
 - **Pendiente #7 definido:** la app mostrará imágenes precargadas de **sellos, vocalistas, grupos y géneros** con un esquema híbrido (lote base dentro del instalador + pack remoto versionado para el resto). Decisión del propietario (2026-12-11): fase 1 con los **202 sellos + top 100 artistas**, imágenes aportadas por él.
