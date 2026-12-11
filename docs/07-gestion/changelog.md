@@ -12,6 +12,11 @@
 
 ## [Unreleased]
 
+### 📦 Backlog — Imágenes Precargadas por Entidad
+
+- **Pendiente #7 definido:** la app mostrará imágenes precargadas de **sellos, vocalistas, grupos y géneros** con un esquema híbrido (lote base dentro del instalador + pack remoto versionado para el resto). Decisión del propietario (2026-12-11): fase 1 con los **202 sellos + top 100 artistas**, imágenes aportadas por él.
+- **Pipeline de recepción listo:** `assets/entity-images/` con los inventarios reales (`sellos.csv`, `top-artistas.csv`), las bandejas `inbox/publishers/` e `inbox/artists/` y `procesar_imagenes.py` (recorte cuadrado → WebP 512 px → `manifest.json` con sha256). Queda en `[Unreleased]` hasta recibir el primer lote e integrar el empaquetado.
+
 ### 🎼 Explorador — Jerarquía de Género
 
 - **Vista global primero:** al filtrar por género, el directorio abre la sección **Todas las canciones con _género_** con el total de coincidencias y una entrada titulada con el nombre del género que reúne todas las canciones, sin importar la posición. Al seleccionarla, la pestaña **Canciones** muestra la lista completa con **Reproducir todo**.
