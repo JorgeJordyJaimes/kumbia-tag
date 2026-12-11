@@ -15,7 +15,7 @@
 ### 🔄 Actualizaciones Automáticas (v0.9.1)
 
 - **La app se actualiza sola:** al abrir, avisa si hay una versión nueva en GitHub Releases y la descarga e instala verificando su firma, sin reinstalar a mano. Botón manual **Configuración → Actualizaciones** con progreso de descarga.
-- **Transición única:** las copias v0.9.0 no llevan el actualizador; necesitan instalar v0.9.1 a mano una vez. Los datos (`%LOCALAPPDATA%\KumbiaTag\`) se conservan siempre.
+- **Transición única:** las copias v0.9.0 no llevan el actualizador; necesitan instalar v0.9.1 a mano una vez (el instalador detecta la copia previa, la reemplaza y conserva los datos). Las descargas viven en el repo público `kumbia-tag-releases`; el código permanece en el repo privado.
 - **Versión 0.9.1** sincronizada en `package.json`, `tauri.conf.json` y `Cargo.toml`; `scripts/generar-latest.mjs` genera el `latest.json` de cada release. Ver `DEC-062`.
 
 ### 📦 Backlog — Imágenes Precargadas por Entidad
