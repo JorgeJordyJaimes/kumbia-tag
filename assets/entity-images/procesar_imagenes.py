@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Procesa las imágenes precargadas de KumbiaTag (sellos y artistas).
+"""Procesa las imágenes precargadas de KumbiaTag (sellos, vocalistas y grupos).
 
-Lee los originales que el propietario deja en ``inbox/publishers/`` e
-``inbox/artists/`` (un archivo por entidad, nombrado con el nombre exacto),
+Lee los originales que el propietario deja en ``inbox/publishers/``,
+``inbox/singers/`` e ``inbox/groups/`` (un archivo por entidad, nombrado con
+el nombre exacto; vocalista y grupo son entidades distintas con su foto),
 los centra en cuadrado, los reduce a 512 px y los guarda como WebP en
 ``processed/`` con el mismo esquema de nombres que usa la app en Rust
 (``slug-hashFNV1a.webp``). Al final escribe ``manifest.json`` con la clave
@@ -88,9 +89,13 @@ def main() -> int:
     )
     args = parser.parse_args()
 
+    # Vocalista (singer) y grupo (group) son entidades distintas: cada una
+    # con su inventario, su carpeta y su foto. Nunca comparten imagen,
+    # ni siquiera cuando el nombre coincide.
     groups = {
         "publisher": ("sellos.csv", INBOX / "publishers"),
-        "artist": ("top-artistas.csv", INBOX / "artists"),
+        "singer": ("cantantes.csv", INBOX / "singers"),
+        "group": ("grupos.csv", INBOX / "groups"),
     }
 
     entries: list[dict] = []

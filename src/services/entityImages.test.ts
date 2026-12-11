@@ -19,7 +19,8 @@ describe("getPreloadedEntityImage", () => {
 
   it("devuelve null si la entidad no está en el lote o el tipo no coincide", () => {
     expect(getPreloadedEntityImage("publisher", "Sello Inexistente XYZ")).toBeNull();
-    expect(getPreloadedEntityImage("artist", "Infopesa")).toBeNull();
+    expect(getPreloadedEntityImage("singer", "Infopesa")).toBeNull();
+    expect(getPreloadedEntityImage("group", "Infopesa")).toBeNull();
     expect(getPreloadedEntityImage("publisher", "  ")).toBeNull();
   });
 });

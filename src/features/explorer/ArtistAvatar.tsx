@@ -4,6 +4,7 @@ import { getCachedCoverThumbSync, getTrackCoverThumbnail } from "../../services/
 import {
   getCachedArtistPortrait,
   loadArtistPortrait,
+  portraitStorageKey,
   subscribeArtistPortrait,
 } from "../../services/artistPortrait";
 import {
@@ -31,24 +32,29 @@ const ArtistAvatarComponent: React.FC<ArtistAvatarProps> = ({
   initials,
   imageType,
 }) => {
+  // Vocalista y grupo son entidades distintas: la foto subida se busca
+  // separada por tipo (con respaldo a la clave heredada sin prefijo).
+  const storageKey = artistKey
+    ? portraitStorageKey(imageType, artistKey)
+    : null;
   const [portraitUrl, setPortraitUrl] = useState<string | null>(() =>
-    artistKey ? getCachedArtistPortrait(artistKey) : null
+    storageKey ? getCachedArtistPortrait(storageKey) : null
   );
   const [coverUrl, setCoverUrl] = useState<string | null>(null);
 
   // 1. Cargar y suscribir la foto personalizada del artista (AppData/artists)
   useEffect(() => {
-    if (!artistKey) {
+    if (!storageKey) {
       setPortraitUrl(null);
       return;
     }
 
     let cancelled = false;
-    const cached = getCachedArtistPortrait(artistKey);
+    const cached = getCachedArtistPortrait(storageKey);
     if (cached) {
       setPortraitUrl(cached);
     } else {
-      loadArtistPortrait(artistKey).then((url) => {
+      loadArtistPortrait(storageKey).then((url) => {
         if (!cancelled && url) {
           setPortraitUrl(url);
         }
@@ -57,7 +63,7 @@ const ArtistAvatarComponent: React.FC<ArtistAvatarProps> = ({
 
     // Sincronización en vivo cuando el usuario sube o elimina una foto desde cualquier punto
     const unsubscribe = subscribeArtistPortrait((name, url) => {
-      if (name === artistKey) {
+      if (name === storageKey) {
         setPortraitUrl(url);
       }
     });
@@ -66,7 +72,7 @@ const ArtistAvatarComponent: React.FC<ArtistAvatarProps> = ({
       cancelled = true;
       unsubscribe();
     };
-  }, [artistKey]);
+  }, [storageKey]);
 
   // Imagen precargada del lote (sello/artista): segunda prioridad.
   const preloadedUrl =

@@ -79,8 +79,9 @@ function entityImageTypeFor(kind: GroupByField): EntityImageType | undefined {
     case "publisher":
       return "publisher";
     case "album_artist":
+      return "singer";
     case "artist":
-      return "artist";
+      return "group";
     case "genre":
       return "genre";
     default:

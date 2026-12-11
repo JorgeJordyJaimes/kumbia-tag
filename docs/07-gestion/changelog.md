@@ -12,6 +12,12 @@
 
 ## [Unreleased]
 
+### 🖼️ Vocalista y Grupo, Cada Uno con su Foto (v0.9.4)
+
+- **Separación total:** las imágenes precargadas de vocalistas (`inbox/singers/`, `cantantes.csv`) y de grupos (`inbox/groups/`, `grupos.csv`) son lotes independientes; un vocalista y su grupo nunca comparten foto, ni siquiera si se llaman igual.
+- **Fotos subidas también separadas:** la foto que cada usuario sube para un vocalista no aparece en su grupo ni al revés. Las fotos guardadas antes de este cambio se siguen mostrando (compatibilidad) hasta que se sube una nueva para ese elemento.
+- Corrección de la guía de entrega: el antiguo `inbox/artists/`/`top-artistas.csv` queda sustituido por las dos carpetas e inventarios anteriores.
+
 ### 📦 Instalador con Dependencias Automáticas (v0.9.3)
 
 - **Comprueba e instala lo que falta:** durante la instalación, el asistente verifica el runtime de **WebView2** y el **Visual C++ Redistributable 2015-2022 (x64)**; lo que falte se instala en el mismo proceso (puede aparecer la confirmación de Windows). Si ya está todo, no instala nada extra.

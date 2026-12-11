@@ -7,7 +7,10 @@
 | Carpeta | Contenido | Lista de referencia |
 | :--- | :--- | :--- |
 | `inbox/publishers/` | Un logo por sello discográfico | `sellos.csv` (202 sellos, ordenados por nº de temas) |
-| `inbox/artists/` | Una foto por cantante/grupo (**top 100**) | `top-artistas.csv` (columnas: vocalista, grupo, total) |
+| `inbox/singers/` | Una foto por **vocalista** (cantante solista) — top 100 | `cantantes.csv` (329 vocalistas en total) |
+| `inbox/groups/` | Una foto por **grupo** (la banda completa) — top 100 | `grupos.csv` (575 grupos en total) |
+
+> ⚠️ **Vocalista y grupo son elementos distintos, con foto aparte.** Un vocalista puede pertenecer a un grupo, pero no comparten imagen: la foto del cantante va en `inbox/singers/` y la del grupo entero en `inbox/groups/`. Aunque ambos se llamaran igual, jamás se cruzan.
 
 No hace falta traerlas todas de una vez: el script procesa las que haya y deja constancia de las que faltan. Cuantas más haya, mejor se verá la app en su primera apertura.
 
@@ -15,8 +18,9 @@ No hace falta traerlas todas de una vez: el script procesa las que haya y deja c
 
 El nombre del archivo es la **única pista** para saber a qué entidad pertenece. Debe ser el **nombre exacto** de la lista, tal cual:
 
-- ✅ `Infopesa.jpg`, `Horóscopo.png`, `Sono Radio.webp`
-- ✅ `Los Mirlos.jpg`, `Alberto Silverio Gallardo "Makuko".png`
+- ✅ `Infopesa.jpg`, `Horóscopo.png`, `Sono Radio.webp` (sellos)
+- ✅ `Óscar Hidalgo Vargas.jpg` (vocalista, en `inbox/singers/`)
+- ✅ `Los Mirlos.jpg`, `Los Destellos.png` (grupos, en `inbox/groups/`)
 - ❌ `sello1.jpg`, `foto-grupo.png`, `img_2041.jpg` (el script lo reportará como «sin coincidencia»)
 
 La comparación tolera mayúsculas, acentos y puntuación, pero **copiar y pegar desde el CSV es lo seguro**. Formatos aceptados: JPG, PNG, WebP, BMP y TIFF.
@@ -30,7 +34,8 @@ La comparación tolera mayúsculas, acentos y puntuación, pero **copiar y pegar
 
 ## 4. Casos especiales de tus listas
 
-- **`Instrumental` (988 temas como vocalista):** es un seudónimo de catálogo, no una persona. **No necesita foto**; la app seguirá mostrando la loseta de iniciales para esa entrada.
+- **`Instrumental` (988 temas como vocalista):** es un seudónimo de catálogo, no una persona. **No necesita foto**; la app seguirá mostrando la loseta de iniciales para esa entrada vocalista.
+- **Mismo nombre en ambos inventarios:** si un nombre aparece como vocalista y como grupo (p. ej. un artista que firma en solitario y con su banda bajo el mismo nombre), lleva **dos archivos**, uno en cada carpeta, con la foto que corresponda a cada elemento.
 - **Sellos con variantes** (`Sonoradio` / `Sono Radio`, `Discomp`…): son claves distintas en tus metadatos. Si consigues el logo, nómbralo con la variante exacta de la lista; si no, no pasa nada: quedará con la carátula de respaldo.
 - **Cantantes con apodo entre comillas** (`Alberto Silverio Gallardo "Makuko"`): copia el nombre entero del CSV, comillas incluidas en el nombre del archivo si Windows lo permite; si no, sin comillas también lo reconoce el script.
 

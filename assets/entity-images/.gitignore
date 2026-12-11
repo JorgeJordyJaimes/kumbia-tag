@@ -6,5 +6,7 @@ __pycache__/
 # Lo que se versiona y se empaqueta es la WebP procesada en src/assets/entity-images/.
 inbox/publishers/*
 !inbox/publishers/.gitkeep
-inbox/artists/*
-!inbox/artists/.gitkeep
+inbox/singers/*
+!inbox/singers/.gitkeep
+inbox/groups/*
+!inbox/groups/.gitkeep

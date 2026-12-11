@@ -1,7 +1,11 @@
 import manifest from "../assets/entity-images/manifest.json";
 
-/** Tipos de entidad con imagen precargada. */
-export type EntityImageType = "publisher" | "artist" | "genre";
+/**
+ * Tipos de entidad con imagen precargada. Vocalista (`singer`) y grupo
+ * (`group`) son entidades distintas con su propia foto, aunque el cantante
+ * pertenezca al grupo o ambos compartan nombre.
+ */
+export type EntityImageType = "publisher" | "singer" | "group" | "genre";
 
 interface ManifestEntry {
   key: string;

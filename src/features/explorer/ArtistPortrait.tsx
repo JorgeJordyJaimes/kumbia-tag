@@ -8,6 +8,7 @@ import { optimizeArtistPortrait } from "../../services/imageOptimizer";
 import {
   getCachedArtistPortrait,
   loadArtistPortrait,
+  portraitStorageKey,
   removeArtistPortrait,
   saveArtistPortrait,
   subscribeArtistPortrait,
@@ -51,8 +52,10 @@ export const ArtistPortrait: React.FC<ArtistPortraitProps> = ({
   interactive = true,
   imageType,
 }) => {
+  // La foto subida se guarda separada por tipo de entidad (vocalista ≠ grupo).
+  const storageKey = portraitStorageKey(imageType, artistKey);
   const [portrait, setPortrait] = useState<string | null>(() =>
-    getCachedArtistPortrait(artistKey)
+    getCachedArtistPortrait(storageKey)
   );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -63,24 +66,24 @@ export const ArtistPortrait: React.FC<ArtistPortraitProps> = ({
   useEffect(() => {
     let active = true;
     setError(null);
-    setPortrait(getCachedArtistPortrait(artistKey));
+    setPortrait(getCachedArtistPortrait(storageKey));
 
-    loadArtistPortrait(artistKey).then((url) => {
+    loadArtistPortrait(storageKey).then((url) => {
       if (active) setPortrait(url);
     });
 
     return () => {
       active = false;
     };
-  }, [artistKey]);
+  }, [storageKey]);
 
   // Mantiene sincronizadas todas las instancias (cabecera y panel izquierdo)
   // cuando se guarda o elimina una foto desde cualquiera de ellas.
   useEffect(() => {
     return subscribeArtistPortrait((name, url) => {
-      if (name === artistKey) setPortrait(url);
+      if (name === storageKey) setPortrait(url);
     });
-  }, [artistKey]);
+  }, [storageKey]);
 
   // Imagen precargada del lote (sello/artista): segunda prioridad.
   const preloaded = imageType ? getPreloadedEntityImage(imageType, artistKey) : null;
@@ -148,7 +151,7 @@ export const ArtistPortrait: React.FC<ArtistPortraitProps> = ({
     setError(null);
     try {
       const optimized = await optimizeArtistPortrait(file);
-      const url = await saveArtistPortrait(artistKey, optimized.base64);
+      const url = await saveArtistPortrait(storageKey, optimized.base64);
       setPortrait(url);
     } catch (err) {
       setError(
@@ -163,7 +166,7 @@ export const ArtistPortrait: React.FC<ArtistPortraitProps> = ({
     setBusy(true);
     setError(null);
     try {
-      await removeArtistPortrait(artistKey);
+      await removeArtistPortrait(storageKey);
       setPortrait(null);
       setPreviewOpen(false);
     } catch (err) {
