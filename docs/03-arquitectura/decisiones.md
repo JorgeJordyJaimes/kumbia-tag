@@ -2,11 +2,11 @@
 
 > **Propósito:** Registrar formalmente las decisiones técnicas, de arquitectura y de diseño de producto tomadas en KumbiaTag, con su contexto, justificación y consecuencias.  
 > **Responde a:** ¿Por qué el sistema está construido así? ¿Qué alternativas se evaluaron y por qué se descartaron? ¿Qué decisiones están vigentes o reemplazadas?  
-> **Fuente principal de:** Registro de decisiones (`DEC-001` a `DEC-062`).  
+> **Fuente principal de:** Registro de decisiones (`DEC-001` a `DEC-063`).  
 > **No contiene (ver):** Arquitectura técnica del sistema → [03-arquitectura/arquitectura.md](./arquitectura.md); Requisitos del producto → [02-requisitos/requisitos.md](../02-requisitos/requisitos.md).  
 > **Depende de:** [03-arquitectura/arquitectura.md](./arquitectura.md).  
 > **Entregar a otra IA para:** Comprender el porqué detrás del código antes de proponer refactorizaciones o cambios estructurales que violen decisiones previas.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-12-11 · **Describe la versión:** v0.9.1 (sin publicar)
+> **Estado:** VIGENTE · **Última revisión:** 2026-12-11 · **Describe la versión:** v0.9.3
 
 ---
 
@@ -472,6 +472,12 @@
 - **Contexto:** La v0.9.0 instalada solo podía actualizarse reinstalando manualmente el nuevo `setup.exe`. Con el lote de imágenes y los cambios de Explorador llegando por tandas, el propietario pidió que las PC ya instaladas reciban las novedades sin reinstalar a mano.
 - **Decisión:** Se integra `tauri-plugin-updater` + `tauri-plugin-process`: endpoint estático `releases/latest/download/latest.json` en el repo **público único** `kumbia-tag` (código y descargas juntos; el intento inicial con un segundo repo de descargas se consolidó el mismo día en la v0.9.2), llave pública minisign en `tauri.conf.json` (`plugins.updater.pubkey`, instalación Windows `passive`), `bundle.createUpdaterArtifacts: true` y permisos `updater:default`/`process:default`. La **llave privada vive fuera del repo** (`Documentos\KumbiaTag\updater.key`, sin contraseña); perderla impide firmar actualizaciones para las copias ya instaladas. `src/services/appUpdater.ts` descarga e instala con progreso y reinicia; comprobación silenciosa al abrir (solo producción) con confirmación nativa, y botón manual en **Configuración → Actualizaciones**. `scripts/generar-latest.mjs` produce el `latest.json` de cada release. Versión sincronizada en `package.json`, `tauri.conf.json` y `Cargo.toml`: **0.9.2** (la 0.9.1 fue un paso intermedio del mismo día).
 - **Consecuencias:** Cada release debe subir tres archivos (instalador, `.sig` y `latest.json`) firmados con la misma llave. Las copias **v0.9.0 no llevan el plugin** y necesitan una instalación manual única de v0.9.1; desde ahí todo es automático y los datos de `%LOCALAPPDATA%\KumbiaTag\` se conservan. `appUpdater.test.ts` cubre la comparación de versiones; el frontend queda en **35 archivos / 272 casos** y Rust en **34**. El build firmado de v0.9.1 se verificó (instalador 5.30 MiB + `.sig` + `latest.json`). Queda en `[Unreleased]` hasta publicar la release.
+
+### `DEC-063` - El Instalador Comprueba e Instala Dependencias
+- **Fecha:** 2026-12-11 · **Estado:** `CONFIRMADA · IMPLEMENTADO`
+- **Contexto:** Una app Tauri no arranca sin el runtime de **WebView2**, y su binario MSVC necesita el **Visual C++ Redistributable 2015-2022 (x64)**. En PCs limpios o poco usados puede faltar cualquiera de los dos, y el instalador anterior ni lo comprobaba más allá del comportamiento por defecto.
+- **Decisión:** Doble capa durante la instalación, sin sustituir el flujo de la app: (1) `bundle.windows.webviewInstallMode: downloadBootstrapper` **silencioso** — la plantilla de Tauri comprueba el registro de WebView2 y solo descarga e instala el runtime si falta (primero comprueba en PREINSTALL mediante un `DetailPrint`; con conexión, el tamaño extra es 0 MB). (2) Hook NSIS `src-tauri/windows/hooks.nsh` (POSTINSTALL): lee `HKLM\SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64\Installed`; si es `1`, borra el temporal y no hace nada; si falta, copia el redistribuible empaquetado a `%TEMP%`, lo ejecuta con `/install /quiet /norestart` (la elevación UAC la gestiona el propio bootstrapper de Microsoft), avisa si el código de salida no es 0 y limpia ambos temporales. El binario oficial (~25 MB, firma de Microsoft verificada) vive en `src-tauri/resources/vc_redist.x64.exe`, ignorado por git y descargable con `scripts/descargar-vcredist.ps1`; se declara en `bundle.resources` para llegar a `$INSTDIR\resources\` durante la instalación.
+- **Consecuencias:** El instalador crece a **28.17 MiB** (el redistribuible domina el peso) a cambio de que una PC limpia instale la app de una sola vez, con las dependencias puestas durante el mismo proceso. En PCs donde todo ya existe, el hook no instala nada y el temporal se borra (verificado: sobre-instalación silenciosa 0.9.2→0.9.3 con el recurso eliminado y los datos intactos). Las actualizaciones automáticas posteriores reutilizan este mismo instalador, así que la comprobación se repite en cada actualización. Versión sincronizada: **0.9.3**. Sin cambios de pruebas automáticas (35 archivos / 272 casos; Rust 34).
 
 ---
 

@@ -12,6 +12,12 @@
 
 ## [Unreleased]
 
+### 📦 Instalador con Dependencias Automáticas (v0.9.3)
+
+- **Comprueba e instala lo que falta:** durante la instalación, el asistente verifica el runtime de **WebView2** y el **Visual C++ Redistributable 2015-2022 (x64)**; lo que falte se instala en el mismo proceso (puede aparecer la confirmación de Windows). Si ya está todo, no instala nada extra.
+- **Instalador más grande a propósito:** 28,17 MiB (el redistribuible de VC++ empaquetado). A cambio, una PC limpia queda lista de una sola vez. Las actualizaciones automáticas reutilizan este instalador, así que la comprobación se repite en cada una.
+- **Recompilar:** si falta `src-tauri/resources/vc_redist.x64.exe` (ignorado por git), se obtiene con `scripts/descargar-vcredist.ps1` (descarga oficial de Microsoft con firma verificada). Ver `DEC-063`.
+
 ### 🔄 Actualizaciones Automáticas (v0.9.1)
 
 - **La app se actualiza sola:** al abrir, avisa si hay una versión nueva en GitHub Releases y la descarga e instala verificando su firma, sin reinstalar a mano. Botón manual **Configuración → Actualizaciones** con progreso de descarga.

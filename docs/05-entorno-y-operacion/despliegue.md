@@ -6,7 +6,7 @@
 > **No contiene (ver):** Toolchain de desarrollo → [05-entorno-y-operacion/instalacion-y-entorno.md](./instalacion-y-entorno.md); Perfiles de hardware y heurística → [03-arquitectura/perfiles-de-hardware.md](../03-arquitectura/perfiles-de-hardware.md).  
 > **Depende de:** [03-arquitectura/perfiles-de-hardware.md](../03-arquitectura/perfiles-de-hardware.md).  
 > **Entregar a otra IA para:** Configurar Tauri Bundler con NSIS, crear el asistente en español o empaquetar ejecutables para distribución.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-12-11 · **Describe la versión:** v0.9.2 (repo único público + actualizador)
+> **Estado:** VIGENTE · **Última revisión:** 2026-12-11 · **Describe la versión:** v0.9.3 (dependencias automáticas en el instalador)
 
 ---
 
@@ -15,8 +15,9 @@
 - **Estado:** Instalador **NSIS generado para v0.9.0**; **v0.9.1** añade el actualizador automático (sección 4).
 - **Formato:** **NSIS** (`.exe` con asistente gráfico), no MSI. Ver [`DEC-019`](../03-arquitectura/decisiones.md).
 - **Configuración:** `bundle.active: true`, `targets: ["nsis"]`, `productName: "KumbiaTag"`, `mainBinaryName: "kumbia-tag"`, `installMode: currentUser`, `languages: ["Spanish"]`, `startMenuFolder: "KumbiaTag"`.
+- **Dependencias (v0.9.3):** `bundle.windows.webviewInstallMode: downloadBootstrapper` **silencioso** (comprueba el runtime de WebView2 y lo instala si falta, con descarga en el momento) + hook NSIS `src-tauri/windows/hooks.nsh` que comprueba el **Visual C++ Redistributable 2015-2022 (x64)** en el registro y lo instala solo si falta, con limpieza del temporal. El redistribuible oficial (~25 MB, firmado por Microsoft) vive en `src-tauri/resources/vc_redist.x64.exe`, **ignorado por git**; se obtiene con `scripts/descargar-vcredist.ps1` antes de compilar. A cambio, el instalador crece de ~5,3 MiB a ~28,2 MiB.
 - **Build:** `npm run tauri build`.
-- **Salida:** `src-tauri/target/release/bundle/nsis/KumbiaTag_0.9.0_x64-setup.exe` (3.84 MiB); v0.9.1: `KumbiaTag_0.9.1_x64-setup.exe` (5.30 MiB) + `.sig` + `latest.json`.
+- **Salida:** `src-tauri/target/release/bundle/nsis/KumbiaTag_0.9.0_x64-setup.exe` (3.84 MiB); v0.9.2: 5.30 MiB; v0.9.3: `KumbiaTag_0.9.3_x64-setup.exe` (28.17 MiB, incluye el VC++ redist) + `.sig` + `latest.json`.
 - **Firma de código:** **no se firmará**. Es un proyecto personal sin fines de lucro.
 - **Consecuencia de no firmar:** Windows SmartScreen mostrará una advertencia de “editor desconocido” la primera vez. Se documenta en las instrucciones de instalación; no se promete una experiencia silenciosa.
 - **WebView2:** el instalador usa el bootstrapper por defecto; si el runtime falta, lo descarga.
@@ -66,7 +67,7 @@ Mecanismo: **`tauri-plugin-updater` + `tauri-plugin-process`** (DEC-062). La app
 **Para publicar una versión nueva:**
 
 1. Subir la versión en `package.json`, `src-tauri/tauri.conf.json` y `src-tauri/Cargo.toml` (deben coincidir).
-2. Compilar con la llave en el entorno (PowerShell):
+2. Asegurar el redistribuible de VC++ (solo la primera vez o en una máquina limpia: `pwsh scripts/descargar-vcredist.ps1`) y compilar con la llave en el entorno (PowerShell):
 
    ```powershell
    $env:TAURI_SIGNING_PRIVATE_KEY='C:\Users\CACTU\Documents\KumbiaTag\updater.key'

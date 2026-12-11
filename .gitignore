@@ -13,6 +13,9 @@ dist-ssr/
 # Tauri build artifacts
 src-tauri/gen/
 
+# Redistribuible de VC++ que embebe el instalador (descargar con scripts/descargar-vcredist.ps1)
+src-tauri/resources/vc_redist.x64.exe
+
 # Logs
 npm-debug.log*
 yarn-debug.log*
