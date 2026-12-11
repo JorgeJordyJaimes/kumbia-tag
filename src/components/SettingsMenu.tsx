@@ -73,7 +73,7 @@ export const SettingsMenu: React.FC<SettingsMenuProps> = ({
     onClose();
   };
 
-  const [appVersion, setAppVersion] = useState("0.9.1");
+  const [appVersion, setAppVersion] = useState("0.9.2");
   useEffect(() => {
     let active = true;
     getVersion()

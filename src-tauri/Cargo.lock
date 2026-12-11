@@ -1877,7 +1877,7 @@ dependencies = [
 
 [[package]]
 name = "kumbia-tag"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "base64 0.22.1",
  "id3",

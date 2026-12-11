@@ -2,7 +2,7 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "KumbiaTag",
   "mainBinaryName": "kumbia-tag",
-  "version": "0.9.1",
+  "version": "0.9.2",
   "identifier": "com.kumbiatag.app",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -36,7 +36,7 @@
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEFGNTgyMzkxNDRDNTYyMTYKUldRV1lzVkVrU05ZcjVYelo2ZldrenZ0dGRzZG9nWnovU0hTcnc1NE95OGtQL3BTeENxdXprSjAK",
       "endpoints": [
-        "https://github.com/JorgeJordyJaimes/kumbia-tag-releases/releases/latest/download/latest.json"
+        "https://github.com/JorgeJordyJaimes/kumbia-tag/releases/latest/download/latest.json"
       ],
       "windows": {
         "installMode": "passive"

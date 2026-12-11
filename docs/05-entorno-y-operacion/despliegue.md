@@ -6,7 +6,7 @@
 > **No contiene (ver):** Toolchain de desarrollo → [05-entorno-y-operacion/instalacion-y-entorno.md](./instalacion-y-entorno.md); Perfiles de hardware y heurística → [03-arquitectura/perfiles-de-hardware.md](../03-arquitectura/perfiles-de-hardware.md).  
 > **Depende de:** [03-arquitectura/perfiles-de-hardware.md](../03-arquitectura/perfiles-de-hardware.md).  
 > **Entregar a otra IA para:** Configurar Tauri Bundler con NSIS, crear el asistente en español o empaquetar ejecutables para distribución.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-12-11 · **Describe la versión:** v0.9.1 (con actualizador automático)
+> **Estado:** VIGENTE · **Última revisión:** 2026-12-11 · **Describe la versión:** v0.9.2 (repo único público + actualizador)
 
 ---
 
@@ -59,7 +59,7 @@ Muchos coleccionistas administran sus pistas en discos duros portátiles externo
 
 ## 4. 🔄 Actualizaciones automáticas (desde v0.9.1)
 
-Mecanismo: **`tauri-plugin-updater` + `tauri-plugin-process`** (DEC-062). La app consulta `https://github.com/JorgeJordyJaimes/kumbia-tag-releases/releases/latest/download/latest.json` (repo **público de descargas**; el repo de código es privado y sus URLs anónimas responden 404); si hay una versión mayor, descarga el instalador firmado, verifica la firma minisign con la llave pública de `tauri.conf.json` (`plugins.updater.pubkey`) e instala en segundo plano (`windows.installMode: passive`). Comprobación silenciosa al abrir (solo en la versión instalada, nunca en desarrollo) y botón manual **Configuración → Actualizaciones**. Los datos del usuario (`%LOCALAPPDATA%\KumbiaTag\`) no se tocan.
+Mecanismo: **`tauri-plugin-updater` + `tauri-plugin-process`** (DEC-062). La app consulta `https://github.com/JorgeJordyJaimes/kumbia-tag/releases/latest/download/latest.json` (repo **público único**: código y descargas juntos); si hay una versión mayor, descarga el instalador firmado, verifica la firma minisign con la llave pública de `tauri.conf.json` (`plugins.updater.pubkey`) e instala en segundo plano (`windows.installMode: passive`). Comprobación silenciosa al abrir (solo en la versión instalada, nunca en desarrollo) y botón manual **Configuración → Actualizaciones**. Los datos del usuario (`%LOCALAPPDATA%\KumbiaTag\`) no se tocan.
 
 **Custodia de la llave privada (crítica):** el par se generó con `npm run tauri signer generate`; la **privada vive fuera del repo** en `Documentos\KumbiaTag\updater.key` (sin contraseña) y **nunca se commitea ni se comparte**. Si se pierde, las copias instaladas no podrán verificar actualizaciones futuras y habrá que reinstalar a mano una versión con la nueva llave pública. Hacer una **copia de seguridad** de ese archivo (USB/gestor de contraseñas) y tratarlo como una contraseña.
 
@@ -75,7 +75,7 @@ Mecanismo: **`tauri-plugin-updater` + `tauri-plugin-process`** (DEC-062). La app
    node scripts/generar-latest.mjs --notas "texto de la versión"
    ```
 
-3. Crear la GitHub Release con el tag de la versión **en el repo público `JorgeJordyJaimes/kumbia-tag-releases`** y subir **tres archivos**: el `KumbiaTag_<versión>_x64-setup.exe`, su `.sig` y el `latest.json` generado.
+3. Crear la GitHub Release con el tag de la versión **en este repo (`JorgeJordyJaimes/kumbia-tag`)** y subir **tres archivos**: el `KumbiaTag_<versión>_x64-setup.exe`, su `.sig` y el `latest.json` generado.
 4. Las copias con updater detectan la versión al abrir; las de **v0.9.0 no** (no llevan el plugin): necesitan una instalación manual única de la primera versión con updater.
 
 ---

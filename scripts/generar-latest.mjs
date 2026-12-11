@@ -55,7 +55,7 @@ const latest = {
   platforms: {
     "windows-x86_64": {
       signature,
-      url: `https://github.com/JorgeJordyJaimes/kumbia-tag-releases/releases/latest/download/${installerName}`,
+      url: `https://github.com/JorgeJordyJaimes/kumbia-tag/releases/latest/download/${installerName}`,
     },
   },
 };
