@@ -12,6 +12,10 @@ import {
   saveArtistPortrait,
   subscribeArtistPortrait,
 } from "../../services/artistPortrait";
+import {
+  getPreloadedEntityImage,
+  type EntityImageType,
+} from "../../services/entityImages";
 
 interface ArtistPortraitProps {
   artistKey: string;
@@ -19,6 +23,8 @@ interface ArtistPortraitProps {
   isLaptop: boolean;
   /** false para usarlo como imagen de solo lectura (sin cámara ni eliminar). */
   interactive?: boolean;
+  /** Tipo de entidad para buscar la imagen precargada (sello, artista…). */
+  imageType?: EntityImageType;
 }
 
 function initialsFrom(name: string): string {
@@ -43,6 +49,7 @@ export const ArtistPortrait: React.FC<ArtistPortraitProps> = ({
   fallbackTrack,
   isLaptop,
   interactive = true,
+  imageType,
 }) => {
   const [portrait, setPortrait] = useState<string | null>(() =>
     getCachedArtistPortrait(artistKey)
@@ -75,8 +82,11 @@ export const ArtistPortrait: React.FC<ArtistPortraitProps> = ({
     });
   }, [artistKey]);
 
+  // Imagen precargada del lote (sello/artista): segunda prioridad.
+  const preloaded = imageType ? getPreloadedEntityImage(imageType, artistKey) : null;
+
   useEffect(() => {
-    if (portrait || !fallbackTrack?.path) {
+    if (portrait || preloaded || !fallbackTrack?.path) {
       setFallbackCover(null);
       return;
     }
@@ -117,12 +127,13 @@ export const ArtistPortrait: React.FC<ArtistPortraitProps> = ({
     };
   }, [
     portrait,
+    preloaded,
     fallbackTrack?.path,
     fallbackTrack?.has_cover,
     fallbackTrack?.cover_base64,
   ]);
 
-  const previewSrc = portrait ?? fallbackCover;
+  const previewSrc = portrait ?? preloaded ?? fallbackCover;
 
   const handlePick = () => {
     inputRef.current?.click();
@@ -170,6 +181,12 @@ export const ArtistPortrait: React.FC<ArtistPortraitProps> = ({
         <img
           src={portrait}
           alt={`Foto de ${artistKey}`}
+          className="h-full w-full object-cover"
+        />
+      ) : preloaded ? (
+        <img
+          src={preloaded}
+          alt={`Imagen de ${artistKey}`}
           className="h-full w-full object-cover"
         />
       ) : fallbackTrack ? (

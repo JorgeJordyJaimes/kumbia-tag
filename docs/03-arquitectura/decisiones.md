@@ -2,7 +2,7 @@
 
 > **Propósito:** Registrar formalmente las decisiones técnicas, de arquitectura y de diseño de producto tomadas en KumbiaTag, con su contexto, justificación y consecuencias.  
 > **Responde a:** ¿Por qué el sistema está construido así? ¿Qué alternativas se evaluaron y por qué se descartaron? ¿Qué decisiones están vigentes o reemplazadas?  
-> **Fuente principal de:** Registro de decisiones (`DEC-001` a `DEC-060`).  
+> **Fuente principal de:** Registro de decisiones (`DEC-001` a `DEC-061`).  
 > **No contiene (ver):** Arquitectura técnica del sistema → [03-arquitectura/arquitectura.md](./arquitectura.md); Requisitos del producto → [02-requisitos/requisitos.md](../02-requisitos/requisitos.md).  
 > **Depende de:** [03-arquitectura/arquitectura.md](./arquitectura.md).  
 > **Entregar a otra IA para:** Comprender el porqué detrás del código antes de proponer refactorizaciones o cambios estructurales que violen decisiones previas.  
@@ -460,6 +460,12 @@
 - **Contexto:** El directorio del Explorador solo ofrecía la vista clasificada (entidades con el género principal y entidades con el género complementario). El propietario necesitaba además una vista global para ver y reproducir de un tirón todas las canciones que contienen el género, sin importar la posición que ocupe en los metadatos.
 - **Decisión:** Con un género filtrado, el directorio antepone una sección **Todas las canciones con _género_** con el total de coincidencias y una entrada de colección titulada con el nombre del género. `tracksWithGenre` reúne las pistas que contienen el género en cualquier posición, sin duplicados y conservando el orden. Al seleccionar la entrada, el Explorador usa una entidad sintética: la pestaña pasa a llamarse **Canciones** con el número de pistas, la tabla muestra todas las coincidencias en un único contenedor y el botón **Reproducir todo** (también en la fila del directorio) encola todas las canciones. El carrusel de producciones se oculta en esta vista. Al navegar por **Géneros**, el género filtrado se omite de los bloques clasificados para no duplicar la entrada global.
 - **Consecuencias:** Se conservan las dos secciones clasificadas y la tabla de temas de cada entidad. Una canción aparece en la vista global y además en su bloque clasificado, porque son dos formas de consultar el mismo filtro. No se tocan los metadatos ni los archivos. `genreHierarchy.test.ts` suma 4 casos de `tracksWithGenre`; el frontend queda en **33 archivos / 263 casos** y Rust en **34**. Queda en `[Unreleased]` hasta la próxima publicación.
+
+### `DEC-061` - Imágenes Precargadas de Entidades en el Explorador
+- **Fecha:** 2026-12-11 · **Estado:** `CONFIRMADA · IMPLEMENTADO` (primer lote de sellos)
+- **Contexto:** El Explorador mostraba cada entidad con foto del usuario (si existía), carátula del primer disco o iniciales. En una instalación nueva todo se veía con iniciales o carátulas ajenas (en Sellos, la carátula de un disco cualquiera). El propietario pidió imágenes precargadas para sellos y cantantes, aportadas por él, y decidió la fase 1: 202 sellos + top 100 artistas.
+- **Decisión:** Los originales aportados viven solo en el equipo del propietario (`assets/entity-images/inbox/`, ignorados por git); `procesar_imagenes.py` los convierte a WebP cuadrados de 512 px con `manifest.json` (clave exacta, sha256, tamaño, origen) y las WebP procesadas se versionan en `src/assets/entity-images/` como activos del frontend, así que viajan dentro del instalador sin tocar Rust ni el CSP. `src/services/entityImages.ts` resuelve por tipo+clave con comparación exacta y tolerante (acentos, mayúsculas y espacios: `Sono Radio` ≡ `Sonoradio`). La prioridad visual en `ArtistAvatar` y `ArtistPortrait` es **foto del usuario → precargada → carátula → iniciales**: una foto subida por el usuario nunca es pisada por el lote.
+- **Consecuencias:** Primer lote integrado: **42/202 sellos** (~426 KB en WebP). El lote de artistas y los 160 sellos restantes se añaden copiando WebP + regenerando el manifiesto, sin cambios de código. `entityImages.test.ts` cubre clave exacta, acentos, variante con espacio y ausencias; el frontend queda en **34 archivos / 267 casos** y Rust en **34**. Queda en `[Unreleased]` hasta la próxima publicación.
 
 ---
 

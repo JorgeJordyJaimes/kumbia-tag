@@ -1,3 +1,10 @@
 # Salida del script de procesado: se regenera en cada ejecución.
 processed/
 __pycache__/
+
+# Originales aportados por el propietario: permanecen solo en su equipo.
+# Lo que se versiona y se empaqueta es la WebP procesada en src/assets/entity-images/.
+inbox/publishers/*
+!inbox/publishers/.gitkeep
+inbox/artists/*
+!inbox/artists/.gitkeep

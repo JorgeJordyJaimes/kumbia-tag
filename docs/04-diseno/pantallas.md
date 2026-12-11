@@ -83,7 +83,7 @@ Estas cinco reglas aprobadas se aplican en todas las pantallas y no dependen del
 1. **Carátula del Inspector compacta/expandida:** 80×80 px en modo compacto y 192×192 px en modo expandido, con formato, resolución, peso, visor HD y botón independiente *Guardar Carátula*. Vive en el panel derecho del Editor.
 2. **Chip de selección activa:** cuando hay pistas seleccionadas, la barra superior muestra un contador ámbar (`bg-amber-400/10`, borde `amber-500/30`, `text-[10px]` monoespaciado) con el número exacto. Desaparece al vaciar la selección; no ocupa espacio cuando vale cero.
 3. **Miniatura de la consola inferior:** 40×40 px con la carátula real de la pista sonando. Al hacer clic navega al Reproductor Inmersivo; no es un botón de reproducción.
-4. **Avatares con retrato:** 48 px (`w-12 h-12`, `rounded-lg`) en el directorio lateral del Explorador. Orden de resolución: retrato local del artista (`AppData/artists`) → portada de una pista del artista → iniciales. El retrato nunca se escribe en el audio.
+4. **Avatares con retrato:** 48 px (`w-12 h-12`, `rounded-lg`) en el directorio lateral del Explorador. Orden de resolución: retrato local del artista (`AppData/artists`) → **imagen precargada del lote** (`src/assets/entity-images/`, p. ej. logos de sellos) → portada de una pista del artista → iniciales. El retrato nunca se escribe en el audio.
 5. **Cursor activo de 3 px:** barra amarilla fluorescente (`#FACC15`) de 3 px en el borde izquierdo de la fila activa de la tabla, con fondo ligeramente iluminado. No se sustituye por un borde completo ni por un cambio de tipografía.
 
 ---

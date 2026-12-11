@@ -1,0 +1,385 @@
+{
+  "version": 1,
+  "size": 512,
+  "quality": 78,
+  "images": [
+    {
+      "key": "Amauta",
+      "type": "publisher",
+      "file": "publisher/amauta-77f75dc1ccfea782.webp",
+      "sha256": "e2d684a49585164fa39d05f53daae083c231047a4fe9f24a5bef8f1d137bdf7d",
+      "bytes": 17372,
+      "source": "aportada por el propietario",
+      "license": "por confirmar"
+    },
+    {
+      "key": "Bambú",
+      "type": "publisher",
+      "file": "publisher/bamb-90c469648c6469ae.webp",
+      "sha256": "c957991b491faed85e44d1cdbec1f4569b08a83f65b47f8f1ac211756b659fdb",
+      "bytes": 17308,
+      "source": "aportada por el propietario",
+      "license": "por confirmar"
+    },
+    {
+      "key": "Caracol",
+      "type": "publisher",
+      "file": "publisher/caracol-b845d45707a74f4a.webp",
+      "sha256": "caf7f0bd4934e1ba5ca8d8f8c4d7d1107e04646d52fc6b2a4161db8b367eb189",
+      "bytes": 7808,
+      "source": "aportada por el propietario",
+      "license": "por confirmar"
+    },
+    {
+      "key": "Caravana Record",
+      "type": "publisher",
+      "file": "publisher/caravana-record-232f1087a3cb1541.webp",
+      "sha256": "ef566baa8ee80a573d910fe3dda0386ac76929eb8ae5fdff1361b2ed045421bd",
+      "bytes": 11860,
+      "source": "aportada por el propietario",
+      "license": "por confirmar"
+    },
+    {
+      "key": "Coladisa",
+      "type": "publisher",
+      "file": "publisher/coladisa-e445e661ccabb24f.webp",
+      "sha256": "af6d10c4b0bc6b2ed9c792a9a6f1e0cb3b3bd8b2add0f6c10a423693935641b5",
+      "bytes": 14920,
+      "source": "aportada por el propietario",
+      "license": "por confirmar"
+    },
+    {
+      "key": "Colibrí",
+      "type": "publisher",
+      "file": "publisher/colibr-800c628e0c210d58.webp",
+      "sha256": "f7cb26d846504dccb596d4858583a1c6651ac459c78db7305bab5d44645c907e",
+      "bytes": 7002,
+      "source": "aportada por el propietario",
+      "license": "por confirmar"
+    },
+    {
+      "key": "Decibel",
+      "type": "publisher",
+      "file": "publisher/decibel-4e2dc79ad0f75f4d.webp",
+      "sha256": "d0e15ccae2954c9fffd9e122a328b4ae4910a386aa33006fce8aa6643a8fd510",
+      "bytes": 5928,
+      "source": "aportada por el propietario",
+      "license": "por confirmar"
+    },
+    {
+      "key": "Difa",
+      "type": "publisher",
+      "file": "publisher/difa-f48ac27358c27bbb.webp",
+      "sha256": "070f7613d0834781ee0fd62c3fbaab80d847f10067c487e4096fe445f4b648fe",
+      "bytes": 3276,
+      "source": "aportada por el propietario",
+      "license": "por confirmar"
+    },
+    {
+      "key": "Dinsa",
+      "type": "publisher",
+      "file": "publisher/dinsa-0535d7ffab6ce3b8.webp",
+      "sha256": "77b9a4324bd494cff80d435437571c508224880f1888fcb09de673adf2b7e17e",
+      "bytes": 9858,
+      "source": "aportada por el propietario",
+      "license": "por confirmar"
+    },
+    {
+      "key": "Discope",
+      "type": "publisher",
+      "file": "publisher/discope-6972cdb8dbcc52aa.webp",
+      "sha256": "cb8e05dbaab455b8b432e67d237f40a6ef72ae72f5f1fd092b4c114a1284b82a",
+      "bytes": 2746,
+      "source": "aportada por el propietario",
+      "license": "por confirmar"
+    },
+    {
+      "key": "Disgonza",
+      "type": "publisher",
+      "file": "publisher/disgonza-76d41e6a81a4ef78.webp",
+      "sha256": "6cca3d3253e3b97843803ab2be2416ab48399da9a2f7e117bad4aaae2ac66042",
+      "bytes": 6834,
+      "source": "aportada por el propietario",
+      "license": "por confirmar"
+    },
+    {
+      "key": "Do Re Mi",
+      "type": "publisher",
+      "file": "publisher/do-re-mi-261aa0dad8196955.webp",
+      "sha256": "58b36f6c7f6ec018b2e27378de3e9d6e47aea881943c0b5af2c2856c7c6a09eb",
+      "bytes": 5992,
+      "source": "aportada por el propietario",
+      "license": "por confirmar"
+    },
+    {
+      "key": "Emucel",
+      "type": "publisher",
+      "file": "publisher/emucel-ac1020748bd9af86.webp",
+      "sha256": "f32471bdfa958027107f5afa66f51dffda2184c60529ee0361541226faf6b3ab",
+      "bytes": 8166,
+      "source": "aportada por el propietario",
+      "license": "por confirmar"
+    },
+    {
+      "key": "Eralba",
+      "type": "publisher",
+      "file": "publisher/eralba-ab25fcff44dbf22e.webp",
+      "sha256": "e3610d70c5d6be9cf8f6e0153c28ea7b6c2c9241908c3f3a4651e4f8040273fe",
+      "bytes": 8376,
+      "source": "aportada por el propietario",
+      "license": "por confirmar"
+    },
+    {
+      "key": "Faro Record",
+      "type": "publisher",
+      "file": "publisher/faro-record-42eeb875bd805718.webp",
+      "sha256": "ecc86f169b93ff03340b65b4dfbc3b9b6daefaa47b0c51093096c304d789a2f2",
+      "bytes": 8262,
+      "source": "aportada por el propietario",
+      "license": "por confirmar"
+    },
+    {
+      "key": "Fono Video",
+      "type": "publisher",
+      "file": "publisher/fono-video-7b308ab888d4451e.webp",
+      "sha256": "841694c009eac09c4143d6721760048c67680e056d2d9ba133e91203fe56de96",
+      "bytes": 11508,
+      "source": "aportada por el propietario",
+      "license": "por confirmar"
+    },
+    {
+      "key": "Fonohit",
+      "type": "publisher",
+      "file": "publisher/fonohit-b6c907957c80e906.webp",
+      "sha256": "9f9204ef27c3d4090bfff0cc512f0c512ea161e78c837218dd0419bb271c002e",
+      "bytes": 13304,
+      "source": "aportada por el propietario",
+      "license": "por confirmar"
+    },
+    {
+      "key": "FTA",
+      "type": "publisher",
+      "file": "publisher/fta-f309d3199cd56c82.webp",
+      "sha256": "c0cfe8f3e640686abd6817178d535da3a561bb23b215ae06af8c5fa2db568b22",
+      "bytes": 4684,
+      "source": "aportada por el propietario",
+      "license": "por confirmar"
+    },
+    {
+      "key": "Gloria",
+      "type": "publisher",
+      "file": "publisher/gloria-f482a56bdf84d64d.webp",
+      "sha256": "fbc293b1571e00d200541a39e58fba636dc594887e7c6e41086885a0edd94c10",
+      "bytes": 16098,
+      "source": "aportada por el propietario",
+      "license": "por confirmar"
+    },
+    {
+      "key": "Horóscopo",
+      "type": "publisher",
+      "file": "publisher/hor-scopo-c7fb5903b6500df6.webp",
+      "sha256": "dee1494066495685cf05a86e22547fadfbada114b7681caae1ab64ecc2a0ef41",
+      "bytes": 10368,
+      "source": "aportada por el propietario",
+      "license": "por confirmar"
+    },
+    {
+      "key": "Iempsa",
+      "type": "publisher",
+      "file": "publisher/iempsa-e12539d9af0eb962.webp",
+      "sha256": "b8ab8f751f8faf5cabcfd8bcaac805c2d855805e221cdd8dab7ae6a2bf4bbe6b",
+      "bytes": 19252,
+      "source": "aportada por el propietario",
+      "license": "por confirmar"
+    },
+    {
+      "key": "Infopesa",
+      "type": "publisher",
+      "file": "publisher/infopesa-898a9b048a9e32c2.webp",
+      "sha256": "7224360c7b9fbcdb7193c0add29237b182fab9b119435e49494766202df1e04d",
+      "bytes": 7828,
+      "source": "aportada por el propietario",
+      "license": "por confirmar"
+    },
+    {
+      "key": "KDT",
+      "type": "publisher",
+      "file": "publisher/kdt-50d59119d18a1f9a.webp",
+      "sha256": "76e9292b1b66733f7ec32f4744f162636888addfe24ee2a71b47ff42eedd8c16",
+      "bytes": 15004,
+      "source": "aportada por el propietario",
+      "license": "por confirmar"
+    },
+    {
+      "key": "MAG",
+      "type": "publisher",
+      "file": "publisher/mag-1e856a19b582f254.webp",
+      "sha256": "b24ecd62511774f6d8c0841e0183d168891e1705c05cf1439c3ea6ed4897a7f7",
+      "bytes": 14788,
+      "source": "aportada por el propietario",
+      "license": "por confirmar"
+    },
+    {
+      "key": "Midas",
+      "type": "publisher",
+      "file": "publisher/midas-0e3ba9c90d2e40cd.webp",
+      "sha256": "f7badadc78825319cc9ab17fec71b32c7c97f93cac1d65efbbc537ce9f5bbc9e",
+      "bytes": 11266,
+      "source": "aportada por el propietario",
+      "license": "por confirmar"
+    },
+    {
+      "key": "Music Shop",
+      "type": "publisher",
+      "file": "publisher/music-shop-4e1cd8d7bf2f5c50.webp",
+      "sha256": "a12f37d4e2de0414ccbdcb9fef37b80b5ef8a3e3ff80b535a8ced55b77347791",
+      "bytes": 16578,
+      "source": "aportada por el propietario",
+      "license": "por confirmar"
+    },
+    {
+      "key": "Odeón",
+      "type": "publisher",
+      "file": "publisher/ode-n-824823d93c9a9783.webp",
+      "sha256": "eae064de3c51979a8a549df4e6105ec327d6c82d04d96cc16ab5181b11280d0a",
+      "bytes": 12368,
+      "source": "aportada por el propietario",
+      "license": "por confirmar"
+    },
+    {
+      "key": "Peruvox",
+      "type": "publisher",
+      "file": "publisher/peruvox-6da0db06c1823488.webp",
+      "sha256": "552c96823e330eda6e05499e5c08f52c04fff269457d91cefeb9b8eae491947a",
+      "bytes": 5540,
+      "source": "aportada por el propietario",
+      "license": "por confirmar"
+    },
+    {
+      "key": "Poderoso",
+      "type": "publisher",
+      "file": "publisher/poderoso-b2e4ff03e0c5a656.webp",
+      "sha256": "0996f238bab4d92a3c86149c48d3261a52e6bd0a9a0e5657d9910e4322bee44e",
+      "bytes": 6730,
+      "source": "aportada por el propietario",
+      "license": "por confirmar"
+    },
+    {
+      "key": "Prod Music",
+      "type": "publisher",
+      "file": "publisher/prod-music-d72004893be73ee7.webp",
+      "sha256": "427f50fa42ef555e44de74284856c012adf4fe1c29fce4daeb5221c383908ed2",
+      "bytes": 7118,
+      "source": "aportada por el propietario",
+      "license": "por confirmar"
+    },
+    {
+      "key": "Prodic",
+      "type": "publisher",
+      "file": "publisher/prodic-8e373ffa4827edac.webp",
+      "sha256": "325d325b1477136c5bdd668972032e00d66556f06eafc6076aa6c2351e15171b",
+      "bytes": 6888,
+      "source": "aportada por el propietario",
+      "license": "por confirmar"
+    },
+    {
+      "key": "Prodisar",
+      "type": "publisher",
+      "file": "publisher/prodisar-806dc9611fa34b6f.webp",
+      "sha256": "093c4d3d1b438fc782ab028c917ab8202ffcb246480f396d0ec30b03f1017d96",
+      "bytes": 17164,
+      "source": "aportada por el propietario",
+      "license": "por confirmar"
+    },
+    {
+      "key": "Producciones Llerena",
+      "type": "publisher",
+      "file": "publisher/producciones-llerena-2606cc47b90a6292.webp",
+      "sha256": "32b3b13a6a6679831079acfbef4bbb925c44f4691be25cf4d5e808b095ec90f7",
+      "bytes": 12902,
+      "source": "aportada por el propietario",
+      "license": "por confirmar"
+    },
+    {
+      "key": "Prosesa",
+      "type": "publisher",
+      "file": "publisher/prosesa-7cdeb6be742bb434.webp",
+      "sha256": "44983d0e9d1b19b484a242d1135399a8a8f5c4f8a1905e59060ac91573a10166",
+      "bytes": 15456,
+      "source": "aportada por el propietario",
+      "license": "por confirmar"
+    },
+    {
+      "key": "Rueda",
+      "type": "publisher",
+      "file": "publisher/rueda-ea2c05d0780b1160.webp",
+      "sha256": "c2853cc7d2cb15f86be86a4dcee508723756882a55249bc26f93e9f95d8dcfcf",
+      "bytes": 17152,
+      "source": "aportada por el propietario",
+      "license": "por confirmar"
+    },
+    {
+      "key": "Sideral",
+      "type": "publisher",
+      "file": "publisher/sideral-803b0c0ea2ea0d69.webp",
+      "sha256": "4d9e95706909bddaf3c122a2c84f088efced71f001b365294f6e16a04c55653c",
+      "bytes": 2670,
+      "source": "aportada por el propietario",
+      "license": "por confirmar"
+    },
+    {
+      "key": "Sonata",
+      "type": "publisher",
+      "file": "publisher/sonata-3b470af5dd97313d.webp",
+      "sha256": "91b1b2e4ca08c7bcdeba2595312a51dc1b35c9bda9a06b253f41900ecdcf1260",
+      "bytes": 4748,
+      "source": "aportada por el propietario",
+      "license": "por confirmar"
+    },
+    {
+      "key": "Sonoradio",
+      "type": "publisher",
+      "file": "publisher/sonoradio-ce04301ac7e780a7.webp",
+      "sha256": "4b3ce28ac63d5272b1737691053414038bbac1fc16e34ea2fb045ee04ba60c83",
+      "bytes": 8880,
+      "source": "aportada por el propietario",
+      "license": "por confirmar"
+    },
+    {
+      "key": "Universal",
+      "type": "publisher",
+      "file": "publisher/universal-4ab3cc9753b08c8a.webp",
+      "sha256": "96c59a59d0e67b809955ccab2a6a2f87d3da25ae72dca371bd40a5e1ba40e094",
+      "bytes": 6268,
+      "source": "aportada por el propietario",
+      "license": "por confirmar"
+    },
+    {
+      "key": "Virgo",
+      "type": "publisher",
+      "file": "publisher/virgo-0009a86226f19f24.webp",
+      "sha256": "b5fef832ff4a67e79986e3fb50072c01bd827a4d4230178485fd7d7b25c93833",
+      "bytes": 9160,
+      "source": "aportada por el propietario",
+      "license": "por confirmar"
+    },
+    {
+      "key": "Virrey",
+      "type": "publisher",
+      "file": "publisher/virrey-921d62c7ed5f0896.webp",
+      "sha256": "8d74c47ffaf3b094312a3964a1d2474967c97c8f23f4c2afc4d1c371121862ca",
+      "bytes": 5610,
+      "source": "aportada por el propietario",
+      "license": "por confirmar"
+    },
+    {
+      "key": "Volcán",
+      "type": "publisher",
+      "file": "publisher/volc-n-8f76add65037fb9f.webp",
+      "sha256": "bee0e2dccfbb4c5a49177e753285a616ca5ccd1403aa20e733981fa81d3e689d",
+      "bytes": 10956,
+      "source": "aportada por el propietario",
+      "license": "por confirmar"
+    }
+  ]
+}

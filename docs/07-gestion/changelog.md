@@ -15,7 +15,8 @@
 ### 📦 Backlog — Imágenes Precargadas por Entidad
 
 - **Pendiente #7 definido:** la app mostrará imágenes precargadas de **sellos, vocalistas, grupos y géneros** con un esquema híbrido (lote base dentro del instalador + pack remoto versionado para el resto). Decisión del propietario (2026-12-11): fase 1 con los **202 sellos + top 100 artistas**, imágenes aportadas por él.
-- **Pipeline de recepción listo:** `assets/entity-images/` con los inventarios reales (`sellos.csv`, `top-artistas.csv`), las bandejas `inbox/publishers/` e `inbox/artists/` y `procesar_imagenes.py` (recorte cuadrado → WebP 512 px → `manifest.json` con sha256). Queda en `[Unreleased]` hasta recibir el primer lote e integrar el empaquetado.
+- **Pipeline de recepción listo:** `assets/entity-images/` con los inventarios reales (`sellos.csv`, `top-artistas.csv`), las bandejas `inbox/publishers/` e `inbox/artists/` y `procesar_imagenes.py` (recorte cuadrado → WebP 512 px → `manifest.json` con sha256).
+- **Primer lote integrado (42/202 sellos):** logos de Infopesa, Horóscopo, Sonoradio, Midas, Disgonza y otros 37 sellos precargados en el Explorador (directorio, cabecera y tarjeta «Toda la discografía»), con prioridad foto del usuario → precargada → carátula → iniciales. Ver `DEC-061`. Siguen pendientes 160 sellos y el lote de artistas.
 
 ### 🎼 Explorador — Jerarquía de Género
 

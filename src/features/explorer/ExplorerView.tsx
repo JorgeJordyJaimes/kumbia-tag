@@ -71,6 +71,22 @@ import {
 } from "./facets";
 import { formatMultiValue } from "../../lib/multiValue";
 import { genreRoleOfGroup, tracksWithGenre } from "./genreHierarchy";
+import type { EntityImageType } from "../../services/entityImages";
+
+/** Tipo de imagen precargada según el criterio de navegación activo. */
+function entityImageTypeFor(kind: GroupByField): EntityImageType | undefined {
+  switch (kind) {
+    case "publisher":
+      return "publisher";
+    case "album_artist":
+    case "artist":
+      return "artist";
+    case "genre":
+      return "genre";
+    default:
+      return undefined;
+  }
+}
 
 /** Clave de selección de la entrada global "Todas las canciones con <género>". */
 const ALL_GENRE_TRACKS_KEY = "__todas_las_canciones_del_genero__";
@@ -1403,6 +1419,7 @@ export const ExplorerView: React.FC = () => {
                         tracks={g.tracks}
                         isSelected={isSelected}
                         initials={initials}
+                        imageType={entityImageTypeFor(groupBy)}
                       />
                     )}
 
@@ -1497,6 +1514,7 @@ export const ExplorerView: React.FC = () => {
                         artistKey={activeEntity.key}
                         fallbackTrack={artistPhotoTrack}
                         isLaptop={isLaptop}
+                        imageType={entityImageTypeFor(activeEntity.kind)}
                       />
                     )}
                   </div>
@@ -1710,6 +1728,7 @@ export const ExplorerView: React.FC = () => {
                             fallbackTrack={currentRelease.repTrack}
                             isLaptop={isLaptop}
                             interactive={false}
+                            imageType={entityImageTypeFor(activeEntity.kind)}
                           />
                         ) : (
                           <CoverArtImage
@@ -2065,6 +2084,7 @@ export const ExplorerView: React.FC = () => {
                             fallbackTrack={artistPhotoTrack}
                             isLaptop={isLaptop}
                             interactive={false}
+                            imageType={entityImageTypeFor(activeEntity.kind)}
                           />
                           <span
                             className={`absolute ${isLaptop ? "top-1 left-1 px-1.5 py-0.2 text-[8px]" : "top-1.5 left-1.5 px-2 py-0.5 text-[9px]"} rounded font-mono font-bold border bg-emerald-950/90 text-emerald-300 border-emerald-500/40`}

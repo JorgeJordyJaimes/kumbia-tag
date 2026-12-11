@@ -6,12 +6,18 @@ import {
   loadArtistPortrait,
   subscribeArtistPortrait,
 } from "../../services/artistPortrait";
+import {
+  getPreloadedEntityImage,
+  type EntityImageType,
+} from "../../services/entityImages";
 
 interface ArtistAvatarProps {
   artistKey?: string;
   tracks: AudioMetadata[];
   isSelected: boolean;
   initials: string;
+  /** Tipo de entidad para buscar la imagen precargada (sello, artista…). */
+  imageType?: EntityImageType;
 }
 
 /**
@@ -23,6 +29,7 @@ const ArtistAvatarComponent: React.FC<ArtistAvatarProps> = ({
   tracks,
   isSelected,
   initials,
+  imageType,
 }) => {
   const [portraitUrl, setPortraitUrl] = useState<string | null>(() =>
     artistKey ? getCachedArtistPortrait(artistKey) : null
@@ -61,9 +68,15 @@ const ArtistAvatarComponent: React.FC<ArtistAvatarProps> = ({
     };
   }, [artistKey]);
 
-  // 2. Respaldo a la carátula del disco si no hay foto personalizada de artista
+  // Imagen precargada del lote (sello/artista): segunda prioridad.
+  const preloadedUrl =
+    !portraitUrl && artistKey && imageType
+      ? getPreloadedEntityImage(imageType, artistKey)
+      : null;
+
+  // 2. Respaldo a la carátula del disco si no hay foto personalizada ni precargada
   useEffect(() => {
-    if (portraitUrl) return;
+    if (portraitUrl || preloadedUrl) return;
 
     let cancelled = false;
     const coverTrack = tracks.find((t) => t.cover_base64 || t.has_cover);
@@ -91,12 +104,14 @@ const ArtistAvatarComponent: React.FC<ArtistAvatarProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [tracks, portraitUrl]);
+  }, [tracks, portraitUrl, preloadedUrl]);
 
-  // La foto de artista tiene prioridad absoluta sobre la carátula del disco
-  const activeUrl = portraitUrl || coverUrl;
+  // Prioridad: foto del usuario → imagen precargada → carátula del disco.
+  const activeUrl = portraitUrl || preloadedUrl || coverUrl;
   const src = activeUrl
-    ? activeUrl.startsWith("data:")
+    ? activeUrl.startsWith("data:") ||
+      activeUrl.startsWith("/") ||
+      activeUrl.startsWith("http")
       ? activeUrl
       : `data:image/jpeg;base64,${activeUrl}`
     : null;
