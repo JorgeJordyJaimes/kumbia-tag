@@ -37,6 +37,16 @@ pub async fn cancel_library_scan() -> Result<(), String> {
     Ok(())
 }
 
+/// Indica si una ruta puede usarse como biblioteca.
+///
+/// Se usa al arrancar para restaurar la última carpeta: si la unidad se
+/// desconectó o la carpeta se movió, la interfaz avisa en lugar de intentar
+/// escanear una ruta inexistente.
+#[tauri::command]
+pub fn library_path_exists(path: String) -> bool {
+    Path::new(&path).is_dir()
+}
+
 #[tauri::command]
 pub async fn scan_directory(path: String) -> Result<Vec<TrackSummary>, String> {
     tokio::task::spawn_blocking(move || {

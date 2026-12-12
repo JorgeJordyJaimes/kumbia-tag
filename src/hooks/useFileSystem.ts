@@ -1,5 +1,6 @@
 import { useLibraryStore } from "../stores/useLibraryStore";
 import { ipc } from "../lib/ipc";
+import { clearLastLibraryPath, writeLastLibraryPath } from "../lib/lastLibrary";
 import { AudioMetadata } from "../types";
 
 export function useFileSystem() {
@@ -16,9 +17,15 @@ export function useFileSystem() {
     startLoading(0);
     clearSelection();
 
+    // Se recuerda antes de escanear: si el usuario cierra la app a mitad de un
+    // escaneo largo, la próxima apertura vuelve a intentar la misma carpeta.
+    writeLastLibraryPath(window.localStorage, folderPath);
+
     try {
       await ipc.library.loadLibraryStream(folderPath);
     } catch {
+      // La ruta no sirvió: no se recuerda para el próximo arranque.
+      clearLastLibraryPath(window.localStorage);
       // Mock browser fallback with animated counter
       const demoTracks: AudioMetadata[] = [
         {

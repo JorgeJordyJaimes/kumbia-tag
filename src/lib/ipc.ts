@@ -31,6 +31,8 @@ export const ipc = {
       invoke<void>("reindex_library", { path }),
     cancelLibraryScan: () =>
       invoke<void>("cancel_library_scan"),
+    pathExists: (path: string) =>
+      invoke<boolean>("library_path_exists", { path }),
     readAudioFile: (path: string) =>
       invoke<ArrayBuffer | number[]>("read_audio_file", { path }),
   },

@@ -21,6 +21,8 @@ import {
   instalarActualizacion,
 } from "./services/appUpdater";
 import { useTauriEvent } from "./hooks/useTauriEvent";
+import { useFileSystem } from "./hooks/useFileSystem";
+import { useRestoreLastLibrary } from "./hooks/useRestoreLastLibrary";
 import { IPC_EVENTS } from "./lib/ipc";
 import { emitCalibrationSaved } from "./features/lyrics-calibration/calibrationEvents";
 import { isSamePath } from "./lib/pathMatch";
@@ -32,6 +34,10 @@ export function App() {
 
   const { activeTab } = useNavigationStore();
   const { theme } = useThemeStore();
+
+  // Restaura la última biblioteca usada; si la ruta ya no existe, avisa.
+  const { missingPath, dismissMissingPath } = useRestoreLastLibrary();
+  const { pickFolder } = useFileSystem();
 
   const {
     startLoading,
@@ -210,6 +216,37 @@ export function App() {
     <div className={`flex flex-col h-screen w-screen overflow-hidden ${theme === "dark" ? "bg-studio-bg text-slate-100" : "bg-slate-100 text-slate-900"} font-sans`}>
       {/* Top Navigation Toolbar with Tab Switcher */}
       <HeaderToolbar />
+
+      {/* Banner de última biblioteca no encontrada */}
+      {missingPath && (
+        <div className="bg-amber-500/15 border-b border-amber-500/30 text-amber-200 px-4 py-1.5 text-xs flex items-center justify-between gap-3 flex-shrink-0">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="font-bold text-amber-400 flex-shrink-0">⚠️ Biblioteca no encontrada:</span>
+            <span className="font-mono truncate" title={missingPath}>
+              {missingPath}
+            </span>
+          </div>
+          <div className="flex items-center gap-1.5 flex-shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                dismissMissingPath();
+                void pickFolder();
+              }}
+              className="text-amber-950 bg-amber-400 hover:bg-amber-300 px-2 py-0.5 rounded text-[11px] font-bold transition"
+            >
+              Elegir carpeta
+            </button>
+            <button
+              type="button"
+              onClick={dismissMissingPath}
+              className="text-amber-300 hover:text-white bg-amber-500/20 px-2 py-0.5 rounded text-[11px] transition"
+            >
+              Entendido
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Banner de unidad externa desconectada */}
       {driveWarning && (

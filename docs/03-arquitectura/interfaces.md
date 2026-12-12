@@ -24,6 +24,7 @@ El frontend no llama a `invoke` de forma dispersa: **toda** la comunicación pas
 | **`load_library_stream`** | `path: String` | `()` | Carga la biblioteca con índice persistente en SSD y emite lotes progresivos por eventos. Es el comando que usa la UI al abrir una carpeta. |
 | **`reindex_library`** | `path: String` | `()` | Invalida el índice persistente y fuerza un escaneo completo volviendo a transmitir por lotes. |
 | **`cancel_library_scan`** | Ninguno | `()` | Marca la bandera atómica de cancelación del escaneo activo. |
+| **`library_path_exists`** | `path: String` | `bool` | Comprueba si la ruta es un directorio existente. La UI lo usa al arrancar para restaurar la última biblioteca y avisar si ya no está. |
 | **`read_tracks_metadata`** | `paths: String[]` | `AudioMetadata[]` | Lee metadatos de pistas concretas, en paralelo con Rayon. Omite pistas inexistentes o no soportadas sin abortar el lote. |
 | **`save_tracks_metadata`** | `updates: MetadataUpdate[]` | `BatchOperationReport` | Escribe físicamente los metadatos y emite `save-metadata-progress` por archivo. |
 | **`parse_lyrics`** | `content: String`, `trackDuration?: f64` | `ParsedLyrics` | Parsea LRC o letra plana en Rust con la misma semántica que `parseLrc`; el frontend lo usa al cargar, buscar y guardar letras, con respaldo TypeScript. |

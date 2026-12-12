@@ -12,6 +12,12 @@
 
 ## [Unreleased]
 
+### 🔁 La Última Biblioteca se Carga Sola al Abrir
+
+- **Arranque sin pasos manuales:** al abrir la app se recarga la última carpeta usada, sin volver a elegirla. La ruta se recuerda en el perfil del WebView2 (`kumbiatag_last_library_path`).
+- **Aviso si desapareció:** si la unidad está desconectada o la carpeta se movió, aparece el banner *«Biblioteca no encontrada»* con la ruta y un botón **Elegir carpeta**; no se intenta escanear una ruta inexistente.
+- **Se olvida sola si falla:** la ruta se guarda al intentar cargar y se descarta si la carga falla, para no repetir una ruta rota en cada arranque. Nuevo comando `library_path_exists` y 8 pruebas en `lastLibrary.test.ts`.
+
 ### 🖼️ Vocalista y Grupo, Cada Uno con su Foto (v0.9.4)
 
 - **Separación total:** las imágenes precargadas de vocalistas (`inbox/singers/`, `cantantes.csv`) y de grupos (`inbox/groups/`, `grupos.csv`) son lotes independientes; un vocalista y su grupo nunca comparten foto, ni siquiera si se llaman igual.

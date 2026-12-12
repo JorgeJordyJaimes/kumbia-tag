@@ -33,10 +33,14 @@
 ## 2. 🚀 Casos de Uso Principales (`UC-NNN`)
 
 ### `UC-001`: Carga y Navegación de Biblioteca de Audio
-1. El usuario hace clic en el botón de carpeta (`FolderOpen`) o presiona `Ctrl+O` para seleccionar un directorio local (`D:\Musica`).
-2. Alternativamente, hace clic sobre la barra de ruta para escribir o pegar directamente la dirección y presionar `Enter`.
-3. El backend escanea recursivamente emitiendo paquetes de pistas y estadísticas de carpetas en tiempo real.
-4. La tabla de pistas virtualizada renderiza las canciones a medida que llegan sin bloquear el scroll ni la navegación.
+1. **Al abrir la app**, si hay una biblioteca usada anteriormente, se carga automáticamente desde esa ruta: el usuario no vuelve a elegir carpeta en cada arranque.
+2. Si esa ruta ya no existe (unidad desconectada o carpeta movida), aparece un aviso *«Biblioteca no encontrada»* con la ruta afectada y un botón **Elegir carpeta**; la sesión continúa vacía hasta que el usuario la cargue.
+3. El usuario puede cambiar de biblioteca en cualquier momento con el botón de carpeta (`FolderOpen`) o `Ctrl+O` para seleccionar un directorio local (`D:\Musica`).
+4. Alternativamente, hace clic sobre la barra de ruta para escribir o pegar directamente la dirección y presionar `Enter`.
+5. El backend escanea recursivamente emitiendo paquetes de pistas y estadísticas de carpetas en tiempo real.
+6. La tabla de pistas virtualizada renderiza las canciones a medida que llegan sin bloquear el scroll ni la navegación.
+
+> **Persistencia:** la última ruta se recuerda en el perfil del WebView2 (`kumbiatag_last_library_path`). Se guarda al intentar cargar la carpeta y se olvida si la carga falla, para no repetir una ruta rota en el siguiente arranque.
 
 ### `UC-002`: Edición Masiva de un Álbum o Producción
 1. El usuario filtra por artista o busca el nombre del álbum (`Ctrl+F`).
