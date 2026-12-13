@@ -105,7 +105,7 @@ Leyenda: `[x]` implementado · `[ ]` pendiente · `[-]` descartado o diferido.
 
 ### [ ] 7. 🖼️ Paquete de imágenes precargadas para géneros, sellos, grupos y vocalistas
 
-- **Estado:** `PENDIENTE` desde el 2026-12-09 · **Alcance decidido el 2026-12-11 por el propietario:** fase 1 con los **202 sellos + top 100 artistas** (vocalistas/grupos unificados por nº de pistas); las imágenes las **aporta el propietario**. **Primer lote integrado:** 42/202 sellos precargados y visibles en el Explorador (ver `DEC-061`); faltan 160 sellos y todo el lote de artistas.
+- **Estado:** `PENDIENTE` desde el 2026-12-09 · **Alcance decidido el 2026-12-11 por el propietario:** fase 1 con los **202 sellos + top 100 artistas** (vocalistas/grupos unificados por nº de pistas); las imágenes las **aporta el propietario**. **Lotes integrados:** 56/202 sellos precargados y visibles en el Explorador (ver `DEC-061`); faltan 146 sellos y todo el lote de vocalistas y grupos.
 - **Qué es:** que la app muestre una imagen propia para **géneros** (81), **sellos** (202), **vocalistas/cantantes** (329) y **grupos** (575) sin que el usuario tenga que subir una foto por entidad. Hoy el Explorador resuelve retrato del artista → carátula del disco → iniciales (`artistPortrait.ts`), y las imágenes personalizadas viven en `AppData/artists/` como WebP de 512 px.
 - **Recomendación (híbrido, no “todo dentro del instalador” ni “todo remoto”):**
   1. **Empaquetado en el instalador:** un lote base pequeño y estable con los 81 géneros, los 202 sellos y los grupos/vocalistas más frecuentes (por ejemplo los 100–150 primeros). A 256–512 px WebP ocupa unos 5–8 MB y garantiza que la app se vea completa desde el primer arranque, sin red.

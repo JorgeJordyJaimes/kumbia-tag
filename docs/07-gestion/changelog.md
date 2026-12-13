@@ -12,6 +12,12 @@
 
 ## [Unreleased]
 
+### 🖼️ Segundo Lote de Sellos Precargados (v0.9.5)
+
+- **14 logos nuevos:** Arco Iris, Continental, Dilama, Dispasa, DOXA, Estrella Record, Imsa, PEMO, PSA, Producciones Markahuasi, Rey Record, Rocío, Rosa Record y Trebol Record. El lote de sellos queda en **56 de 202** (607 KB en WebP).
+- **Renombres al emparejar:** variantes de archivo con sufijo (`#1`/`#2`, `NF Continental`, `Producciones Rocio`, `Rosa Records`) se renombraron a la clave exacta del inventario antes de procesar.
+- Vocalistas y grupos siguen en espera de su primer lote (`inbox/singers/`, `inbox/groups/`).
+
 ### 🔁 La Última Biblioteca se Carga Sola al Abrir
 
 - **Arranque sin pasos manuales:** al abrir la app se recarga la última carpeta usada, sin volver a elegirla. La ruta se recuerda en el perfil del WebView2 (`kumbiatag_last_library_path`).

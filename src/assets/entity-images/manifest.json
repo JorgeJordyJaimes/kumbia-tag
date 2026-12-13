@@ -13,6 +13,15 @@
       "license": "por confirmar"
     },
     {
+      "key": "Arco Iris",
+      "type": "publisher",
+      "file": "publisher/arco-iris-a889377f1d72a493.webp",
+      "sha256": "2756d19fc4e124c446b332a0e87f68720f168c2b245ec4b2e01d1773d86b99de",
+      "bytes": 16432,
+      "source": "aportada por el propietario",
+      "license": "por confirmar"
+    },
+    {
       "key": "Bambú",
       "type": "publisher",
       "file": "publisher/bamb-90c469648c6469ae.webp",
@@ -58,6 +67,15 @@
       "license": "por confirmar"
     },
     {
+      "key": "Continental",
+      "type": "publisher",
+      "file": "publisher/continental-5ea6b60538b3798e.webp",
+      "sha256": "f6c2709073e626944640bbdea97d780376095e54bb88691b8c6b21dae0094d98",
+      "bytes": 15228,
+      "source": "aportada por el propietario",
+      "license": "por confirmar"
+    },
+    {
       "key": "Decibel",
       "type": "publisher",
       "file": "publisher/decibel-4e2dc79ad0f75f4d.webp",
@@ -72,6 +90,15 @@
       "file": "publisher/difa-f48ac27358c27bbb.webp",
       "sha256": "070f7613d0834781ee0fd62c3fbaab80d847f10067c487e4096fe445f4b648fe",
       "bytes": 3276,
+      "source": "aportada por el propietario",
+      "license": "por confirmar"
+    },
+    {
+      "key": "Dilama",
+      "type": "publisher",
+      "file": "publisher/dilama-15d8ea81d82df23b.webp",
+      "sha256": "e8a8103f6de61651f7eb40e9cfc0e046d57b314134b5300291410308a1857b5f",
+      "bytes": 7056,
       "source": "aportada por el propietario",
       "license": "por confirmar"
     },
@@ -103,11 +130,29 @@
       "license": "por confirmar"
     },
     {
+      "key": "Dispasa",
+      "type": "publisher",
+      "file": "publisher/dispasa-e5ae1859df3c7734.webp",
+      "sha256": "f5e1b06eca6f2e783401996ef104557c71310794775c995c0c40fb6ab820602a",
+      "bytes": 14756,
+      "source": "aportada por el propietario",
+      "license": "por confirmar"
+    },
+    {
       "key": "Do Re Mi",
       "type": "publisher",
       "file": "publisher/do-re-mi-261aa0dad8196955.webp",
       "sha256": "58b36f6c7f6ec018b2e27378de3e9d6e47aea881943c0b5af2c2856c7c6a09eb",
       "bytes": 5992,
+      "source": "aportada por el propietario",
+      "license": "por confirmar"
+    },
+    {
+      "key": "Doxa",
+      "type": "publisher",
+      "file": "publisher/doxa-0349ec7360617a7f.webp",
+      "sha256": "f1c3df11813e5ff3969feb5fb0b04f281af7af452d5ecd22f48ed3a1c08542fa",
+      "bytes": 14048,
       "source": "aportada por el propietario",
       "license": "por confirmar"
     },
@@ -126,6 +171,15 @@
       "file": "publisher/eralba-ab25fcff44dbf22e.webp",
       "sha256": "e3610d70c5d6be9cf8f6e0153c28ea7b6c2c9241908c3f3a4651e4f8040273fe",
       "bytes": 8376,
+      "source": "aportada por el propietario",
+      "license": "por confirmar"
+    },
+    {
+      "key": "Estrella Record",
+      "type": "publisher",
+      "file": "publisher/estrella-record-287ddbff3f9c060e.webp",
+      "sha256": "17a8380738bf7aa64015df75d1d49add33d225cbf34f882e734ef4e4cbd40fa0",
+      "bytes": 8550,
       "source": "aportada por el propietario",
       "license": "por confirmar"
     },
@@ -193,6 +247,15 @@
       "license": "por confirmar"
     },
     {
+      "key": "Imsa",
+      "type": "publisher",
+      "file": "publisher/imsa-156e82d1754cfeab.webp",
+      "sha256": "eaeb9543c34fd3b3dab6bf2712710cc288d5fee470f72aaec3ca5fbc01fc046a",
+      "bytes": 18502,
+      "source": "aportada por el propietario",
+      "license": "por confirmar"
+    },
+    {
       "key": "Infopesa",
       "type": "publisher",
       "file": "publisher/infopesa-898a9b048a9e32c2.webp",
@@ -243,6 +306,15 @@
       "file": "publisher/ode-n-824823d93c9a9783.webp",
       "sha256": "eae064de3c51979a8a549df4e6105ec327d6c82d04d96cc16ab5181b11280d0a",
       "bytes": 12368,
+      "source": "aportada por el propietario",
+      "license": "por confirmar"
+    },
+    {
+      "key": "Pemo",
+      "type": "publisher",
+      "file": "publisher/pemo-0a6a6d19d8953bf2.webp",
+      "sha256": "ffe77e5e6961b525cca50b9d750d0d70ab37d6dc660e5c90093842d899455d14",
+      "bytes": 20466,
       "source": "aportada por el propietario",
       "license": "por confirmar"
     },
@@ -301,11 +373,56 @@
       "license": "por confirmar"
     },
     {
+      "key": "Producciones Markahuasi",
+      "type": "publisher",
+      "file": "publisher/producciones-markahuasi-8c8914408b3dfdad.webp",
+      "sha256": "d0f7457fc72e46cb896d9f4bc603ea967c83dcecb0c23c3fd9b4aded3991194f",
+      "bytes": 16842,
+      "source": "aportada por el propietario",
+      "license": "por confirmar"
+    },
+    {
       "key": "Prosesa",
       "type": "publisher",
       "file": "publisher/prosesa-7cdeb6be742bb434.webp",
       "sha256": "44983d0e9d1b19b484a242d1135399a8a8f5c4f8a1905e59060ac91573a10166",
       "bytes": 15456,
+      "source": "aportada por el propietario",
+      "license": "por confirmar"
+    },
+    {
+      "key": "PSA",
+      "type": "publisher",
+      "file": "publisher/psa-8d967119f3fbf26f.webp",
+      "sha256": "2ad221f5f3e11834e1d486a66bb90fe983fe4921fad4d2b88a8d9c0151a2093d",
+      "bytes": 19574,
+      "source": "aportada por el propietario",
+      "license": "por confirmar"
+    },
+    {
+      "key": "Rey Record",
+      "type": "publisher",
+      "file": "publisher/rey-record-b702c67eed57dcf0.webp",
+      "sha256": "ef45771ecc6075d250f92688d5a77f375e89c05a02654f2712402ea381e18b44",
+      "bytes": 5358,
+      "source": "aportada por el propietario",
+      "license": "por confirmar"
+    },
+    {
+      "key": "Rocío",
+      "type": "publisher",
+      "file": "publisher/roc-o-70bc11448886e5e4.webp",
+      "sha256": "b458e57944d0cffe5f50bef58abb174be8664043b5daa71f871d57307bdcf82b",
+      "bytes": 19820,
+      "source": "aportada por el propietario",
+      "license": "por confirmar"
+    },
+    {
+      "key": "Rosa Record",
+      "type": "publisher",
+      "file": "publisher/rosa-record-ecb949e44df6f193.webp",
+      "sha256": "a84b5c00cd0b5a7e922708fc0ca30c62c764bd036de4448c446813f8542fd25b",
+      "bytes": 9244,
       "source": "aportada por el propietario",
       "license": "por confirmar"
     },
@@ -342,6 +459,15 @@
       "file": "publisher/sonoradio-ce04301ac7e780a7.webp",
       "sha256": "4b3ce28ac63d5272b1737691053414038bbac1fc16e34ea2fb045ee04ba60c83",
       "bytes": 8880,
+      "source": "aportada por el propietario",
+      "license": "por confirmar"
+    },
+    {
+      "key": "Trebol Record",
+      "type": "publisher",
+      "file": "publisher/trebol-record-4341fc5791d0f898.webp",
+      "sha256": "bdc2533439df8dde36c7e3259a5632e05e0b874eec570324f7e98dd1252b4511",
+      "bytes": 9394,
       "source": "aportada por el propietario",
       "license": "por confirmar"
     },

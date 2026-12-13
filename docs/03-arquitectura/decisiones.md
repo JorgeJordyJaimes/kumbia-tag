@@ -6,7 +6,7 @@
 > **No contiene (ver):** Arquitectura técnica del sistema → [03-arquitectura/arquitectura.md](./arquitectura.md); Requisitos del producto → [02-requisitos/requisitos.md](../02-requisitos/requisitos.md).  
 > **Depende de:** [03-arquitectura/arquitectura.md](./arquitectura.md).  
 > **Entregar a otra IA para:** Comprender el porqué detrás del código antes de proponer refactorizaciones o cambios estructurales que violen decisiones previas.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-12-11 · **Describe la versión:** v0.9.3
+> **Estado:** VIGENTE · **Última revisión:** 2026-12-12 · **Describe la versión:** v0.9.5
 
 ---
 
@@ -465,7 +465,7 @@
 - **Fecha:** 2026-12-11 · **Estado:** `CONFIRMADA · IMPLEMENTADO` (primer lote de sellos)
 - **Contexto:** El Explorador mostraba cada entidad con foto del usuario (si existía), carátula del primer disco o iniciales. En una instalación nueva todo se veía con iniciales o carátulas ajenas (en Sellos, la carátula de un disco cualquiera). El propietario pidió imágenes precargadas para sellos y cantantes, aportadas por él, y decidió la fase 1: 202 sellos + top 100 artistas.
 - **Decisión:** Los originales aportados viven solo en el equipo del propietario (`assets/entity-images/inbox/`, ignorados por git); `procesar_imagenes.py` los convierte a WebP cuadrados de 512 px con `manifest.json` (clave exacta, sha256, tamaño, origen) y las WebP procesadas se versionan en `src/assets/entity-images/` como activos del frontend, así que viajan dentro del instalador sin tocar Rust ni el CSP. `src/services/entityImages.ts` resuelve por tipo+clave con comparación exacta y tolerante (acentos, mayúsculas y espacios: `Sono Radio` ≡ `Sonoradio`). La prioridad visual en `ArtistAvatar` y `ArtistPortrait` es **foto del usuario → precargada → carátula → iniciales**: una foto subida por el usuario nunca es pisada por el lote.
-- **Consecuencias:** Primer lote integrado: **42/202 sellos** (~426 KB en WebP). El lote de artistas y los 160 sellos restantes se añaden copiando WebP + regenerando el manifiesto, sin cambios de código. `entityImages.test.ts` cubre clave exacta, acentos, variante con espacio y ausencias; el frontend queda en **34 archivos / 267 casos** y Rust en **34**. Queda en `[Unreleased]` hasta la próxima publicación.
+- **Consecuencias:** Lotes integrados: **56/202 sellos** (42 del primero + 14 del segundo, ~607 KB en WebP; v0.9.5). El lote de artistas y los 160 sellos restantes se añaden copiando WebP + regenerando el manifiesto, sin cambios de código. `entityImages.test.ts` cubre clave exacta, acentos, variante con espacio y ausencias; el frontend queda en **34 archivos / 267 casos** y Rust en **34**. Queda en `[Unreleased]` hasta la próxima publicación.
 
 ### `DEC-062` - Actualizaciones Automáticas con Tauri Updater
 - **Fecha:** 2026-12-11 · **Estado:** `CONFIRMADA · IMPLEMENTADO`
