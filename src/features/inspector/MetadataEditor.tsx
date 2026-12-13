@@ -1194,7 +1194,7 @@ export const MetadataEditor: React.FC = () => {
               <div className="space-y-1 bg-slate-50 dark:bg-[#050505] p-2 rounded-md border border-slate-200 dark:border-white/[0.08]">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1.5">
-                    <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                    <label className="text-[11px] font-bold text-teal-700 dark:text-teal-300 tracking-wide">
                       Letra de la canción
                     </label>
                     {isMultipleLyrics && (
@@ -1312,7 +1312,7 @@ export const MetadataEditor: React.FC = () => {
               <div className="space-y-1 bg-slate-50 dark:bg-[#050505] p-2 rounded-md border border-slate-200 dark:border-white/[0.08]">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1.5">
-                    <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                    <label className="text-[11px] font-bold text-teal-700 dark:text-teal-300 tracking-wide">
                       Comentario
                     </label>
                     {isMultipleComment && (
@@ -1637,7 +1637,7 @@ export const MetadataEditor: React.FC = () => {
               <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1">
                   <div className="flex items-center justify-between">
-                    <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                    <label className="text-[11px] font-bold text-teal-700 dark:text-teal-300 tracking-wide">
                       Lado Físico
                     </label>
                     {isMultiplePhysicalSide && (
@@ -1742,7 +1742,7 @@ export const MetadataEditor: React.FC = () => {
               <div className="space-y-1 bg-white dark:bg-[#070a0e] p-2 rounded-md border border-slate-200 dark:border-white/10">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1.5">
-                    <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                    <label className="text-[11px] font-bold text-teal-700 dark:text-teal-300 tracking-wide flex items-center gap-1.5">
                       <Mic className="w-3.5 h-3.5 text-sky-400" />
                       <span>Voz (Cantante Principal)</span>
                     </label>
@@ -1855,7 +1855,7 @@ export const MetadataEditor: React.FC = () => {
                   placeholder="Cumbia Costeña, Cumbia Andina"
                 />
                 <div className="space-y-1">
-                  <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                  <label className="text-[11px] font-bold text-teal-700 dark:text-teal-300 tracking-wide">
                     Duración MM:SS
                   </label>
                   <div className="w-full bg-slate-100 dark:bg-[#070a0e] border border-slate-300 dark:border-white/10 px-2.5 py-1.5 rounded-md text-xs font-mono font-bold text-emerald-500 text-center">
@@ -2042,7 +2042,7 @@ export const MetadataEditor: React.FC = () => {
               <div className="space-y-1">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1.5">
-                    <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                    <label className="text-[11px] font-bold text-teal-700 dark:text-teal-300 tracking-wide">
                       Nota para el Agente de IA
                     </label>
                     {isMultipleAgentNotes && (
@@ -2098,7 +2098,7 @@ export const MetadataEditor: React.FC = () => {
               <div className="space-y-1">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1.5">
-                    <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                    <label className="text-[11px] font-bold text-teal-700 dark:text-teal-300 tracking-wide">
                       Comentarios y Notas Históricas
                     </label>
                     {isMultipleComment && (

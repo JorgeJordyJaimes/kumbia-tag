@@ -216,6 +216,17 @@ export const columns: ColumnDef[] = [
     ),
   },
   {
+    key: "conductor",
+    label: "Director",
+    defaultWidth: 150,
+    minWidth: 80,
+    renderCell: (track) => (
+      <div className="truncate pr-2 text-slate-700 dark:text-slate-300 text-xs" title={track.conductor}>
+        {formatMultiValue(track.conductor) || <span className="text-slate-600 italic">-</span>}
+      </div>
+    ),
+  },
+  {
     key: "catalog_number",
     label: "Catálogo",
     defaultWidth: 110,
@@ -455,6 +466,27 @@ export const columns: ColumnDef[] = [
     ),
   },
 ];
+
+/**
+ * Mueve `sourceKey` a la posición de `targetKey` en el orden de columnas.
+ * Devuelve una copia; si alguna clave falta o son la misma, devuelve el
+ * orden sin cambios.
+ */
+export function moveColumnKey(
+  order: readonly string[],
+  sourceKey: string,
+  targetKey: string
+): string[] {
+  const next = [...order];
+  const sourceIdx = next.indexOf(sourceKey);
+  const targetIdx = next.indexOf(targetKey);
+  if (sourceIdx === -1 || targetIdx === -1 || sourceIdx === targetIdx) {
+    return next;
+  }
+  next.splice(sourceIdx, 1);
+  next.splice(targetIdx, 0, sourceKey);
+  return next;
+}
 
 export const DEFAULT_COLUMN_KEYS = columns.map((c) => String(c.key));
 

@@ -2,11 +2,11 @@
 
 > **Propósito:** Registrar formalmente las decisiones técnicas, de arquitectura y de diseño de producto tomadas en KumbiaTag, con su contexto, justificación y consecuencias.  
 > **Responde a:** ¿Por qué el sistema está construido así? ¿Qué alternativas se evaluaron y por qué se descartaron? ¿Qué decisiones están vigentes o reemplazadas?  
-> **Fuente principal de:** Registro de decisiones (`DEC-001` a `DEC-064`).  
+> **Fuente principal de:** Registro de decisiones (`DEC-001` a `DEC-065`).  
 > **No contiene (ver):** Arquitectura técnica del sistema → [03-arquitectura/arquitectura.md](./arquitectura.md); Requisitos del producto → [02-requisitos/requisitos.md](../02-requisitos/requisitos.md).  
 > **Depende de:** [03-arquitectura/arquitectura.md](./arquitectura.md).  
 > **Entregar a otra IA para:** Comprender el porqué detrás del código antes de proponer refactorizaciones o cambios estructurales que violen decisiones previas.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-12-12 · **Describe la versión:** v0.9.5
+> **Estado:** VIGENTE · **Última revisión:** 2026-12-13 · **Describe la versión:** v0.9.6
 
 ---
 
@@ -484,6 +484,12 @@
 - **Contexto:** La primera versión del lote de imágenes trataba «artista» como un único tipo: una carpeta (`inbox/artists/`), un inventario combinado y el tipo `artist` para navegar tanto por Cantantes (`album_artist`) como por Grupos (`artist`). El propietario corrigió: vocalista y grupo son **elementos distintos** — uno depende del otro, pero cada uno tiene su foto; ni siquiera compartiendo nombre pueden intercambiarla.
 - **Decisión:** Separación completa por namespaces independientes `singer` y `group`: carpetas `inbox/singers/` e `inbox/groups/`, inventarios `cantantes.csv` (329 vocalistas) y `grupos.csv` (575 grupos) con su top 100 cada uno, tipos `singer`/`group` en `entityImages.ts` y manifiesto, y mapeo `album_artist → singer`, `artist → group` en el Explorador. La misma regla se aplica a las **fotos subidas por el usuario**: `portraitStorageKey` prefija la clave por tipo (`singer:…`, `group:…`, `publisher:…`) antes de guardarla en `AppData/artists/`; al leer se cae a la clave heredada sin prefijo (`legacyPortraitName`) para no perder las fotos ya subidas, y al borrar se eliminan ambas. Versión sincronizada: **0.9.4**.
 - **Consecuencias:** Una imagen de vocalista jamás aparece en su grupo ni al revés, aunque coincida el nombre. Los 42 sellos del lote no cambian. `artistPortrait.test.ts` cubre la separación de claves y la compatibilidad heredada; el frontend queda en **35 archivos / 274 casos** y Rust en **34**. La próxima tanda de imágenes se reparte entre `inbox/singers/` e `inbox/groups/` y se publica como siempre por el actualizador.
+
+### `DEC-065` - Tabla: Cabeceras Centradas, Columna Director y Arrastre por Puntero
+- **Fecha:** 2026-12-13 · **Estado:** `CONFIRMADA · IMPLEMENTADO`
+- **Contexto:** Las cabeceras de la tabla del Editor se leían en mayúsculas solo en las columnas numéricas y con peso semibold; faltaba la columna del director musical (el campo `conductor` ya existía en el inspector); el reordenado por arrastre HTML5 no respondía de forma fiable en WebView2 (el propietario solo podía mover columnas desde el menú de clic derecho); y las etiquetas de metadatos del inspector en gris (`slate-400` en oscuro) se confundían con los campos.
+- **Decisión:** (1) Toda cabecera de columna se renderiza en **mayúsculas, negrita (`700`) y centrada** (`uppercase font-bold tracking-wider` + `justify-center text-center` siempre, sin depender de `headerAlign`). (2) Nueva columna **`conductor` titulada «Director»** tras `composer`, con migración de una sola vez (`kumbia_tag_director_col_v1`) que la inserta tras Compositor en el orden guardado y la añade a las columnas visibles existentes. (3) El reordenado por arrastre pasa de HTML5 drag&drop a **eventos de puntero** (`pointerdown` en la cabecera, umbral de 4 px, destino calculado por rectángulos `[data-col-key]`, indicador esmeralda, clic suprimido tras arrastrar); la lógica pura vive en `moveColumnKey` (`TableColumns.tsx`) y el menú de clic derecho se conserva como alternativa. (4) Las etiquetas de campo del inspector (componente `Input`, etiquetas inline de `MetadataEditor` y el título «Carátula») pasan a **teal**: `teal-700` en modo claro y `teal-300` en oscuro, en negrita.
+- **Consecuencias:** La tabla se lee de un vistazo y el Director Musical es visible sin abrir el inspector. Arrastrar funciona igual en WebView2 que en un navegador, y ordenar por clic sigue intacto si no hubo desplazamiento. `TableColumns.test.ts` suma 4 casos (reordenado en ambas direcciones, casos degenerados y existencia/posición de la columna Director); el frontend queda en **37 archivos / 286 casos** y Rust en **34**. Versión: **0.9.6**.
 
 ---
 

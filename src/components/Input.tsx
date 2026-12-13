@@ -48,7 +48,7 @@ export const Input: React.FC<InputProps> = ({
         <div className="flex items-center justify-between">
           <label
             htmlFor={inputId}
-            className="font-sans text-[11px] font-semibold text-slate-700 dark:text-slate-400 tracking-[-0.015em]"
+            className="font-sans text-[11px] font-bold text-teal-700 dark:text-teal-300 tracking-wide"
           >
             {label}
           </label>

@@ -19,6 +19,7 @@ import { usePlayerStore } from "../../stores/usePlayerStore";
 import { useLyricsCalibrationStore } from "../../stores/useLyricsCalibrationStore";
 import {
   columns,
+  moveColumnKey,
   DEFAULT_COLUMN_KEYS,
   DEFAULT_COLUMN_WIDTHS,
 } from "./TableColumns";
@@ -87,6 +88,14 @@ export const TrackTable: React.FC = () => {
               result.push("energy_level");
             }
           }
+          if (!result.includes("conductor")) {
+            const composerIdx = result.indexOf("composer");
+            if (composerIdx !== -1) {
+              result.splice(composerIdx + 1, 0, "conductor");
+            } else {
+              result.push("conductor");
+            }
+          }
           const set = new Set(result);
           const missing = DEFAULT_COLUMN_KEYS.filter((k) => !set.has(k));
           return [...result, ...missing];
@@ -121,6 +130,11 @@ export const TrackTable: React.FC = () => {
             localStorage.setItem("kumbia_tag_visible_columns", JSON.stringify(Array.from(next)));
             localStorage.setItem("kumbia_tag_energy_col_v1", "1");
           }
+          if (!localStorage.getItem("kumbia_tag_director_col_v1")) {
+            next.add("conductor");
+            localStorage.setItem("kumbia_tag_visible_columns", JSON.stringify(Array.from(next)));
+            localStorage.setItem("kumbia_tag_director_col_v1", "1");
+          }
           return next;
         }
       }
@@ -128,11 +142,19 @@ export const TrackTable: React.FC = () => {
     return new Set(DEFAULT_COLUMN_KEYS);
   });
 
-  // Drag & drop column reordering state
+  // Reordenado de columnas arrastrando con el puntero (WebView2 no siempre
+  // dispara el HTML5 drag&drop de forma fiable; el puntero sí). El clic sin
+  // desplazamiento sigue ordenando los datos; tras un arrastre se suprime.
   const [draggingColKey, setDraggingColKey] = useState<string | null>(null);
   const [dragOverColKey, setDragOverColKey] = useState<string | null>(null);
-  const dragSourceKeyRef = useRef<string | null>(null);
-  const isDraggingRef = useRef<boolean>(false);
+  const pointerDragRef = useRef<{
+    key: string;
+    startX: number;
+    moved: boolean;
+    targetKey: string | null;
+    cells: HTMLElement[];
+  } | null>(null);
+  const suppressSortClickRef = useRef(false);
 
   // Column resizing state
   const [resizingColKey, setResizingColKey] = useState<string | null>(null);
@@ -373,75 +395,80 @@ export const TrackTable: React.FC = () => {
     });
   };
 
-  // Drag and drop handlers with strict HTML5 standard compliance & WebView2 fallback
-  const handleDragStart = (e: React.DragEvent, colKey: string) => {
-    if (resizingColKey) {
-      e.preventDefault();
-      return;
-    }
-    dragSourceKeyRef.current = colKey;
-    isDraggingRef.current = true;
-    setDraggingColKey(colKey);
-    try {
-      e.dataTransfer.setData("text/plain", colKey);
-      e.dataTransfer.setData("application/x-col-key", colKey);
-    } catch {}
-    e.dataTransfer.effectAllowed = "move";
-  };
+  // Arrastre de columna con eventos de puntero: al superar unos píxeles se
+  // considera arrastre (la columna destino se resalta) y al soltar se
+  // reordena; dentro del umbral, el gesto es un clic y ordena los datos.
+  const handleHeaderPointerDown = (e: React.MouseEvent, colKey: string) => {
+    if (e.button !== 0 || resizingColKey) return;
+    if ((e.target as HTMLElement).closest("[data-col-resizer]")) return;
 
-  const handleDragEnter = (e: React.DragEvent, colKey: string) => {
-    e.preventDefault();
-    e.stopPropagation();
-    e.dataTransfer.dropEffect = "move";
-    if (dragOverColKey !== colKey) {
-      setDragOverColKey(colKey);
-    }
-  };
+    const cells = headerContainerRef.current
+      ? Array.from(
+          headerContainerRef.current.querySelectorAll<HTMLElement>(
+            "[data-col-key]"
+          )
+        )
+      : [];
+    pointerDragRef.current = {
+      key: colKey,
+      startX: e.clientX,
+      moved: false,
+      targetKey: null,
+      cells,
+    };
 
-  const handleDragOver = (e: React.DragEvent, colKey: string) => {
-    e.preventDefault();
-    e.stopPropagation();
-    e.dataTransfer.dropEffect = "move";
-    if (dragOverColKey !== colKey) {
-      setDragOverColKey(colKey);
-    }
-  };
+    const handlePointerMove = (moveEvent: MouseEvent) => {
+      const drag = pointerDragRef.current;
+      if (!drag) return;
 
-  const handleDragLeave = (e: React.DragEvent, _colKey: string) => {
-    e.preventDefault();
-    e.stopPropagation();
-  };
+      if (!drag.moved) {
+        if (Math.abs(moveEvent.clientX - drag.startX) <= 4) return;
+        drag.moved = true;
+        setDraggingColKey(drag.key);
+        document.body.style.cursor = "grabbing";
+        document.body.style.userSelect = "none";
+      }
 
-  const handleDrop = (e: React.DragEvent, targetColKey: string) => {
-    e.preventDefault();
-    e.stopPropagation();
-    const sourceKey =
-      dragSourceKeyRef.current ||
-      draggingColKey ||
-      e.dataTransfer.getData("application/x-col-key") ||
-      e.dataTransfer.getData("text/plain");
+      let target: string | null = null;
+      for (const cell of drag.cells) {
+        const rect = cell.getBoundingClientRect();
+        if (moveEvent.clientX >= rect.left && moveEvent.clientX <= rect.right) {
+          target = cell.dataset.colKey ?? null;
+          break;
+        }
+      }
+      if (target !== drag.targetKey) {
+        drag.targetKey = target;
+        setDragOverColKey(target);
+      }
+    };
 
-    setDragOverColKey(null);
-    setDraggingColKey(null);
-    dragSourceKeyRef.current = null;
-    setTimeout(() => {
-      isDraggingRef.current = false;
-    }, 120);
+    const finishPointerDrag = () => {
+      window.removeEventListener("mousemove", handlePointerMove);
+      window.removeEventListener("mouseup", finishPointerDrag);
+      const drag = pointerDragRef.current;
+      pointerDragRef.current = null;
+      document.body.style.cursor = "";
+      document.body.style.userSelect = "";
+      setDraggingColKey(null);
+      setDragOverColKey(null);
+      if (!drag?.moved) return;
 
-    if (!sourceKey || sourceKey === targetColKey) return;
+      // Hubo arrastre: el clic que sigue al soltar no debe ordenar datos.
+      suppressSortClickRef.current = true;
+      const { key: sourceKey, targetKey } = drag;
+      if (!targetKey || targetKey === sourceKey) return;
+      setColumnOrder((prev) => {
+        const next = moveColumnKey(prev, sourceKey, targetKey);
+        try {
+          localStorage.setItem("kumbia_tag_column_order_v4", JSON.stringify(next));
+        } catch {}
+        return next;
+      });
+    };
 
-    setColumnOrder((prev) => {
-      const next = [...prev];
-      const sourceIdx = next.indexOf(sourceKey);
-      const targetIdx = next.indexOf(targetColKey);
-      if (sourceIdx === -1 || targetIdx === -1) return prev;
-      next.splice(sourceIdx, 1);
-      next.splice(targetIdx, 0, sourceKey);
-      try {
-        localStorage.setItem("kumbia_tag_column_order_v4", JSON.stringify(next));
-      } catch {}
-      return next;
-    });
+    window.addEventListener("mousemove", handlePointerMove);
+    window.addEventListener("mouseup", finishPointerDrag);
   };
 
   const handleMoveColumn = (key: string, direction: "up" | "down") => {
@@ -752,7 +779,7 @@ export const TrackTable: React.FC = () => {
 
   const handleSort = (key: keyof AudioMetadata | "selection" | "index" | "actions") => {
     if (key === "selection" || key === "actions") return;
-    if (isDraggingRef.current) return;
+    if (suppressSortClickRef.current) return;
     setSortConfig((prev) => {
       if (prev.column === key) {
         if (prev.direction === "asc") return { column: key, direction: "desc" };
@@ -915,14 +942,6 @@ export const TrackTable: React.FC = () => {
           >
             <div
               onContextMenu={handleHeaderContextMenu}
-              onDragOver={(e) => {
-                e.preventDefault();
-                e.dataTransfer.dropEffect = "move";
-              }}
-              onDragEnter={(e) => {
-                e.preventDefault();
-                e.dataTransfer.dropEffect = "move";
-              }}
               style={{
                 gridTemplateColumns,
                 minWidth: `${totalTableWidth}px`,
@@ -967,22 +986,16 @@ export const TrackTable: React.FC = () => {
                 return (
                   <div
                     key={colKeyStr}
-                    draggable={!resizingColKey && renamingPath === null}
-                    onDragStart={(e) => handleDragStart(e, colKeyStr)}
-                    onDragEnter={(e) => handleDragEnter(e, colKeyStr)}
-                    onDragOver={(e) => handleDragOver(e, colKeyStr)}
-                    onDragLeave={(e) => handleDragLeave(e, colKeyStr)}
-                    onDragEnd={() => {
-                      setDraggingColKey(null);
-                      setDragOverColKey(null);
-                      dragSourceKeyRef.current = null;
-                      setTimeout(() => {
-                        isDraggingRef.current = false;
-                      }, 120);
+                    data-col-key={colKeyStr}
+                    onMouseDown={(e) => handleHeaderPointerDown(e, colKeyStr)}
+                    onClick={() => {
+                      if (suppressSortClickRef.current) {
+                        suppressSortClickRef.current = false;
+                        return;
+                      }
+                      handleSort(col.key);
                     }}
-                    onDrop={(e) => handleDrop(e, colKeyStr)}
-                    onClick={() => handleSort(col.key)}
-                    className={`relative group font-sans font-semibold text-slate-700 dark:text-slate-300 truncate cursor-grab active:cursor-grabbing hover:text-slate-900 dark:hover:text-white transition-all flex items-center justify-between select-none px-2 h-7 ${
+                    className={`relative group font-sans font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 truncate cursor-grab active:cursor-grabbing hover:text-slate-900 dark:hover:text-white transition-all flex items-center justify-between select-none px-2 h-7 ${
                       isOver
                         ? "bg-emerald-500/20 border-l-4 border-emerald-400 shadow-[inset_0_0_8px_rgba(52,211,153,0.3)]"
                         : isDragging
@@ -991,11 +1004,7 @@ export const TrackTable: React.FC = () => {
                     }`}
                     title={`Arrastrar: reordenar columna | Clic: ordenar | Clic derecho: configurar orden`}
                   >
-                    <div
-                      className={`pointer-events-none select-none flex items-center gap-1 overflow-hidden w-full ${
-                        col.headerAlign === "center" ? "justify-center text-center" : ""
-                      }`}
-                    >
+                    <div className="pointer-events-none select-none flex items-center justify-center text-center gap-1 overflow-hidden w-full">
                       <span className="truncate">{col.label}</span>
                       {isSorted && (
                         <span className="text-[10px] text-emerald-400 font-mono flex-shrink-0">
@@ -1006,6 +1015,7 @@ export const TrackTable: React.FC = () => {
 
                     {/* Resizer Divider */}
                     <div
+                      data-col-resizer
                       onMouseDown={(e) => startResizing(colKeyStr, e)}
                       onDoubleClick={(e) => {
                         e.preventDefault();

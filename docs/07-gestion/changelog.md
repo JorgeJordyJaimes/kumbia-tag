@@ -12,6 +12,13 @@
 
 ## [Unreleased]
 
+### 📊 Tabla del Editor: Cabeceras, Director y Arrastre (v0.9.6)
+
+- **Cabeceras en mayúscula, negrita y centradas** en todas las columnas (`ARCHIVO`, `CANTANTE`, `TÍTULO`, `BPM`…), con la flecha de ordenación junto al nombre.
+- **Nueva columna «Director»** (director musical) justo después de *Compositor*; aparece automáticamente también en instalaciones que ya tenían columnas guardadas.
+- **Reordenar arrastrando:** agarra una cabecera y muévela; la columna destino se resalta en verde mientras arrastras. Un clic sin arrastrar sigue ordenando los datos, y el menú de clic derecho conserva ojo/orden por flechas.
+- **Etiquetas del inspector en teal:** los títulos de metadato (Título, Cantante, Director Musical…) destacan en negrita tanto en modo claro como en oscuro, sin confundirse con los campos.
+
 ### 🖼️ Segundo Lote de Sellos Precargados (v0.9.5)
 
 - **14 logos nuevos:** Arco Iris, Continental, Dilama, Dispasa, DOXA, Estrella Record, Imsa, PEMO, PSA, Producciones Markahuasi, Rey Record, Rocío, Rosa Record y Trebol Record. El lote de sellos queda en **56 de 202** (607 KB en WebP).

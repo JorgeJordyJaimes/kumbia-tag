@@ -188,7 +188,7 @@ export const CoverArtDropzone: React.FC<CoverArtDropzoneProps> = ({
     <div className="flex flex-col items-center justify-center w-full">
       {/* Botón flotante para alternar vista compacta / expandida */}
       <div className="w-full flex items-center justify-between mb-1.5 px-0.5 text-[10.5px] font-mono text-slate-500 dark:text-slate-400">
-        <span className="font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">Carátula</span>
+        <span className="font-bold uppercase tracking-wider text-teal-700 dark:text-teal-300">Carátula</span>
         <button
           type="button"
           onClick={toggleCompact}
