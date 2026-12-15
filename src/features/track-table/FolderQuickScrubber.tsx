@@ -30,6 +30,7 @@ export const FolderQuickScrubber: React.FC<FolderQuickScrubberProps> = ({
   scrollElement,
 }) => {
   const railRef = useRef<HTMLDivElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [hoveredFolder, setHoveredFolder] = useState<{
     name: string;
@@ -154,7 +155,10 @@ export const FolderQuickScrubber: React.FC<FolderQuickScrubberProps> = ({
   }
 
   return (
-    <div className="absolute right-1 top-8 bottom-3 w-6 flex flex-col items-center justify-between py-1 z-20 select-none pointer-events-auto">
+    <div
+      ref={rootRef}
+      className="absolute right-1 top-8 bottom-3 w-6 flex flex-col items-center justify-between py-1 z-20 select-none pointer-events-auto"
+    >
       {/* Scroll to top button */}
       <button
         type="button"
@@ -163,7 +167,7 @@ export const FolderQuickScrubber: React.FC<FolderQuickScrubberProps> = ({
           if (first) onScrollToIndex(first.virtualIndex);
         }}
         className="w-5 h-5 flex items-center justify-center text-teal-600 dark:text-teal-400 hover:text-teal-900 dark:hover:text-white hover:bg-teal-100/60 dark:hover:bg-teal-950/80 rounded transition-colors"
-        title="Ir al inicio"
+        aria-label="Ir al inicio"
       >
         <ChevronUp className="w-3.5 h-3.5" />
       </button>
@@ -176,7 +180,7 @@ export const FolderQuickScrubber: React.FC<FolderQuickScrubberProps> = ({
         onMouseMove={handleMouseMove}
         onMouseLeave={handleMouseLeave}
         className="flex-1 w-full flex items-center justify-center my-1 cursor-pointer group py-2"
-        title="Deslizar para saltar rápidamente entre carpetas"
+        aria-label="Deslizar para saltar rápidamente entre carpetas"
       >
         {/* Track Line */}
         <div className="w-1.5 h-full bg-slate-200 dark:bg-teal-950/70 rounded-full border border-slate-300 dark:border-teal-500/20 group-hover:border-teal-500/50 transition-colors relative">
@@ -200,21 +204,32 @@ export const FolderQuickScrubber: React.FC<FolderQuickScrubberProps> = ({
           if (last) onScrollToIndex(last.virtualIndex);
         }}
         className="w-5 h-5 flex items-center justify-center text-teal-600 dark:text-teal-400 hover:text-teal-900 dark:hover:text-white hover:bg-teal-100/60 dark:hover:bg-teal-950/80 rounded transition-colors"
-        title="Ir al final"
+        aria-label="Ir al final"
       >
         <ChevronDown className="w-3.5 h-3.5" />
       </button>
 
-      {/* Floating Preview Tooltip Pill */}
-      {hoveredFolder && (
-        <div
-          style={{
-            top: `${Math.max(10, hoveredFolder.clientY - 16)}px`,
-          }}
-          className="fixed right-10 z-50 bg-white dark:bg-[#091b22] text-slate-800 dark:text-teal-100 border border-slate-300 dark:border-emerald-400/80 rounded-md px-3 py-1.5 shadow-xl shadow-slate-400/20 dark:shadow-2xl dark:shadow-black pointer-events-none flex items-center gap-2 text-xs font-mono whitespace-nowrap animate-in fade-in zoom-in-95 duration-75"
-        >
+      {/* Floating Preview Tooltip Pill. Absolute dentro del contenedor del
+          scrubber: un `fixed` se resolvería contra un ancestro transformado
+          y la píldora acabaría fuera de pantalla cerca del final del rail. */}
+      {hoveredFolder &&
+        (() => {
+          const containerRect = rootRef.current?.getBoundingClientRect();
+          const relativeTop = containerRect
+            ? hoveredFolder.clientY - containerRect.top - 16
+            : hoveredFolder.clientY - 16;
+          const maxTop = containerRect
+            ? Math.max(0, containerRect.height - 44)
+            : Number.MAX_SAFE_INTEGER;
+          return (
+            <div
+              style={{
+                top: `${Math.min(Math.max(relativeTop, 0), maxTop)}px`,
+              }}
+              className="absolute right-8 z-50 max-w-[min(420px,calc(100vw-80px))] bg-white dark:bg-[#091b22] text-slate-800 dark:text-teal-100 border border-slate-300 dark:border-emerald-400/80 rounded-md px-3 py-1.5 shadow-xl shadow-slate-400/20 dark:shadow-2xl dark:shadow-black pointer-events-none flex items-center gap-2 text-xs font-mono whitespace-nowrap"
+            >
           <Folder className="w-4 h-4 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
-          <span className="font-bold text-slate-900 dark:text-white max-w-xs truncate">{hoveredFolder.name}</span>
+          <span className="font-bold text-slate-900 dark:text-white max-w-[180px] truncate">{hoveredFolder.name}</span>
           <span className="text-slate-400 dark:text-teal-400/60">•</span>
           <span className="text-emerald-700 dark:text-emerald-300 font-semibold text-[11px]">
             {hoveredFolder.audioCount} temas
@@ -237,8 +252,9 @@ export const FolderQuickScrubber: React.FC<FolderQuickScrubberProps> = ({
               </span>
             </>
           )}
-        </div>
-      )}
+            </div>
+          );
+        })()}
     </div>
   );
 };

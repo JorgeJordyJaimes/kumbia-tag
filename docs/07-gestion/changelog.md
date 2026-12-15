@@ -12,6 +12,12 @@
 
 ## [Unreleased]
 
+### 🐛 WAV Iguales en Windows Explorer + Tooltip del Salto entre Carpetas (v0.9.7)
+
+- **WAV interoperable:** al guardar un `.wav`, el tag ID3 se incrusta antes de los datos de audio y se regenera el `LIST/INFO` con los mismos valores (acentos correctos en cp1252). El Explorador de Windows muestra ahora lo mismo que la app (título, artista, álbum, género, año, pista). El audio no se toca. En archivos ya guardados antes, basta un guardado normal para que Explorer se sincronice.
+- **Salto entre carpetas siempre en pantalla:** la píldora con el nombre de la carpeta al deslizar la barra rápida ya no se sale por abajo ni por la derecha al llegar al final.
+- Detalle y diagnóstico en `DEC-066`.
+
 ### 📊 Tabla del Editor: Cabeceras, Director y Arrastre (v0.9.6)
 
 - **Cabeceras en mayúscula, negrita y centradas** en todas las columnas (`ARCHIVO`, `CANTANTE`, `TÍTULO`, `BPM`…), con la flecha de ordenación junto al nombre.
