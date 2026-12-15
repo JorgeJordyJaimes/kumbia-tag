@@ -43,7 +43,7 @@ cargo check --manifest-path src-tauri/Cargo.toml
   cargo test --manifest-path src-tauri/Cargo.toml
   ```
   Cubre `Bpm`, `MusicalKey`, la allowlist/validación de `security.rs` y el parser LRC nativo (`domain/lyrics.rs`), incluidos anclas, `♪` y `♫`.
-  **Estado actual:** 36 casos.
+  **Estado actual:** 37 casos.
 - **No hay pruebas de componentes React ni E2E**; eso requeriría una decisión adicional. La interfaz del estudio de calibración (abrir/cerrar, navegación de la cola y sincronización del guardado con el inspector) queda como verificación manual.
 
 ### 1.3. Nivel 3: Verificación Manual

@@ -12,6 +12,12 @@
 
 ## [Unreleased]
 
+### 🐛 Guardado WAV Tolerante a Archivos Desalineados (v0.9.8)
+
+- **El caso de `E:\Musica\Cumbia Peruana`:** algunos WAV guardados con versiones anteriores traían el chunk de metadatos sin su byte de relleno (tamaño declarado par, payload impar), dejando el resto del archivo desalineado 1 byte: Windows los mostraba en blanco y guardarlos de nuevo podía fallar.
+- **Corrección:** el escritor WAV detecta esa cola malformada, la descarta de forma segura y reescribe el archivo en formato correcto (`fmt → id3 → data → LIST/INFO`), conservando el audio byte a byte. Un guardado normal de esos archivos basta para que Explorer vuelva a mostrar título, artista, álbum, género, año y pista.
+- Detalle en `DEC-067`.
+
 ### 🐛 WAV Iguales en Windows Explorer + Tooltip del Salto entre Carpetas (v0.9.7)
 
 - **WAV interoperable:** al guardar un `.wav`, el tag ID3 se incrusta antes de los datos de audio y se regenera el `LIST/INFO` con los mismos valores (acentos correctos en cp1252). El Explorador de Windows muestra ahora lo mismo que la app (título, artista, álbum, género, año, pista). El audio no se toca. En archivos ya guardados antes, basta un guardado normal para que Explorer se sincronice.

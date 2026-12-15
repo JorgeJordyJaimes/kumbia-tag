@@ -658,9 +658,17 @@ fn write_wav(path: &Path, update: &MetadataUpdate) -> Result<(), String> {
         .write_all(&riff_header)
         .map_err(|e| e.to_string())?;
 
+    let file_len = input
+        .metadata()
+        .map(|m| m.len())
+        .unwrap_or(0);
     let mut inserted_id3 = false;
     let mut copy_buf = [0u8; 64 * 1024];
     loop {
+        let chunk_start = match input.stream_position() {
+            Ok(pos) => pos,
+            Err(_) => break,
+        };
         let mut chunk_header = [0u8; 8];
         match input.read_exact(&mut chunk_header) {
             Ok(()) => {}
@@ -670,6 +678,15 @@ fn write_wav(path: &Path, update: &MetadataUpdate) -> Result<(), String> {
         let chunk_id = [chunk_header[0], chunk_header[1], chunk_header[2], chunk_header[3]];
         let chunk_size =
             u64::from(u32::from_le_bytes(chunk_header[4..8].try_into().unwrap()));
+
+        // Cabecera no plausible = resto malformado (p. ej. el `id3 ` que el
+        // escritor antiguo dejaba con tamaño declarado par sin su byte de
+        // relleno, desalineando todo lo que sigue). A partir de ahí no se
+        // copia nada más: el LIST/INFO se regenera al final igualmente.
+        let id_plausible = chunk_id.iter().all(|b| (0x20..=0x7E).contains(b));
+        if !id_plausible || chunk_start + 8 + chunk_size > file_len {
+            break;
+        }
 
         // Clasificar: se descartan el `id3 ` anterior y el `LIST/INFO` viejo.
         let mut list_type: Option<[u8; 4]> = None;
@@ -1202,6 +1219,69 @@ mod tests {
         assert_eq!(encode_ansi("El nin\u{303}o"), b"El ni\xf1o");
         assert_eq!(encode_ansi("Pingüino"), b"Ping\xfcino");
         assert_eq!(encode_ansi("Sin acentos"), b"Sin acentos");
+    }
+
+    #[test]
+    fn wav_tolera_id3_viejo_desalineado_sin_relleno() {
+        // Layout que dejaba el escritor antiguo: chunk `id3 ` con tamaño
+        // declarado par pero payload impar SIN byte de relleno, seguido del
+        // LIST/INFO inmediatamente (desalineado 1 byte para un lector estricto).
+        let fmt_payload: [u8; 16] = [
+            1, 0, 2, 0, 44, 0xAC, 0, 0, 0x10, 0xB1, 0x02, 0, 4, 0, 16, 0,
+        ];
+        let data_payload: [u8; 8] = [1, 2, 3, 4, 5, 6, 7, 8];
+        let mut body: Vec<u8> = Vec::new();
+        body.extend_from_slice(b"fmt ");
+        body.extend_from_slice(&(fmt_payload.len() as u32).to_le_bytes());
+        body.extend_from_slice(&fmt_payload);
+        body.extend_from_slice(b"data");
+        body.extend_from_slice(&(data_payload.len() as u32).to_le_bytes());
+        body.extend_from_slice(&data_payload);
+        // id3 viejo: 5 bytes de payload, tamaño declarado 6 (par), sin relleno.
+        body.extend_from_slice(b"id3 ");
+        body.extend_from_slice(&6u32.to_le_bytes());
+        body.extend_from_slice(&[0xFF, 0x41, 0x42, 0x43, 0x44]);
+        // LIST/INFO viejo a continuación (queda desalineado a propósito).
+        let viejo = build_riff_info_chunk(&[("INAM", "Viejo".to_string())]).unwrap();
+        body.extend_from_slice(&viejo);
+
+        let mut wav: Vec<u8> = Vec::new();
+        wav.extend_from_slice(b"RIFF");
+        wav.extend_from_slice(&((body.len() + 4) as u32).to_le_bytes());
+        wav.extend_from_slice(b"WAVE");
+        wav.extend_from_slice(&body);
+
+        let file_path = std::env::temp_dir().join(format!(
+            "kumbia_wav_misaligned_{}.wav",
+            std::process::id()
+        ));
+        fs::write(&file_path, &wav).unwrap();
+
+        let adapter = Id3Adapter;
+        let update = MetadataUpdate {
+            path: file_path.to_string_lossy().to_string(),
+            title: Some("Canción nueva".to_string()),
+            artist: Some("Sonido 2000".to_string()),
+            ..Default::default()
+        };
+        adapter.write(&file_path, &update).unwrap();
+
+        let meta = adapter.read(&file_path).unwrap();
+        assert_eq!(meta.title.as_deref(), Some("Canción nueva"));
+
+        let bytes = fs::read(&file_path).unwrap();
+        let riff_size = u32::from_le_bytes(bytes[4..8].try_into().unwrap()) as usize;
+        assert_eq!(riff_size, bytes.len() - 8);
+        let chunks = list_riff_chunks(&bytes);
+        let ids: Vec<String> = chunks
+            .iter()
+            .map(|(id, _, _)| String::from_utf8_lossy(id).to_string())
+            .collect();
+        assert_eq!(ids, vec!["fmt ", "id3 ", "data", "LIST"]);
+        let (_, data_off, data_size) = chunks[2];
+        assert_eq!(&bytes[data_off..data_off + data_size], &data_payload);
+
+        let _ = fs::remove_file(&file_path);
     }
 
     #[test]

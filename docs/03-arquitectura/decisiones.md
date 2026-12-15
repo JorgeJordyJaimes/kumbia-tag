@@ -2,11 +2,11 @@
 
 > **Propósito:** Registrar formalmente las decisiones técnicas, de arquitectura y de diseño de producto tomadas en KumbiaTag, con su contexto, justificación y consecuencias.  
 > **Responde a:** ¿Por qué el sistema está construido así? ¿Qué alternativas se evaluaron y por qué se descartaron? ¿Qué decisiones están vigentes o reemplazadas?  
-> **Fuente principal de:** Registro de decisiones (`DEC-001` a `DEC-066`).  
+> **Fuente principal de:** Registro de decisiones (`DEC-001` a `DEC-067`).  
 > **No contiene (ver):** Arquitectura técnica del sistema → [03-arquitectura/arquitectura.md](./arquitectura.md); Requisitos del producto → [02-requisitos/requisitos.md](../02-requisitos/requisitos.md).  
 > **Depende de:** [03-arquitectura/arquitectura.md](./arquitectura.md).  
 > **Entregar a otra IA para:** Comprender el porqué detrás del código antes de proponer refactorizaciones o cambios estructurales que violen decisiones previas.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-12-14 · **Describe la versión:** v0.9.7
+> **Estado:** VIGENTE · **Última revisión:** 2026-12-15 · **Describe la versión:** v0.9.8
 
 ---
 
@@ -496,6 +496,12 @@
 - **Contexto:** En los `.wav` guardados con KumbiaTag, la app mostraba los metadatos correctos pero el **Explorador de Windows** mostraba valores viejos/vacíos y con mojibake. Diagnóstico sobre un archivo real (`Sonido 2000 de Tarapoto/1976 - Fiesta en la Selva/A1 - Mi canción es para ti.wav`): la librería `id3` incrusta su tag como chunk `id3 ` **tras el chunk `data`** (y ese es el que lee la app), conviviendo con un `LIST/INFO` heredado del ripper original (dBPowerAmp) al final del archivo, con valores desactualizados y codificación ANSI mal interpretada. Explorer lee el INFO; KumbiaTag lee el ID3: dos verdades distintas en el mismo archivo.
 - **Decisión:** Escritor WAV dedicado (`write_wav` en `id3_adapter.rs`), que reescribe el RIFF en streaming: serializa el ID3v2.3 con la lógica compartida (`apply_update_to_tag`, extraída del `write` general) y lo inserta como chunk `id3 ` **antes de `data`** (posición estándar), descartando cualquier `id3 `/`LIST INFO` anterior y regenerando un `LIST/INFO` nuevo con los mismos valores fusionados (update sobre lectura actual) en **ANSI/cp1252** — con composición previa de acentos descompuestos (`o` + U+0301 → `ó`), porque dBPowerAmp guarda formas descompuestas y sin componer el byte salía `?`. El resto de chunks se copia byte a byte; la sustitución es atómica con respaldo (`.wav.kbak`). La lectura no cambia (ID3 primero, respaldo RIFF después).
 - **Consecuencias:** Tras guardar un WAV desde KumbiaTag, Explorer y la app muestran lo mismo (título, artista, álbum, género, año, pista y comentario), con los acentos correctos. Los WAV **ya guardados antes** conservan su layout viejo hasta que se vuelven a guardar un archivo (un guardado normal basta); no se reescribe la biblioteca en masa. Probado sobre una copia real del archivo del reporte: `fmt → id3 → data → … → LIST/INFO` con `INAM` en cp1252 (`ó` = 0xF3). Pruebas Rust nuevas en `id3_adapter`: escritura WAV (orden de chunks, INFO regenerado, `data` intacto, tamaño RIFF) y codificación ANSI con composición; Rust queda en **36 casos**. La píldora del salto entre carpetas (`FolderQuickScrubber`) pasa además a `absolute` dentro de su contenedor con la posición clavada a ese contenedor — un `fixed` se resolvía contra un ancestro transformado y salía de pantalla al final del recorrido — y se retiran los `title` nativos que desbordaban por la derecha. Versión: **0.9.7**.
+
+### `DEC-067` - Tolerancia a Chunks Desalineados en el Escritor WAV
+- **Fecha:** 2026-12-15 · **Estado:** `CONFIRMADA · IMPLEMENTADO`
+- **Contexto:** Tras publicar la v0.9.7, los archivos WAV de `E:\Musica\Cumbia Peruana` (guardados el 14/12 con la versión anterior) seguían viéndose en blanco en el Explorador de Windows. Al inspeccionarlos: su chunk `id3 ` traía el **tamaño declarado par (255.096) pero el payload real impar sin byte de relleno**, dejando el `LIST/INFO` posterior desalineado 1 byte para cualquier lector secuencial estricto — de ahí los campos vacíos en Explorer (que lee el INFO) aunque el ID3 fuera legible. El mismo descuadre hacía fallar la reescritura de la v0.9.7 al copiar ese resto (`failed to fill whole buffer`).
+- **Decisión:** El bucle de chunks de `write_wav` valida cada cabecera antes de procesarla (ID imprimible ASCII y tamaño dentro del archivo, con el tamaño total conocido por `metadata`); si no es plausible, **corta la copia ahí** y trata el resto como cola malformada descartable — el `id3` ya se insertó antes de `data` y el `LIST/INFO` se regenera al final, así que no se pierde nada que no se reconstruya. Se conserva todo lo demás (incluidos chunks entre `data` e `id3`, como los `CDif` de estos archivos).
+- **Consecuencias:** Guardar cualquiera de esos WAV desde la app los deja en formato correcto (`fmt → id3 → data → … → LIST/INFO`) y Explorer pasa a mostrar sus metadatos. Verificado sobre una copia real de `B2 - Katerine.wav` de `E:\` (guardado sin error, INFO regenerado, `data` y `CDif` intactos, tamaño RIFF exacto) y con prueba sintética del layout desalineado (`wav_tolera_id3_viejo_desalineado_sin_relleno`). Rust queda en **37 casos**. Versión: **0.9.8**.
 
 ---
 
