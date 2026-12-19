@@ -72,3 +72,11 @@ def test_main_aborto_de_lote_muestra_error_y_devuelve_1(tmp_path, monkeypatch, c
     assert cli.main([str(tmp_path)]) == 1
     out = capsys.readouterr().out
     assert "Error:" in out and "se aborta el lote" in out
+
+def test_requirements_fija_versiones_clave():
+    from pathlib import Path
+    req = (Path(__file__).resolve().parents[1] / "requirements.txt").read_text(encoding="utf-8")
+    for pin in ("torch==2.11.0+cu128", "torchaudio==2.11.0+cu128",
+                "demucs==4.1.0", "faster-whisper==1.2.1", "av==18.1.1",
+                "mutagen==1.48.1", "pytest==9.2.0"):
+        assert pin in req

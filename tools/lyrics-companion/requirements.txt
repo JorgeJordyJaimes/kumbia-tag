@@ -1,8 +1,8 @@
 --extra-index-url https://download.pytorch.org/whl/cu128
 torch==2.11.0+cu128
 torchaudio==2.11.0+cu128
-demucs
-faster-whisper
+demucs==4.1.0
+faster-whisper==1.2.1
 av==18.1.1
-mutagen
-pytest
+mutagen==1.48.1
+pytest==9.2.0

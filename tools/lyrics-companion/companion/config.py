@@ -33,6 +33,9 @@ VAD_PARAMETERS: dict[str, float | int] | None = {
 FFMPEG_TIMEOUT_SECONDS = 600
 DEMUCS_TIMEOUT_SECONDS = 3600
 
+# Antigüedad mínima de un temporal huérfano para barrerlo al arrancar un lote.
+ORPHAN_WORK_AGE_SECONDS = 6 * 3600
+
 # Aborta el lote si Demucs falla en esta cantidad seguida de pistas procesadas.
 MAX_CONSECUTIVE_SEPARATION_FAILURES = 3
 

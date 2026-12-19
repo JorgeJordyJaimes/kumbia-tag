@@ -345,3 +345,74 @@ def test_run_batch_pasa_vad_del_options_al_transcriber(tmp_path, monkeypatch):
                        decode=fake_decode, separate=fake_separate)
     assert seen["vad"] is False
     store.close()
+
+def test_refresco_tras_retag_conserva_alignment_y_propiedad(tmp_path):
+    from companion.state import TrackState
+    audio = touch(tmp_path / "a.mp3")
+    lrc = audio.with_suffix(".lrc")
+    lrc.write_text("[00:01.00]x\n", encoding="utf-8")
+    store = EstadoStore(tmp_path / "estado.json")
+    store.set(audio, TrackState(size=audio.stat().st_size,
+                                mtime_ns=audio.stat().st_mtime_ns,
+                                status=STATUS_HECHO, created_by_companion=True,
+                                alignment="word"))
+    audio.write_bytes(b"audio-grande-regrabado-en-kumbiatag")
+    res = pipeline.process_track(audio, store, pipeline.Options(),
+                                 decode=fake_decode, separate=fake_separate,
+                                 transcribe=lambda wav: [])
+    assert res.status == STATUS_HECHO and res.processed is False
+    entry = store.get_stale(audio)
+    assert entry.alignment == "word" and entry.created_by_companion is True
+    store.close()
+
+
+def test_write_lrc_atomico_escribe_y_limpia(tmp_path):
+    target = tmp_path / "a.lrc"
+    pipeline._write_lrc_atomic(target, "[00:01.00]hola\n")
+    assert target.read_text(encoding="utf-8") == "[00:01.00]hola\n"
+    assert not (tmp_path / "a.lrc.tmp").exists()
+
+
+def test_write_lrc_atomico_limpia_temporal_si_falla_replace(tmp_path, monkeypatch):
+    target = tmp_path / "a.lrc"
+    def boom(src, dst):
+        raise OSError("disco lleno")
+    monkeypatch.setattr(pipeline.os, "replace", boom)
+    try:
+        pipeline._write_lrc_atomic(target, "[00:01.00]hola\n")
+    except OSError:
+        pass
+    assert not target.exists()
+    assert not (tmp_path / "a.lrc.tmp").exists()
+
+
+def test_sweep_orphan_workdirs_borra_viejos_y_respeta_recientes(tmp_path):
+    import os, time
+    root = tmp_path / "work"
+    old = root / "kt-letras-viejo"
+    old.mkdir(parents=True)
+    fresh = root / "kt-letras-nuevo"
+    fresh.mkdir(parents=True)
+    (root / "otro").mkdir()
+    prev = time.time() - 10 * 3600
+    os.utime(old, (prev, prev))
+    removed = pipeline.sweep_orphan_workdirs(root, max_age_seconds=6 * 3600, now=time.time())
+    assert removed == 1
+    assert not old.exists() and fresh.exists() and (root / "otro").exists()
+
+
+def test_resultado_mismo_nombre_base_explica_ya_cubierto(tmp_path):
+    from companion.state import TrackState
+    flac = touch(tmp_path / "Tema.flac")
+    mp3 = touch(tmp_path / "Tema.mp3")
+    flac.with_suffix(".lrc").write_text("[00:01.00]letra\n", encoding="utf-8")
+    store = EstadoStore(tmp_path / "estado.json")
+    store.set(flac, TrackState(size=flac.stat().st_size,
+                               mtime_ns=flac.stat().st_mtime_ns,
+                               status=STATUS_HECHO, created_by_companion=True))
+    res = pipeline.process_track(mp3, store, pipeline.Options(),
+                                 decode=fake_decode, separate=fake_separate,
+                                 transcribe=lambda wav: [])
+    assert res.status == STATUS_OMITIDO_LRC
+    assert "ya cubierto por Tema.lrc" in (res.message or "")
+    store.close()

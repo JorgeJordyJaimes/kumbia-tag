@@ -101,3 +101,31 @@ def test_borrador_propio_borrado_es_terminal_salvo_forzar(tmp_path):
     assert plan.action == "skip" and plan.reason == STATUS_HECHO
     assert plan_track(audio, store, force=True, overwrite=False).action == "process"
     store.close()
+
+def test_mismo_nombre_base_otra_extension_reporta_ya_cubierto(tmp_path):
+    from companion.discovery import plan_track
+    flac = touch(tmp_path / "Tema.flac")
+    mp3 = touch(tmp_path / "Tema.mp3")
+    lrc_path_for(flac).write_text("[00:01.00]letra\n", encoding="utf-8")
+    store = EstadoStore(tmp_path / "estado.json")
+    store.set(flac, TrackState(size=flac.stat().st_size,
+                               mtime_ns=flac.stat().st_mtime_ns,
+                               status=STATUS_HECHO, created_by_companion=True))
+    plan = plan_track(mp3, store, force=False, overwrite=False)
+    assert plan.action == "skip" and plan.reason == STATUS_OMITIDO_LRC
+    assert plan.message and "ya cubierto por Tema.lrc" in plan.message
+    store.close()
+
+
+def test_omitido_letra_antiguo_no_bloquea_si_el_tag_ya_no_tiene_letra(tmp_path):
+    from companion.discovery import plan_track
+    from companion.state import STATUS_OMITIDO_LETRA
+    audio = touch(tmp_path / "tema.mp3")
+    store = EstadoStore(tmp_path / "estado.json")
+    store.set(audio, TrackState(size=audio.stat().st_size,
+                                mtime_ns=audio.stat().st_mtime_ns,
+                                status=STATUS_OMITIDO_LETRA))
+    assert plan_track(audio, store, force=False, overwrite=False).action == "skip"
+    audio.write_bytes(b"audio-sin-letra-regrabado-en-kumbiatag")
+    assert plan_track(audio, store, force=False, overwrite=False).action == "process"
+    store.close()

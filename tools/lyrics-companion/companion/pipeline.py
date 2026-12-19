@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import os
 import shutil
 import tempfile
+import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
@@ -13,6 +15,7 @@ from .config import (
     DEFAULT_MODEL,
     MAX_CONSECUTIVE_SEPARATION_FAILURES,
     MIN_WORD_PROBABILITY,
+    ORPHAN_WORK_AGE_SECONDS,
     VAD_ENABLED,
 )
 from .discovery import lrc_path_for, plan_track, scan_audio_files
@@ -68,6 +71,53 @@ class Report:
         return sum(1 for result in self.results if result.separation_failed)
 
 
+def _work_root() -> Path:
+    return Path(tempfile.gettempdir()) / "lyrics-companion-work"
+
+
+def sweep_orphan_workdirs(
+    work_root: Path | None = None,
+    *,
+    max_age_seconds: float = ORPHAN_WORK_AGE_SECONDS,
+    now: float | None = None,
+) -> int:
+    """Borra temporales ``kt-letras-*`` abandonados por un cierre brusco."""
+    root = Path(work_root) if work_root is not None else _work_root()
+    if not root.exists():
+        return 0
+    current = time.time() if now is None else now
+    removed = 0
+    for entry in root.glob("kt-letras-*"):
+        try:
+            if not entry.is_dir():
+                continue
+            if current - entry.stat().st_mtime < max_age_seconds:
+                continue
+            shutil.rmtree(entry, ignore_errors=True)
+            if not entry.exists():
+                removed += 1
+        except OSError:
+            continue
+    return removed
+
+
+def _write_lrc_atomic(lrc_path: Path, content: str) -> None:
+    """Escribe el ``.lrc`` de forma atómica para no dejar borradores a medias."""
+    tmp = lrc_path.with_name(lrc_path.name + ".tmp")
+    try:
+        with open(tmp, "w", encoding="utf-8") as handle:
+            handle.write(content)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(tmp, lrc_path)
+    finally:
+        try:
+            if tmp.exists():
+                tmp.unlink()
+        except OSError:
+            pass
+
+
 def _track_state(
     path: Path,
     status: str,
@@ -115,9 +165,20 @@ def process_track(
                         path,
                         plan.reason,
                         created_by_companion=owned,
+                        alignment=previous.alignment if previous else None,
+                        message=(
+                            previous.message
+                            if previous and previous.message
+                            else plan.message
+                        ),
                     ),
                 )
-        return Result(path, plan.reason, processed=False)
+        return Result(
+            path,
+            plan.reason,
+            message=plan.message,
+            processed=False,
+        )
 
     if transcribe is None:
         transcribe = Transcriber(opts.modelo, vad=opts.vad).transcribe
@@ -127,7 +188,7 @@ def process_track(
     owns_lrc = bool(
         prior and prior.created_by_companion and lrc_path.exists()
     )
-    work_root = Path(tempfile.gettempdir()) / "lyrics-companion-work"
+    work_root = _work_root()
     work_root.mkdir(parents=True, exist_ok=True)
     work = Path(tempfile.mkdtemp(prefix="kt-letras-", dir=work_root))
     separation_error: str | None = None
@@ -173,7 +234,7 @@ def process_track(
                 message=sep_message,
                 separation_failed=bool(separation_error),
             )
-        lrc_path.write_text(format_lrc(lines), encoding="utf-8")
+        _write_lrc_atomic(lrc_path, format_lrc(lines))
         store.set(
             path,
             _track_state(
@@ -232,8 +293,10 @@ def run_batch(
         files = files[: max(limit, 0)]
     total = len(files)
 
-    if not solo_listar and transcribe is None:
-        transcribe = Transcriber(opts.modelo, vad=opts.vad).transcribe
+    if not solo_listar:
+        sweep_orphan_workdirs()
+        if transcribe is None:
+            transcribe = Transcriber(opts.modelo, vad=opts.vad).transcribe
 
     results: list[Result] = []
     consecutive_separation_failures = 0
@@ -246,7 +309,9 @@ def run_batch(
                 overwrite=opts.sobrescribir,
             )
             status = STATUS_PROCESAR if plan.action == "process" else plan.reason
-            result = Result(path, status, processed=False)
+            result = Result(
+                path, status, message=plan.message, processed=False
+            )
         else:
             result = process_track(
                 path,

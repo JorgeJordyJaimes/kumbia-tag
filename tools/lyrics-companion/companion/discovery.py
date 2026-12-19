@@ -30,6 +30,7 @@ class PlannedTrack:
     path: Path
     action: str
     reason: str | None = None
+    message: str | None = None
 
 
 def scan_audio_files(root: Path) -> list[Path]:
@@ -118,8 +119,32 @@ def has_embedded_lyrics(path: Path) -> bool:
         return False
 
 
-def _planned(path: Path, action: str, reason: str | None = None) -> PlannedTrack:
-    return PlannedTrack(path=Path(path), action=action, reason=reason)
+def _planned(
+    path: Path,
+    action: str,
+    reason: str | None = None,
+    message: str | None = None,
+) -> PlannedTrack:
+    return PlannedTrack(
+        path=Path(path), action=action, reason=reason, message=message
+    )
+
+
+def _sibling_audio_with_same_stem(path: Path) -> Path | None:
+    """Otro audio de la misma carpeta con el mismo nombre base y otra extensión."""
+    stem = path.stem.casefold()
+    try:
+        siblings = sorted(path.parent.iterdir())
+    except OSError:
+        return None
+    for candidate in siblings:
+        if candidate == path or not candidate.is_file():
+            continue
+        if candidate.suffix.lower() not in AUDIO_EXTENSIONS:
+            continue
+        if candidate.stem.casefold() == stem:
+            return candidate
+    return None
 
 
 def plan_track(
@@ -146,7 +171,14 @@ def plan_track(
             return _planned(path, "skip", entry.status)
         if overwrite:
             return _planned(path, "process")
-        return _planned(path, "skip", STATUS_OMITIDO_LRC)
+        message = None
+        sibling = _sibling_audio_with_same_stem(path)
+        if sibling is not None:
+            message = (
+                f"ya cubierto por {lrc.name} "
+                f"(comparte nombre base con {sibling.name})"
+            )
+        return _planned(path, "skip", STATUS_OMITIDO_LRC, message)
 
     if entry is not None:
         if entry.status in (STATUS_SIN_VOZ, STATUS_SIN_TEXTO, STATUS_ERROR):
@@ -154,7 +186,11 @@ def plan_track(
                 return _planned(path, "process")
             return _planned(path, "skip", entry.status)
         if entry.status == STATUS_OMITIDO_LETRA:
-            return _planned(path, "skip", STATUS_OMITIDO_LETRA)
+            if fresh is not None:
+                return _planned(path, "skip", STATUS_OMITIDO_LETRA)
+            # Entrada antigua: el audio cambió tras regrabar el tag y ya no
+            # tiene letra incrustada; se reevalúa como pista nueva.
+            return _planned(path, "process")
         if entry.status == STATUS_OMITIDO_LRC:
             if overwrite:
                 return _planned(path, "process")
