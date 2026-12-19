@@ -2,11 +2,11 @@
 
 > **Propósito:** Registrar formalmente las decisiones técnicas, de arquitectura y de diseño de producto tomadas en KumbiaTag, con su contexto, justificación y consecuencias.  
 > **Responde a:** ¿Por qué el sistema está construido así? ¿Qué alternativas se evaluaron y por qué se descartaron? ¿Qué decisiones están vigentes o reemplazadas?  
-> **Fuente principal de:** Registro de decisiones (`DEC-001` a `DEC-068`).  
+> **Fuente principal de:** Registro de decisiones (`DEC-001` a `DEC-069`).  
 > **No contiene (ver):** Arquitectura técnica del sistema → [03-arquitectura/arquitectura.md](./arquitectura.md); Requisitos del producto → [02-requisitos/requisitos.md](../02-requisitos/requisitos.md).  
 > **Depende de:** [03-arquitectura/arquitectura.md](./arquitectura.md).  
 > **Entregar a otra IA para:** Comprender el porqué detrás del código antes de proponer refactorizaciones o cambios estructurales que violen decisiones previas.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-12-19 · **Describe la versión:** v0.9.9
+> **Estado:** VIGENTE · **Última revisión:** 2026-12-19 · **Describe la versión:** v0.9.9 + compañero de letras (sin publicar)
 
 ---
 
@@ -508,6 +508,12 @@
 - **Contexto:** En la app instalada los MP3 sonaban casi al instante, pero los FLAC grandes (los 96 kHz/24 bits de 57–96 MB de *Sonido 2000 de Tarapoto → 1987 - Mensaje de Amor*) y los WAV de 25–37 MB tardaban varios segundos. Medición sobre la build instalada con depuración remota: el intento de reproducción por protocolo `asset` fallaba en 12 ms con `MEDIA_ELEMENT_ERROR: Media load rejected by URL safety check` y caía al respaldo: `plugin-fs readFile` rechazaba la ruta (`forbidden path`, sin scope) y finalmente `read_audio_file` leía **el archivo entero por IPC** a memoria y lo convertía en Blob. En desarrollo no se aplica la CSP de producción y el protocolo `asset` funcionaba; por eso allí no se veía. La CSP declaraba `media-src ... https://asset.localhost`, pero en Windows el origen real que genera `convertFileSrc` es `http://asset.localhost` (esquema http): quedaba bloqueado.
 - **Decisión:** Añadir `http://asset.localhost` (además de `https://asset.localhost` y `asset:`) a `media-src` e `img-src` en `tauri.conf.json`. No se toca cookie/CORS ni se relaja nada más: sigue siendo código/estilo propios y solo se permite el esquema de recursos locales de Tauri.
 - **Consecuencias:** El `<audio>` reproduce en streaming directo desde el disco (con rangos) sin leer el archivo completo por IPC. Medido en la build instalada 0.9.9: MP3 169 ms, FLAC 44.1/16 214 ms, FLAC 96/24 de 96 MB 251 ms, WAV 181 ms; los 12 FLAC 96/24 de esa carpeta arrancan en 238–577 ms (≈240 ms en caliente) con una sola llamada a `play()` y sin avisos de respaldo. El respaldo blob/`read_audio_file` se conserva por si el protocolo `asset` no estuviera disponible. Sin cambios de pruebas automáticas (Rust 37; frontend 37 archivos / 286 casos). Versión: **0.9.9**.
+
+### `DEC-069` - Compañero Externo de Transcripción y Sincronización de Letras
+- **Fecha:** 2026-12-19 · **Estado:** `CONFIRMADA · IMPLEMENTADO` (herramienta lista; Fase 0 con calidad a revisar antes del lote masivo)
+- **Contexto:** La biblioteca tiene 6.865 pistas de cumbia de nicho sin letra en internet; escribir y marcar cada verso en el Estudio de Calibración es inviable a esa escala. El propietario eligió un compañero externo (Opción A: fuera de la app, sin tocar el instalador) sobre integrarlo en la app (Opción B) o usar servicios en la nube (Opción C). El diseño y el plan viven en `docs/superpowers/specs/2026-12-19-companion-transcripcion-letras-diseno.md` y `docs/superpowers/plans/2026-12-19-companion-transcripcion-letras.md`.
+- **Decisión:** CLI en Python 3.12 en `tools/lyrics-companion/` (Demucs para voz + `faster-whisper large-v3` con `word_timestamps` en español, FFmpeg, estado JSON reanudable con bloqueo y `fsync`). Solo escribe `<audio>.lrc` hermano UTF-8 (que la app ya lee como respaldo) y `estado.json`; nunca toca audio ni tags. Reglas de seguridad: `.lrc` ajeno protegido salvo `--sobrescribir`, letra incrustada en tags omitida siempre, borrador propio borrado se respeta hasta `--forzar`, propiedad conservada tras regrabar tags, temporales bajo `%TEMP%\lyrics-companion-work\` borrados siempre. Opciones: `--forzar`, `--sobrescribir`, `--sin-separar`, `--sin-vad`, `--limite N`, `--modelo`, `--solo-listar`.
+- **Consecuencias:** Fase 0 con 10 pistas reales: 10/10 procesadas en 138,6 s (~14 s/pista) en RTX 3070, hashes SHA-256 intactos, reanudación y protección verificadas, formato aceptado por `parseLrc`. Calidad aprovechable en MP3/FLAC 44,1/16 pero incompleta en varias FLAC 96/24 y WAV por el VAD; se añadió VAD configurable con A/B documentado y `--sin-vad`, y conviene una prueba visual en el Estudio y un piloto de ~100 pistas antes del lote masivo. 64 pruebas del compañero en verde; la app no cambia (Rust 37, frontend 37 archivos / 286 casos). La propiedad del `.lrc` se rastrea en `estado.json`; si el propietario reemplaza manualmente un `.lrc` propio sin limpiar el estado, `--forzar` podría sobrescribirlo (documentado en README). Queda en `[Unreleased]` hasta la próxima publicación.
 
 ---
 
