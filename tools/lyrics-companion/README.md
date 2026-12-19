@@ -46,17 +46,26 @@ El estado se guarda en `%LOCALAPPDATA%\KumbiaTag\lyrics-companion\estado.json` (
 | :--- | :--- |
 | `carpeta` | Carpeta raíz que se recorre recursivamente buscando audios (`.mp3 .flac .wav .m4a .mp4 .aac .wma .asf .aiff .aif`). |
 | `--solo-listar` | Enseña qué haría con cada pista (`procesar` u omisión) sin procesar ni escribir nada. |
-| `--forzar` | Reprocesa pistas ya registradas (incluidas `sin_voz`, `sin_texto` y `error`) y sobrescribe **solo** los `.lrc` creados por el compañero. Un `.lrc` ajeno se omite y se reporta. |
+| `--forzar` | Reprocesa pistas ya registradas (incluidas `sin_voz`, `sin_texto`, `error` y borradores propios borrados) y sobrescribe **solo** los `.lrc` creados por el compañero. Un `.lrc` ajeno se omite y se reporta. |
 | `--sobrescribir` | Permite además reemplazar un `.lrc` que no creó el compañero (uso explícito y consciente). |
 | `--sin-separar` | Salta Demucs: más rápido, menos preciso en grabaciones con música fuerte o ruido. |
+| `--sin-vad` | Desactiva el filtro VAD de Whisper y transcribe todo el audio. Por defecto el VAD está activo pero **relajado** (`threshold: 0.3`, `min_silence_duration_ms: 500`) para no descartar pasajes cantados; `--sin-vad` es más lento y puede alucinar en tramos instrumentales. |
 | `--limite N` | Procesa como máximo las primeras N pistas encontradas (útil para pruebas). |
 | `--modelo M` | Modelo de Whisper (por defecto `large-v3`; por ejemplo `medium` para pruebas rápidas). |
+
+### VAD, tiempos máximos y separación fallida
+
+- El VAD de Silero (`faster-whisper`) está ajustado para habla y con sus valores por defecto descarta canto. El compañero usa por defecto el VAD relajado definido en `companion/config.py` (`VAD_ENABLED`, `VAD_PARAMETERS`); `--sin-vad` lo desactiva por completo para toda la pasada.
+- FFmpeg y Demucs tienen tiempos máximos configurables en `companion/config.py`: `FFMPEG_TIMEOUT_SECONDS = 600` y `DEMUCS_TIMEOUT_SECONDS = 3600`. Si se agotan, la pista se registra como `error` con un mensaje en español.
+- Si Demucs falla en una pista, se transcribe el audio original sin separar, el `Result` y `estado.json` guardan el detalle (`separación fallida (...)`) y el resumen lo avisa. Si fallan **3 pistas procesadas seguidas** (constante `MAX_CONSECUTIVE_SEPARATION_FAILURES`), el lote se aborta con un error claro para no generar borradores sin separar durante toda la noche; usa `--sin-separar` si quiere asumirlo.
+- El estado se escribe de forma atómica con `fsync` y se protege con un bloqueo exclusivo `<estado>.lock`: dos instancias simultáneas sobre el mismo estado no pueden correr y la segunda recibe un error claro. Si `estado.json` está corrupto o no es UTF-8 válido, se renombra a `estado.json.corrupt-<marca>` y se detiene con un error en español en lugar de perderlo en silencio.
+- La propiedad del `.lrc` creado por el compañero se conserva aunque KumbiaTag regrabe el audio y cambien tamaño/fecha (el estado busca la última entrada por ruta). Un borrador propio borrado (por ejemplo al vaciar la letra en KumbiaTag) se omite como `hecho` en las pasadas normales y solo se regenera con `--forzar`.
 
 ### Estados por pista
 
 | Estado | Significado |
 | :--- | :--- |
-| `hecho` | Se escribió el `.lrc` hermano con líneas sincronizadas. |
+| `hecho` | Se escribió el `.lrc` hermano con líneas sincronizadas. Si el `.lrc` propio desaparece, la pista se omite como `hecho` hasta `--forzar`. |
 | `sin_voz` | No se detectó voz aprovechable (posible instrumental). No se escribe `.lrc`. |
 | `sin_texto` | Hubo voz pero ningún segmento superó los umbrales de confianza. No se escribe `.lrc`. |
 | `omitido_letra` | El audio ya tiene letra incrustada en sus etiquetas. |
@@ -127,6 +136,18 @@ Notas de calidad:
 - **Integridad:** el SHA-256 de las 10 copias (322,6 MB) es idéntico antes y después de todas las pasadas y coincide con el de los originales en E:. Tras cada pista, `%TEMP%\lyrics-companion-work` quedó sin subcarpetas ni archivos temporales (solo persiste la carpeta contenedora vacía).
 - **Compatibilidad con KumbiaTag:** la app no se pudo abrir en modo gráfico en esta sesión; la compatibilidad de contenido se comprobó con el parser real `parseLrc` de `src/services/lyricsService.ts` en una prueba temporal de Vitest: los 9 `.lrc` propios se leen como `synced: true` y con el mismo número de líneas que el archivo. El parser Rust `parse_lrc` usa la misma expresión para `[mm:ss.cc]`. Queda pendiente la comprobación visual en el Estudio de Calibración (modo *Ajuste fino*).
 
+### A/B de VAD tras la corrección (3 pistas representativas)
+
+Se repitió una comparación rápida sobre copias temporales en `%TEMP%\opencode\ab-vad-check` (sin tocar `E:\` ni los `.lrc` de la muestra original), con el modelo `large-v3` precargado y la misma voz separada por Demucs para los tres modos: **VAD clásico** (`vad_filter=True` con valores por defecto de Silero), **VAD relajado** (nuevo valor por defecto: `threshold: 0.3`, `min_silence_duration_ms: 500`) y **`--sin-vad`** (`vad_filter=False`). La preparación compartida (Demucs + FFmpeg) tardó 12,33 s en *Solo a ti*, 10,26 s en *Ladrón de amor* y 10,72 s en *Un amor sin olvido*; los tiempos de la tabla son solo de transcripción (dos repeticiones por modo).
+
+| Pista | Preparación | VAD clásico (seg / líneas / tiempo) | VAD relajado por defecto (seg / líneas / tiempo) | `--sin-vad` (seg / líneas / tiempo) |
+| :--- | --: | :--- | :--- | :--- |
+| B1 - Solo a ti.flac (FLAC 96/24) | 12,3 s | 9 / 16 / 3,7–5,4 s | **16 / 27 / 4,6–4,9 s** | 22 / 24 / 15,9 s y 10 / 12 / 18,2 s |
+| A1 - Ladrón de amor.mp3 (MP3) | 10,3 s | **15 / 23 / 5,2–5,4 s** | 7 / 14 / 5,5–5,8 s | 10 / 11 / 6,3–6,5 s |
+| B5 - Un amor sin olvido.wav (WAV) | 10,7 s | 12 / 21 / 4,5–4,7 s | 5 / 18 / 4,5–4,7 s | 9 / 18 / 4,5–4,6 s |
+
+Lectura: el VAD relajado recupera pasajes cantados en *Solo a ti* (16 segmentos y 27 líneas frente a 9/16 del VAD clásico) con un coste de tiempo casi nulo, pero en *Ladrón de amor* produjo menos líneas (14 frente a 23) y en el WAV redujo los segmentos manteniendo 18 líneas. `--sin-vad` fue claramente más lento e inestable en *Solo a ti* (dos pasadas con 24 y 12 líneas en 16–18 s) y no mejoró a los otros dos. La transcripción sigue siendo no determinista entre configuraciones; conviene comparar `--sin-vad` en las FLAC 96/24 y WAV antiguas antes del lote masivo. Pruebas del proyecto tras la corrección: **64 passed** (`pytest tests -q`).
+
 ### Reanudación y protección
 
 - **Reanudación:** repetir el mismo comando (`--limite 10`) terminó en 0,21 s, reportó las 10 como `hecho` (estado guardado, sin reprocesar) y no cambió la fecha ni el hash de ningún `.lrc`.
@@ -135,4 +156,4 @@ Notas de calidad:
 
 ### Conclusión
 
-La instalación, el pipeline, la integridad del audio, el estado reanudable, la protección de `.lrc` ajenos y la compatibilidad de formato con KumbiaTag quedan verificados en esta máquina. La calidad del borrador es aprovechable en MP3 y FLAC 44,1/16, pero **no es suficiente todavía para lanzar la biblioteca completa**: en varias pistas antiguas FLAC 96/24 y WAV faltan secciones cantadas, principalmente por el filtro VAD de Whisper. A ~14 s/pista, las 6.865 pistas tardarían ≈ 27 h en este equipo; conviene corregir el filtrado y repetir una muestra antes del lote masivo.
+La instalación, el pipeline, la integridad del audio, el estado reanudable, la protección de `.lrc` ajenos y la compatibilidad de formato con KumbiaTag quedan verificados en esta máquina. La calidad del borrador es aprovechable en MP3 y FLAC 44,1/16, pero **no es suficiente todavía para lanzar la biblioteca completa**: en varias pistas antiguas FLAC 96/24 y WAV faltan secciones cantadas. La corrección posterior ya permite ajustar el VAD (`--sin-vad`) y usa por defecto un VAD relajado que recupera pasajes en *Solo a ti* (27 líneas frente a 16); además el estado bloquea instancias concurrentes y se recupera de archivos corruptos, los borradores propios borrados ya no reaparecen sin `--forzar` y los fallos de Demucs quedan registrados con aborto tras 3 pistas seguidas sin separación. Como el A/B mostró resultados desiguales entre pistas y `--sin-vad` es más lento e inestable, conviene repetir una muestra con `--sin-vad` en las pistas antiguas y revisar los umbrales de confianza antes del lote masivo; a ~14 s/pista, las 6.865 pistas tardarían ≈ 27 h en este equipo.
