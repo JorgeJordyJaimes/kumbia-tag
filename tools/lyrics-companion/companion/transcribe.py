@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+import sys
 from pathlib import Path
 from typing import Any, Sequence
 
@@ -44,6 +46,29 @@ def segment_from_raw(
     )
 
 
+def _register_torch_cuda_dlls() -> None:
+    """Expone las DLL de CUDA que trae torch (cublas, cudnn) a CTranslate2 en Windows."""
+    if sys.platform != "win32":
+        return
+    try:
+        import torch
+
+        torch_lib = Path(torch.__file__).resolve().parent / "lib"
+    except Exception:
+        return
+    if not torch_lib.is_dir():
+        return
+    current_path = os.environ.get("PATH", "")
+    if str(torch_lib).casefold() not in current_path.casefold():
+        os.environ["PATH"] = str(torch_lib) + os.pathsep + current_path
+    add_dll_directory = getattr(os, "add_dll_directory", None)
+    if add_dll_directory is not None:
+        try:
+            add_dll_directory(str(torch_lib))
+        except OSError:
+            pass
+
+
 class Transcriber:
     """Envoltorio perezoso sobre ``faster_whisper.WhisperModel``."""
 
@@ -60,6 +85,7 @@ class Transcriber:
 
     def _get_model(self) -> Any:
         if self._model is None:
+            _register_torch_cuda_dlls()
             from faster_whisper import WhisperModel
 
             self._model = WhisperModel(

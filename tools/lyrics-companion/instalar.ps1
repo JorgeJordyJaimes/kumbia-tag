@@ -71,7 +71,7 @@ $cudaCheck | ForEach-Object { Write-Host $_ }
 if ($cudaCheck -match "CUDA_AVAILABLE=True") {
     Write-Host "Listo: PyTorch detecta una GPU CUDA. La transcripcion usara la GPU." -ForegroundColor Green
 } else {
-    Write-Host "AVISO: PyTorch no detecta una GPU CUDA disponible. El companero funcionara solo con CPU y sera mucho mas lento; revisa el driver NVIDIA y que la tarjeta sea compatible con CUDA 12.1." -ForegroundColor Yellow
+    Write-Host "AVISO: PyTorch no detecta una GPU CUDA disponible. El companero funcionara solo con CPU y sera mucho mas lento; revisa el driver NVIDIA y que la tarjeta sea compatible con CUDA 12.8." -ForegroundColor Yellow
 }
 
 Write-Host ""
