@@ -12,6 +12,12 @@
 
 ## [Unreleased]
 
+### 🎤 Compañero de Transcripción de Letras (borradores `.lrc`)
+
+- **Nueva herramienta externa en `tools/lyrics-companion/`:** CLI en Python (`procesar_letras.cmd`) que recorre carpetas de música y genera borradores `.lrc` sincronizados con Demucs + `faster-whisper` en español (vocabulario de cumbia peruana) y GPU CUDA. No toca nunca el audio ni sus tags.
+- **Opciones:** `--solo-listar`, `--forzar`, `--sobrescribir`, `--sin-separar`, `--limite N` y `--modelo` (por defecto `large-v3`). Estado reanudable en `%LOCALAPPDATA%\KumbiaTag\lyrics-companion\estado.json` con estados `hecho`, `sin_voz`, `sin_texto`, `omitido_letra`, `omitido_lrc` y `error`; los temporales se borran por pista.
+- **Instalación y revisión:** `instalar.ps1` verifica Python 3.10+, FFmpeg y CUDA, crea `.venv` e instala `requirements.txt`. El borrador se abre en el Estudio de Calibración en modo *Ajuste fino* y, tras corregir y guardar en el tag, la pista pasa a omitirse. Incluye `README.md` con uso, estados y criterios de la Fase 0.
+
 ### ⚡ Reproducción Inmediata de FLAC y WAV en la App Instalada (v0.9.9)
 
 - **Causa:** la CSP de producción solo permitía `https://asset.localhost`; en Windows `convertFileSrc` usa `http://asset.localhost`, así que el audio directo se bloqueaba y la app leía el archivo entero por IPC antes de sonar (rápido en MP3 de 6 MB, lento en FLAC de 57–96 MB y WAV de 30 MB).
