@@ -131,6 +131,8 @@ def plan_track(
 ) -> PlannedTrack:
     """Decide si una pista se procesa u omite según estado y reglas seguras."""
     path = Path(path)
+    if has_embedded_lyrics(path):
+        return _planned(path, "skip", STATUS_OMITIDO_LETRA)
     entry = store.get(path)
     lrc = lrc_path_for(path)
     lrc_exists = lrc.exists()
@@ -159,6 +161,4 @@ def plan_track(
             return _planned(path, "process")
         return _planned(path, "process")
 
-    if has_embedded_lyrics(path):
-        return _planned(path, "skip", STATUS_OMITIDO_LETRA)
     return _planned(path, "process")

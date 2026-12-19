@@ -60,3 +60,13 @@ def test_letra_incrustada_se_omite_aunque_haya_forzar_o_sobrescribir(tmp_path, m
     plan = discovery.plan_track(audio, store, force=True, overwrite=True)
     assert plan.action == "skip"
     assert plan.reason == "omitido_letra"
+
+def test_letra_incrustada_gana_a_lrc_ajeno_con_sobrescribir(tmp_path, monkeypatch):
+    from companion import discovery
+    monkeypatch.setattr(discovery, "has_embedded_lyrics", lambda p: True)
+    audio = touch(tmp_path / "tema.mp3")
+    audio.with_suffix(".lrc").write_text("[00:01.00]mia\n", encoding="utf-8")
+    store = EstadoStore(tmp_path / "estado.json")
+    plan = discovery.plan_track(audio, store, force=True, overwrite=True)
+    assert plan.action == "skip"
+    assert plan.reason == "omitido_letra"

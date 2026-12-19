@@ -96,7 +96,17 @@ def process_track(
             )
         return Result(path, plan.reason)
 
-    work = Path(tempfile.mkdtemp(prefix="kt-letras-"))
+    if transcribe is None:
+        transcribe = Transcriber(opts.modelo).transcribe
+
+    prior = store.get(path)
+    lrc_path = lrc_path_for(path)
+    owns_lrc = bool(
+        prior and prior.created_by_companion and lrc_path.exists()
+    )
+    work_root = Path(tempfile.gettempdir()) / "lyrics-companion-work"
+    work_root.mkdir(parents=True, exist_ok=True)
+    work = Path(tempfile.mkdtemp(prefix="kt-letras-", dir=work_root))
     try:
         fuente = path
         if opts.separar:
@@ -120,10 +130,14 @@ def process_track(
             status = STATUS_SIN_VOZ if not segments else STATUS_SIN_TEXTO
             store.set(
                 path,
-                _track_state(path, status, created_by_companion=False),
+                _track_state(
+                    path,
+                    status,
+                    created_by_companion=owns_lrc,
+                ),
             )
             return Result(path, status)
-        lrc_path_for(path).write_text(format_lrc(lines), encoding="utf-8")
+        lrc_path.write_text(format_lrc(lines), encoding="utf-8")
         store.set(
             path,
             _track_state(
@@ -141,7 +155,7 @@ def process_track(
             _track_state(
                 path,
                 STATUS_ERROR,
-                created_by_companion=False,
+                created_by_companion=owns_lrc,
                 message=message,
             ),
         )
