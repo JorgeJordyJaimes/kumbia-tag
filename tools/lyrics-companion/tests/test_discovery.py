@@ -1,0 +1,62 @@
+import pytest
+from companion.discovery import lrc_path_for, plan_track, scan_audio_files
+from companion.state import EstadoStore, TrackState, STATUS_HECHO, STATUS_OMITIDO_LRC
+
+def touch(p):
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_bytes(b"fake-audio")
+    return p
+
+def test_scan_recursivo_solo_extensiones_de_audio(tmp_path):
+    touch(tmp_path / "uno.mp3"); touch(tmp_path / "sub" / "dos.FLAC")
+    touch(tmp_path / "nota.txt"); touch(tmp_path / "portada.jpg")
+    found = scan_audio_files(tmp_path)
+    assert [p.name for p in found] == ["uno.mp3", "dos.FLAC"]
+
+def test_lrc_al_lado_del_audio():
+    assert lrc_path_for(__import__("pathlib").Path("x/A1 - Tema.flac")).name == "A1 - Tema.lrc"
+
+def test_sin_letra_ni_estado_se_procesa(tmp_path):
+    audio = touch(tmp_path / "tema.mp3")
+    store = EstadoStore(tmp_path / "estado.json")
+    plan = plan_track(audio, store, force=False, overwrite=False)
+    assert plan.action == "process"
+
+def test_lrc_ajeno_se_omite_aunque_haya_forzar(tmp_path):
+    audio = touch(tmp_path / "tema.mp3")
+    lrc_path_for(audio).write_text("[00:01.00]letra\n", encoding="utf-8")
+    store = EstadoStore(tmp_path / "estado.json")
+    plan = plan_track(audio, store, force=True, overwrite=False)
+    assert plan.action == "skip" and plan.reason == STATUS_OMITIDO_LRC
+    assert plan_track(audio, store, force=True, overwrite=True).action == "process"
+
+def test_lrc_propio_hecho_se_omite_salvo_forzar(tmp_path):
+    audio = touch(tmp_path / "tema.mp3")
+    lrc_path_for(audio).write_text("[00:01.00]letra\n", encoding="utf-8")
+    store = EstadoStore(tmp_path / "estado.json")
+    store.set(audio, TrackState(size=audio.stat().st_size, mtime_ns=audio.stat().st_mtime_ns,
+                                status=STATUS_HECHO, created_by_companion=True))
+    assert plan_track(audio, store, force=False, overwrite=False).action == "skip"
+    assert plan_track(audio, store, force=True, overwrite=False).action == "process"
+
+def test_sin_voz_previo_se_omite_salvo_forzar(tmp_path):
+    audio = touch(tmp_path / "tema.mp3")
+    store = EstadoStore(tmp_path / "estado.json")
+    store.set(audio, TrackState(size=audio.stat().st_size, mtime_ns=audio.stat().st_mtime_ns,
+                                status="sin_voz", created_by_companion=True))
+    assert plan_track(audio, store, force=False, overwrite=False).action == "skip"
+    assert plan_track(audio, store, force=True, overwrite=False).action == "process"
+
+def test_has_embedded_lyrics_false_en_archivo_invalido(tmp_path):
+    from companion.discovery import has_embedded_lyrics
+    audio = touch(tmp_path / "roto.mp3")
+    assert has_embedded_lyrics(audio) is False
+
+def test_letra_incrustada_se_omite_aunque_haya_forzar_o_sobrescribir(tmp_path, monkeypatch):
+    from companion import discovery
+    monkeypatch.setattr(discovery, "has_embedded_lyrics", lambda p: True)
+    audio = touch(tmp_path / "tema.mp3")
+    store = EstadoStore(tmp_path / "estado.json")
+    plan = discovery.plan_track(audio, store, force=True, overwrite=True)
+    assert plan.action == "skip"
+    assert plan.reason == "omitido_letra"
