@@ -68,11 +68,13 @@ El propietario eligió la **Opción A (compañero externo)** tras comparar tres 
    c. **Transcribir:** `faster-whisper` con modelo `large-v3` (CUDA, `compute_type=int8_float16` o `float16`), idioma `es`, VAD para saltar instrumentales, `condition_on_previous_text=False`, `beam_size=5`, y un `initial_prompt` breve con vocabulario del género (cumbia peruana, chicha, nombres propios frecuentes) para reducir errores ortográficos.
    d. **Alinear tiempos:** WhisperX con modelo de alineación español (`wav2vec2` español) para obtener marcas por palabra; agrupar palabras en líneas (por pausa y puntuación) y emitir una marca `[mm:ss.cc]` por línea. Si la alineación falla (audio raro, idioma mixto), usar las marcas por segmento de Whisper como respaldo.
    e. **Escribir `<audio>.lrc` hermano** (codificación UTF-8) con las líneas sincronizadas. **Nunca** se toca el audio ni los tags.
-4. **Estado y reanudación:** un `estado.json` en `%LOCALAPPDATA%\KumbiaTag\lyrics-companion\` guarda por ruta + tamaño + fecha de modificación el resultado (`hecho`, `omitido`, `error`). Un corte o reinicio continúa donde quedó. Se escribe un reporte final (`reporte.json`/consola) con totales y errores.
+4. **Estado y reanudación:** un `estado.json` en `%LOCALAPPDATA%\KumbiaTag\lyrics-companion\` guarda por ruta + tamaño + fecha de modificación el resultado y si el `.lrc` fue creado por el compañero. Estados por pista (decisión del constructor): `hecho` (`.lrc` escrito), `sin_voz` (instrumental o sin voz detectable), `sin_texto` (hubo voz pero nada superó la confianza), `omitido_letra` (la pista ya tenía letra incrustada), `omitido_lrc` (ya existía un `.lrc` no creado por el compañero), `error` (con mensaje). Se registra además si el tiempo vino de alineación por palabra o del respaldo por segmento. El borrador **no** se marca dentro del `.lrc` (el contenido queda LRC limpio para la app); el estado del borrador y la propiedad viven en `estado.json` y en el reporte. Un corte o reinicio continúa donde quedó. Se escribe un reporte final (`reporte.json`/consola) con totales y errores.
 5. **Temporales:** todo WAV/vocal separado/temporal vive en `%TEMP%` y se borra al terminar cada pista; nunca se acumulan en las carpetas de música.
 
 **Opciones de la CLI (mínimas)**
-- `--forzar` (reprocesar aunque haya `.lrc`), `--sin-separar` (saltar Demucs; más rápido, menos preciso), `--limite N` (probar lote pequeño), `--modelo` (por defecto `large-v3`), `--solo-listar` (enseñar qué haría sin procesar), `--notas`/`--ruta-inicial`. Suficiente para el propietario y para automatizar.
+- `--forzar`: reprocesa pistas ya registradas por el compañero (incluidos `sin_voz`/`sin_texto`) y sobrescribe **solo** los `.lrc` creados por él. Si encuentra un `.lrc` que no creó, lo omite y lo reporta como conflicto.
+- `--sobrescribir`: permite además reemplazar un `.lrc` ajeno (uso explícito y consciente; por defecto nunca se pisa una letra existente).
+- `--sin-separar` (saltar Demucs; más rápido, menos preciso), `--limite N` (probar lote pequeño), `--modelo` (por defecto `large-v3`), `--solo-listar` (enseñar qué haría sin procesar). Suficiente para el propietario y para automatizar.
 
 **Integración con la app:** ninguna modificación obligatoria. Al abrir una pista con `.lrc` hermano, los adaptadores ya lo cargan como letra; el estudio abre en `Ajuste fino` y el propietario corrige texto y tiempos en las filas y guarda en el tag (la app escribe entonces `USLT/SYLT`). El `.lrc` hermano puede quedarse o borrarse cuando la app guarda; el flujo natural es revisar en la app y guardar.
 
@@ -98,8 +100,14 @@ El propietario eligió la **Opción A (compañero externo)** tras comparar tres 
 
 - Elección exacta de librerías/versiones compatibles con Python 3.12 + CUDA 12.1 (faster-whisper, whisperx, demucs; si whisperx diera problemas de instalación en Windows, alinear con un método alternativo local: modelo wav2vec2 español con `transformers`/`torchaudio` o timestamps de segmento).
 - Heurística fina de agrupación de palabras en líneas y de descarte de alucinaciones.
-- Formato del reporte y nombres de archivos de estado.
+- Formato del reporte y nombres de archivos de estado adicionales.
 - Detalles de empaquetado del lanzador `.cmd`/`.ps1`.
+
+**Decisiones tomadas por el constructor tras la revisión (corregibles):**
+- El borrador no se marca dentro del `.lrc`; la propiedad y el estado viven en `estado.json` y el reporte, para no ensuciar el LRC que consume la app.
+- Propiedad del `.lrc`: `--forzar` solo reproduce/sobrescribe lo creado por el compañero; pisar un `.lrc` ajeno requiere `--sobrescribir` explícito.
+- Sin texto aprovechable (instrumental o todo descartado) no se escribe `.lrc`; se registra `sin_voz`/`sin_texto` para que la pista no quede omitida para siempre y vuelva a intentarse con `--forzar`.
+- Se retira `--notas` del borrador original (era un residuo); las opciones quedan en la lista del §5.
 
 ## 9. Criterios de aceptación de la Fase 0 (prueba)
 
