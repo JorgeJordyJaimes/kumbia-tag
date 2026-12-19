@@ -8,7 +8,7 @@ Herramienta externa (Python/CLI) que recorre una carpeta de música y genera **b
 
 ## Instalación
 
-Requisitos: Windows, Python 3.10 o superior (recomendado 3.12), FFmpeg en el `PATH` y, para usar GPU, una tarjeta NVIDIA compatible con CUDA 12.1 con drivers actualizados.
+Requisitos: Windows, Python 3.10 o superior (recomendado 3.12), FFmpeg en el `PATH` y, para usar GPU, una tarjeta NVIDIA compatible con CUDA 12.8 con drivers actualizados (probado con RTX 3070 y driver 621.47).
 
 ```powershell
 cd tools\lyrics-companion
@@ -19,7 +19,7 @@ El instalador:
 
 1. Comprueba que `python --version` sea 3.10+ y que `ffmpeg -version` funcione (si falta FFmpeg indica cómo instalarlo).
 2. Crea el entorno virtual `.venv` si no existe.
-3. Instala `requirements.txt` (PyTorch CUDA 12.1, torchaudio, Demucs, faster-whisper, mutagen y pytest).
+3. Instala `requirements.txt` (PyTorch 2.11.0 CUDA 12.8 y torchaudio fijados, Demucs, faster-whisper con `av` 18.1.1 compatible, mutagen y pytest).
 4. Ejecuta un chequeo de `torch.cuda.is_available()` y avisa en español si solo hay CPU.
 
 La primera ejecución real descarga los modelos de Whisper (`large-v3`, ~3 GB) y Demucs; se guardan en caché local y luego funciona sin conexión.
@@ -89,3 +89,50 @@ Si el resultado convence, lanzar por carpetas o de noche (con `--limite` o la bi
 ```powershell
 .\.venv\Scripts\python.exe -m pytest tests -q
 ```
+
+## Resultado de la Fase 0
+
+**Fecha:** 2026-12-19. **Equipo:** Windows, Ryzen 5 5600X, 32 GB RAM, NVIDIA RTX 3070 8 GB (driver 621.47), Python 3.12.10, FFmpeg 9.1, PyTorch 2.11.0+cu128, torchaudio 2.11.0+cu128, Demucs 4.1.0 (`htdemucs`), faster-whisper 1.2.1 (CTranslate2 4.9.4, `large-v3` en `float16` sobre CUDA), `av` 18.1.1, mutagen 1.48.1.
+
+### Ajustes necesarios para que la instalación y la transcripción funcionaran
+
+- `requirements.txt` tenía `--extra-index-url .../cu121` sin fijar versiones: pip resolvía `torch 2.16.0+cpu` desde PyPI porque el índice `cu121` ya no publica versiones recientes para Windows (`torch.cuda.is_available()` daba `False`). Se fijaron `torch==2.11.0+cu128` y `torchaudio==2.11.0+cu128` con el índice `cu128` (el `instalar.ps1` y este README ahora piden CUDA 12.8).
+- `faster-whisper 1.2.1` con `av 19.1.0` fallaba al transcribir (`open() got an unexpected keyword argument 'metadata_errors'`). Se fijó `av==18.1.1`.
+- En Windows, CTranslate2 no encontraba `cublas64_12.dll`/`cublasLt64_12.dll` (que sí vienen dentro de `torch/lib`). `companion/transcribe.py` ahora registra `torch/lib` en `PATH` y con `os.add_dll_directory` antes de cargar `WhisperModel`.
+- Descarga previa única de modelos: `large-v3` (~60 s) y `htdemucs` (~4 s); quedan en caché local. Las 40 pruebas unitarias siguen pasando (`40 passed`).
+
+### Lote de 10 pistas reales
+
+Copias en `%TEMP%\opencode\fase0-letras` (origen en `E:\Musica\Cumbia Peruana`, sin tocar E:). Comando: `.\procesar_letras.cmd "<carpeta>" --limite 10`. Tiempo total **138,6 s** (media ≈ 13,9 s/pista; la primera incluye la carga inicial del modelo). Las 10 terminaron en `hecho`, con alineación por palabra (`word`) y `created_by_companion: true` en `estado.json`.
+
+| # | Pista | Formato | Duración | Tamaño | Tiempo | Líneas | Calidad observada (1.ª pasada) |
+| :-: | :--- | :--- | --: | --: | --: | --: | :--- |
+| 1 | A1 - Buena mujer.flac | FLAC 44,1 kHz/16 | 142,97 s | 16,3 MB | 17,1 s | 13 | Versos y coros reconocibles; huecos largos (00:56–01:49 casi vacío) y algunas frases salen cortadas. |
+| 2 | A1 - Ladrón de amor.mp3 | MP3 44,1 kHz | 189,64 s | 7,4 MB | 15,2 s | 23 | Borrador aprovechable y bastante completo; errores puntuales («Piuga» por «Piura», «Saruvilla»). |
+| 3 | A2 - Hermosa serranita.flac | FLAC 44,1 kHz/16 | 158,78 s | 17,8 MB | 13,2 s | 19 | Estribillo y versos correctos; mezcla presentaciones del grupo («sonido mil»). |
+| 4 | A2 - Lamento chacarero.flac | FLAC 96 kHz/24 | 183,44 s | 67,9 MB | 12,1 s | 12 | Muy disperso: mayoría de anuncios/presentación y huecos amplios; parece tema con mucho instrumental. |
+| 5 | A2 - Las muchachas.flac | FLAC 44,1 kHz/16 | 161,60 s | 19,5 MB | 13,9 s | 23 | Buen resultado; letra casi completa con errores menores («mucasitas»). |
+| 6 | A3 - Llorando se fue.mp3 | MP3 44,1 kHz | 245,84 s | 9,6 MB | 19,0 s | 24 | Buen borrador; algunos pasajes confusos y muletillas inventadas. |
+| 7 | A5 - Muchachita.flac | FLAC 96 kHz/24 | 145,83 s | 55,0 MB | 9,6 s | 4 | Solo captura al locutor; el tema es casi instrumental o el VAD descarta el canto. |
+| 8 | A6 - Fiesta en la selva.wav | WAV 44,1 kHz/16 | 186,02 s | 31,5 MB | 10,4 s | 3 | Igual que la anterior: solo la presentación del tema. |
+| 9 | B1 - Solo a ti.flac | FLAC 96 kHz/24 | 168,31 s | 63,6 MB | 12,8 s | 12 | Incompleto: faltan versos enteros (00:11–00:52); ver diagnóstico. |
+| 10 | B5 - Un amor sin olvido.wav | WAV 44,1 kHz/16 | 200,63 s | 34,0 MB | 14,8 s | 13 | Huecos amplios entre estrofas y tramos finales perdidos. |
+
+Notas de calidad:
+
+- Los `.lrc` son UTF-8 válido, una línea por verso con `[mm:ss.cc]`, tiempos crecientes y dentro de la duración. El mejor material son los MP3 y los FLAC 44,1/16 (borradores con la mayoría de la letra y buenos tiempos, con errores fonéticos propios de la transcripción automática). En los FLAC 96/24 y WAV antiguos de Sonido 2000 la cobertura es claramente irregular y varios `.lrc` sirven solo como esqueleto.
+- **Causa técnica principal de las letras incompletas:** `vad_filter=True` de `faster-whisper` (Silero VAD está pensado para habla y descarta canto con música). Diagnóstico sobre la voz separada por Demucs: en *Solo a ti* el VAD devolvió 7 segmentos frente a 24 sin VAD (desaparecía el tramo cantado de 00:26–00:52); en *Muchachita*, 1 frente a 7; en *Fiesta en la selva*, 1 segmento. En temas casi instrumentales (Muchachita, Fiesta en la selva) incluso sin VAD hay pocos segmentos vocales. No se cambió este comportamiento en la Fase 0: antes de lanzar la biblioteca completa conviene desactivar o relajar el VAD y revisar los umbrales de confianza.
+- La transcripción no es 100 % determinista: las pasadas con `--forzar` variaron el número de líneas en algunas pistas (*Buena mujer* 13→17, *Llorando se fue* 24→38, *Las muchachas* 23→29, *Solo a ti* 12→17).
+- En un intento previo con otros candidatos (2 MP3 de *Agrupación 2000*, 1 FLAC de *Mensaje de Amor* y 1 WAV de *Fiesta en la Selva*) la regla de letra incrustada funcionó sobre archivos reales: las 4 pistas se reportaron `omitido_letra` porque traían `USLT` o `lyrics` en sus etiquetas. Se sustituyeron por pistas sin letra para probar el procesamiento completo.
+- **Integridad:** el SHA-256 de las 10 copias (322,6 MB) es idéntico antes y después de todas las pasadas y coincide con el de los originales en E:. Tras cada pista, `%TEMP%\lyrics-companion-work` quedó sin subcarpetas ni archivos temporales (solo persiste la carpeta contenedora vacía).
+- **Compatibilidad con KumbiaTag:** la app no se pudo abrir en modo gráfico en esta sesión; la compatibilidad de contenido se comprobó con el parser real `parseLrc` de `src/services/lyricsService.ts` en una prueba temporal de Vitest: los 9 `.lrc` propios se leen como `synced: true` y con el mismo número de líneas que el archivo. El parser Rust `parse_lrc` usa la misma expresión para `[mm:ss.cc]`. Queda pendiente la comprobación visual en el Estudio de Calibración (modo *Ajuste fino*).
+
+### Reanudación y protección
+
+- **Reanudación:** repetir el mismo comando (`--limite 10`) terminó en 0,21 s, reportó las 10 como `hecho` (estado guardado, sin reprocesar) y no cambió la fecha ni el hash de ningún `.lrc`.
+- **`--forzar --limite 2`:** reprocesó solo las 2 primeras (*Buena mujer* y *Ladrón de amor*) en 41,45 s (21,9 s + 18,9 s, incluida la carga del modelo); solo esos 2 `.lrc` cambiaron de fecha y los otros 8 quedaron intactos.
+- **`.lrc` ajeno:** en la pista 10 (*B5 - Un amor sin olvido.wav*) se simuló un `.lrc` externo preexistente (sin entrada en `estado.json`) con el contenido `[00:01.00]LETRA AJENA DE PRUEBA`. Al ejecutar `--forzar --limite 10`, la pista se reportó `omitido_lrc` (`Resumen: 10 pista(s) — hecho: 9, omitido_lrc: 1`, 154,47 s) y el archivo ajeno quedó intacto (mismo SHA-256 y misma fecha). Nota: la propiedad se guarda solo en `estado.json`; si se reemplaza a mano un `.lrc` que ya generó el compañero sin borrar su estado, `--forzar` lo considera propio y lo sobrescribe.
+
+### Conclusión
+
+La instalación, el pipeline, la integridad del audio, el estado reanudable, la protección de `.lrc` ajenos y la compatibilidad de formato con KumbiaTag quedan verificados en esta máquina. La calidad del borrador es aprovechable en MP3 y FLAC 44,1/16, pero **no es suficiente todavía para lanzar la biblioteca completa**: en varias pistas antiguas FLAC 96/24 y WAV faltan secciones cantadas, principalmente por el filtro VAD de Whisper. A ~14 s/pista, las 6.865 pistas tardarían ≈ 27 h en este equipo; conviene corregir el filtrado y repetir una muestra antes del lote masivo.
