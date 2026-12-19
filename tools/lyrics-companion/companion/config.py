@@ -22,6 +22,20 @@ AUDIO_EXTENSIONS: set[str] = {
 
 DEFAULT_MODEL = "large-v3"
 
+# VAD de Silero: relajado por defecto porque el ajuste de habla descarta canto.
+VAD_ENABLED = True
+VAD_PARAMETERS: dict[str, float | int] | None = {
+    "threshold": 0.3,
+    "min_silence_duration_ms": 500,
+}
+
+# Tiempos máximos de los subprocesos pesados (segundos).
+FFMPEG_TIMEOUT_SECONDS = 600
+DEMUCS_TIMEOUT_SECONDS = 3600
+
+# Aborta el lote si Demucs falla en esta cantidad seguida de pistas procesadas.
+MAX_CONSECUTIVE_SEPARATION_FAILURES = 3
+
 DOMAIN_PROMPT = (
     "Letra de cumbia peruana y chicha en español. Vocabulario frecuente: "
     "cumbia, chicha, selva, huayno, guitarra, acordeón, bailar, corazón, amor, "

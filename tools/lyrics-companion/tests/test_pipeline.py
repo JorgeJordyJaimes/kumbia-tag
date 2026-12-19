@@ -139,8 +139,9 @@ def test_transcribe_por_defecto_usa_transcriber_del_modelo(tmp_path, monkeypatch
     store = EstadoStore(tmp_path / "estado.json")
     seen = {}
     class FakeTranscriber:
-        def __init__(self, model_name):
+        def __init__(self, model_name, **kwargs):
             seen["model"] = model_name
+            seen["kwargs"] = kwargs
         def transcribe(self, wav):
             seen["wav"] = wav
             return [Segment("ok", 0.0, 1.0)]
@@ -149,6 +150,25 @@ def test_transcribe_por_defecto_usa_transcriber_del_modelo(tmp_path, monkeypatch
                                  decode=fake_decode, separate=fake_separate)
     assert res.status == STATUS_HECHO
     assert seen["model"] == "medium"
+    assert seen["kwargs"]["vad"] is True
+    store.close()
+
+
+def test_transcribe_por_defecto_respeta_sin_vad(tmp_path, monkeypatch):
+    audio = touch(tmp_path / "a.mp3")
+    store = EstadoStore(tmp_path / "estado.json")
+    seen = {}
+    class FakeTranscriber:
+        def __init__(self, model_name, **kwargs):
+            seen["kwargs"] = kwargs
+        def transcribe(self, wav):
+            return [Segment("ok", 0.0, 1.0)]
+    monkeypatch.setattr(pipeline, "Transcriber", FakeTranscriber)
+    res = pipeline.process_track(audio, store, pipeline.Options(separar=False, vad=False),
+                                 decode=fake_decode, separate=fake_separate)
+    assert res.status == STATUS_HECHO
+    assert seen["kwargs"]["vad"] is False
+    store.close()
 
 
 def test_temporal_bajo_carpeta_de_trabajo(tmp_path, monkeypatch):
@@ -169,3 +189,159 @@ def test_temporal_bajo_carpeta_de_trabajo(tmp_path, monkeypatch):
     assert captured["prefix"] == "kt-letras-"
     assert root.exists()
     assert not work.exists()
+
+
+def test_retag_con_lrc_propio_no_pierde_propiedad_y_forzar_procesa(tmp_path):
+    audio = touch(tmp_path / "a.mp3")
+    lrc = audio.with_suffix(".lrc")
+    store = EstadoStore(tmp_path / "estado.json")
+    segs = [Segment("Hola", 1.0, 2.0)]
+    first = pipeline.process_track(audio, store, pipeline.Options(separar=False), decode=fake_decode,
+                                   separate=fake_separate, transcribe=lambda wav: segs)
+    assert first.status == STATUS_HECHO and lrc.exists()
+    # simula guardar de nuevo el tag en KumbiaTag: cambia tamaño y mtime del audio
+    audio.write_bytes(b"audio-retagueado-con-etiquetas-nuevas-mas-grande")
+    assert store.get(audio) is None
+    plain = pipeline.process_track(audio, store, pipeline.Options(separar=False), decode=fake_decode,
+                                   separate=fake_separate, transcribe=lambda wav: segs)
+    assert plain.status == STATUS_HECHO and plain.processed is False
+    entry = store.get_any(audio)
+    assert entry is not None
+    assert entry.status == STATUS_HECHO
+    assert entry.created_by_companion is True
+    assert lrc.exists()
+    forced = pipeline.process_track(audio, store, pipeline.Options(separar=False, forzar=True),
+                                    decode=fake_decode, separate=fake_separate,
+                                    transcribe=lambda wav: segs)
+    assert forced.status == STATUS_HECHO and forced.processed is True
+    assert store.get(audio).created_by_companion is True
+    store.close()
+
+
+def test_borrador_propio_borrado_plain_omite_y_forzar_procesa(tmp_path):
+    audio = touch(tmp_path / "a.mp3")
+    lrc = audio.with_suffix(".lrc")
+    store = EstadoStore(tmp_path / "estado.json")
+    segs = [Segment("Hola", 1.0, 2.0)]
+    assert pipeline.process_track(audio, store, pipeline.Options(separar=False), decode=fake_decode,
+                                  separate=fake_separate, transcribe=lambda wav: segs).status == STATUS_HECHO
+    lrc.unlink()
+    plain = pipeline.process_track(audio, store, pipeline.Options(separar=False), decode=fake_decode,
+                                   separate=fake_separate, transcribe=lambda wav: segs)
+    assert plain.status == STATUS_HECHO and plain.processed is False
+    assert not lrc.exists()
+    entry = store.get(audio)
+    assert entry.status == STATUS_HECHO and entry.created_by_companion is True
+    forced = pipeline.process_track(audio, store, pipeline.Options(separar=False, forzar=True),
+                                    decode=fake_decode, separate=fake_separate,
+                                    transcribe=lambda wav: segs)
+    assert forced.status == STATUS_HECHO and forced.processed is True
+    assert lrc.exists()
+    store.close()
+
+
+def test_fallo_separacion_se_registra_en_result_y_estado(tmp_path):
+    from companion.audio_prep import AudioPrepError
+    audio = touch(tmp_path / "a.mp3")
+    store = EstadoStore(tmp_path / "estado.json")
+    def sep_roto(src, work):
+        raise AudioPrepError("Demucs falló al separar: CUDA out of memory")
+    res = pipeline.process_track(audio, store, pipeline.Options(separar=True),
+                                 decode=fake_decode, separate=sep_roto,
+                                 transcribe=lambda wav: [Segment("ok", 0.0, 1.0)])
+    assert res.status == STATUS_HECHO
+    assert res.separation_failed is True
+    assert res.message and "separación fallida" in res.message
+    assert "CUDA out of memory" in res.message
+    entry = store.get(audio)
+    assert entry.message == res.message
+    assert entry.created_by_companion is True
+    assert audio.with_suffix(".lrc").exists()
+    store.close()
+
+
+def test_fallo_separacion_tambien_se_registra_sin_voz(tmp_path):
+    from companion.audio_prep import AudioPrepError
+    audio = touch(tmp_path / "a.mp3")
+    store = EstadoStore(tmp_path / "estado.json")
+    def sep_roto(src, work):
+        raise AudioPrepError("Demucs falló")
+    res = pipeline.process_track(audio, store, pipeline.Options(separar=True),
+                                 decode=fake_decode, separate=sep_roto,
+                                 transcribe=lambda wav: [])
+    assert res.status == STATUS_SIN_VOZ
+    assert res.separation_failed is True and "Demucs falló" in res.message
+    assert store.get(audio).message == res.message
+    store.close()
+
+
+def test_lote_aborta_si_las_primeras_3_pistas_fallan_separacion(tmp_path):
+    import pytest
+    from companion.audio_prep import AudioPrepError
+    for name in ("a.mp3", "b.mp3", "c.mp3", "d.mp3"):
+        touch(tmp_path / name)
+    store = EstadoStore(tmp_path / "estado.json")
+    def sep_roto(src, work):
+        raise AudioPrepError("Demucs falló")
+    with pytest.raises(pipeline.BatchAbortError) as exc:
+        pipeline.run_batch(tmp_path, store, pipeline.Options(separar=True),
+                           decode=fake_decode, separate=sep_roto,
+                           transcribe=lambda wav: [Segment("ok", 0.0, 1.0)])
+    assert "3 pistas seguidas" in str(exc.value)
+    assert not (tmp_path / "d.lrc").exists()
+    entries = store.entries()
+    assert len(entries) == 3
+    assert all(e.message and "separación fallida" in e.message for e in entries.values())
+    store.close()
+
+
+def test_lote_no_aborta_si_fallo_separacion_es_aislado(tmp_path):
+    from companion.audio_prep import AudioPrepError
+    for name in ("a.mp3", "b.mp3", "c.mp3", "d.mp3"):
+        touch(tmp_path / name)
+    store = EstadoStore(tmp_path / "estado.json")
+    calls = {"n": 0}
+    def sep_que_falla_una(src, work):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise AudioPrepError("fallo puntual")
+        return fake_separate(src, work)
+    rep = pipeline.run_batch(tmp_path, store, pipeline.Options(separar=True),
+                             decode=fake_decode, separate=sep_que_falla_una,
+                             transcribe=lambda wav: [Segment("ok", 0.0, 1.0)])
+    assert len(rep.results) == 4
+    assert rep.results[0].separation_failed is True
+    assert rep.results[1].separation_failed is False
+    assert rep.separation_failures() == 1
+    store.close()
+
+
+def test_lote_sin_separar_no_aborta_por_demucs(tmp_path):
+    from companion.audio_prep import AudioPrepError
+    for name in ("a.mp3", "b.mp3", "c.mp3"):
+        touch(tmp_path / name)
+    store = EstadoStore(tmp_path / "estado.json")
+    def sep_roto(src, work):
+        raise AudioPrepError("Demucs falló")
+    rep = pipeline.run_batch(tmp_path, store, pipeline.Options(separar=False),
+                             decode=fake_decode, separate=sep_roto,
+                             transcribe=lambda wav: [Segment("ok", 0.0, 1.0)])
+    assert len(rep.results) == 3
+    assert rep.separation_failures() == 0
+    store.close()
+
+
+def test_run_batch_pasa_vad_del_options_al_transcriber(tmp_path, monkeypatch):
+    touch(tmp_path / "a.mp3")
+    store = EstadoStore(tmp_path / "estado.json")
+    seen = {}
+    class FakeTranscriber:
+        def __init__(self, model_name, **kwargs):
+            seen["vad"] = kwargs.get("vad")
+        def transcribe(self, wav):
+            return [Segment("ok", 0.0, 1.0)]
+    monkeypatch.setattr(pipeline, "Transcriber", FakeTranscriber)
+    pipeline.run_batch(tmp_path, store, pipeline.Options(separar=False, vad=False),
+                       decode=fake_decode, separate=fake_separate)
+    assert seen["vad"] is False
+    store.close()

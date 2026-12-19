@@ -77,10 +77,15 @@ class Transcriber:
         model_name: str = config.DEFAULT_MODEL,
         device: str = "cuda",
         compute_type: str = "float16",
+        *,
+        vad: bool = config.VAD_ENABLED,
+        vad_parameters: dict[str, Any] | None = None,
     ) -> None:
         self.model_name = model_name
         self.device = device
         self.compute_type = compute_type
+        self.vad = vad
+        self.vad_parameters = vad_parameters
         self._model = None
 
     def _get_model(self) -> Any:
@@ -95,17 +100,26 @@ class Transcriber:
             )
         return self._model
 
-    def transcribe(self, wav_path: Path) -> list[Segment]:
+    def transcribe(self, wav_path: Path, *, vad: bool | None = None) -> list[Segment]:
         model = self._get_model()
-        raw_segments, _info = model.transcribe(
-            str(wav_path),
-            language="es",
-            beam_size=5,
-            vad_filter=True,
-            condition_on_previous_text=False,
-            word_timestamps=True,
-            initial_prompt=config.DOMAIN_PROMPT,
-        )
+        use_vad = self.vad if vad is None else vad
+        kwargs: dict[str, Any] = {
+            "language": "es",
+            "beam_size": 5,
+            "vad_filter": use_vad,
+            "condition_on_previous_text": False,
+            "word_timestamps": True,
+            "initial_prompt": config.DOMAIN_PROMPT,
+        }
+        if use_vad:
+            params = (
+                config.VAD_PARAMETERS
+                if self.vad_parameters is None
+                else self.vad_parameters
+            )
+            if params is not None:
+                kwargs["vad_parameters"] = dict(params)
+        raw_segments, _info = model.transcribe(str(wav_path), **kwargs)
 
         segments: list[Segment] = []
         for raw in raw_segments:

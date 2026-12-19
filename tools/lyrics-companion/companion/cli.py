@@ -5,9 +5,10 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
+from .audio_prep import AudioPrepError
 from . import config
 from .pipeline import Options, run_batch
-from .state import EstadoStore
+from .state import EstadoError, EstadoStore
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -52,6 +53,12 @@ def build_parser() -> argparse.ArgumentParser:
         help=f"Modelo de Whisper a usar (por defecto: {config.DEFAULT_MODEL}).",
     )
     parser.add_argument(
+        "--sin-vad",
+        dest="sin_vad",
+        action="store_true",
+        help="Desactiva el filtro VAD de Whisper (conserva más pasajes cantados).",
+    )
+    parser.add_argument(
         "--solo-listar",
         dest="solo_listar",
         action="store_true",
@@ -68,24 +75,36 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Error: la carpeta no existe o no es un directorio: {carpeta}")
         return 2
 
-    store = EstadoStore(config.state_dir() / "estado.json")
+    try:
+        store = EstadoStore(config.state_dir() / "estado.json")
+    except EstadoError as exc:
+        print(f"Error: {exc}")
+        return 1
     opts = Options(
         separar=not args.sin_separar,
         modelo=args.modelo,
         forzar=args.forzar,
         sobrescribir=args.sobrescribir,
+        vad=not args.sin_vad,
     )
     if args.solo_listar:
         print("Modo solo-listar: no se escribirá ningún archivo ni estado.")
 
-    rep = run_batch(
-        carpeta,
-        store,
-        opts,
-        limit=args.limite,
-        solo_listar=args.solo_listar,
-        progress=print,
-    )
+    try:
+        try:
+            rep = run_batch(
+                carpeta,
+                store,
+                opts,
+                limit=args.limite,
+                solo_listar=args.solo_listar,
+                progress=print,
+            )
+        except AudioPrepError as exc:
+            print(f"Error: {exc}")
+            return 1
+    finally:
+        store.close()
 
     counts = rep.counts()
     total = len(rep.results)
@@ -94,6 +113,12 @@ def main(argv: list[str] | None = None) -> int:
     else:
         detalle = "sin pistas de audio"
     print(f"Resumen: {total} pista(s) — {detalle}")
+    sep_failures = rep.separation_failures()
+    if sep_failures:
+        print(
+            f"Aviso: {sep_failures} pista(s) se transcribieron sin separación "
+            "de voz por fallo de Demucs."
+        )
     return 0
 
 

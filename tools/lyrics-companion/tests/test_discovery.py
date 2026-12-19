@@ -70,3 +70,34 @@ def test_letra_incrustada_gana_a_lrc_ajeno_con_sobrescribir(tmp_path, monkeypatc
     plan = discovery.plan_track(audio, store, force=True, overwrite=True)
     assert plan.action == "skip"
     assert plan.reason == "omitido_letra"
+
+
+def test_lrc_propio_con_audio_retagueado_conserva_propiedad(tmp_path):
+    from companion.discovery import plan_track
+    audio = touch(tmp_path / "tema.mp3")
+    lrc_path_for(audio).write_text("[00:01.00]letra\n", encoding="utf-8")
+    store = EstadoStore(tmp_path / "estado.json")
+    store.set(audio, TrackState(size=audio.stat().st_size,
+                                mtime_ns=audio.stat().st_mtime_ns,
+                                status=STATUS_HECHO, created_by_companion=True))
+    audio.write_bytes(b"audio-guardado-de-nuevo-en-kumbiatag-mas-grande")
+    assert store.get(audio) is None
+    assert plan_track(audio, store, force=False, overwrite=False).action == "skip"
+    assert plan_track(audio, store, force=False, overwrite=False).reason == STATUS_HECHO
+    assert plan_track(audio, store, force=True, overwrite=False).action == "process"
+    assert plan_track(audio, store, force=False, overwrite=True).action == "skip"
+    store.close()
+
+
+def test_borrador_propio_borrado_es_terminal_salvo_forzar(tmp_path):
+    from companion.discovery import plan_track
+    audio = touch(tmp_path / "tema.mp3")
+    store = EstadoStore(tmp_path / "estado.json")
+    store.set(audio, TrackState(size=audio.stat().st_size,
+                                mtime_ns=audio.stat().st_mtime_ns,
+                                status=STATUS_HECHO, created_by_companion=True))
+    assert not lrc_path_for(audio).exists()
+    plan = plan_track(audio, store, force=False, overwrite=False)
+    assert plan.action == "skip" and plan.reason == STATUS_HECHO
+    assert plan_track(audio, store, force=True, overwrite=False).action == "process"
+    store.close()

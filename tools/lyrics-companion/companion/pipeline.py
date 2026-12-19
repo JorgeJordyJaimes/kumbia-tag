@@ -9,7 +9,12 @@ from pathlib import Path
 from typing import Callable
 
 from .audio_prep import AudioPrepError, decode_to_wav16k, separate_vocals
-from .config import DEFAULT_MODEL, MIN_WORD_PROBABILITY
+from .config import (
+    DEFAULT_MODEL,
+    MAX_CONSECUTIVE_SEPARATION_FAILURES,
+    MIN_WORD_PROBABILITY,
+    VAD_ENABLED,
+)
 from .discovery import lrc_path_for, plan_track, scan_audio_files
 from .lrc_format import format_lrc, segments_to_lines
 from .state import (
@@ -17,6 +22,7 @@ from .state import (
     TrackState,
     STATUS_ERROR,
     STATUS_HECHO,
+    STATUS_OMITIDO_LRC,
     STATUS_SIN_TEXTO,
     STATUS_SIN_VOZ,
 )
@@ -25,12 +31,17 @@ from .transcribe import Transcriber
 STATUS_PROCESAR = "procesar"
 
 
+class BatchAbortError(AudioPrepError):
+    """Se aborta el lote porque Demucs falla de forma sistemática."""
+
+
 @dataclass(frozen=True)
 class Options:
     separar: bool = True
     modelo: str = DEFAULT_MODEL
     forzar: bool = False
     sobrescribir: bool = False
+    vad: bool = VAD_ENABLED
 
 
 @dataclass(frozen=True)
@@ -39,6 +50,8 @@ class Result:
     status: str
     message: str | None = None
     alignment: str | None = None
+    separation_failed: bool = False
+    processed: bool = True
 
 
 @dataclass
@@ -50,6 +63,9 @@ class Report:
         for result in self.results:
             counts[result.status] = counts.get(result.status, 0) + 1
         return counts
+
+    def separation_failures(self) -> int:
+        return sum(1 for result in self.results if result.separation_failed)
 
 
 def _track_state(
@@ -90,16 +106,23 @@ def process_track(
     )
     if plan.action == "skip":
         if store.get(path) is None:
-            store.set(
-                path,
-                _track_state(path, plan.reason, created_by_companion=False),
-            )
-        return Result(path, plan.reason)
+            previous = store.get_stale(path)
+            owned = bool(previous and previous.created_by_companion)
+            if not (owned and plan.reason == STATUS_OMITIDO_LRC):
+                store.set(
+                    path,
+                    _track_state(
+                        path,
+                        plan.reason,
+                        created_by_companion=owned,
+                    ),
+                )
+        return Result(path, plan.reason, processed=False)
 
     if transcribe is None:
-        transcribe = Transcriber(opts.modelo).transcribe
+        transcribe = Transcriber(opts.modelo, vad=opts.vad).transcribe
 
-    prior = store.get(path)
+    prior = store.get(path) or store.get_stale(path)
     lrc_path = lrc_path_for(path)
     owns_lrc = bool(
         prior and prior.created_by_companion and lrc_path.exists()
@@ -107,13 +130,20 @@ def process_track(
     work_root = Path(tempfile.gettempdir()) / "lyrics-companion-work"
     work_root.mkdir(parents=True, exist_ok=True)
     work = Path(tempfile.mkdtemp(prefix="kt-letras-", dir=work_root))
+    separation_error: str | None = None
     try:
         fuente = path
         if opts.separar:
             try:
                 fuente = separate(path, work)
-            except AudioPrepError:
+            except AudioPrepError as exc:
+                separation_error = str(exc) or type(exc).__name__
                 fuente = path
+        sep_message = (
+            f"separación fallida ({separation_error}); se transcribió sin separar"
+            if separation_error
+            else None
+        )
         wav = decode(fuente, work / "audio16k.wav")
         segments = transcribe(wav)
         useful = [
@@ -134,9 +164,15 @@ def process_track(
                     path,
                     status,
                     created_by_companion=owns_lrc,
+                    message=sep_message,
                 ),
             )
-            return Result(path, status)
+            return Result(
+                path,
+                status,
+                message=sep_message,
+                separation_failed=bool(separation_error),
+            )
         lrc_path.write_text(format_lrc(lines), encoding="utf-8")
         store.set(
             path,
@@ -145,11 +181,20 @@ def process_track(
                 STATUS_HECHO,
                 created_by_companion=True,
                 alignment=alignment,
+                message=sep_message,
             ),
         )
-        return Result(path, STATUS_HECHO, alignment=alignment)
+        return Result(
+            path,
+            STATUS_HECHO,
+            message=sep_message,
+            alignment=alignment,
+            separation_failed=bool(separation_error),
+        )
     except Exception as exc:
         message = str(exc) or type(exc).__name__
+        if separation_error:
+            message = f"separación fallida ({separation_error}); {message}"
         store.set(
             path,
             _track_state(
@@ -159,7 +204,12 @@ def process_track(
                 message=message,
             ),
         )
-        return Result(path, STATUS_ERROR, message=message)
+        return Result(
+            path,
+            STATUS_ERROR,
+            message=message,
+            separation_failed=bool(separation_error),
+        )
     finally:
         shutil.rmtree(work, ignore_errors=True)
 
@@ -183,9 +233,10 @@ def run_batch(
     total = len(files)
 
     if not solo_listar and transcribe is None:
-        transcribe = Transcriber(opts.modelo).transcribe
+        transcribe = Transcriber(opts.modelo, vad=opts.vad).transcribe
 
     results: list[Result] = []
+    consecutive_separation_failures = 0
     for index, path in enumerate(files, start=1):
         if solo_listar:
             plan = plan_track(
@@ -195,7 +246,7 @@ def run_batch(
                 overwrite=opts.sobrescribir,
             )
             status = STATUS_PROCESAR if plan.action == "process" else plan.reason
-            result = Result(path, status)
+            result = Result(path, status, processed=False)
         else:
             result = process_track(
                 path,
@@ -209,4 +260,17 @@ def run_batch(
         if progress is not None:
             detail = f" ({result.message})" if result.message else ""
             progress(f"[{index}/{total}] {path.name}: {result.status}{detail}")
+        if result.processed and opts.separar:
+            if result.separation_failed:
+                consecutive_separation_failures += 1
+                if consecutive_separation_failures >= MAX_CONSECUTIVE_SEPARATION_FAILURES:
+                    raise BatchAbortError(
+                        "Demucs falló al separar la voz en "
+                        f"{consecutive_separation_failures} pistas seguidas "
+                        f"(última: {path.name}); se aborta el lote para no "
+                        "generar borradores sin separar. Revisa Demucs/CUDA "
+                        "o usa --sin-separar."
+                    )
+            else:
+                consecutive_separation_failures = 0
     return Report(results)

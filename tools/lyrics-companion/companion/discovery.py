@@ -133,7 +133,9 @@ def plan_track(
     path = Path(path)
     if has_embedded_lyrics(path):
         return _planned(path, "skip", STATUS_OMITIDO_LETRA)
-    entry = store.get(path)
+    fresh = store.get(path)
+    stale = store.get_stale(path)
+    entry = fresh or stale
     lrc = lrc_path_for(path)
     lrc_exists = lrc.exists()
 
@@ -158,7 +160,12 @@ def plan_track(
                 return _planned(path, "process")
             return _planned(path, "skip", STATUS_OMITIDO_LRC)
         if entry.status == STATUS_HECHO:
-            return _planned(path, "process")
+            # Un borrador propio borrado (p. ej. al vaciar la letra en
+            # KumbiaTag) es terminal en una pasada normal; solo --forzar
+            # lo vuelve a generar.
+            if force:
+                return _planned(path, "process")
+            return _planned(path, "skip", STATUS_HECHO)
         return _planned(path, "process")
 
     return _planned(path, "process")
