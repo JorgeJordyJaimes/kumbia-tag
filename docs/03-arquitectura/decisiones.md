@@ -2,11 +2,11 @@
 
 > **Propósito:** Registrar formalmente las decisiones técnicas, de arquitectura y de diseño de producto tomadas en KumbiaTag, con su contexto, justificación y consecuencias.  
 > **Responde a:** ¿Por qué el sistema está construido así? ¿Qué alternativas se evaluaron y por qué se descartaron? ¿Qué decisiones están vigentes o reemplazadas?  
-> **Fuente principal de:** Registro de decisiones (`DEC-001` a `DEC-067`).  
+> **Fuente principal de:** Registro de decisiones (`DEC-001` a `DEC-068`).  
 > **No contiene (ver):** Arquitectura técnica del sistema → [03-arquitectura/arquitectura.md](./arquitectura.md); Requisitos del producto → [02-requisitos/requisitos.md](../02-requisitos/requisitos.md).  
 > **Depende de:** [03-arquitectura/arquitectura.md](./arquitectura.md).  
 > **Entregar a otra IA para:** Comprender el porqué detrás del código antes de proponer refactorizaciones o cambios estructurales que violen decisiones previas.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-12-15 · **Describe la versión:** v0.9.8
+> **Estado:** VIGENTE · **Última revisión:** 2026-12-19 · **Describe la versión:** v0.9.9
 
 ---
 
@@ -502,6 +502,12 @@
 - **Contexto:** Tras publicar la v0.9.7, los archivos WAV de `E:\Musica\Cumbia Peruana` (guardados el 14/12 con la versión anterior) seguían viéndose en blanco en el Explorador de Windows. Al inspeccionarlos: su chunk `id3 ` traía el **tamaño declarado par (255.096) pero el payload real impar sin byte de relleno**, dejando el `LIST/INFO` posterior desalineado 1 byte para cualquier lector secuencial estricto — de ahí los campos vacíos en Explorer (que lee el INFO) aunque el ID3 fuera legible. El mismo descuadre hacía fallar la reescritura de la v0.9.7 al copiar ese resto (`failed to fill whole buffer`).
 - **Decisión:** El bucle de chunks de `write_wav` valida cada cabecera antes de procesarla (ID imprimible ASCII y tamaño dentro del archivo, con el tamaño total conocido por `metadata`); si no es plausible, **corta la copia ahí** y trata el resto como cola malformada descartable — el `id3` ya se insertó antes de `data` y el `LIST/INFO` se regenera al final, así que no se pierde nada que no se reconstruya. Se conserva todo lo demás (incluidos chunks entre `data` e `id3`, como los `CDif` de estos archivos).
 - **Consecuencias:** Guardar cualquiera de esos WAV desde la app los deja en formato correcto (`fmt → id3 → data → … → LIST/INFO`) y Explorer pasa a mostrar sus metadatos. Verificado sobre una copia real de `B2 - Katerine.wav` de `E:\` (guardado sin error, INFO regenerado, `data` y `CDif` intactos, tamaño RIFF exacto) y con prueba sintética del layout desalineado (`wav_tolera_id3_viejo_desalineado_sin_relleno`). Rust queda en **37 casos**. Versión: **0.9.8**.
+
+### `DEC-068` - CSP Permite `http://asset.localhost`: Reproducción Directa de FLAC/WAV
+- **Fecha:** 2026-12-19 · **Estado:** `CONFIRMADA · IMPLEMENTADO`
+- **Contexto:** En la app instalada los MP3 sonaban casi al instante, pero los FLAC grandes (los 96 kHz/24 bits de 57–96 MB de *Sonido 2000 de Tarapoto → 1987 - Mensaje de Amor*) y los WAV de 25–37 MB tardaban varios segundos. Medición sobre la build instalada con depuración remota: el intento de reproducción por protocolo `asset` fallaba en 12 ms con `MEDIA_ELEMENT_ERROR: Media load rejected by URL safety check` y caía al respaldo: `plugin-fs readFile` rechazaba la ruta (`forbidden path`, sin scope) y finalmente `read_audio_file` leía **el archivo entero por IPC** a memoria y lo convertía en Blob. En desarrollo no se aplica la CSP de producción y el protocolo `asset` funcionaba; por eso allí no se veía. La CSP declaraba `media-src ... https://asset.localhost`, pero en Windows el origen real que genera `convertFileSrc` es `http://asset.localhost` (esquema http): quedaba bloqueado.
+- **Decisión:** Añadir `http://asset.localhost` (además de `https://asset.localhost` y `asset:`) a `media-src` e `img-src` en `tauri.conf.json`. No se toca cookie/CORS ni se relaja nada más: sigue siendo código/estilo propios y solo se permite el esquema de recursos locales de Tauri.
+- **Consecuencias:** El `<audio>` reproduce en streaming directo desde el disco (con rangos) sin leer el archivo completo por IPC. Medido en la build instalada 0.9.9: MP3 169 ms, FLAC 44.1/16 214 ms, FLAC 96/24 de 96 MB 251 ms, WAV 181 ms; los 12 FLAC 96/24 de esa carpeta arrancan en 238–577 ms (≈240 ms en caliente) con una sola llamada a `play()` y sin avisos de respaldo. El respaldo blob/`read_audio_file` se conserva por si el protocolo `asset` no estuviera disponible. Sin cambios de pruebas automáticas (Rust 37; frontend 37 archivos / 286 casos). Versión: **0.9.9**.
 
 ---
 

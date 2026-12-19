@@ -12,6 +12,12 @@
 
 ## [Unreleased]
 
+### ⚡ Reproducción Inmediata de FLAC y WAV en la App Instalada (v0.9.9)
+
+- **Causa:** la CSP de producción solo permitía `https://asset.localhost`; en Windows `convertFileSrc` usa `http://asset.localhost`, así que el audio directo se bloqueaba y la app leía el archivo entero por IPC antes de sonar (rápido en MP3 de 6 MB, lento en FLAC de 57–96 MB y WAV de 30 MB).
+- **Corrección:** se añade `http://asset.localhost` a `media-src`/`img-src`. El audio vuelve a transmitirse directo desde el disco en todos los formatos.
+- **Medido en la build instalada:** MP3 169 ms · FLAC 44.1/16 214 ms · FLAC 96/24 (96 MB) 251 ms · WAV 181 ms; los 12 FLAC de *1987 - Mensaje de Amor* arrancan en 238–577 ms. Detalle en `DEC-068`.
+
 ### 🐛 Guardado WAV Tolerante a Archivos Desalineados (v0.9.8)
 
 - **El caso de `E:\Musica\Cumbia Peruana`:** algunos WAV guardados con versiones anteriores traían el chunk de metadatos sin su byte de relleno (tamaño declarado par, payload impar), dejando el resto del archivo desalineado 1 byte: Windows los mostraba en blanco y guardarlos de nuevo podía fallar.
