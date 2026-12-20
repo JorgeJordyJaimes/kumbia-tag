@@ -1,4 +1,6 @@
-# Compañero de Transcripción de Letras — KumbiaTag
+# Compañero de Transcripción de Letras - KumbiaTag
+
+> ⛔ **DESCARTADO (2026-12-19).** El propietario probó los borradores y decidió no usar esta función: corregir los errores cuesta casi lo mismo que escribir la letra a mano. El código se conserva como referencia histórica; no se mantiene. Los 103 `.lrc` que se generaron en la biblioteca y el estado local fueron eliminados. Ver `DEC-069`.
 
 Herramienta externa (Python/CLI) que recorre una carpeta de música y genera **borradores `.lrc` sincronizados** para las pistas que aún no tienen letra. El propietario los revisa y corrige después en el **Estudio de Calibración** de KumbiaTag.
 

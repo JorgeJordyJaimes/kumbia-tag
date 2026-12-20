@@ -38,7 +38,7 @@
 | **Hoja de ruta, hitos completados y capacidades planificadas** | [`07-gestion/roadmap.md`](./07-gestion/roadmap.md) |
 | **Backlog de recomendaciones de producto y su estado** | [`07-gestion/backlog-producto.md`](./07-gestion/backlog-producto.md) |
 | **Historial cronológico de cambios de la aplicación y documentación** | [`07-gestion/changelog.md`](./07-gestion/changelog.md) |
-| **Compañero externo de letras (borradores `.lrc` con Whisper/Demucs)** | [`../tools/lyrics-companion/README.md`](../tools/lyrics-companion/README.md) · diseño en [`superpowers/specs/2026-12-19-companion-transcripcion-letras-diseno.md`](./superpowers/specs/2026-12-19-companion-transcripcion-letras-diseno.md) |
+| **Compañero externo de letras (descartado; solo referencia)** | [`../tools/lyrics-companion/README.md`](../tools/lyrics-companion/README.md) · diseño en [`superpowers/specs/2026-12-19-companion-transcripcion-letras-diseno.md`](./superpowers/specs/2026-12-19-companion-transcripcion-letras-diseno.md) |
 | **Deuda técnica (`TD`), riesgos (`RIE`) y pendientes (`PEND`)** | [`07-gestion/problemas-conocidos.md`](./07-gestion/problemas-conocidos.md) |
 | **Skills de OpenCode para agentes que trabajan en el proyecto** | [`07-gestion/catalogo-skills.md`](./07-gestion/catalogo-skills.md) |
 | **Reglas vinculantes de interacción del asistente de IA** | [`../AGENTS.md`](../AGENTS.md) |
