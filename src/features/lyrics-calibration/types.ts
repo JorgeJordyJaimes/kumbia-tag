@@ -43,4 +43,8 @@ export interface CalibrationTransport {
   pause(): void;
   seek(time: number): void;
   setRate?(rate: number): void;
+  /** Detiene la reproducción y vuelve al inicio de la pista. */
+  stop?(): void;
+  /** Ajusta el volumen del audio del estudio (0 a 1). */
+  setVolume?(volume: number): void;
 }

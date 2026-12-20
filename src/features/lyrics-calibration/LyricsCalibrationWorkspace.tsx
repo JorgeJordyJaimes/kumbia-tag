@@ -45,6 +45,8 @@ export interface LyricsCalibrationWorkspaceProps {
   duration: number;
   isPlaying: boolean;
   rate: number;
+  /** Volumen del estudio, de 0 a 1. */
+  volume: number;
   isSaving: boolean;
   error: string | null;
   /**
@@ -78,6 +80,7 @@ export function LyricsCalibrationWorkspace({
   duration,
   isPlaying,
   rate,
+  volume,
   isSaving,
   error,
   onSave,
@@ -289,9 +292,24 @@ export function LyricsCalibrationWorkspace({
     } else {
       transport.play();
     }
-  }, [isPlaying, transport]);  const handleSeek = useCallback(
+  }, [isPlaying, transport]);
+
+  /** Detiene la reproducción y devuelve la pista al inicio. */
+  const handleStop = useCallback(() => {
+    transport.stop?.();
+  }, [transport]);
+
+  const handleSeek = useCallback(
     (time: number) => {
       transport.seek(time);
+    },
+    [transport]
+  );
+
+  /** Aplica el volumen en el motor de audio del estudio. */
+  const handleVolumeChange = useCallback(
+    (nextVolume: number) => {
+      transport.setVolume?.(nextVolume);
     },
     [transport]
   );
@@ -685,12 +703,15 @@ export function LyricsCalibrationWorkspace({
               duration={duration}
               isPlaying={isPlaying}
               rate={rate}
+              volume={volume}
               loop={session.playback.loop}
               canStamp={Boolean(activeLine)}
               canStampEnd={Boolean(activeLine)}
               onTogglePlay={handlePlayPause}
+              onStop={handleStop}
               onSeek={handleSeek}
               onRateChange={handleRateChange}
+              onVolumeChange={handleVolumeChange}
               onLoopChange={handleLoopChange}
               onStampStart={stampStartAndAdvance}
               onStampEnd={stampEndAndAdvance}

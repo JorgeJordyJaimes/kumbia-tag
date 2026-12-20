@@ -1,5 +1,5 @@
-import { useEffect } from "react";
-import { Flag, Pause, Play, Repeat, Tag } from "lucide-react";
+import { useEffect, useRef } from "react";
+import { Flag, Pause, Play, Repeat, Square, Tag, Volume2, VolumeX } from "lucide-react";
 import { formatCalibrationTimestamp } from "./calibrationUtils";
 import { SECTION_TITLE } from "./calibrationStyles";
 import type { CalibrationPlaybackState, CalibrationTransport } from "./types";
@@ -23,14 +23,18 @@ export interface CalibrationTransportPanelProps {
   duration: number;
   isPlaying: boolean;
   rate: number;
+  /** Volumen del estudio, de 0 a 1. */
+  volume: number;
   loop: CalibrationLoopRange;
   /** `false` cuando no hay verso activo que marcar. */
   canStamp: boolean;
   /** `false` cuando no hay verso activo al que marcar el final. */
   canStampEnd: boolean;
   onTogglePlay: () => void;
+  onStop: () => void;
   onSeek: (time: number) => void;
   onRateChange: (rate: number) => void;
+  onVolumeChange: (volume: number) => void;
   onLoopChange: (loop: CalibrationLoopRange) => void;
   onStampStart: () => void;
   onStampEnd: () => void;
@@ -50,16 +54,23 @@ export function CalibrationTransportPanel({
   duration,
   isPlaying,
   rate,
+  volume,
   loop,
   canStamp,
   canStampEnd,
   onTogglePlay,
+  onStop,
   onSeek,
   onRateChange,
+  onVolumeChange,
   onLoopChange,
   onStampStart,
   onStampEnd,
 }: CalibrationTransportPanelProps) {
+  /** Último volumen audible para que el botón de silencio lo restaure. */
+  const lastAudibleVolumeRef = useRef(volume > 0 ? volume : 1);
+  if (volume > 0) lastAudibleVolumeRef.current = volume;
+
   useEffect(() => {
     if (!loop) return;
     // El cierre se compara con el tiempo vivo del motor; `currentTime` solo
@@ -69,6 +80,13 @@ export function CalibrationTransportPanel({
 
   const max = duration > 0 ? duration : 0;
   const sliderValue = Math.min(Math.max(currentTime, 0), max || 0);
+  const muted = volume <= 0.001;
+  const volumePercent = Math.round((muted ? 0 : volume) * 100);
+
+  /** Silencia el estudio o restaura el último volumen audible. */
+  const handleToggleMute = () => {
+    onVolumeChange(muted ? lastAudibleVolumeRef.current : 0);
+  };
 
   /** Crea un bucle de 4 s (o lo quita si ya existe) alrededor del tiempo actual. */
   const handleToggleLoop = () => {
@@ -105,20 +123,33 @@ export function CalibrationTransportPanel({
         </span>
       </div>
 
-      <div className="flex items-center gap-3">
-        <button
-          type="button"
-          onClick={onTogglePlay}
-          aria-label={isPlaying ? "Pausar" : "Reproducir"}
-          title={isPlaying ? "Pausar (Espacio)" : "Reproducir (Espacio)"}
-          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-emerald-950 shadow-emerald-glow transition hover:bg-emerald-400 active:scale-95"
-        >
-          {isPlaying ? (
-            <Pause className="h-5 w-5" aria-hidden="true" />
-          ) : (
-            <Play className="ml-0.5 h-5 w-5" aria-hidden="true" />
-          )}
-        </button>
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onTogglePlay}
+            aria-label={isPlaying ? "Pausar" : "Reproducir"}
+            title={isPlaying ? "Pausar (Espacio)" : "Reproducir (Espacio)"}
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-emerald-950 shadow-emerald-glow transition hover:bg-emerald-400 active:scale-95"
+          >
+            {isPlaying ? (
+              <Pause className="h-5 w-5" aria-hidden="true" />
+            ) : (
+              <Play className="ml-0.5 h-5 w-5" aria-hidden="true" />
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={onStop}
+            disabled={max <= 0}
+            aria-label="Detener"
+            title="Detener y volver al inicio"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 transition hover:border-red-500/50 hover:bg-red-500/10 hover:text-red-600 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-slate-300 dark:hover:border-red-400/50 dark:hover:text-red-300"
+          >
+            <Square className="h-4 w-4 fill-current" aria-hidden="true" />
+          </button>
+        </div>
 
         <div className="min-w-0">
           <p className="font-mono text-lg leading-tight tabular-nums text-slate-900 dark:text-slate-100">
@@ -127,6 +158,41 @@ export function CalibrationTransportPanel({
           <p className="font-mono text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
             de {formatCalibrationTimestamp(max)}
           </p>
+        </div>
+
+        <div
+          role="group"
+          aria-label="Volumen del estudio"
+          className="ml-auto flex items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-2 py-1 dark:border-white/[0.08] dark:bg-white/[0.02]"
+        >
+          <button
+            type="button"
+            onClick={handleToggleMute}
+            aria-label={muted ? "Activar sonido" : "Silenciar"}
+            aria-pressed={muted}
+            title={muted ? "Activar sonido" : "Silenciar"}
+            className="shrink-0 p-0.5 text-slate-500 transition hover:text-slate-800 dark:text-slate-400 dark:hover:text-emerald-300"
+          >
+            {muted ? (
+              <VolumeX className="h-4 w-4 text-red-500" aria-hidden="true" />
+            ) : (
+              <Volume2 className="h-4 w-4" aria-hidden="true" />
+            )}
+          </button>
+          <input
+            type="range"
+            min={0}
+            max={1}
+            step={0.01}
+            value={muted ? 0 : volume}
+            onChange={(event) => onVolumeChange(Number.parseFloat(event.target.value))}
+            aria-label="Volumen del estudio"
+            title={`Volumen: ${volumePercent}%`}
+            className="h-1.5 w-16 cursor-pointer accent-emerald-500 sm:w-20"
+          />
+          <span className="w-8 shrink-0 text-right font-mono text-[10px] tabular-nums text-slate-500 dark:text-slate-400">
+            {volumePercent}%
+          </span>
         </div>
       </div>
 

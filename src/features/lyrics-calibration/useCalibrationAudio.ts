@@ -11,6 +11,7 @@ interface CalibrationAudioState {
   duration: number;
   isPlaying: boolean;
   rate: number;
+  volume: number;
   error: string | null;
 }
 
@@ -22,6 +23,7 @@ const INITIAL_STATE: CalibrationAudioState = {
   duration: 0,
   isPlaying: false,
   rate: 1,
+  volume: 1,
   error: null,
 };
 
@@ -45,6 +47,7 @@ export function useCalibrationAudio(path: string | null): {
   duration: number;
   isPlaying: boolean;
   rate: number;
+  volume: number;
   error: string | null;
 } {
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -85,6 +88,25 @@ export function useCalibrationAudio(path: string | null): {
     },
     [update]
   );
+
+  const setVolume = useCallback(
+    (volume: number) => {
+      const next = Math.min(1, Math.max(0, Number.isFinite(volume) ? volume : 1));
+      const audio = audioRef.current;
+      if (audio) audio.volume = next;
+      update({ volume: next });
+    },
+    [update]
+  );
+
+  /** Detiene la pista y la devuelve al inicio, conservando velocidad y volumen. */
+  const stop = useCallback(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    audio.pause();
+    audio.currentTime = 0;
+    update({ isPlaying: false, currentTime: 0 });
+  }, [update]);
 
   const play = useCallback(() => {
     const audio = audioRef.current;
@@ -127,6 +149,7 @@ export function useCalibrationAudio(path: string | null): {
   useEffect(() => {
     const audio = new Audio();
     audio.preload = "auto";
+    audio.volume = stateRef.current.volume;
     audioRef.current = audio;
     disposedRef.current = false;
 
@@ -221,8 +244,10 @@ export function useCalibrationAudio(path: string | null): {
       pause,
       seek,
       setRate,
+      stop,
+      setVolume,
     }),
-    [play, pause, seek, setRate]
+    [play, pause, seek, setRate, stop, setVolume]
   );
 
   return {
@@ -231,6 +256,7 @@ export function useCalibrationAudio(path: string | null): {
     duration: state.duration,
     isPlaying: state.isPlaying,
     rate: state.rate,
+    volume: state.volume,
     error: state.error,
   };
 }

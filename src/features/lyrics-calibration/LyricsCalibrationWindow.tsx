@@ -37,7 +37,7 @@ export function LyricsCalibrationWindow() {
   const restoredRef = useRef(false);
   const restoredPathRef = useRef<string | null>(null);
 
-  const { transport, currentTime, duration, isPlaying, rate, error: audioError } =
+  const { transport, currentTime, duration, isPlaying, rate, volume, error: audioError } =
     useCalibrationAudio(session?.track.path ?? null);
 
   // Sesión inicial entregada por la ventana principal.
@@ -217,6 +217,7 @@ export function LyricsCalibrationWindow() {
       duration={duration}
       isPlaying={isPlaying}
       rate={rate}
+      volume={volume}
       isSaving={isSaving}
       error={error ?? audioError}
       onSave={handleSave}

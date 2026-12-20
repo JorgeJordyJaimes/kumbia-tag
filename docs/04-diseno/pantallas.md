@@ -242,7 +242,9 @@ Cada fila muestra, de izquierda a derecha:
 - **Título y acento:** `TRANSPORTE` y `BUCLE A-B` usan el lima de sección (`lime-700`/`lime-300`). El botón de bucle se tiñe de lima cuando está activo.
 - **Posición:** ocupa la parte superior de la columna derecha; debajo queda `VERSO ACTIVO` y, a continuación, `TIMESTAMPS`.
 - **Play/Pausa (`Espacio`):** botón circular esmeralda de 48×48 px.
+- **Detener:** botón circular de 40×40 px con icono cuadrado, a la derecha de Play/Pausa. Pausa la pista y la devuelve al inicio (`00:00.00`), conservando velocidad, volumen y bucle; queda deshabilitado mientras no hay audio cargado.
 - **Tiempo:** `MM:SS.cc` actual y duración total.
+- **Volumen:** grupo a la derecha de la fila de reproducción con botón de silencio (`Volume2`/`VolumeX`, que restaura el último volumen audible), deslizador de 0 a 100 % en pasos del 1 % y porcentaje actual. Afecta solo al `HTMLAudioElement` del estudio (el reproductor principal no cambia) y se conserva al navegar entre pistas de la sesión.
 - **Barra de búsqueda (seek):** rango de 0 a la duración con paso de 10 ms.
 - **Velocidad:** `0.5×`, `0.75×`, `1×`, `1.25×` y `1.5×`; la activa se resalta en esmeralda. Es una preferencia de la sesión, no cambia la velocidad del reproductor principal.
 - **Bucle A-B:** el botón del panel activa un tramo de 4 s desde el tiempo actual (o lo quita si ya existe); la tecla `L` crea el tramo desde el verso activo hasta el siguiente verso con tiempo (o 4 s de respaldo). `Fijar A`, `Fijar B` y `Limpiar` ajustan el rango. Muestra `A MM:SS.cc → B MM:SS.cc` o `Sin bucle`. El transporte vuelve a A al llegar a B.

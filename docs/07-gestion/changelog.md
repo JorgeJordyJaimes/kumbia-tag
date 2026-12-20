@@ -12,6 +12,10 @@
 
 ## [Unreleased]
 
+### 🎚️ Volumen y Detener en el Estudio de Calibración
+
+- **Transporte del estudio (`CalibrationTransport.tsx`, `useCalibrationAudio.ts`):** se añade un botón **Detener** que pausa y vuelve al inicio de la pista, y un control de **Volumen** (silencio/restaurar, deslizador 0–100 % y porcentaje) sobre el `HTMLAudioElement` propio del estudio. Aplica igual en la vista integrada y en la ventana independiente. Documentado en `pantallas.md` §7.5.
+
 ### 🎤 Compañero de Transcripción de Letras (borradores `.lrc`)
 
 - **Nueva herramienta externa en `tools/lyrics-companion/`:** CLI en Python (`procesar_letras.cmd`) que recorre carpetas de música y genera borradores `.lrc` sincronizados con Demucs + `faster-whisper` en español (vocabulario de cumbia peruana) y GPU CUDA. No toca nunca el audio ni sus tags.

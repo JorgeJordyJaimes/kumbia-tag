@@ -39,7 +39,7 @@ export function LyricsCalibrationHost() {
   const savingRef = useRef(false);
   const openingWindowRef = useRef(false);
 
-  const { transport, currentTime, duration, isPlaying, rate, error: audioError } =
+  const { transport, currentTime, duration, isPlaying, rate, volume, error: audioError } =
     useCalibrationAudio(session?.track.path ?? null);
 
   useEffect(() => {
@@ -171,6 +171,7 @@ export function LyricsCalibrationHost() {
       duration={duration}
       isPlaying={isPlaying}
       rate={rate}
+      volume={volume}
       isSaving={isSaving}
       error={error ?? audioError}
       onSave={handleSave}
