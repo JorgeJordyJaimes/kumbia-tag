@@ -10,7 +10,10 @@ export default defineConfig({
   server: {
     port: 1420,
     strictPort: true,
-    host: host || false,
+    // En desarrollo local se usa 127.0.0.1 en lugar de `localhost` para no
+    // compartir la cookie jar de `localhost` (común a todos los puertos y
+    // otros proyectos), que puede desbordar las cabeceras HTTP (431).
+    host: host || "127.0.0.1",
     hmr: host
       ? {
           protocol: "ws",

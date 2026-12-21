@@ -65,8 +65,10 @@ npm run tauri dev
 Útil para ajustar estilos visuales o maquetación rápida sin compilar Rust:
 ```powershell
 npm run dev
-# Acceder en: http://localhost:1420
+# Acceder en: http://127.0.0.1:1420
 ```
+
+> Se usa `127.0.0.1` en lugar de `localhost` (también en `devUrl` de Tauri) para aislar la cookie jar del servidor Vite: las cookies de `localhost` se comparten entre todos los puertos y proyectos y pueden superar el límite de cabeceras de Node (error 431 `HPE_HEADER_OVERFLOW`). Si aparece un 431, limpia las cookies de `localhost` del navegador que haya hecho la petición.
 
 ### 2.4. Verificación de Compilación y Pruebas
 Comandos mandatorios antes de realizar cualquier commit:

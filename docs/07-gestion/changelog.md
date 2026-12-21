@@ -12,6 +12,10 @@
 
 ## [Unreleased]
 
+### 🛠️ Desarrollo: Vite Aislado en `127.0.0.1` para Evitar el Error 431
+
+- **Servidor de desarrollo (`vite.config.ts`, `tauri.conf.json`):** Vite escucha y Tauri carga `http://127.0.0.1:1420` en lugar de `http://localhost:1420`. Así el dev server no recibe la cookie jar compartida de `localhost` (común a todos los puertos/proyectos), que podía superar el límite de cabeceras de Node y devolver `431 Request Header Fields Too Large` / `HPE_HEADER_OVERFLOW`. No afecta a la build ni a la app instalada.
+
 ### 🔎 Coincidencias de Letras Atómicas por Canción en el Explorador
 
 - **Sustitución del detector global (`lyricMatching.ts`, `useLyricReferenceMatches.ts`, `LyricMatchesView`):** la subpestaña `Versiones (Letras)` ya no agrupa toda la biblioteca en conglomerados globales. Ahora compara la letra de una sola canción de referencia (pista activa del reproductor o, sin ella, selección única del Editor) contra el resto de pistas con letra, con umbral del 45 % de palabras clave y orden por similitud. Sin referencia válida no se ejecuta búsqueda; si la referencia no tiene letra se avisa y se ofrece abrirla en el Editor. Carga las letras bajo demanda en lotes de 16 con caché en memoria y ofrece búsqueda de filtrado y **Editar en Lote**. Detalle en `DEC-072`.
