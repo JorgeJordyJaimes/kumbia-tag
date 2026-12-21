@@ -24,6 +24,11 @@ const CoverArtImageComponent: React.FC<CoverArtImageProps> = ({
     if (track.has_cover && track.path) return getCachedCoverThumbSync(track.path);
     return null;
   });
+  const [failedCoverUrl, setFailedCoverUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    setFailedCoverUrl(null);
+  }, [track?.path]);
 
   useEffect(() => {
     // 1. Si no hay track o no tiene carátula ni en base64 ni incrustada: resetear inmediatamente a null
@@ -62,7 +67,7 @@ const CoverArtImageComponent: React.FC<CoverArtImageProps> = ({
     };
   }, [track?.path, track?.has_cover, track?.cover_base64]);
 
-  if (coverUrl) {
+  if (coverUrl && coverUrl !== failedCoverUrl) {
     const src = coverUrl.startsWith("data:")
       ? coverUrl
       : `data:image/jpeg;base64,${coverUrl}`;
@@ -73,6 +78,7 @@ const CoverArtImageComponent: React.FC<CoverArtImageProps> = ({
         className={className || "w-full h-full object-cover rounded-lg shadow-md"}
         loading="lazy"
         decoding="async"
+        onError={() => setFailedCoverUrl(coverUrl)}
       />
     );
   }

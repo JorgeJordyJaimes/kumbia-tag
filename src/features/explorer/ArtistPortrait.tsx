@@ -1,8 +1,8 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Camera, Maximize2, X } from "lucide-react";
 import type { AudioMetadata } from "../../types";
-import { CoverArtImage } from "./CoverArtImage";
 import { ImagePreviewModal } from "./ImagePreviewModal";
+import { EntityMonogram } from "./EntityMonogram";
 import { getCachedCoverSync, getTrackCoverBase64 } from "../../services/coverCache";
 import { optimizeArtistPortrait } from "../../services/imageOptimizer";
 import {
@@ -26,24 +26,21 @@ interface ArtistPortraitProps {
   interactive?: boolean;
   /** Tipo de entidad para buscar la imagen precargada (sello, artista…). */
   imageType?: EntityImageType;
-}
-
-function initialsFrom(name: string): string {
-  return (
-    name
-      .split(" ")
-      .map((word) => word[0])
-      .filter(Boolean)
-      .slice(0, 2)
-      .join("")
-      .toUpperCase() || "♪"
-  );
+  /**
+   * Muestra la portada de `fallbackTrack` cuando no hay foto de entidad.
+   * Solo para álbumes; cantantes, grupos y sellos caen a su monograma.
+   */
+  allowCoverFallback?: boolean;
+  /** Tamaño de las iniciales cuando se muestra el monograma. */
+  monogramTextClassName?: string;
 }
 
 /**
- * Retrato del artista o grupo para la cabecera del Explorador.
- * Se guarda como WebP de 512 px en `AppData`; no modifica el audio ni sus tags.
- * Si no hay retrato, muestra la portada del primer disco como respaldo.
+ * Retrato de la entidad para la cabecera y las tarjetas del Explorador.
+ *
+ * Prioridad: foto subida por el usuario (WebP de 512 px en `AppData/artists`)
+ * → imagen precargada del lote → portada del disco (solo álbumes) → monograma
+ * de iniciales. Nunca se escribe en el audio ni en sus tags.
  */
 export const ArtistPortrait: React.FC<ArtistPortraitProps> = ({
   artistKey,
@@ -51,6 +48,8 @@ export const ArtistPortrait: React.FC<ArtistPortraitProps> = ({
   isLaptop,
   interactive = true,
   imageType,
+  allowCoverFallback = false,
+  monogramTextClassName = "text-lg",
 }) => {
   // La foto subida se guarda separada por tipo de entidad (vocalista ≠ grupo).
   const storageKey = portraitStorageKey(imageType, artistKey);
@@ -61,11 +60,14 @@ export const ArtistPortrait: React.FC<ArtistPortraitProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [fallbackCover, setFallbackCover] = useState<string | null>(null);
+  const [failedSrcs, setFailedSrcs] = useState<Set<string>>(new Set());
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const monogramKind = imageType ?? (allowCoverFallback ? "album" : "entity");
 
   useEffect(() => {
     let active = true;
     setError(null);
+    setFailedSrcs(new Set());
     setPortrait(getCachedArtistPortrait(storageKey));
 
     loadArtistPortrait(storageKey).then((url) => {
@@ -89,7 +91,12 @@ export const ArtistPortrait: React.FC<ArtistPortraitProps> = ({
   const preloaded = imageType ? getPreloadedEntityImage(imageType, artistKey) : null;
 
   useEffect(() => {
-    if (portrait || preloaded || !fallbackTrack?.path) {
+    if (
+      !allowCoverFallback ||
+      portrait ||
+      preloaded ||
+      !fallbackTrack?.path
+    ) {
       setFallbackCover(null);
       return;
     }
@@ -129,6 +136,7 @@ export const ArtistPortrait: React.FC<ArtistPortraitProps> = ({
       active = false;
     };
   }, [
+    allowCoverFallback,
     portrait,
     preloaded,
     fallbackTrack?.path,
@@ -136,7 +144,23 @@ export const ArtistPortrait: React.FC<ArtistPortraitProps> = ({
     fallbackTrack?.cover_base64,
   ]);
 
-  const previewSrc = portrait ?? preloaded ?? fallbackCover;
+  const candidates = useMemo(
+    () =>
+      [portrait, preloaded, allowCoverFallback ? fallbackCover : null].filter(
+        (url): url is string => Boolean(url)
+      ),
+    [portrait, preloaded, allowCoverFallback, fallbackCover]
+  );
+  const activeImage = candidates.find((url) => !failedSrcs.has(url)) ?? null;
+  const previewSrc = activeImage;
+
+  const markFailed = (url: string) => {
+    setFailedSrcs((previous) => {
+      const next = new Set(previous);
+      next.add(url);
+      return next;
+    });
+  };
 
   const handlePick = () => {
     inputRef.current?.click();
@@ -178,32 +202,28 @@ export const ArtistPortrait: React.FC<ArtistPortraitProps> = ({
     }
   };
 
+  const isUploadedPortrait = Boolean(portrait) && activeImage === portrait;
+  const previewLabel = isUploadedPortrait
+    ? "Ver foto en grande"
+    : allowCoverFallback && activeImage === fallbackCover
+      ? "Ver portada en grande"
+      : "Ver imagen en grande";
+
   return (
     <>
-      {portrait ? (
+      {activeImage ? (
         <img
-          src={portrait}
-          alt={`Foto de ${artistKey}`}
+          src={activeImage}
+          alt={isUploadedPortrait ? `Foto de ${artistKey}` : `Imagen de ${artistKey}`}
           className="h-full w-full object-cover"
-        />
-      ) : preloaded ? (
-        <img
-          src={preloaded}
-          alt={`Imagen de ${artistKey}`}
-          className="h-full w-full object-cover"
-        />
-      ) : fallbackTrack ? (
-        <CoverArtImage
-          key={fallbackTrack.path}
-          track={fallbackTrack}
-          isSingle={false}
-          title={artistKey}
-          className="h-full w-full object-cover"
+          onError={() => markFailed(activeImage)}
         />
       ) : (
-        <span className="text-lg font-black text-emerald-400">
-          {initialsFrom(artistKey)}
-        </span>
+        <EntityMonogram
+          name={artistKey}
+          kind={monogramKind}
+          textClassName={monogramTextClassName}
+        />
       )}
 
       {interactive && (
@@ -220,8 +240,8 @@ export const ArtistPortrait: React.FC<ArtistPortraitProps> = ({
         <button
           type="button"
           onClick={() => setPreviewOpen(true)}
-          title={portrait ? "Ver foto en grande" : "Ver portada en grande"}
-          aria-label={portrait ? "Ver foto en grande" : "Ver portada en grande"}
+          title={previewLabel}
+          aria-label={previewLabel}
           className="absolute top-0.5 left-0.5 z-10 flex h-5 w-5 items-center justify-center rounded-full border border-emerald-400/40 bg-black/80 text-emerald-300 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400"
         >
           <Maximize2 className={`${isLaptop ? "h-2.5 w-2.5" : "h-3 w-3"}`} />
@@ -275,7 +295,7 @@ export const ArtistPortrait: React.FC<ArtistPortraitProps> = ({
           <ImagePreviewModal
             isOpen={previewOpen}
             src={previewSrc}
-            title={portrait ? `Foto de ${artistKey}` : `Portada de ${artistKey}`}
+            title={isUploadedPortrait ? `Foto de ${artistKey}` : `Imagen de ${artistKey}`}
             onClose={() => setPreviewOpen(false)}
           />
         </>

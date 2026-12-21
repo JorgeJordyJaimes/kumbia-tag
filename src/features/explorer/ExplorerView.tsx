@@ -62,6 +62,7 @@ import { explorerSession, type ExplorerDensityMode } from "./sessionState";
 import { CoverArtImage } from "./CoverArtImage";
 import { ArtistPortrait } from "./ArtistPortrait";
 import { LazyArtistAvatar } from "./ArtistAvatar";
+import { EntityMonogram } from "./EntityMonogram";
 import {
   FACET_ALL,
   buildFacetCounts,
@@ -1384,16 +1385,6 @@ export const ExplorerView: React.FC = () => {
                 const isSelected = activeEntity?.key === g.key;
                 const artistPlays = g.totalPlays;
 
-                // Extract initials for avatar
-                const initials =
-                  g.key
-                    .split(" ")
-                    .map((w) => w[0])
-                    .filter(Boolean)
-                    .slice(0, 2)
-                    .join("")
-                    .toUpperCase() || "♪";
-
                 return (
                   <div
                     key={g.key}
@@ -1417,10 +1408,11 @@ export const ExplorerView: React.FC = () => {
                     ) : (
                       <LazyArtistAvatar
                         artistKey={g.key !== "(Sin especificar)" ? g.key : undefined}
+                        name={g.key}
                         tracks={g.tracks}
                         isSelected={isSelected}
-                        initials={initials}
                         imageType={entityImageTypeFor(groupBy)}
+                        coverFallback={groupBy === "album"}
                       />
                     )}
 
@@ -1516,6 +1508,8 @@ export const ExplorerView: React.FC = () => {
                         fallbackTrack={artistPhotoTrack}
                         isLaptop={isLaptop}
                         imageType={entityImageTypeFor(activeEntity.kind)}
+                        allowCoverFallback={activeEntity.kind === "album"}
+                        monogramTextClassName={isLaptop ? "text-base" : "text-2xl"}
                       />
                     )}
                   </div>
@@ -1730,6 +1724,8 @@ export const ExplorerView: React.FC = () => {
                             isLaptop={isLaptop}
                             interactive={false}
                             imageType={entityImageTypeFor(activeEntity.kind)}
+                            allowCoverFallback={activeEntity.kind === "album"}
+                            monogramTextClassName={isLaptop ? "text-xl" : "text-4xl"}
                           />
                         ) : (
                           <CoverArtImage
@@ -2086,6 +2082,8 @@ export const ExplorerView: React.FC = () => {
                             isLaptop={isLaptop}
                             interactive={false}
                             imageType={entityImageTypeFor(activeEntity.kind)}
+                            allowCoverFallback={activeEntity.kind === "album"}
+                            monogramTextClassName={isLaptop ? "text-base" : "text-2xl"}
                           />
                           <span
                             className={`absolute ${isLaptop ? "top-1 left-1 px-1.5 py-0.2 text-[8px]" : "top-1.5 left-1.5 px-2 py-0.5 text-[9px]"} rounded font-mono font-bold border bg-emerald-950/90 text-emerald-300 border-emerald-500/40`}
@@ -2234,14 +2232,12 @@ export const ExplorerView: React.FC = () => {
                         className="bg-gradient-to-b from-white to-slate-50 border border-slate-200 hover:border-emerald-500/40 p-3.5 rounded-xl flex items-center justify-between transition group dark:from-[#0e141c] dark:to-[#070a0e] dark:border-white/[0.08]"
                       >
                         <div className="flex items-center gap-3 min-w-0">
-                          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-slate-100 to-slate-200 border border-slate-200 flex items-center justify-center font-bold text-emerald-600 text-sm flex-shrink-0 dark:from-[#1c2633] dark:to-[#090d12] dark:border-white/[0.1] dark:text-emerald-400">
-                            {result.key
-                              .split(" ")
-                              .map((w) => w[0])
-                              .filter(Boolean)
-                              .slice(0, 2)
-                              .join("")
-                              .toUpperCase()}
+                          <div className="w-12 h-12 rounded-xl overflow-hidden border border-slate-200 flex-shrink-0 shadow-sm dark:border-white/[0.1]">
+                            <EntityMonogram
+                              name={result.key}
+                              kind={groupBy}
+                              textClassName="text-sm"
+                            />
                           </div>
                           <div className="min-w-0">
                             <h4 className="text-xs font-bold text-slate-900 truncate group-hover:text-emerald-700 dark:text-white dark:group-hover:text-emerald-300">

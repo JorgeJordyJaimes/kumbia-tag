@@ -12,6 +12,10 @@
 
 ## [Unreleased]
 
+### 🎭 Monogramas y Respaldo de Imágenes en el Explorador
+
+- **Entidades sin fotografía (`EntityMonogram`, `entityMonogramUtils.ts`):** cantantes, grupos, sellos, géneros y demás entidades muestran sus iniciales sobre un degradado tonal determinista con contraste alto en modo claro y oscuro, en lugar de un icono de imagen rota. `ArtistAvatar` y `ArtistPortrait` dejan de usar carátulas ajenas para estas entidades (solo Álbumes conservan la portada como respaldo) y cualquier imagen que falle al cargar cae al monograma. Las tarjetas de Afinidad Musical reutilizan el mismo monograma. Detalle en `DEC-070`.
+
 ### 🎚️ Volumen y Detener en el Estudio de Calibración
 
 - **Transporte del estudio (`CalibrationTransport.tsx`, `useCalibrationAudio.ts`):** se añade un botón **Detener** que pausa y vuelve al inicio de la pista, y un control de **Volumen** (silencio/restaurar, deslizador 0–100 % y porcentaje) sobre el `HTMLAudioElement` propio del estudio. Aplica igual en la vista integrada y en la ventana independiente. Documentado en `pantallas.md` §7.5.

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import type { AudioMetadata } from "../../types";
 import { getCachedCoverThumbSync, getTrackCoverThumbnail } from "../../services/coverCache";
 import {
@@ -11,36 +11,68 @@ import {
   getPreloadedEntityImage,
   type EntityImageType,
 } from "../../services/entityImages";
+import { EntityMonogram } from "./EntityMonogram";
 
 interface ArtistAvatarProps {
   artistKey?: string;
+  /** Nombre visible para iniciales y paleta; por defecto `artistKey`. */
+  name?: string;
   tracks: AudioMetadata[];
   isSelected: boolean;
-  initials: string;
   /** Tipo de entidad para buscar la imagen precargada (sello, artista…). */
   imageType?: EntityImageType;
+  /**
+   * Usa la carátula de una pista como imagen cuando no hay foto de entidad.
+   * Solo aplica a álbumes (su portada es su imagen natural); cantantes,
+   * grupos, sellos, géneros y demás entidades muestran iniciales.
+   */
+  coverFallback?: boolean;
+}
+
+function avatarSrc(url: string): string {
+  if (
+    url.startsWith("data:") ||
+    url.startsWith("/") ||
+    url.startsWith("http") ||
+    url.startsWith("blob:")
+  ) {
+    return url;
+  }
+  return `data:image/jpeg;base64,${url}`;
 }
 
 /**
- * Avatar de artista con foto de artista/grupo prioritaria, respaldo a miniatura
- * real de carátula de disco y fallback final a iniciales.
+ * Avatar de 48 px de una entidad.
+ *
+ * Orden de imagen: retrato subido por el usuario → imagen precargada del lote
+ * → carátula (solo álbumes con `coverFallback`) → monograma de iniciales.
+ * Cualquier imagen que falle al cargar cae al siguiente candidato o al
+ * monograma, nunca a un icono de imagen rota.
  */
 const ArtistAvatarComponent: React.FC<ArtistAvatarProps> = ({
   artistKey,
+  name,
   tracks,
   isSelected,
-  initials,
   imageType,
+  coverFallback = false,
 }) => {
   // Vocalista y grupo son entidades distintas: la foto subida se busca
   // separada por tipo (con respaldo a la clave heredada sin prefijo).
   const storageKey = artistKey
     ? portraitStorageKey(imageType, artistKey)
     : null;
+  const monogramName = (name ?? artistKey ?? "(Sin especificar)").trim() || "(Sin especificar)";
+  const monogramKind = imageType ?? (coverFallback ? "album" : "entity");
   const [portraitUrl, setPortraitUrl] = useState<string | null>(() =>
     storageKey ? getCachedArtistPortrait(storageKey) : null
   );
   const [coverUrl, setCoverUrl] = useState<string | null>(null);
+  const [failedSrcs, setFailedSrcs] = useState<Set<string>>(new Set());
+
+  useEffect(() => {
+    setFailedSrcs(new Set());
+  }, [artistKey, imageType]);
 
   // 1. Cargar y suscribir la foto personalizada del artista (AppData/artists)
   useEffect(() => {
@@ -62,8 +94,8 @@ const ArtistAvatarComponent: React.FC<ArtistAvatarProps> = ({
     }
 
     // Sincronización en vivo cuando el usuario sube o elimina una foto desde cualquier punto
-    const unsubscribe = subscribeArtistPortrait((name, url) => {
-      if (name === storageKey) {
+    const unsubscribe = subscribeArtistPortrait((portraitKey, url) => {
+      if (portraitKey === storageKey) {
         setPortraitUrl(url);
       }
     });
@@ -80,9 +112,12 @@ const ArtistAvatarComponent: React.FC<ArtistAvatarProps> = ({
       ? getPreloadedEntityImage(imageType, artistKey)
       : null;
 
-  // 2. Respaldo a la carátula del disco si no hay foto personalizada ni precargada
+  // 2. Respaldo a la carátula del disco solo para álbumes.
   useEffect(() => {
-    if (portraitUrl || preloadedUrl) return;
+    if (!coverFallback || portraitUrl || preloadedUrl) {
+      setCoverUrl(null);
+      return;
+    }
 
     let cancelled = false;
     const coverTrack = tracks.find((t) => t.cover_base64 || t.has_cover);
@@ -100,54 +135,61 @@ const ArtistAvatarComponent: React.FC<ArtistAvatarProps> = ({
       return;
     }
     if (coverTrack.has_cover && coverTrack.path) {
+      setCoverUrl(null);
       (async () => {
         try {
           const b64 = await getTrackCoverThumbnail(coverTrack.path);
           if (!cancelled && b64) setCoverUrl(b64);
-        } catch {}
+        } catch {
+          // Sin miniatura: se queda el monograma.
+        }
       })();
     }
     return () => {
       cancelled = true;
     };
-  }, [tracks, portraitUrl, preloadedUrl]);
+  }, [tracks, portraitUrl, preloadedUrl, coverFallback]);
 
-  // Prioridad: foto del usuario → imagen precargada → carátula del disco.
-  const activeUrl = portraitUrl || preloadedUrl || coverUrl;
-  const src = activeUrl
-    ? activeUrl.startsWith("data:") ||
-      activeUrl.startsWith("/") ||
-      activeUrl.startsWith("http")
-      ? activeUrl
-      : `data:image/jpeg;base64,${activeUrl}`
-    : null;
+  const candidates = useMemo(
+    () =>
+      [portraitUrl, preloadedUrl, coverFallback ? coverUrl : null].filter(
+        (url): url is string => Boolean(url)
+      ),
+    [portraitUrl, preloadedUrl, coverFallback, coverUrl]
+  );
+  const activeUrl = candidates.find((url) => !failedSrcs.has(url)) ?? null;
+
+  const markFailed = (url: string) => {
+    setFailedSrcs((previous) => {
+      const next = new Set(previous);
+      next.add(url);
+      return next;
+    });
+  };
 
   return (
     <div
-      className={`w-12 h-12 rounded-lg flex-shrink-0 overflow-hidden flex items-center justify-center font-bold text-sm shadow-sm border transition-all duration-200 ${
+      className={`relative w-12 h-12 rounded-lg flex-shrink-0 overflow-hidden flex items-center justify-center font-bold text-sm shadow-sm border transition-all duration-200 ${
         isSelected
           ? "border-emerald-400/80 ring-2 ring-emerald-500/30 shadow-[0_0_12px_rgba(52,211,153,0.35)]"
-          : "border-slate-200 dark:border-white/[0.08] bg-slate-100 dark:bg-[#0d1217]"
+          : "border-slate-200 dark:border-white/[0.08]"
       }`}
     >
-      {src ? (
+      {activeUrl ? (
         <img
-          src={src}
-          alt={initials}
+          src={avatarSrc(activeUrl)}
+          alt={monogramName}
           className="w-full h-full object-cover"
           loading="lazy"
           decoding="async"
+          onError={() => markFailed(activeUrl)}
         />
       ) : (
-        <span
-          className={
-            isSelected
-              ? "text-emerald-500 dark:text-emerald-300"
-              : "text-slate-500 dark:text-slate-400"
-          }
-        >
-          {initials}
-        </span>
+        <EntityMonogram
+          name={monogramName}
+          kind={monogramKind}
+          textClassName="text-sm"
+        />
       )}
     </div>
   );
@@ -184,24 +226,24 @@ const LazyArtistAvatarComponent: React.FC<ArtistAvatarProps> = (props) => {
   }, []);
 
   if (!visible) {
+    const monogramName =
+      (props.name ?? props.artistKey ?? "(Sin especificar)").trim() ||
+      "(Sin especificar)";
+    const monogramKind = props.imageType ?? (props.coverFallback ? "album" : "entity");
     return (
       <div
         ref={ref}
-        className={`w-12 h-12 rounded-lg flex-shrink-0 overflow-hidden flex items-center justify-center font-bold text-sm shadow-sm border ${
+        className={`relative w-12 h-12 rounded-lg flex-shrink-0 overflow-hidden flex items-center justify-center font-bold text-sm shadow-sm border ${
           props.isSelected
-            ? "border-emerald-400/60 bg-slate-100 dark:bg-[#0d1217]"
-            : "border-slate-200 dark:border-white/[0.08] bg-slate-100 dark:bg-[#0d1217]"
+            ? "border-emerald-400/80 ring-2 ring-emerald-500/30 shadow-[0_0_12px_rgba(52,211,153,0.35)]"
+            : "border-slate-200 dark:border-white/[0.08]"
         }`}
       >
-        <span
-          className={
-            props.isSelected
-              ? "text-emerald-500 dark:text-emerald-300"
-              : "text-slate-500 dark:text-slate-400"
-          }
-        >
-          {props.initials}
-        </span>
+        <EntityMonogram
+          name={monogramName}
+          kind={monogramKind}
+          textClassName="text-sm"
+        />
       </div>
     );
   }
