@@ -12,6 +12,12 @@
 
 ## [Unreleased]
 
+### ⭐ Columna «Estrellas» en la Tabla del Editor
+
+- **Nueva columna (`TableColumns.tsx`):** columna **Estrellas** (`rating`) entre **Energía** y **Formato** que muestra una insignia ámbar con estrella y el número de estrellas (1–5) guardado en cada pista; las canciones sin clasificación dejan la celda vacía (sin `-`). El tooltip y `aria-label` indican `Clasificación: N de 5 estrellas`. Es ordenable, reordenable, ocultable y se autoajusta como las demás.
+- **Migración de columnas guardadas (`TrackTable.tsx`):** los órdenes guardados (`kumbia_tag_column_order_v4`) reciben `rating` después de `energy_level`; la marca `kumbia_tag_rating_col_v1` añade la columna a las columnas visibles existentes una sola vez. `autoFitColumn` contempla el ancho de `★ N`.
+- **Pruebas (`TableColumns.test.ts`):** 3 casos nuevos (posición y etiqueta, número visible con 4★ y celda vacía con `undefined`/`0`). Total frontend: 41 archivos / 313 pruebas.
+
 ### ⭐ Corrección Visual del Recuadro de Clasificación en el Inspector
 
 - **Título y estrellas sin solapamiento (`MetadataEditor.tsx`):** en el bloque **Clasificación** de la pestaña General, la cabecera (icono, título, `‹varios valores›`, `● PENDIENTE`) y el contador `N/5` ocupan ahora su propia fila; las 5 estrellas y el botón **Limpiar** (o la leyenda `Sin clasificar`) van en una segunda fila. Antes, en el ancho estrecho del Inspector, el grupo de estrellas se dibujaba encima del título y del estado. La nota descriptiva conserva su texto con interlineado relajado.

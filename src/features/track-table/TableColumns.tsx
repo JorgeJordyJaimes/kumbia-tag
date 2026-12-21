@@ -1,5 +1,5 @@
 import React from "react";
-import { Image as ImageIcon, ScrollText, Zap } from "lucide-react";
+import { Image as ImageIcon, ScrollText, Star, Zap } from "lucide-react";
 import { AudioMetadata } from "../../types";
 import { FormatBadge } from "../../components/FormatBadge";
 import { getCamelotColor } from "./camelotColors";
@@ -322,6 +322,33 @@ export const columns: ColumnDef[] = [
         )}
       </div>
     ),
+  },
+  {
+    key: "rating",
+    label: "Estrellas",
+    defaultWidth: 84,
+    minWidth: 68,
+    headerAlign: "center",
+    renderCell: (track) => {
+      const rating =
+        typeof track.rating === "number" && track.rating > 0
+          ? Math.min(5, Math.round(track.rating))
+          : 0;
+      return (
+        <div className="text-center font-mono">
+          {rating > 0 ? (
+            <span
+              title={`Clasificación: ${rating} de 5 estrellas`}
+              aria-label={`${rating} de 5 estrellas`}
+              className="inline-flex items-center justify-center gap-0.5 rounded px-1.5 py-0.5 text-[11px] font-bold tabular-nums text-amber-700 dark:text-amber-300 bg-amber-500/10 border border-amber-500/30"
+            >
+              <Star className="w-2.5 h-2.5 fill-amber-400 text-amber-400" aria-hidden="true" />
+              <span>{rating}</span>
+            </span>
+          ) : null}
+        </div>
+      );
+    },
   },
   {
     key: "format",

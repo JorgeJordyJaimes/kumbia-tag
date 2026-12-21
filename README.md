@@ -13,7 +13,7 @@
     <img src="https://img.shields.io/badge/Rust-1.80%2B-000000?logo=rust&logoColor=white" alt="Rust 1.80+">
     <img src="https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black" alt="React 18">
     <img src="https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white" alt="TypeScript 5">
-    <img src="https://img.shields.io/badge/pruebas-310%20frontend%20%7C%2040%20Rust-10b981" alt="Pruebas automatizadas">
+    <img src="https://img.shields.io/badge/pruebas-313%20frontend%20%7C%2040%20Rust-10b981" alt="Pruebas automatizadas">
   </p>
 
   <p>
@@ -400,7 +400,7 @@ cargo check --manifest-path src-tauri/Cargo.toml
 cargo test --manifest-path src-tauri/Cargo.toml
 ```
 
-Estado observado en la versión 0.10.0: **41 archivos / 310 pruebas frontend** en Vitest y **40 pruebas Rust** en verde, además de compilación TypeScript/Vite y `cargo check` sin errores.
+Estado observado en la versión 0.10.0: **41 archivos / 313 pruebas frontend** en Vitest y **40 pruebas Rust** en verde, además de compilación TypeScript/Vite y `cargo check` sin errores.
 
 ### 6. Generar el instalador (build local)
 

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
 import { columns, moveColumnKey } from "./TableColumns";
+import type { AudioMetadata } from "../../types";
 
 describe("moveColumnKey", () => {
   const order = ["filename", "album_artist", "artist", "title"];
@@ -36,5 +38,40 @@ describe("columna Director", () => {
 
     expect(director?.label).toBe("Director");
     expect(keys.indexOf("conductor")).toBe(keys.indexOf("composer") + 1);
+  });
+});
+
+describe("columna Estrellas", () => {
+  const ratingCol = columns.find((c) => c.key === "rating");
+  const makeTrack = (rating?: number): AudioMetadata =>
+    ({
+      path: "C:/musica/tema.mp3",
+      filename: "tema.mp3",
+      format: "MP3",
+      has_cover: false,
+      rating,
+    }) as AudioMetadata;
+
+  it("existe una columna rating titulada Estrellas tras Energía", () => {
+    const keys = columns.map((c) => String(c.key));
+
+    expect(ratingCol?.label).toBe("Estrellas");
+    expect(keys.indexOf("rating")).toBe(keys.indexOf("energy_level") + 1);
+  });
+
+  it("muestra el número de estrellas cuando la pista tiene clasificación", () => {
+    const html = renderToStaticMarkup(ratingCol!.renderCell(makeTrack(4), 0));
+
+    expect(html).toContain("Clasificación: 4 de 5 estrellas");
+    expect(html.replace(/<[^>]*>/g, "")).toBe("4");
+  });
+
+  it("deja la celda vacía cuando la pista no tiene estrellas", () => {
+    for (const rating of [undefined, 0]) {
+      const html = renderToStaticMarkup(ratingCol!.renderCell(makeTrack(rating), 0));
+
+      expect(html.replace(/<[^>]*>/g, "")).toBe("");
+      expect(html).not.toContain("<svg");
+    }
   });
 });

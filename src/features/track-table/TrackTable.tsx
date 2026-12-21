@@ -96,6 +96,14 @@ export const TrackTable: React.FC = () => {
               result.push("conductor");
             }
           }
+          if (!result.includes("rating")) {
+            const energyIdx = result.indexOf("energy_level");
+            if (energyIdx !== -1) {
+              result.splice(energyIdx + 1, 0, "rating");
+            } else {
+              result.push("rating");
+            }
+          }
           const set = new Set(result);
           const missing = DEFAULT_COLUMN_KEYS.filter((k) => !set.has(k));
           return [...result, ...missing];
@@ -134,6 +142,11 @@ export const TrackTable: React.FC = () => {
             next.add("conductor");
             localStorage.setItem("kumbia_tag_visible_columns", JSON.stringify(Array.from(next)));
             localStorage.setItem("kumbia_tag_director_col_v1", "1");
+          }
+          if (!localStorage.getItem("kumbia_tag_rating_col_v1")) {
+            next.add("rating");
+            localStorage.setItem("kumbia_tag_visible_columns", JSON.stringify(Array.from(next)));
+            localStorage.setItem("kumbia_tag_rating_col_v1", "1");
           }
           return next;
         }
@@ -364,6 +377,9 @@ export const TrackTable: React.FC = () => {
         text = t.initial_key || "";
       } else if (colKey === "energy_level") {
         text = t.energy_level ? `${t.energy_level}` : "";
+        extraWidth += 16;
+      } else if (colKey === "rating") {
+        text = t.rating && t.rating > 0 ? `★ ${t.rating}` : "";
         extraWidth += 16;
       } else if (colKey === "format") {
         text = t.format || "";
