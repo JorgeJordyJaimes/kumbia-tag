@@ -12,6 +12,11 @@
 
 ## [Unreleased]
 
+### 🧭 Contexto de la Canción Activa en el Explorador
+
+- **Navegación contextual (`lyricsReference.ts`, `trackContext.ts`, `ExplorerView`):** al entrar al Explorador con una canción sonando (o una pista seleccionada en el Editor si el reproductor está vacío), se abre automáticamente su contexto musical: Álbum si existe y, si no, Grupo o Cantante; si ya se estaba viendo una entidad que contiene la pista, se selecciona su producción. Un destino explícito de la barra MusicBee o de metadatos tiene prioridad. Cambiar de pestaña no altera la reproducción.
+- **Barra «Canción de referencia» e insignia `Referencia`:** franja superior con la pista de referencia, su origen (`En reproducción`, `Canción activa` o `Selección del Editor`) y botones `Álbum`, `Grupo`, `Cantante` y `Coincidencias`; la fila de la pista en la tabla se resalta con la insignia `Referencia`. Detalle en `DEC-071`.
+
 ### 🎭 Monogramas y Respaldo de Imágenes en el Explorador
 
 - **Entidades sin fotografía (`EntityMonogram`, `entityMonogramUtils.ts`):** cantantes, grupos, sellos, géneros y demás entidades muestran sus iniciales sobre un degradado tonal determinista con contraste alto en modo claro y oscuro, en lugar de un icono de imagen rota. `ArtistAvatar` y `ArtistPortrait` dejan de usar carátulas ajenas para estas entidades (solo Álbumes conservan la portada como respaldo) y cualquier imagen que falle al cargar cae al monograma. Las tarjetas de Afinidad Musical reutilizan el mismo monograma. Detalle en `DEC-070`.

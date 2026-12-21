@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useRef } from "react";
+import React, { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import {
   Disc,
   Search,
@@ -71,8 +71,16 @@ import {
   type FacetFilters,
 } from "./facets";
 import { formatMultiValue } from "../../lib/multiValue";
+import { isSamePath } from "../../lib/pathMatch";
 import { genreRoleOfGroup, tracksWithGenre } from "./genreHierarchy";
 import type { EntityImageType } from "../../services/entityImages";
+import { resolveLyricsReference } from "./lyricsReference";
+import {
+  getDefaultTrackContext,
+  getTrackContextOptions,
+  isTrackContextActive,
+  type TrackContextField,
+} from "./trackContext";
 
 /** Tipo de imagen precargada según el criterio de navegación activo. */
 function entityImageTypeFor(kind: GroupByField): EntityImageType | undefined {
@@ -92,6 +100,13 @@ function entityImageTypeFor(kind: GroupByField): EntityImageType | undefined {
 
 /** Clave de selección de la entrada global "Todas las canciones con <género>". */
 const ALL_GENRE_TRACKS_KEY = "__todas_las_canciones_del_genero__";
+
+/** Icono de cada contexto navegable de la canción de referencia. */
+const TRACK_CONTEXT_ICONS: Record<TrackContextField, LucideIcon> = {
+  album: Disc,
+  artist: Users,
+  album_artist: Mic2,
+};
 
 /** Estilos de los encabezados de sección del directorio lateral. */
 const DIRECTORY_SECTION_STYLES = {
@@ -173,8 +188,12 @@ const STAT_COLORS: Record<
 
 
 export const ExplorerView: React.FC = () => {
-  const { tracks, isLoading } = useLibraryStore(
-    useShallow((s) => ({ tracks: s.tracks, isLoading: s.isLoading }))
+  const { tracks, isLoading, selectedPaths } = useLibraryStore(
+    useShallow((s) => ({
+      tracks: s.tracks,
+      isLoading: s.isLoading,
+      selectedPaths: s.selectedPaths,
+    }))
   );
 
   // Durante el escaneo la biblioteca llega por lotes. Se conserva la última
@@ -199,6 +218,19 @@ export const ExplorerView: React.FC = () => {
       trackStats: s.trackStats,
       getTrackPlayCount: s.getTrackPlayCount,
     }))
+  );
+
+  // Referencia única para el contexto y las coincidencias de letras: se deriva
+  // de las stores existentes (reproductor con prioridad, selección única del
+  // Editor como respaldo) y nunca se duplica en un estado local.
+  const lyricsReference = useMemo(
+    () => resolveLyricsReference(tracks, currentTrack, selectedPaths),
+    [tracks, currentTrack, selectedPaths]
+  );
+  const referenceTrack = lyricsReference?.track ?? null;
+  const referenceContextOptions = useMemo(
+    () => getTrackContextOptions(referenceTrack),
+    [referenceTrack]
   );
 
   // Navigation & Filter state con memoria de sesión activa. Si llega un
@@ -261,6 +293,18 @@ export const ExplorerView: React.FC = () => {
   const [selectedReleaseId, setSelectedReleaseIdState] = useState<string | null>(
     explorerTarget ? null : explorerSession.selectedReleaseId
   );
+
+  // Destino explícito recibido antes de montar (barra MusicBee / metadatos):
+  // tiene prioridad sobre el contexto automático de la canción de referencia.
+  const initialExplorerTargetRef = useRef(explorerTarget);
+
+  // Tras navegar al contexto de una pista, selecciona la producción que la
+  // contiene cuando `artistReleases` ya está calculado para la nueva entidad.
+  const [pendingReferenceFocus, setPendingReferenceFocus] = useState<{
+    path: string;
+    entityKey: string;
+    field: GroupByField;
+  } | null>(null);
 
   // Estadísticas de la biblioteca: dimensión, métrica y filtros
   const [statDimension, setStatDimension] = useState<StatDimension>("genre");
@@ -326,31 +370,46 @@ export const ExplorerView: React.FC = () => {
   const [showLeftSidebar, setShowLeftSidebar] = useState<boolean>(true);
   const [showRightSidebar, setShowRightSidebar] = useState<boolean>(true);
 
+  /**
+   * Aplica un contexto de navegación completo (criterio + entidad) y limpia
+   * facetas y búsqueda. `focusReferencePath` deja pendiente seleccionar la
+   * producción que contiene esa pista cuando la entidad ya está activa.
+   */
+  const applyNavigationContext = useCallback(
+    (field: GroupByField, value: string, focusReferencePath?: string) => {
+      explorerSession.groupBy = field;
+      explorerSession.selectedArtistKey = value;
+      explorerSession.selectedReleaseId = null;
+      explorerSession.secondaryGenre = FACET_ALL;
+      explorerSession.secondaryDecade = FACET_ALL;
+      explorerSession.secondaryPublisher = FACET_ALL;
+      explorerSession.activeTab = "disco";
+
+      setGroupByState(field);
+      setSelectedArtistKeyState(value);
+      setSelectedReleaseIdState(null);
+      setSelectedSecondaryGenreState(FACET_ALL);
+      setSelectedDecadeState(FACET_ALL);
+      setSelectedPublisherState(FACET_ALL);
+      setActiveArtistTabState("disco");
+      setArtistSearchQuery("");
+      setShowLeftSidebar(true);
+      setPendingReferenceFocus(
+        focusReferencePath
+          ? { path: focusReferencePath, entityKey: value, field }
+          : null
+      );
+    },
+    []
+  );
+
   // Aplica un destino llegado desde la barra de reproducción. Funciona tanto
   // al montar el Explorador como si ya estaba abierto.
   useEffect(() => {
     if (!explorerTarget) return;
-
-    const field = explorerTarget.field;
-    explorerSession.groupBy = field;
-    explorerSession.selectedArtistKey = explorerTarget.value;
-    explorerSession.selectedReleaseId = null;
-    explorerSession.secondaryGenre = FACET_ALL;
-    explorerSession.secondaryDecade = FACET_ALL;
-    explorerSession.secondaryPublisher = FACET_ALL;
-    explorerSession.activeTab = "disco";
-
-    setGroupByState(field);
-    setSelectedArtistKeyState(explorerTarget.value);
-    setSelectedReleaseIdState(null);
-    setSelectedSecondaryGenreState(FACET_ALL);
-    setSelectedDecadeState(FACET_ALL);
-    setSelectedPublisherState(FACET_ALL);
-    setActiveArtistTabState("disco");
-    setArtistSearchQuery("");
-    setShowLeftSidebar(true);
+    applyNavigationContext(explorerTarget.field, explorerTarget.value);
     clearExplorerTarget();
-  }, [explorerTarget, clearExplorerTarget]);
+  }, [explorerTarget, clearExplorerTarget, applyNavigationContext]);
 
   // Horizontal Carousel scroll ref
   const carouselRef = useRef<HTMLDivElement>(null);
@@ -1010,6 +1069,68 @@ export const ExplorerView: React.FC = () => {
     return artistReleases[0] || null;
   }, [artistReleases, selectedReleaseId, allTracksRelease]);
 
+  // Selecciona la producción que contiene la pista de referencia una vez que
+  // la nueva entidad y sus producciones ya están calculadas.
+  useEffect(() => {
+    if (!pendingReferenceFocus) return;
+    if (groupBy !== pendingReferenceFocus.field) return;
+    if (!activeEntity || activeEntity.key !== pendingReferenceFocus.entityKey) return;
+
+    if (!activeEntity.isGenreCollection) {
+      const release = artistReleases.find((candidate) =>
+        candidate.tracks.some((track) =>
+          isSamePath(track.path, pendingReferenceFocus.path)
+        )
+      );
+      if (release) {
+        explorerSession.selectedReleaseId = release.id;
+        setSelectedReleaseIdState(release.id);
+      }
+    }
+    setPendingReferenceFocus(null);
+  }, [pendingReferenceFocus, groupBy, activeEntity, artistReleases]);
+
+  // Al entrar al Explorador con una canción de referencia (sonando o
+  // seleccionada en el Editor), abre su contexto musical si no se está viendo
+  // ya. Un destino explícito (`explorerTarget`) tiene prioridad. Durante la
+  // estancia en el Explorador, cambiar de canción actualiza la referencia pero
+  // no arrastra la navegación: el usuario decide dónde quiere mirar.
+  const didAutoContextRef = useRef(false);
+  useEffect(() => {
+    if (didAutoContextRef.current) return;
+    didAutoContextRef.current = true;
+    if (initialExplorerTargetRef.current || !lyricsReference) return;
+
+    const track = lyricsReference.track;
+    const inEntity =
+      activeEntity?.allTracks.some((item) => isSamePath(item.path, track.path)) ??
+      false;
+    const inRelease =
+      currentRelease?.tracks.some((item) => isSamePath(item.path, track.path)) ??
+      false;
+    if (inEntity && inRelease) return;
+
+    if (inEntity && activeEntity) {
+      setPendingReferenceFocus({
+        path: track.path,
+        entityKey: activeEntity.key,
+        field: groupBy,
+      });
+      return;
+    }
+
+    const defaultContext = getDefaultTrackContext(track);
+    if (defaultContext) {
+      applyNavigationContext(
+        defaultContext.field,
+        defaultContext.value,
+        track.path
+      );
+    }
+    // Solo al montar la vista; los cambios posteriores de canción no mueven la navegación.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // 4. Afinidad musical entre entidades del mismo tipo
   const affinityResults = useMemo(() => {
     if (!activeEntity) return [];
@@ -1467,6 +1588,117 @@ export const ExplorerView: React.FC = () => {
       {/* COLUMNA 2: ÁREA CENTRAL DEL ARTISTA & ESTILO VINILO SHOWCASE */}
       {/* ========================================================================= */}
       <main className="flex-1 min-w-0 flex flex-col overflow-hidden bg-slate-100 dark:bg-[#050505]">
+        {lyricsReference && referenceTrack && (
+          <section
+            aria-label="Canción de referencia"
+            className="flex flex-shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-2 shadow-sm dark:border-white/[0.08] dark:bg-[#080c11]"
+          >
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span
+                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border ${
+                  lyricsReference.source === "player"
+                    ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300"
+                    : "border-sky-500/40 bg-sky-500/10 text-sky-600 dark:text-sky-300"
+                }`}
+              >
+                {lyricsReference.source === "player" ? (
+                  isPlaying ? (
+                    <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                  ) : (
+                    <Pause className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                  )
+                ) : (
+                  <Music2 className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+              </span>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[9px] font-mono font-bold uppercase tracking-[0.12em] text-emerald-600 dark:text-emerald-400">
+                    Canción de referencia
+                  </span>
+                  <span
+                    className={`rounded-full border px-1.5 py-0.5 text-[9px] font-mono font-bold ${
+                      lyricsReference.source === "player"
+                        ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                        : "border-sky-500/40 bg-sky-500/10 text-sky-700 dark:text-sky-300"
+                    }`}
+                  >
+                    {lyricsReference.source === "player"
+                      ? isPlaying
+                        ? "En reproducción"
+                        : "Canción activa"
+                      : "Selección del Editor"}
+                  </span>
+                </div>
+                <p
+                  className="truncate text-xs text-slate-600 dark:text-slate-300"
+                  title={`${referenceTrack.title || referenceTrack.filename}${
+                    referenceTrack.artist || referenceTrack.album_artist
+                      ? ` · ${referenceTrack.artist || referenceTrack.album_artist}`
+                      : ""
+                  }${referenceTrack.album ? ` · ${referenceTrack.album}` : ""}`}
+                >
+                  <span className="font-semibold text-slate-900 dark:text-white">
+                    {referenceTrack.title || referenceTrack.filename}
+                  </span>
+                  {(referenceTrack.artist || referenceTrack.album_artist) && (
+                    <span> · {referenceTrack.artist || referenceTrack.album_artist}</span>
+                  )}
+                  {referenceTrack.album && <span> · {referenceTrack.album}</span>}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              {referenceContextOptions.map((option) => {
+                const Icon = TRACK_CONTEXT_ICONS[option.field];
+                const isActive = isTrackContextActive(
+                  option,
+                  groupBy,
+                  activeEntity?.key,
+                  Boolean(activeEntity?.isGenreCollection)
+                );
+                return (
+                  <button
+                    key={option.field}
+                    type="button"
+                    onClick={() =>
+                      applyNavigationContext(
+                        option.field,
+                        option.value,
+                        referenceTrack.path
+                      )
+                    }
+                    aria-pressed={isActive}
+                    title={`Ir a ${option.label}: ${option.value}`}
+                    className={`inline-flex max-w-[190px] items-center gap-1 rounded-md border px-2 py-1 text-[10px] font-mono font-semibold transition active:translate-y-[1px] ${
+                      isActive
+                        ? "border-emerald-500/50 bg-emerald-500/15 text-emerald-700 dark:border-emerald-400/50 dark:bg-emerald-500/15 dark:text-emerald-200"
+                        : "border-slate-200 bg-slate-50 text-slate-600 hover:border-emerald-500/40 hover:text-emerald-700 dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-slate-300 dark:hover:border-emerald-400/40 dark:hover:text-emerald-300"
+                    }`}
+                  >
+                    <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
+                    <span className="shrink-0">{option.label}</span>
+                    <span className="truncate font-normal opacity-75">
+                      {option.value}
+                    </span>
+                  </button>
+                );
+              })}
+              {activeEntity && (
+                <button
+                  type="button"
+                  onClick={() => setActiveArtistTab("versiones")}
+                  title="Ver coincidencias de letra de esta canción de referencia"
+                  className="inline-flex items-center gap-1 rounded-md border border-emerald-500/40 bg-emerald-500/10 px-2 py-1 text-[10px] font-mono font-bold text-emerald-700 transition hover:bg-emerald-500/20 active:translate-y-[1px] dark:text-emerald-300"
+                >
+                  <ScrollText className="h-3 w-3" aria-hidden="true" />
+                  Coincidencias
+                </button>
+              )}
+            </div>
+          </section>
+        )}
         {activeEntity ? (
           <>
             {/* =================================================================== */}
@@ -1888,9 +2120,14 @@ export const ExplorerView: React.FC = () => {
                           <tbody className="divide-y divide-slate-200 dark:divide-white/[0.03]">
                             {currentRelease.tracks.map((track, idx) => {
                               const isThisTrackPlaying =
-                                currentTrack?.path === track.path && isPlaying;
-                              const isThisTrackCurrent =
-                                currentTrack?.path === track.path;
+                                isSamePath(currentTrack?.path, track.path) && isPlaying;
+                              const isThisTrackCurrent = isSamePath(
+                                currentTrack?.path,
+                                track.path
+                              );
+                              const isReferenceTrack =
+                                referenceTrack !== null &&
+                                isSamePath(referenceTrack.path, track.path);
                               const playCount = getTrackPlayCount(track.path);
 
                               return (
@@ -1911,7 +2148,9 @@ export const ExplorerView: React.FC = () => {
                                   className={`group cursor-pointer transition-colors ${
                                     isThisTrackCurrent
                                       ? "bg-emerald-50 text-emerald-800 border-l-2 border-emerald-500 dark:bg-emerald-950/40 dark:text-emerald-200 dark:border-emerald-400"
-                                      : "hover:bg-slate-50 text-slate-700 dark:hover:bg-white/[0.03] dark:text-slate-300"
+                                      : isReferenceTrack
+                                        ? "bg-sky-50 text-sky-900 border-l-2 border-sky-500 dark:bg-sky-950/30 dark:text-sky-100 dark:border-sky-400"
+                                        : "hover:bg-slate-50 text-slate-700 dark:hover:bg-white/[0.03] dark:text-slate-300"
                                   }`}
                                 >
                                   <td className="py-1.5 px-2 text-center text-slate-500 font-mono tabular-nums text-[11px]">
@@ -1956,10 +2195,20 @@ export const ExplorerView: React.FC = () => {
                                   </td>
 
                                   <td className="py-1.5 px-2.5 overflow-hidden">
-                                    <HoverMarqueeText
-                                      text={track.title || track.filename}
-                                      className="font-semibold text-slate-900 group-hover:text-emerald-700 dark:text-white dark:group-hover:text-emerald-300 text-xs"
-                                    />
+                                    <div className="flex min-w-0 items-center gap-1.5">
+                                      <HoverMarqueeText
+                                        text={track.title || track.filename}
+                                        className="font-semibold text-slate-900 group-hover:text-emerald-700 dark:text-white dark:group-hover:text-emerald-300 text-xs"
+                                      />
+                                      {isReferenceTrack && (
+                                        <span
+                                          title="Canción de referencia para las coincidencias de letras"
+                                          className="shrink-0 rounded border border-emerald-500/40 bg-emerald-500/10 px-1.5 py-0.5 text-[8px] font-mono font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-300"
+                                        >
+                                          Referencia
+                                        </span>
+                                      )}
+                                    </div>
                                   </td>
 
                                   <td className="py-1.5 px-2.5 text-slate-800 dark:text-slate-200 overflow-hidden">
