@@ -12,7 +12,11 @@
 
 ## [Unreleased]
 
-_Sin cambios._
+### 📜 Reglas de Versionado y Registro Continuo de Cambios
+
+- **Sin subida automática de versión:** aunque se hagan varios cambios o funcionalidades, la versión solo se sube cuando el propietario lo pide expresamente; prohibido adelantarla por iniciativa propia (`AGENTS.md`, `docs/07-gestion/git.md`, skill `kumbia-git`).
+- **Registro continuo:** cada cambio pequeño se anota de inmediato en `[Unreleased]` de este changelog para saber qué trae la próxima versión cuando se decida subirla.
+- **Release obligatoria al subir versión:** pedir subir versión implica sincronizar manifiestos, verificar, commitear/pushear, compilar el instalador firmado, generar `latest.json` y publicar y verificar la GitHub Release con el instalador, `.sig` y `latest.json`; el procedimiento queda reforzado en `docs/05-entorno-y-operacion/despliegue.md` §4.
 
 ## [0.10.0] — 2026-12-21
 

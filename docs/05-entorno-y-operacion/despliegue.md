@@ -64,10 +64,13 @@ Mecanismo: **`tauri-plugin-updater` + `tauri-plugin-process`** (DEC-062). La app
 
 **Custodia de la llave privada (crítica):** el par se generó con `npm run tauri signer generate`; la **privada vive fuera del repo** en `Documentos\KumbiaTag\updater.key` (sin contraseña) y **nunca se commitea ni se comparte**. Si se pierde, las copias instaladas no podrán verificar actualizaciones futuras y habrá que reinstalar a mano una versión con la nueva llave pública. Hacer una **copia de seguridad** de ese archivo (USB/gestor de contraseñas) y tratarlo como una contraseña.
 
+> **Regla obligatoria:** este proceso **solo se ejecuta cuando el propietario pide expresamente subir/publicar la versión**. Los cambios ordinarios (sean uno o muchos) no tocan la versión y únicamente se registran en `docs/07-gestion/changelog.md` bajo `## [Unreleased]`. Cuando sí se pide subir versión, la publicación de la GitHub Release es **obligatoria**, no opcional.
+
 **Para publicar una versión nueva:**
 
-1. Subir la versión en `package.json`, `src-tauri/tauri.conf.json` y `src-tauri/Cargo.toml` (deben coincidir).
-2. Asegurar el redistribuible de VC++ (solo la primera vez o en una máquina limpia: `pwsh scripts/descargar-vcredist.ps1`) y compilar con la llave en el entorno (PowerShell):
+1. Sincronizar la versión en `package.json`, `package-lock.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml` (actualizar `Cargo.lock` con `cargo check`) y el respaldo de `src/components/SettingsMenu.tsx`. Renombrar `## [Unreleased]` del changelog a `## [X.Y.Z] — AAAA-MM-DD`, dejar un `[Unreleased]` nuevo con `_Sin cambios._` y actualizar las cabeceras «Describe la versión» de los documentos.
+2. Verificar (`npm run build`, `npm test`, `cargo check`, `cargo test`), commitear `chore(release): subir version a X.Y.Z` y hacer `git push origin main`.
+3. Asegurar el redistribuible de VC++ (solo la primera vez o en una máquina limpia: `pwsh scripts/descargar-vcredist.ps1`) y compilar con la llave en el entorno (PowerShell):
 
    ```powershell
    $env:TAURI_SIGNING_PRIVATE_KEY='C:\Users\CACTU\Documents\KumbiaTag\updater.key'
@@ -76,8 +79,17 @@ Mecanismo: **`tauri-plugin-updater` + `tauri-plugin-process`** (DEC-062). La app
    node scripts/generar-latest.mjs --notas "texto de la versión"
    ```
 
-3. Crear la GitHub Release con el tag de la versión **en este repo (`JorgeJordyJaimes/kumbia-tag`)** y subir **tres archivos**: el `KumbiaTag_<versión>_x64-setup.exe`, su `.sig` y el `latest.json` generado.
-4. Las copias con updater detectan la versión al abrir; las de **v0.9.0 no** (no llevan el plugin): necesitan una instalación manual única de la primera versión con updater.
+4. Crear la GitHub Release con el tag de la versión **en este repo (`JorgeJordyJaimes/kumbia-tag`)**, subir **tres archivos** (`KumbiaTag_<versión>_x64-setup.exe`, su `.sig` y el `latest.json` generado) y marcarla como última versión:
+
+   ```powershell
+   gh release create "vX.Y.Z" `
+     "src-tauri\target\release\bundle\nsis\KumbiaTag_X.Y.Z_x64-setup.exe" `
+     "src-tauri\target\release\bundle\nsis\KumbiaTag_X.Y.Z_x64-setup.exe.sig" `
+     "src-tauri\target\release\bundle\nsis\latest.json" `
+     --title "KumbiaTag vX.Y.Z" --notes "texto de la versión" --latest
+   ```
+
+5. Comprobar que la Release sirve los tres assets y que `https://github.com/JorgeJordyJaimes/kumbia-tag/releases/latest/download/latest.json` devuelve la versión nueva. Las copias con updater la detectan al abrir; las de **v0.9.0 no** (no llevan el plugin): necesitan una instalación manual única de la primera versión con updater.
 
 ---
 

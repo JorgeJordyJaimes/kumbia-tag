@@ -49,7 +49,7 @@ Para una skill global del usuario, la ubicación sería `~/.config/opencode/skil
 | ID | Nombre | Cuándo se activa | Fuente principal que aplica |
 | :--- | :--- | :--- | :--- |
 | **`kumbia-docs`** | KumbiaTag Docs | Auditoría, sincronización o redacción de documentación; detección de deriva docs↔código. | `docs/_sistema/00-INSTRUCCION-MAESTRA.md`, `docs/README.md` |
-| **`kumbia-git`** | KumbiaTag Git | Preparar commits, verificar build y publicar en `main`. | `docs/07-gestion/git.md` |
+| **`kumbia-git`** | KumbiaTag Git | Preparar commits, registrar cambios en `[Unreleased]`, verificar build y publicar en `main`; subir versión solo a petición expresa y entonces publicar la GitHub Release. | `docs/07-gestion/git.md`, `docs/05-entorno-y-operacion/despliegue.md` |
 | **`kumbia-catalogacion`** | KumbiaTag Catalogación | Catalogar, corregir o auditar metadatos fonográficos de cumbia peruana. | `docs/01-proyecto/dominio.md`, `docs/01-proyecto/catalogacion-y-metodologia.md` |
 | **`kumbia-arquitectura`** | KumbiaTag Arquitectura | Refactorizar estructura, mover módulos o tocar el puente IPC. | `docs/03-arquitectura/arquitectura.md`, `docs/03-arquitectura/interfaces.md` |
 | **`kumbia-performance-test`** | KumbiaTag Test de Rendimiento | Solo cuando el propietario ordena explícitamente medir rendimiento. | `docs/06-calidad/rendimiento.md` |

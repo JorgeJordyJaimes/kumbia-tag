@@ -42,6 +42,12 @@ Siempre que se realicen uno o varios cambios grandes, nuevas funcionalidades, re
 
 7. **🔄 “Actualiza el proyecto” = traer cambios de GitHub:** cuando el usuario use esa frase, ejecutar `git pull --ff-only origin main` sobre la rama actual. No implica actualizar dependencias, ni fusionar ramas, ni recompilar. Si hay cambios locales sin commitear o el pull no es fast-forward, detenerse y avisar antes de tocar nada.
 
+8. **🔒 Subida de versión SOLO a petición explícita del usuario:** aunque se hagan uno, varios o muchos cambios en la app, aunque sean funcionalidades visibles o pasen varios commits, **NUNCA** se modifica la versión (`package.json`, `package-lock.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock`, `src-tauri/tauri.conf.json`, `src/components/SettingsMenu.tsx` ni cabeceras de docs) ni se publica una Release si el usuario no pide expresamente subir/publicar la versión. Prohibido adelantarla por iniciativa propia.
+
+9. **📝 Registro continuo de cada cambio pequeño:** todo cambio que se haga en la app (funcionalidad, corrección, ajuste visual, regla o cambio técnico) debe registrarse de inmediato en `docs/07-gestion/changelog.md` bajo `## [Unreleased]`, con su sección temática y viñetas concretas, en el mismo commit del cambio o en un `docs:` inmediato. El acumulado de `[Unreleased]` es la fuente para saber qué trae la próxima versión cuando el usuario pida subirla; nunca se deja un cambio sin registrar esperando al momento de versionar.
+
+10. **🚀 Al pedir subir versión, publicar release obligatoriamente:** cuando el usuario ordene subir la versión, además de sincronizar la versión y el changelog, verificar, commitear y hacer push a `main`, es **obligatorio** compilar el instalador firmado, generar `latest.json`, publicar la **GitHub Release** con el instalador, su `.sig` y `latest.json` (`--latest`), y verificar que GitHub y `releases/latest/download/latest.json` sirven la nueva versión. El procedimiento exacto está en [`docs/05-entorno-y-operacion/despliegue.md`](./docs/05-entorno-y-operacion/despliegue.md) §4. No se considera terminada la subida hasta que la Release esté publicada y comprobada.
+
 ---
 
 ## 4. ⚡ Protocolo Mandatorio de Activación de Test de Rendimiento ([`docs/06-calidad/rendimiento.md`](./docs/06-calidad/rendimiento.md))
