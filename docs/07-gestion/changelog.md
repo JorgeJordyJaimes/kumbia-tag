@@ -12,6 +12,12 @@
 
 ## [Unreleased]
 
+### 📖 README Convertido en Carta de Presentación de KumbiaTag
+
+- **Nueva portada del repositorio (`README.md`):** reemplazado el antiguo inicio rápido por una presentación oficial con logo, insignias reales, misión, problema que resuelve, propuesta de valor, características por módulo, guía de uso paso a paso, tabla de atajos, stack tecnológico real, instalación para usuarios, entorno de desarrollo desde cero, estructura del proyecto, estado/limitaciones, preguntas frecuentes, documentación, créditos y licencia.
+- **Capturas auténticas de la v0.10.0:** añadidas en `docs/assets/readme/` (logo y pantallas reales del Editor con el Inspector, el Explorador con la Canción de referencia y el filtro de Calificación, el Estudio de Calibración y el Ecualizador de 20 bandas). Enlazadas con rutas relativas y optimizadas para GitHub.
+- **Precisión técnica:** documentados los formatos realmente soportados (incluido WMA básico y la exclusión de OGG/Opus), la escritura de calificación en MP3 vs. FLAC/M4A, LRCLIB opcional, actualizador firmado, límites de la ventana de calibración y el estado descartado de `tools/lyrics-companion`. No se modificó el código de la aplicación ni la versión (`0.10.0`).
+
 ### 📜 Reglas de Versionado y Registro Continuo de Cambios
 
 - **Sin subida automática de versión:** aunque se hagan varios cambios o funcionalidades, la versión solo se sube cuando el propietario lo pide expresamente; prohibido adelantarla por iniciativa propia (`AGENTS.md`, `docs/07-gestion/git.md`, skill `kumbia-git`).
