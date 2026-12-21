@@ -7,6 +7,7 @@ import {
   getTrackGroupValues,
   getEntityLabels,
   buildAllTracksByKey,
+  buildReleaseDiscKey,
 } from "./grouping";
 import type { AudioMetadata } from "../../types";
 
@@ -69,6 +70,63 @@ describe("getEntityLabels", () => {
     expect(getEntityLabels("bpm").singular).toBe("BPM");
     expect(getEntityLabels("key").singular).toBe("Camelot");
     expect(getEntityLabels("energy").singular).toBe("Energía");
+  });
+});
+
+describe("buildReleaseDiscKey", () => {
+  const base = {
+    rawAlbum: "Reviviendo lo Máximo",
+    entityKey: "Grupo Celeste",
+    entityKind: "artist" as const,
+    isGenericAlbum: false,
+    folder: "E:/Musica/Grupo Celeste/1980 - Reviviendo lo Maximo",
+    singleBaseName: "Viento",
+  };
+
+  it("une el álbum completo al navegar por Grupo aunque cambie el album_artist por pista", () => {
+    const alfonzo = buildReleaseDiscKey({
+      ...base,
+      groupName: 'Alfonso Escalante Quispe "Chacal"',
+    });
+    const carlos = buildReleaseDiscKey({
+      ...base,
+      groupName: 'Carlos Yap Aristizabal "Jeremías"',
+    });
+    expect(alfonzo).toBe(carlos);
+  });
+
+  it("también une ambos lados de un 45 con cantantes distintos al navegar por Grupo", () => {
+    const ladoA = buildReleaseDiscKey({
+      ...base,
+      rawAlbum: "01 A1",
+      singleNumberPrefix: "01",
+      groupName: 'Alfonso Escalante Quispe "Chacal"',
+    });
+    const ladoB = buildReleaseDiscKey({
+      ...base,
+      rawAlbum: "01 B1",
+      singleNumberPrefix: "01",
+      groupName: 'Carlos Yap Aristizabal "Jeremías"',
+    });
+    expect(ladoA).toBe(ladoB);
+  });
+
+  it("mantiene separadas producciones homónimas de artistas distintos en facetas generales", () => {
+    const grupoA = buildReleaseDiscKey({
+      ...base,
+      rawAlbum: "Grandes Éxitos",
+      entityKey: "Cumbia",
+      entityKind: "genre",
+      groupName: "Los Mirlos",
+    });
+    const grupoB = buildReleaseDiscKey({
+      ...base,
+      rawAlbum: "Grandes Éxitos",
+      entityKey: "Cumbia",
+      entityKind: "genre",
+      groupName: "Los Destellos",
+    });
+    expect(grupoA).not.toBe(grupoB);
   });
 });
 

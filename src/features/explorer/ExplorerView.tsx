@@ -57,6 +57,7 @@ import {
   getTrackGroupValues,
   getEntityLabels,
   buildAllTracksByKey,
+  buildReleaseDiscKey,
 } from "./grouping";
 import { explorerSession, type ExplorerDensityMode } from "./sessionState";
 import { CoverArtImage } from "./CoverArtImage";
@@ -722,33 +723,20 @@ export const ExplorerView: React.FC = () => {
       // Prefijo numérico si el álbum empieza por un número como "01", "02", "10", "20"...
       const singleNumPrefix = !isExplicitLPFormat ? getSingleNumberPrefix(rawAlb) : null;
 
-      let discKey: string;
-
-      if (catalog) {
-        // Catálogo es el identificador físico más fiable
-        discKey = `cat:::${catalog.toLowerCase()}:::${group.toLowerCase()}`;
-      } else if (singleNumPrefix) {
-        // Si el álbum empieza por un número (ej. "01 A1", "01 B1", "02 Lado A", "10", "20"),
-        // se agrupan ambos lados bajo el mismo prefijo numérico de 45 y grupo musical
-        discKey = `sgl_num:::${singleNumPrefix.toLowerCase()}:::${group.toLowerCase()}`;
-      } else if (isExplicitSingleFormat) {
-        // Si tiene formato explícito 45/Single, limpiamos el sufijo de lado si tiene álbum
-        const cleanAlb = cleanSideSuffix(rawAlb);
-        if (cleanAlb && !isGeneric) {
-          discKey = `sgl_rf:::${cleanAlb.toLowerCase()}:::${group.toLowerCase()}`;
-        } else {
-          const baseName = cleanSideSuffix(t.title || t.filename);
-          discKey = `sgl:::${folder.toLowerCase()}:::${baseName.toLowerCase()}:::${group.toLowerCase()}`;
-        }
-      } else if (!isGeneric) {
-        // Álbum con nombre específico (ej. "Disco de Oro", "Invasión Musical")
-        discKey = `alb:::${rawAlb.toLowerCase()}:::${group.toLowerCase()}`;
-      } else {
-        // Single genérico (sin álbum o álbum "Single"/"45 RPM"):
-        // Usar carpeta y nombre base limpio para juntar los lados A y B del mismo disco físico
-        const baseName = cleanSideSuffix(t.title || t.filename);
-        discKey = `sgl:::${folder.toLowerCase()}:::${baseName.toLowerCase()}:::${group.toLowerCase()}`;
-      }
+      // La clave usa el alcance de la entidad activa (Grupo/Cantante/Álbum) para
+      // no partir un mismo disco cuando los temas tienen vocalistas distintos.
+      const discKey = buildReleaseDiscKey({
+        rawAlbum: rawAlb,
+        groupName: group,
+        entityKey: activeEntity.key,
+        entityKind: activeEntity.kind,
+        catalogNumber: catalog,
+        singleNumberPrefix: singleNumPrefix,
+        isExplicitSingleFormat,
+        isGenericAlbum: isGeneric,
+        folder,
+        singleBaseName: cleanSideSuffix(t.title || t.filename),
+      });
 
       if (!discMap.has(discKey)) {
         discMap.set(discKey, {

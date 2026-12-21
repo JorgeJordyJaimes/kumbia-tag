@@ -232,6 +232,76 @@ export function buildAllTracksByKey(
   return map;
 }
 
+/**
+ * Alcance estable de una producción al agrupar pistas en discos.
+ *
+ * Al navegar por Grupo (`artist`), Cantante (`album_artist`) o Álbum (`album`)
+ * la identidad de la entidad activa es suficiente y constante para todas sus
+ * pistas. Incluir aquí el artista secundario de cada pista (p. ej. el
+ * `album_artist` vocalista, que puede cambiar entre temas de un mismo LP) parte
+ * un álbum en varias producciones incompletas. En facetas generales (género,
+ * año, sello, BPM, Camelot, energía) sí se usa el grupo/artista de la pista
+ * para no fusionar producciones homónimas de intérpretes distintos.
+ */
+export function getReleaseScope(
+  entityKind: GroupByField,
+  entityKey: string,
+  secondaryGroup: string
+): string {
+  if (
+    entityKind === "artist" ||
+    entityKind === "album_artist" ||
+    entityKind === "album"
+  ) {
+    return entityKey.trim().toLowerCase();
+  }
+  return secondaryGroup.trim().toLowerCase();
+}
+
+export interface ReleaseDiscKeyInput {
+  rawAlbum: string;
+  /** Grupo/artista secundario devuelto por `getTrackGroup`. */
+  groupName: string;
+  /** Clave de la entidad activa en el Explorador. */
+  entityKey: string;
+  entityKind: GroupByField;
+  catalogNumber?: string;
+  singleNumberPrefix?: string | null;
+  isExplicitSingleFormat?: boolean;
+  isGenericAlbum: boolean;
+  folder: string;
+  /** Nombre base sin lado físico para singles genéricos. */
+  singleBaseName: string;
+}
+
+/** Clave de agrupación de una producción (LP, 45, single…). */
+export function buildReleaseDiscKey(input: ReleaseDiscKeyInput): string {
+  const scope = getReleaseScope(
+    input.entityKind,
+    input.entityKey,
+    input.groupName
+  );
+  const catalog = input.catalogNumber?.trim();
+  if (catalog) {
+    return `cat:::${catalog.toLowerCase()}:::${scope}`;
+  }
+  const prefix = input.singleNumberPrefix?.trim();
+  if (prefix) {
+    return `sgl_num:::${prefix.toLowerCase()}:::${scope}`;
+  }
+  const cleanAlbum = cleanSideSuffix(input.rawAlbum);
+  if (input.isExplicitSingleFormat) {
+    if (cleanAlbum && !input.isGenericAlbum) {
+      return `sgl_rf:::${cleanAlbum.toLowerCase()}:::${scope}`;
+    }
+    return `sgl:::${input.folder.toLowerCase()}:::${input.singleBaseName.toLowerCase()}:::${scope}`;
+  }
+  if (!input.isGenericAlbum) {
+    return `alb:::${input.rawAlbum.toLowerCase()}:::${scope}`;
+  }
+  return `sgl:::${input.folder.toLowerCase()}:::${input.singleBaseName.toLowerCase()}:::${scope}`;
+}
+
 export function getTrackGroup(
   track: AudioMetadata,
   currentArtistKey: string,

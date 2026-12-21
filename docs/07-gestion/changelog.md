@@ -12,6 +12,10 @@
 
 ## [Unreleased]
 
+### 💿 Álbumes Completos al Navegar por Grupo, Cantante o Álbum en el Explorador
+
+- **Corrección de producciones partidas (`grouping.ts`, `ExplorerView`):** al navegar por **Grupos**, un LP con temas acreditados con distintos `album_artist` (p. ej. «Reviviendo lo Máximo» de Grupo Celeste: 3 temas con Alfonso Escalante y 9 con Carlos Yap) se partía en dos producciones y solo mostraba una parte. `buildReleaseDiscKey` usa ahora la entidad activa como alcance cuando se navega por Grupo/Cantante/Álbum y conserva el intérprete secundario solo en facetas generales; los 45 con cantantes distintos en cada lado también se unen. Detalle en `DEC-073`.
+
 ### 🛠️ Desarrollo: Vite Aislado en `127.0.0.1` para Evitar el Error 431
 
 - **Servidor de desarrollo (`vite.config.ts`, `tauri.conf.json`):** Vite escucha y Tauri carga `http://127.0.0.1:1420` en lugar de `http://localhost:1420`. Así el dev server no recibe la cookie jar compartida de `localhost` (común a todos los puertos/proyectos), que podía superar el límite de cabeceras de Node y devolver `431 Request Header Fields Too Large` / `HPE_HEADER_OVERFLOW`. No afecta a la build ni a la app instalada.
