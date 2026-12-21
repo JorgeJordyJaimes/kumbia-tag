@@ -10,7 +10,6 @@ import {
   Repeat,
   Repeat1,
   Shuffle,
-  Star,
   Activity,
   Disc,
   Maximize2,
@@ -45,7 +44,6 @@ export const MusicBeeBottomPlayer: React.FC = () => {
     duration,
     volume,
     isMuted,
-    rating,
     isShuffle,
     repeatMode,
     togglePlay,
@@ -55,7 +53,6 @@ export const MusicBeeBottomPlayer: React.FC = () => {
     seek,
     setVolume,
     toggleMute,
-    setRating,
     toggleShuffle,
     toggleRepeat,
     setViewMode,
@@ -554,7 +551,7 @@ export const MusicBeeBottomPlayer: React.FC = () => {
         </div>
 
         {/* =================================================================== */}
-        {/* ZONA DERECHA: BOTÓN KARAOKE + 5 ESTRELLAS DORADAS */}
+        {/* ZONA DERECHA: BOTÓN KARAOKE (la clasificación vive en el Inspector) */}
         {/* =================================================================== */}
         <div className="flex items-center gap-2 flex-shrink-0 justify-end">
           {/* Botón Acceso Rápido a Karaoke */}
@@ -571,28 +568,6 @@ export const MusicBeeBottomPlayer: React.FC = () => {
             <span className="hidden xl:inline text-[11px]">Karaoke</span>
           </button>
 
-          {currentTrack && (
-            <div className="flex items-center gap-0.5 bg-slate-100 dark:bg-[#050505] px-2 py-1 rounded-md border border-slate-200 dark:border-amber-500/40 shadow-sm flex-shrink-0">
-              {[1, 2, 3, 4, 5].map((star) => (
-                <button
-                  key={star}
-                  type="button"
-                  onClick={() => setRating(rating === star ? 0 : star)}
-                  className="p-0.5 hover:scale-125 transition-transform"
-                  title={`Calificación: ${star} estrellas`}
-                >
-                  <Star
-                    className={`w-3.5 h-3.5 transition-all ${
-                      star <= rating
-                        ? "fill-amber-400 text-amber-400"
-                        : "fill-transparent text-slate-300 dark:text-amber-400/60 hover:text-amber-400"
-                    }`}
-                    strokeWidth={1.8}
-                  />
-                </button>
-              ))}
-            </div>
-          )}
         </div>
 
       </div>

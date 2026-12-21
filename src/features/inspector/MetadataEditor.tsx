@@ -9,6 +9,7 @@ import {
   Mic,
   Music,
   Sparkles,
+  Star,
   X,
   UploadCloud,
   Maximize2,
@@ -109,6 +110,8 @@ export const MetadataEditor: React.FC = () => {
   const [bpm, setBpm] = useState<string>("");
   const [initialKey, setInitialKey] = useState("");
   const [energyLevel, setEnergyLevel] = useState<string>("");
+  const [rating, setRating] = useState<number>(0);
+  const [ratingMixed, setRatingMixed] = useState<boolean>(false);
   const [composer, setComposer] = useState("");
   const [conductor, setConductor] = useState("");
   const [publisher, setPublisher] = useState("");
@@ -181,6 +184,8 @@ export const MetadataEditor: React.FC = () => {
       setBpm(current.bpm ? current.bpm.toFixed(1) : "");
       setInitialKey(current.initial_key || "");
       setEnergyLevel(current.energy_level ? current.energy_level.toString() : "");
+      setRating(current.rating ?? 0);
+      setRatingMixed(false);
       setComposer(current.composer || "");
       setConductor(current.conductor || "");
       setPublisher(current.publisher || "");
@@ -257,6 +262,14 @@ export const MetadataEditor: React.FC = () => {
       setBpm(getCommonValue(selectedTracks, (t) => (t.bpm ? t.bpm.toFixed(1) : "")));
       setInitialKey(getCommonValue(selectedTracks, (t) => t.initial_key));
       setEnergyLevel(getCommonValue(selectedTracks, (t) => (t.energy_level ? t.energy_level.toString() : "")));
+      {
+        const firstRating = selectedTracks[0]?.rating ?? 0;
+        const mixedRating = selectedTracks.some(
+          (t) => (t.rating ?? 0) !== firstRating
+        );
+        setRating(mixedRating ? 0 : firstRating);
+        setRatingMixed(mixedRating);
+      }
       setComposer(getCommonValue(selectedTracks, (t) => t.composer));
       setConductor(getCommonValue(selectedTracks, (t) => t.conductor));
       setPublisher(getCommonValue(selectedTracks, (t) => t.publisher));
@@ -402,6 +415,7 @@ export const MetadataEditor: React.FC = () => {
         const parsedEnergy = energyLevel.trim() ? parseInt(energyLevel, 10) : 0;
         update.energy_level =
           !isNaN(parsedEnergy) && parsedEnergy >= 1 && parsedEnergy <= 10 ? parsedEnergy : 0;
+        update.rating = Math.max(0, Math.min(5, Math.round(rating)));
         update.lyrics = lyrics.trim();
         if (isCoverModified) {
           update.cover_bytes_base64 = coverBase64 || "REMOVE";
@@ -483,6 +497,9 @@ export const MetadataEditor: React.FC = () => {
         }
         if (touchedFields.has("lyrics") && lyrics !== VARIOS_SIN_CAMBIAR) {
           update.lyrics = lyrics.trim();
+        }
+        if (touchedFields.has("rating")) {
+          update.rating = Math.max(0, Math.min(5, Math.round(rating)));
         }
         if (isCoverModified) {
           update.cover_bytes_base64 = coverBase64 || "REMOVE";
@@ -597,6 +614,7 @@ export const MetadataEditor: React.FC = () => {
   const isDirtyBpm = isSingle && current ? bpm !== (current.bpm ? current.bpm.toFixed(1) : "") : touchedFields.has("bpm") && bpm !== VARIOS_SIN_CAMBIAR;
   const isDirtyKey = isSingle && current ? initialKey !== (current.initial_key || "") : touchedFields.has("initialKey") && initialKey !== VARIOS_SIN_CAMBIAR;
   const isDirtyEnergy = isSingle && current ? energyLevel !== (current.energy_level ? current.energy_level.toString() : "") : touchedFields.has("energyLevel") && energyLevel !== VARIOS_SIN_CAMBIAR;
+  const isDirtyRating = isSingle && current ? rating !== (current.rating ?? 0) : touchedFields.has("rating");
   const isDirtyComposer = isSingle && current ? composer !== (current.composer || "") : touchedFields.has("composer") && composer !== VARIOS_SIN_CAMBIAR;
   const isDirtyConductor = isSingle && current ? conductor !== (current.conductor || "") : touchedFields.has("conductor") && conductor !== VARIOS_SIN_CAMBIAR;
   const isDirtyPublisher = isSingle && current ? publisher !== (current.publisher || "") : touchedFields.has("publisher") && publisher !== VARIOS_SIN_CAMBIAR;
@@ -636,6 +654,7 @@ export const MetadataEditor: React.FC = () => {
   const isMultipleBpm = isMultiple && bpm === VARIOS_SIN_CAMBIAR;
   const isMultipleKey = isMultiple && initialKey === VARIOS_SIN_CAMBIAR;
   const isMultipleEnergy = isMultiple && energyLevel === VARIOS_SIN_CAMBIAR;
+  const isMultipleRating = isMultiple && ratingMixed && !touchedFields.has("rating");
   const isMultipleComposer = isMultiple && composer === VARIOS_SIN_CAMBIAR;
   const isMultipleConductor = isMultiple && conductor === VARIOS_SIN_CAMBIAR;
   const isMultiplePublisher = isMultiple && publisher === VARIOS_SIN_CAMBIAR;
@@ -664,6 +683,7 @@ export const MetadataEditor: React.FC = () => {
     isDirtyBpm,
     isDirtyKey,
     isDirtyEnergy,
+    isDirtyRating,
     isDirtyComposer,
     isDirtyConductor,
     isDirtyPublisher,
@@ -707,6 +727,8 @@ export const MetadataEditor: React.FC = () => {
       setBpm(current.bpm ? current.bpm.toFixed(1) : "");
       setInitialKey(current.initial_key || "");
       setEnergyLevel(current.energy_level ? current.energy_level.toString() : "");
+      setRating(current.rating ?? 0);
+      setRatingMixed(false);
       setComposer(current.composer || "");
       setConductor(current.conductor || "");
       setPublisher(current.publisher || "");
@@ -745,6 +767,14 @@ export const MetadataEditor: React.FC = () => {
       setBpm(getCommonValue(selectedTracks, (t) => (t.bpm ? t.bpm.toFixed(1) : "")));
       setInitialKey(getCommonValue(selectedTracks, (t) => t.initial_key));
       setEnergyLevel(getCommonValue(selectedTracks, (t) => (t.energy_level ? t.energy_level.toString() : "")));
+      {
+        const firstRating = selectedTracks[0]?.rating ?? 0;
+        const mixedRating = selectedTracks.some(
+          (t) => (t.rating ?? 0) !== firstRating
+        );
+        setRating(mixedRating ? 0 : firstRating);
+        setRatingMixed(mixedRating);
+      }
       setComposer(getCommonValue(selectedTracks, (t) => t.composer));
       setConductor(getCommonValue(selectedTracks, (t) => t.conductor));
       setPublisher(getCommonValue(selectedTracks, (t) => t.publisher));
@@ -910,6 +940,87 @@ export const MetadataEditor: React.FC = () => {
               isMultiple={isMultiple}
               selectedCount={selectedTracks.length}
             />
+
+            {/* Clasificación en estrellas (metadato persistente) */}
+            <div className="space-y-1 rounded-md border border-amber-500/30 bg-amber-500/[0.04] p-2 dark:bg-amber-500/[0.06]">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <Star className="w-3.5 h-3.5 text-amber-500 shrink-0" aria-hidden="true" />
+                  <label className="text-[11px] font-bold text-amber-700 dark:text-amber-300 tracking-wide">
+                    Clasificación
+                  </label>
+                  {isMultipleRating && (
+                    <span
+                      className="font-mono text-[9.5px] font-semibold text-amber-600/90 dark:text-amber-400/90 italic select-none"
+                      title="Los archivos seleccionados tienen clasificaciones distintas"
+                    >
+                      ‹varios valores›
+                    </span>
+                  )}
+                  {isDirtyRating && (
+                    <span className="font-mono text-[10px] font-bold text-amber-500 flex items-center gap-0.5 select-none">
+                      <span>●</span>
+                      <span>PENDIENTE</span>
+                    </span>
+                  )}
+                </div>
+                <div
+                  role="group"
+                  aria-label="Clasificación de la pista"
+                  className="flex items-center gap-0.5"
+                >
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <button
+                      key={star}
+                      type="button"
+                      onClick={() => {
+                        setRating(rating === star ? 0 : star);
+                        setRatingMixed(false);
+                        markTouched("rating");
+                      }}
+                      aria-label={`${star} ${star === 1 ? "estrella" : "estrellas"}`}
+                      aria-pressed={rating >= star}
+                      title={
+                        rating === star
+                          ? `Quitar clasificación (${star}★)`
+                          : `Marcar ${star} ${star === 1 ? "estrella" : "estrellas"}`
+                      }
+                      className="rounded p-0.5 transition hover:bg-amber-500/15 active:scale-90 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-amber-400/70"
+                    >
+                      <Star
+                        className={`w-4 h-4 transition ${
+                          rating >= star
+                            ? "fill-amber-400 text-amber-400"
+                            : "fill-transparent text-slate-400 dark:text-slate-500 hover:text-amber-400"
+                        }`}
+                        strokeWidth={1.8}
+                        aria-hidden="true"
+                      />
+                    </button>
+                  ))}
+                  <span className="ml-1 w-8 text-right font-mono text-[10px] text-amber-700 dark:text-amber-300/90">
+                    {rating}/5
+                  </span>
+                  {(rating > 0 || isMultipleRating) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setRating(0);
+                        setRatingMixed(false);
+                        markTouched("rating");
+                      }}
+                      className="ml-0.5 rounded px-1 py-0.5 text-[9px] font-semibold text-amber-700/80 hover:bg-amber-500/15 hover:text-amber-700 dark:text-amber-300/80 dark:hover:text-amber-200"
+                      title="Quitar la clasificación"
+                    >
+                      Limpiar
+                    </button>
+                  )}
+                </div>
+              </div>
+              <p className="text-[10px] text-slate-500 dark:text-slate-400">
+                Se guarda en el archivo como metadato (POPM en MP3/WAV/AIFF; RATING en FLAC/M4A). En MP3, Windows Explorer lo muestra como «Clasificación»; el Explorador puede filtrar por estrellas o favoritas.
+              </p>
+            </div>
 
             <div className="space-y-2.5">
               <div className="flex items-center gap-1.5 text-[11px] font-bold text-teal-700 dark:text-teal-400 uppercase tracking-wider pb-1 border-b border-slate-200 dark:border-studio-border/50">

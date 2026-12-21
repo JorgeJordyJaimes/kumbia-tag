@@ -4,12 +4,48 @@ import { splitMultiValue } from "../../lib/multiValue";
 /** Valor que representa "sin filtrar" en cualquiera de las facetas. */
 export const FACET_ALL = "ALL";
 
-export type FacetKey = "genre" | "decade" | "publisher";
+export type FacetKey = "genre" | "decade" | "publisher" | "rating";
 
 export interface FacetFilters {
   genre: string;
   decade: string;
   publisher: string;
+  /** `ALL`, `favorites` (4★ o más), `5`..`1` o `unrated`. */
+  rating: string;
+}
+
+/** Orden fijo de las opciones de calificación en el selector del Explorador. */
+export const RATING_FILTER_ORDER = [
+  "favorites",
+  "5",
+  "4",
+  "3",
+  "2",
+  "1",
+  "unrated",
+] as const;
+
+/** Etiquetas visibles de cada filtro de calificación. */
+export const RATING_FILTER_LABELS: Record<string, string> = {
+  favorites: "Favoritas (4★ o 5★)",
+  "5": "5 estrellas",
+  "4": "4 estrellas",
+  "3": "3 estrellas",
+  "2": "2 estrellas",
+  "1": "1 estrella",
+  unrated: "Sin clasificación",
+};
+
+/** Opciones de calificación a las que pertenece una pista. */
+export function ratingFilterValues(rating?: number | null): string[] {
+  const stars =
+    typeof rating === "number" && Number.isFinite(rating)
+      ? Math.max(0, Math.min(5, Math.round(rating)))
+      : 0;
+  if (stars <= 0) return ["unrated"];
+  const values = [String(stars)];
+  if (stars >= 4) values.push("favorites");
+  return values;
 }
 
 export interface FacetCount {
@@ -35,6 +71,7 @@ function trackFacetValues(track: AudioMetadata, key: FacetKey): string[] {
     const decade = decadeOf(track.year);
     return decade ? [decade] : [];
   }
+  if (key === "rating") return ratingFilterValues(track.rating);
   return splitMultiValue(track.publisher);
 }
 
@@ -47,7 +84,7 @@ export function matchesFacetFilters(
   filters: FacetFilters,
   skip?: FacetKey
 ): boolean {
-  for (const key of ["genre", "decade", "publisher"] as const) {
+  for (const key of ["genre", "decade", "publisher", "rating"] as const) {
     if (key === skip) continue;
     const selected = filters[key];
     if (selected === FACET_ALL) continue;
@@ -58,7 +95,7 @@ export function matchesFacetFilters(
 
 /**
  * Conteos contextuales de una faceta: se calculan sobre las pistas que ya
- * cumplen las otras dos facetas, de modo que cada opción muestre cuántas
+ * cumplen las otras facetas activas, de modo que cada opción muestre cuántas
  * pistas quedarían si se eligiera.
  */
 export function buildFacetCounts(

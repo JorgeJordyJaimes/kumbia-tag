@@ -5,6 +5,7 @@ import {
   buildFacetCounts,
   decadeOf,
   matchesFacetFilters,
+  ratingFilterValues,
   withActiveFacet,
 } from "./facets";
 
@@ -20,7 +21,12 @@ function track(overrides: Partial<AudioMetadata>): AudioMetadata {
   } as AudioMetadata;
 }
 
-const filters = { genre: FACET_ALL, decade: FACET_ALL, publisher: FACET_ALL };
+const filters = {
+  genre: FACET_ALL,
+  decade: FACET_ALL,
+  publisher: FACET_ALL,
+  rating: FACET_ALL,
+};
 
 describe("facets", () => {
   it("deriva la década canónica y descarta años inválidos", () => {
@@ -39,20 +45,20 @@ describe("facets", () => {
 
     expect(matchesFacetFilters(cumbia70, filters)).toBe(true);
     expect(
-      matchesFacetFilters(cumbia70, { genre: "Cumbia", decade: "1970s", publisher: FACET_ALL })
+      matchesFacetFilters(cumbia70, { genre: "Cumbia", decade: "1970s", publisher: FACET_ALL, rating: FACET_ALL })
     ).toBe(true);
     expect(
-      matchesFacetFilters(cumbia80, { genre: "Cumbia", decade: "1970s", publisher: FACET_ALL })
+      matchesFacetFilters(cumbia80, { genre: "Cumbia", decade: "1970s", publisher: FACET_ALL, rating: FACET_ALL })
     ).toBe(false);
     expect(
-      matchesFacetFilters(chicha70, { genre: "Cumbia", decade: FACET_ALL, publisher: FACET_ALL })
+      matchesFacetFilters(chicha70, { genre: "Cumbia", decade: FACET_ALL, publisher: FACET_ALL, rating: FACET_ALL })
     ).toBe(false);
   });
 
   it("omite la faceta que se está calculando", () => {
     const cumbia70 = track({ genre: "Cumbia", year: 1974, publisher: "Infopesa" });
     const other = track({ genre: "Chicha", year: 1982, publisher: "Otro" });
-    const active = { genre: "Cumbia", decade: "1970s", publisher: "Infopesa" };
+    const active = { genre: "Cumbia", decade: "1970s", publisher: "Infopesa", rating: FACET_ALL };
 
     expect(matchesFacetFilters(cumbia70, active, "genre")).toBe(true);
     expect(matchesFacetFilters(other, active, "genre")).toBe(false);
@@ -116,6 +122,7 @@ describe("facets", () => {
         genre: "Chicha",
         decade: FACET_ALL,
         publisher: FACET_ALL,
+        rating: FACET_ALL,
       })
     ).toBe(true);
     expect(
@@ -123,8 +130,48 @@ describe("facets", () => {
         genre: "Chicha",
         decade: FACET_ALL,
         publisher: "Sono Radio",
+        rating: FACET_ALL,
       })
     ).toBe(true);
+  });
+
+  it("filtra por estrellas, favoritas (4★+) y sin clasificación", () => {
+    expect(ratingFilterValues(5)).toEqual(["5", "favorites"]);
+    expect(ratingFilterValues(4)).toEqual(["4", "favorites"]);
+    expect(ratingFilterValues(3)).toEqual(["3"]);
+    expect(ratingFilterValues(undefined)).toEqual(["unrated"]);
+    expect(ratingFilterValues(0)).toEqual(["unrated"]);
+
+    const tracks = [
+      track({ path: "C:/5.mp3", rating: 5, genre: "Cumbia" }),
+      track({ path: "C:/4.mp3", rating: 4, genre: "Cumbia" }),
+      track({ path: "C:/3.mp3", rating: 3, genre: "Chicha" }),
+      track({ path: "C:/0.mp3", genre: "Chicha" }),
+    ];
+    expect(
+      tracks.filter((t) =>
+        matchesFacetFilters(t, { ...filters, rating: "favorites" })
+      )
+    ).toHaveLength(2);
+    expect(
+      tracks.filter((t) =>
+        matchesFacetFilters(t, { ...filters, rating: "3" })
+      )
+    ).toHaveLength(1);
+    expect(
+      tracks.filter((t) =>
+        matchesFacetFilters(t, { ...filters, rating: "unrated" })
+      )
+    ).toHaveLength(1);
+    expect(
+      buildFacetCounts(tracks, { ...filters, rating: FACET_ALL }, "rating")
+    ).toEqual([
+      { name: "favorites", count: 2 },
+      { name: "3", count: 1 },
+      { name: "4", count: 1 },
+      { name: "5", count: 1 },
+      { name: "unrated", count: 1 },
+    ]);
   });
 
   it("conserva la opción activa aunque quede en cero", () => {

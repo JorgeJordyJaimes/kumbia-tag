@@ -26,6 +26,7 @@ export const explorerSession = {
   secondaryGenre: "ALL" as string,
   secondaryDecade: "ALL" as string,
   secondaryPublisher: "ALL" as string,
+  secondaryRating: "ALL" as string,
   activeTab: "disco" as ExplorerArtistTab,
   sortCriteria: "name" as SortCriteria,
   sortAscending: true,

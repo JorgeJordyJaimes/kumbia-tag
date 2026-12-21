@@ -37,13 +37,13 @@ cargo check --manifest-path src-tauri/Cargo.toml
   npm run test:watch
   ```
   Cubre `lib/multiValue`, `lib/pathMatch`, `lib/confirm`, `explorer/grouping`, `explorer/facets`, `explorer/libraryStats`, `explorer/entityAffinity`, `track-table/grouping`, `inspector/fieldUtils`, `player/karaokeUtils`, `player/stanzaUtils`, `player/noteAnimation`, `player/auroraEnergy`, `lib/format`, `services/artistPortrait`, `services/byteLruCache`, `services/lyricsService`, `services/lyricsPersistence`, `services/audioSource`, `discrepancy-analyzer/mikCommentCleaner`, `tag-clipboard/tagClipboardUtils`, `tag-clipboard/clipboardLimits`, `stores/usePlayerStore.security`, `stores/useLyricsCalibrationStore`, `lyrics-calibration/calibrationUtils`, `lyrics-calibration/calibrationQueue`, `lyrics-calibration/calibrationKeyboard`, `lyrics-calibration/calibrationEvents`, `lyrics-calibration/focusTrap`, `lyrics-calibration/openCalibration` y `services/kumbiaSoundExport`.
-  **Estado actual:** 37 archivos, 286 casos.
+  **Estado actual:** 41 archivos, 310 casos (incluye monogramas, referencia de letras, agrupación de producciones completas y facetas de calificación).
 - **Backend (Rust):**
   ```powershell
   cargo test --manifest-path src-tauri/Cargo.toml
   ```
-  Cubre `Bpm`, `MusicalKey`, la allowlist/validación de `security.rs` y el parser LRC nativo (`domain/lyrics.rs`), incluidos anclas, `♪` y `♫`.
-  **Estado actual:** 37 casos.
+  Cubre `Bpm`, `MusicalKey`, la allowlist/validación de `security.rs`, el parser LRC nativo (`domain/lyrics.rs`), los adaptadores de tags (incluido `POPM`/calificación y WAV) y el mapeo de calificación (`stars_to_popm`, `popm_to_stars`).
+  **Estado actual:** 40 casos.
 - **No hay pruebas de componentes React ni E2E**; eso requeriría una decisión adicional. La interfaz del estudio de calibración (abrir/cerrar, navegación de la cola y sincronización del guardado con el inspector) queda como verificación manual.
 
 ### 1.3. Nivel 3: Verificación Manual
@@ -57,6 +57,7 @@ Las recetas de la sección 2 siguen siendo obligatorias para todo cambio visual,
 | :--- | :--- | :--- |
 | **Tabla Virtualizada** | Scroll vertical rápido a través de miles de canciones. | Desplazamiento suave continuo sin parpadeos blancos ni micro-pausas. |
 | **Inspector de Tags** | Modificar Título, Sello y Catálogo; presionar `Ctrl+S`. | Los cambios se persisten en disco; al recargar la carpeta, los valores se mantienen intactos. |
+| **Clasificación por Estrellas** | Seleccionar una pista, marcar 4★ en **Clasificación** del Inspector, guardar (`Ctrl+S`) y abrir las propiedades del MP3 en Windows Explorer. Repetir en selección múltiple y filtrar por **Favoritas (4★ o 5★)** en el Explorador. | Windows Explorer muestra «4 estrellas» en **Clasificación**; al recargar la biblioteca la nota se conserva; el filtro deja solo las pistas de 4★ o 5★ y cada fila muestra `★ 4`; **Limpiar** y guardar borra la clasificación. |
 | **Ecualizador AIMP** | Subir bandas de graves (31, 63 Hz) y hacer clic derecho sobre una banda. | El cambio tímbrico es audible al instante; el clic derecho devuelve la banda a $0.0\text{ dB}$. |
 | **Sincronizador VirtualDJ** | Abrir `database.xml` con temas de la sesión. | Los valores de BPM y clave Camelot se completan en la tabla con sus colores distintivos. |
 | **Carátulas HD** | Abrir modal de carátula en el inspector (icono de ojo). | Se abre el modal con zoom HD sin bloquear el hilo de la música. |

@@ -38,6 +38,8 @@ export interface AudioMetadata {
   bpm?: number;
   initial_key?: string; // e.g. "8A" or "Am"
   energy_level?: number; // 1..10 (Mixed In Key EnergyLevel)
+  /** Clasificación personal de 1 a 5 estrellas (POPM en ID3, RATING en Vorbis/MP4). */
+  rating?: number;
   
   // Technical fields
   file_size_bytes?: number;
@@ -98,6 +100,8 @@ export interface MetadataUpdate {
   energy_level?: number;
   cover_bytes_base64?: string;
   lyrics?: string;
+  /** 1..=5 estrellas; 0 elimina la clasificación. */
+  rating?: number;
 
   // Phonographic Cataloging fields
   release_format?: string;

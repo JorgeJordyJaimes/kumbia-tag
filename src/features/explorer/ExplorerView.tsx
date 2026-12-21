@@ -9,6 +9,7 @@ import {
   Edit3,
   SlidersHorizontal,
   Sparkles,
+  Star,
   Activity,
   ChevronRight,
   ChevronLeft,
@@ -66,6 +67,8 @@ import { LazyArtistAvatar } from "./ArtistAvatar";
 import { EntityMonogram } from "./EntityMonogram";
 import {
   FACET_ALL,
+  RATING_FILTER_LABELS,
+  RATING_FILTER_ORDER,
   buildFacetCounts,
   matchesFacetFilters,
   withActiveFacet,
@@ -249,6 +252,9 @@ export const ExplorerView: React.FC = () => {
   const [selectedPublisher, setSelectedPublisherState] = useState<string>(
     explorerTarget ? FACET_ALL : explorerSession.secondaryPublisher
   );
+  const [selectedRatingFilter, setSelectedRatingFilterState] = useState<string>(
+    explorerTarget ? FACET_ALL : explorerSession.secondaryRating
+  );
   const [artistSearchQuery, setArtistSearchQuery] = useState("");
   const [selectedArtistKey, setSelectedArtistKeyState] = useState<string | null>(
     explorerTarget?.value ?? explorerSession.selectedArtistKey
@@ -334,6 +340,11 @@ export const ExplorerView: React.FC = () => {
     setSelectedPublisherState(val);
   };
 
+  const setSelectedRatingFilter = (val: string) => {
+    explorerSession.secondaryRating = val;
+    setSelectedRatingFilterState(val);
+  };
+
   const setSelectedArtistKey = (val: string | null) => {
     explorerSession.selectedArtistKey = val;
     setSelectedArtistKeyState(val);
@@ -348,6 +359,7 @@ export const ExplorerView: React.FC = () => {
     setSelectedSecondaryGenre(FACET_ALL);
     setSelectedDecade(FACET_ALL);
     setSelectedPublisher(FACET_ALL);
+    setSelectedRatingFilter(FACET_ALL);
     setSelectedArtistKey(null);
     setSelectedReleaseId(null);
   };
@@ -384,6 +396,7 @@ export const ExplorerView: React.FC = () => {
       explorerSession.secondaryGenre = FACET_ALL;
       explorerSession.secondaryDecade = FACET_ALL;
       explorerSession.secondaryPublisher = FACET_ALL;
+      explorerSession.secondaryRating = FACET_ALL;
       explorerSession.activeTab = "disco";
 
       setGroupByState(field);
@@ -392,6 +405,7 @@ export const ExplorerView: React.FC = () => {
       setSelectedSecondaryGenreState(FACET_ALL);
       setSelectedDecadeState(FACET_ALL);
       setSelectedPublisherState(FACET_ALL);
+      setSelectedRatingFilterState(FACET_ALL);
       setActiveArtistTabState("disco");
       setArtistSearchQuery("");
       setShowLeftSidebar(true);
@@ -424,14 +438,15 @@ export const ExplorerView: React.FC = () => {
   }>({ visible: false, x: 0, y: 0, track: null });
 
   // 1. Facetas contextuales: cada lista muestra cuántas pistas quedarían
-  //    al combinarla con las otras dos facetas activas.
+  //    al combinarla con las otras facetas activas.
   const facetFilters = useMemo<FacetFilters>(
     () => ({
       genre: selectedSecondaryGenre,
       decade: selectedDecade,
       publisher: selectedPublisher,
+      rating: selectedRatingFilter,
     }),
-    [selectedSecondaryGenre, selectedDecade, selectedPublisher]
+    [selectedSecondaryGenre, selectedDecade, selectedPublisher, selectedRatingFilter]
   );
 
   const availableGenres = useMemo(
@@ -461,12 +476,23 @@ export const ExplorerView: React.FC = () => {
     [explorerTracks, facetFilters, selectedPublisher]
   );
 
+  const availableRatings = useMemo(() => {
+    const counts = buildFacetCounts(explorerTracks, facetFilters, "rating");
+    const orderOf = (name: string) => {
+      const index = (RATING_FILTER_ORDER as readonly string[]).indexOf(name);
+      return index === -1 ? RATING_FILTER_ORDER.length : index;
+    };
+    const sorted = [...counts].sort((a, b) => orderOf(a.name) - orderOf(b.name));
+    return withActiveFacet(sorted, selectedRatingFilter);
+  }, [explorerTracks, facetFilters, selectedRatingFilter]);
+
   const hasActiveFacetFilters =
     selectedSecondaryGenre !== FACET_ALL ||
     selectedDecade !== FACET_ALL ||
-    selectedPublisher !== FACET_ALL;
+    selectedPublisher !== FACET_ALL ||
+    selectedRatingFilter !== FACET_ALL;
 
-  // 2. Pistas que cumplen las tres facetas activas.
+  // 2. Pistas que cumplen las facetas activas.
   const filteredTracks = useMemo(
     () => explorerTracks.filter((track) => matchesFacetFilters(track, facetFilters)),
     [explorerTracks, facetFilters]
@@ -1354,6 +1380,33 @@ export const ExplorerView: React.FC = () => {
                   </select>
                 </div>
               </div>
+
+              <div>
+                <label className="block text-[9px] font-mono text-slate-500 dark:text-slate-400 mb-0.5 uppercase tracking-wider">
+                  Calificación
+                </label>
+                <select
+                  value={selectedRatingFilter}
+                  title={
+                    selectedRatingFilter !== FACET_ALL
+                      ? RATING_FILTER_LABELS[selectedRatingFilter] ?? selectedRatingFilter
+                      : undefined
+                  }
+                  onChange={(e) => {
+                    setSelectedRatingFilter(e.target.value);
+                    setSelectedArtistKey(null);
+                    setSelectedReleaseId(null);
+                  }}
+                  className="w-full bg-white dark:bg-[#0c1015] border border-slate-300 dark:border-white/[0.12] hover:border-slate-400 dark:hover:border-white/25 rounded-lg px-2.5 py-1.5 text-[11px] text-slate-800 dark:text-slate-200 font-medium focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400/40 transition shadow-inner cursor-pointer"
+                >
+                  <option value={FACET_ALL}>Todas las calificaciones</option>
+                  {availableRatings.map((option) => (
+                    <option key={option.name} value={option.name}>
+                      ★ {RATING_FILTER_LABELS[option.name] ?? option.name} ({option.count})
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
           </div>
 
@@ -2188,6 +2241,15 @@ export const ExplorerView: React.FC = () => {
                                         text={track.title || track.filename}
                                         className="font-semibold text-slate-900 group-hover:text-emerald-700 dark:text-white dark:group-hover:text-emerald-300 text-xs"
                                       />
+                                      {track.rating ? (
+                                        <span
+                                          title={`Clasificación: ${track.rating} de 5 estrellas`}
+                                          className="inline-flex shrink-0 items-center gap-0.5 rounded border border-amber-500/30 bg-amber-500/10 px-1 py-0.5 font-mono text-[9px] font-bold text-amber-600 dark:text-amber-300"
+                                        >
+                                          <Star className="h-2.5 w-2.5 fill-current" aria-hidden="true" />
+                                          {track.rating}
+                                        </span>
+                                      ) : null}
                                       {isReferenceTrack && (
                                         <span
                                           title="Canción de referencia para las coincidencias de letras"

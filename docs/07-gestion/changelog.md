@@ -12,6 +12,12 @@
 
 ## [Unreleased]
 
+### ⭐ Clasificación por Estrellas Persistente y Filtro de Favoritas en el Explorador
+
+- **Estrellas movidas al Inspector (`MetadataEditor.tsx`, `MusicBeeBottomPlayer.tsx`, `usePlayerStore.ts`):** se retiran de la consola inferior y se añade el bloque **Clasificación** en la pestaña General del Inspector: 5 estrellas clicables, limpieza con clic repetido o **Limpiar**, estado `● PENDIENTE` y edición en lote con `‹varios valores›`.
+- **Metadato real (`metadata.rs`, adaptadores de tags, `bindings.ts`, `useLibraryStore.ts`):** nuevo campo `rating` 1–5. En MP3/WAV/AIFF se guarda como `POPM` con la escala de Windows (1/64/128/196/255), por lo que aparece como **Clasificación** en las propiedades de Windows Explorer (verificado con el shell real); FLAC usa `RATING`, M4A `----:com.apple.iTunes:RATING` y WMA lee `WM/SharedUserRating`/ID3. `0` elimina la clasificación.
+- **Filtro y vista en el Explorador (`facets.ts`, `ExplorerView.tsx`):** nueva faceta **Calificación** con `Todas`, `Favoritas (4★ o 5★)`, `5`, `4`, `3`, `2`, `1` y `Sin clasificación`, con conteos contextuales combinables con Género/Década/Sello; las pistas clasificadas muestran una insignia `★ N` junto al título. Detalle en `DEC-074`.
+
 ### 💿 Álbumes Completos al Navegar por Grupo, Cantante o Álbum en el Explorador
 
 - **Corrección de producciones partidas (`grouping.ts`, `ExplorerView`):** al navegar por **Grupos**, un LP con temas acreditados con distintos `album_artist` (p. ej. «Reviviendo lo Máximo» de Grupo Celeste: 3 temas con Alfonso Escalante y 9 con Carlos Yap) se partía en dos producciones y solo mostraba una parte. `buildReleaseDiscKey` usa ahora la entidad activa como alcance cuando se navega por Grupo/Cantante/Álbum y conserva el intérprete secundario solo en facetas generales; los 45 con cantantes distintos en cada lado también se unen. Detalle en `DEC-073`.

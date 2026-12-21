@@ -65,6 +65,7 @@ impl TagRepository for Id3Adapter {
         let mut origin_45_catalog = None;
         let mut agent_notes = None;
         let mut energy_level = None;
+        let rating = super::read_id3_rating(&tag);
 
         for t in tag.extended_texts() {
             let desc = t.description.to_uppercase();
@@ -233,6 +234,7 @@ impl TagRepository for Id3Adapter {
             bpm,
             initial_key,
             energy_level,
+            rating,
             duration_secs: tag.duration().map(|ms| ms as f64 / 1000.0).or_else(|| read_duration_fallback(path, &ext)),
             bitrate_kbps: None,
             sample_rate: None,
@@ -429,6 +431,9 @@ fn apply_update_to_tag(
         }
         if let Some(energy) = update.energy_level {
             super::write_id3_energy_level(tag, energy);
+        }
+        if let Some(stars) = update.rating {
+            super::write_id3_rating(tag, stars);
         }
         if let Some(ref cover_b64) = update.cover_bytes_base64 {
             if cover_b64 == "REMOVE" {
@@ -1195,6 +1200,57 @@ mod tests {
 
         let meta_cleared = adapter.read(&file_path).unwrap();
         assert_eq!(meta_cleared.energy_level, None);
+
+        let _ = fs::remove_file(&file_path);
+    }
+
+    #[test]
+    fn escribe_lee_y_limpia_calificacion_popm() {
+        let file_path = std::env::temp_dir().join(format!(
+            "kumbia_rating_test_{}.mp3",
+            std::process::id()
+        ));
+        fs::write(&file_path, &[0u8; 64]).unwrap();
+        let adapter = Id3Adapter;
+
+        adapter
+            .write(
+                &file_path,
+                &MetadataUpdate {
+                    path: file_path.to_string_lossy().to_string(),
+                    rating: Some(4),
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+        let meta = adapter.read(&file_path).unwrap();
+        assert_eq!(meta.rating, Some(4));
+
+        // El marco POPM usa la escala de Windows (4 estrellas = 196).
+        let tag = Tag::read_from_path(&file_path).unwrap();
+        let popm = tag
+            .frames()
+            .find_map(|frame| match frame.content() {
+                Content::Popularimeter(p) if frame.id() == "POPM" => Some(p.clone()),
+                _ => None,
+            })
+            .expect("POPM escrito");
+        assert_eq!(popm.rating, 196);
+
+        adapter
+            .write(
+                &file_path,
+                &MetadataUpdate {
+                    path: file_path.to_string_lossy().to_string(),
+                    rating: Some(0),
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+        let cleared = adapter.read(&file_path).unwrap();
+        assert_eq!(cleared.rating, None);
+        let tag_cleared = Tag::read_from_path(&file_path).unwrap();
+        assert!(tag_cleared.frames().all(|frame| frame.id() != "POPM"));
 
         let _ = fs::remove_file(&file_path);
     }

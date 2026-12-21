@@ -103,7 +103,6 @@ interface PlayerState {
   duration: number;
   volume: number;
   isMuted: boolean;
-  rating: number; // 0 to 5
   queue: AudioMetadata[];
   queueIndex: number;
   isShuffle: boolean;
@@ -128,7 +127,6 @@ interface PlayerState {
   seek: (time: number) => void;
   setVolume: (volume: number) => void;
   toggleMute: () => void;
-  setRating: (rating: number) => void;
   playNext: () => void;
   playPrevious: () => void;
   toggleShuffle: () => void;
@@ -216,7 +214,6 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
     duration: 0,
     volume: savedVolume,
     isMuted: false,
-    rating: 0,
     queue: [],
     queueIndex: -1,
     isShuffle: false,
@@ -245,7 +242,6 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
         isLoadingLyrics: false,
         // reset play count flag
         ...(() => { hasCountedCurrentPlay = false; return {}; })(),
-        rating: 0,
       });
 
       // Cargar letra sincronizada en segundo plano sin bloquear reproducción
@@ -369,10 +365,6 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
         audio.volume = 0;
         set({ isMuted: true });
       }
-    },
-
-    setRating: (rating: number) => {
-      set({ rating: Math.max(0, Math.min(5, rating)) });
     },
 
     playNext: () => {

@@ -60,6 +60,7 @@ impl TagRepository for Mp4Adapter {
         let mut is_unreleased_recording = None;
         let mut origin_45_catalog = None;
         let mut agent_notes = None;
+        let mut rating = None;
 
         for (ident, d) in tag.data() {
             let ident_str = format!("{:?}", ident).to_uppercase();
@@ -119,6 +120,10 @@ impl TagRepository for Mp4Adapter {
                 if let Data::Utf8(s) | Data::Utf16(s) = d { origin_45_catalog = Some(s.clone()); }
             } else if ident_str.contains("NOTA_PARA_EL_AGENTE") {
                 if let Data::Utf8(s) | Data::Utf16(s) = d { agent_notes = Some(s.clone()); }
+            } else if ident_str.contains("RATING") {
+                if let Data::Utf8(s) | Data::Utf16(s) = d {
+                    rating = crate::domain::metadata::parse_rating_text(s, false);
+                }
             }
         }
 
@@ -166,6 +171,7 @@ impl TagRepository for Mp4Adapter {
             bpm,
             initial_key,
             energy_level,
+            rating,
             duration_secs: Some(tag.duration().as_secs_f64()),
             bitrate_kbps: None,
             sample_rate: None,
@@ -265,6 +271,14 @@ impl TagRepository for Mp4Adapter {
                 tag.remove_data_of(&ident);
             } else {
                 tag.set_data(ident, Data::Utf8(energy.clamp(1, 10).to_string()));
+            }
+        }
+        if let Some(stars) = update.rating {
+            let ident = FreeformIdent::new_static("com.apple.iTunes", "RATING");
+            if stars == 0 {
+                tag.remove_data_of(&ident);
+            } else {
+                tag.set_data(ident, Data::Utf8(stars.min(5).to_string()));
             }
         }
         if let Some(ref cover_b64) = update.cover_bytes_base64 {

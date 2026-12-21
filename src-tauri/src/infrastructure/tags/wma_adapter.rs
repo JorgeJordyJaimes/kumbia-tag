@@ -71,6 +71,7 @@ impl TagRepository for WmaAdapter {
                             None
                         }
                     }),
+                    rating: super::read_id3_rating(&tag),
                     has_cover: tag.pictures().next().is_some(),
                     ..Default::default()
                 });
@@ -104,6 +105,7 @@ impl TagRepository for WmaAdapter {
         let mut bpm: Option<f32> = None;
         let mut initial_key: Option<String> = None;
         let mut energy_level: Option<u8> = None;
+        let mut rating: Option<u8> = None;
         let mut duration_secs: Option<f64> = None;
         let mut bitrate_kbps: Option<u32> = None;
         let mut has_cover = false;
@@ -292,6 +294,33 @@ impl TagRepository for WmaAdapter {
                                 }
                             }
                         }
+                        "WM/SHAREDUSERRATING" | "WM/RATING" | "SHAREDUSERRATING" => {
+                            let numeric = match val_type {
+                                3 if val_bytes.len() >= 4 => {
+                                    Some(u32::from_le_bytes(val_bytes[..4].try_into().unwrap()))
+                                }
+                                5 if val_bytes.len() >= 2 => {
+                                    Some(u16::from_le_bytes(val_bytes[..2].try_into().unwrap()) as u32)
+                                }
+                                0 => decode_utf16le(val_bytes).parse::<u32>().ok(),
+                                _ => None,
+                            };
+                            if let Some(value) = numeric {
+                                rating = if value == 0 {
+                                    None
+                                } else if value <= 12 {
+                                    Some(1)
+                                } else if value <= 37 {
+                                    Some(2)
+                                } else if value <= 62 {
+                                    Some(3)
+                                } else if value <= 87 {
+                                    Some(4)
+                                } else {
+                                    Some(5)
+                                };
+                            }
+                        }
                         "WM/LYRICS" | "WM/SUBTITLE" | "LYRICS" => {
                             if val_type == 0 {
                                 let s = decode_utf16le(val_bytes);
@@ -360,6 +389,7 @@ impl TagRepository for WmaAdapter {
             bpm,
             initial_key,
             energy_level,
+            rating,
             duration_secs,
             bitrate_kbps,
             has_cover,
@@ -385,6 +415,9 @@ impl TagRepository for WmaAdapter {
             if let Some(ref k) = update.initial_key { tag.set_text("TKEY", k); }
             if let Some(energy) = update.energy_level {
                 super::write_id3_energy_level(&mut tag, energy);
+            }
+            if let Some(stars) = update.rating {
+                super::write_id3_rating(&mut tag, stars);
             }
             if let Some(ref c) = update.comment { tag.set_text("COMM", c); }
             if let Some(ref l) = update.lyrics { tag.set_text("USLT", l); }

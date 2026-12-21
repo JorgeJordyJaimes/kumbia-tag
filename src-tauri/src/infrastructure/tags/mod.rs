@@ -25,6 +25,38 @@ pub fn is_energy_tag_key(key: &str) -> bool {
     )
 }
 
+/// Lee la calificación (1-5 estrellas) del primer marco `POPM` con valor.
+pub fn read_id3_rating(tag: &id3::Tag) -> Option<u8> {
+    for frame in tag.frames() {
+        if frame.id() == "POPM" {
+            if let id3::frame::Content::Popularimeter(popm) = frame.content() {
+                if let Some(stars) = crate::domain::metadata::popm_to_stars(popm.rating) {
+                    return Some(stars);
+                }
+            }
+        }
+    }
+    None
+}
+
+/// Escribe o elimina (si `stars == 0`) el marco `POPM` con la escala de
+/// Windows Explorer para que «Clasificación» muestre las mismas estrellas.
+pub fn write_id3_rating(tag: &mut id3::Tag, stars: u8) {
+    use id3::TagLike;
+    tag.remove("POPM");
+    let clamped = stars.min(5);
+    if clamped > 0 {
+        tag.add_frame(id3::frame::Frame::with_content(
+            "POPM",
+            id3::frame::Content::Popularimeter(id3::frame::Popularimeter {
+                user: "Windows Media Player 9 Series".to_string(),
+                rating: crate::domain::metadata::stars_to_popm(clamped),
+                counter: 0,
+            }),
+        ));
+    }
+}
+
 /// Escribe o elimina (si `energy == 0`) el marco `TXXX:EnergyLevel` en un tag ID3v2.
 pub fn write_id3_energy_level(tag: &mut id3::Tag, energy: u8) {
     use id3::TagLike;

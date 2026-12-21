@@ -151,6 +151,18 @@ impl TagRepository for FlacAdapter {
             .and_then(|v| v.get("NOTA_PARA_EL_AGENTE"))
             .and_then(|v| v.first().cloned());
 
+        let rating = vorbis
+            .and_then(|v| {
+                v.get("RATING")
+                    .and_then(|r| r.first())
+                    .and_then(|s| crate::domain::metadata::parse_rating_text(s, false))
+                    .or_else(|| {
+                        v.get("FMPS_RATING")
+                            .and_then(|r| r.first())
+                            .and_then(|s| crate::domain::metadata::parse_rating_text(s, true))
+                    })
+            });
+
         let mut has_cover = false;
         let mut cover_mime = None;
 
@@ -194,6 +206,7 @@ impl TagRepository for FlacAdapter {
             bpm,
             initial_key,
             energy_level,
+            rating,
             duration_secs: tag.get_streaminfo().and_then(|info| {
                 if info.sample_rate > 0 {
                     Some(info.total_samples as f64 / info.sample_rate as f64)
@@ -293,6 +306,13 @@ impl TagRepository for FlacAdapter {
                 vorbis.remove("ENERGY");
                 if energy > 0 {
                     vorbis.set("ENERGYLEVEL", vec![energy.clamp(1, 10).to_string()]);
+                }
+            }
+            if let Some(stars) = update.rating {
+                vorbis.remove("RATING");
+                vorbis.remove("FMPS_RATING");
+                if stars > 0 {
+                    vorbis.set("RATING", vec![stars.min(5).to_string()]);
                 }
             }
             if let Some(ref l) = update.lyrics {

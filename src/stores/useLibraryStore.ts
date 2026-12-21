@@ -355,6 +355,12 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
             update.energy_level === 0
               ? undefined
               : update.energy_level ?? track.energy_level,
+          rating:
+            update.rating !== undefined
+              ? update.rating > 0
+                ? Math.max(1, Math.min(5, Math.round(update.rating)))
+                : undefined
+              : track.rating,
           lyrics: update.lyrics !== undefined ? update.lyrics : track.lyrics,
           has_lyrics:
             update.lyrics !== undefined
