@@ -12,6 +12,10 @@
 
 ## [Unreleased]
 
+### ⭐ Corrección Visual del Recuadro de Clasificación en el Inspector
+
+- **Título y estrellas sin solapamiento (`MetadataEditor.tsx`):** en el bloque **Clasificación** de la pestaña General, la cabecera (icono, título, `‹varios valores›`, `● PENDIENTE`) y el contador `N/5` ocupan ahora su propia fila; las 5 estrellas y el botón **Limpiar** (o la leyenda `Sin clasificar`) van en una segunda fila. Antes, en el ancho estrecho del Inspector, el grupo de estrellas se dibujaba encima del título y del estado. La nota descriptiva conserva su texto con interlineado relajado.
+
 ### 📖 README Convertido en Carta de Presentación de KumbiaTag
 
 - **Nueva portada del repositorio (`README.md`):** reemplazado el antiguo inicio rápido por una presentación oficial con logo, insignias reales, misión, problema que resuelve, propuesta de valor, características por módulo, guía de uso paso a paso, tabla de atajos, stack tecnológico real, instalación para usuarios, entorno de desarrollo desde cero, estructura del proyecto, estado/limitaciones, preguntas frecuentes, documentación, créditos y licencia.

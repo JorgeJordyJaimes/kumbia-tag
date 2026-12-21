@@ -942,9 +942,9 @@ export const MetadataEditor: React.FC = () => {
             />
 
             {/* Clasificación en estrellas (metadato persistente) */}
-            <div className="space-y-1 rounded-md border border-amber-500/30 bg-amber-500/[0.04] p-2 dark:bg-amber-500/[0.06]">
+            <div className="space-y-1.5 rounded-md border border-amber-500/30 bg-amber-500/[0.04] p-2 dark:bg-amber-500/[0.06]">
               <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5 min-w-0">
+                <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
                   <Star className="w-3.5 h-3.5 text-amber-500 shrink-0" aria-hidden="true" />
                   <label className="text-[11px] font-bold text-amber-700 dark:text-amber-300 tracking-wide">
                     Clasificación
@@ -964,6 +964,11 @@ export const MetadataEditor: React.FC = () => {
                     </span>
                   )}
                 </div>
+                <span className="shrink-0 font-mono text-[10px] text-amber-700 dark:text-amber-300/90">
+                  {rating}/5
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
                 <div
                   role="group"
                   aria-label="Clasificación de la pista"
@@ -998,26 +1003,27 @@ export const MetadataEditor: React.FC = () => {
                       />
                     </button>
                   ))}
-                  <span className="ml-1 w-8 text-right font-mono text-[10px] text-amber-700 dark:text-amber-300/90">
-                    {rating}/5
-                  </span>
-                  {(rating > 0 || isMultipleRating) && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setRating(0);
-                        setRatingMixed(false);
-                        markTouched("rating");
-                      }}
-                      className="ml-0.5 rounded px-1 py-0.5 text-[9px] font-semibold text-amber-700/80 hover:bg-amber-500/15 hover:text-amber-700 dark:text-amber-300/80 dark:hover:text-amber-200"
-                      title="Quitar la clasificación"
-                    >
-                      Limpiar
-                    </button>
-                  )}
                 </div>
+                {rating > 0 || isMultipleRating ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRating(0);
+                      setRatingMixed(false);
+                      markTouched("rating");
+                    }}
+                    className="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold text-amber-700/80 hover:bg-amber-500/15 hover:text-amber-700 dark:text-amber-300/80 dark:hover:text-amber-200"
+                    title="Quitar la clasificación"
+                  >
+                    Limpiar
+                  </button>
+                ) : (
+                  <span className="text-[10px] text-slate-400 dark:text-slate-500 select-none">
+                    Sin clasificar
+                  </span>
+                )}
               </div>
-              <p className="text-[10px] text-slate-500 dark:text-slate-400">
+              <p className="text-[10px] leading-relaxed text-slate-500 dark:text-slate-400">
                 Se guarda en el archivo como metadato (POPM en MP3/WAV/AIFF; RATING en FLAC/M4A). En MP3, Windows Explorer lo muestra como «Clasificación»; el Explorador puede filtrar por estrellas o favoritas.
               </p>
             </div>
