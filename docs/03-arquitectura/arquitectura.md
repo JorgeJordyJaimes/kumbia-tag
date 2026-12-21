@@ -111,7 +111,7 @@ src/
 │   ├── Modal.tsx, Input.tsx, Button.tsx, FormatBadge.tsx
 │   └── SpectrumVisualizer.tsx, PerfDebugPanel.tsx
 ├── features/                # Módulos por dominio funcional
-│   ├── explorer/            # ExplorerView, grouping, facets, libraryStats, entityAffinity, sessionState, CoverArtImage, ArtistPortrait, ImagePreviewModal, ArtistAvatar, EntityMonogram, entityMonogramUtils, lyricsReference, trackContext
+│   ├── explorer/            # ExplorerView, grouping, facets, libraryStats, entityAffinity, sessionState, CoverArtImage, ArtistPortrait, ImagePreviewModal, ArtistAvatar, EntityMonogram, entityMonogramUtils, lyricsReference, trackContext, lyricMatching, useLyricReferenceMatches, LyricMatchesView
 │   ├── track-table/         # TrackTable, grouping, TableColumns, FolderQuickScrubber
 │   ├── inspector/           # MetadataEditor, fieldUtils, CoverArtDropzone, ExpandedTextModal
 │   ├── player/              # PlayerView, KaraokeStage (solo reproducción), karaokeUtils, stanzaUtils, noteAnimation, KaraokeNote, LyricWipeText, KaraokeAuroraBackground
@@ -140,7 +140,7 @@ src/
 ### 3.3. Reglas de dependencia
 
 1. **Un único puente IPC:** solo [`src/lib/ipc.ts`](../../src/lib/ipc.ts) importa `@tauri-apps/api/core` para `invoke`. Los componentes y stores consumen `ipc.*`; los eventos se nombran con `IPC_EVENTS`.
-2. **Lógica pura separada de React:** `explorer/grouping.ts`, `explorer/facets.ts`, `explorer/libraryStats.ts`, `track-table/grouping.ts`, `inspector/fieldUtils.ts`, `player/karaokeUtils.ts`, `explorer/entityMonogramUtils.ts`, `explorer/lyricsReference.ts`, `explorer/trackContext.ts`, `lyrics-calibration/calibrationUtils.ts`, `lyrics-calibration/calibrationQueue.ts` y `lyrics-calibration/calibrationKeyboard.ts` no importan React ni stores. Pueden probarse o reutilizarse de forma aislada.
+2. **Lógica pura separada de React:** `explorer/grouping.ts`, `explorer/facets.ts`, `explorer/libraryStats.ts`, `track-table/grouping.ts`, `inspector/fieldUtils.ts`, `player/karaokeUtils.ts`, `explorer/entityMonogramUtils.ts`, `explorer/lyricsReference.ts`, `explorer/trackContext.ts`, `explorer/lyricMatching.ts`, `lyrics-calibration/calibrationUtils.ts`, `lyrics-calibration/calibrationQueue.ts` y `lyrics-calibration/calibrationKeyboard.ts` no importan React ni stores. Pueden probarse o reutilizarse de forma aislada.
 3. **Estado de sesión explícito:** la navegación del Explorador vive en `explorer/sessionState.ts`, no en variables sueltas del módulo.
 4. **Dirección de dependencias:** `features` y `components` → `stores`, `services`, `lib`, `types`. Nunca al revés.
 5. **Espejo de tipos:** todo tipo que cruce el IPC se declara primero en Rust y se replica en `src/types/bindings.ts`; `interfaces.md` es el contrato canónico.

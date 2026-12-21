@@ -12,6 +12,10 @@
 
 ## [Unreleased]
 
+### 🔎 Coincidencias de Letras Atómicas por Canción en el Explorador
+
+- **Sustitución del detector global (`lyricMatching.ts`, `useLyricReferenceMatches.ts`, `LyricMatchesView`):** la subpestaña `Versiones (Letras)` ya no agrupa toda la biblioteca en conglomerados globales. Ahora compara la letra de una sola canción de referencia (pista activa del reproductor o, sin ella, selección única del Editor) contra el resto de pistas con letra, con umbral del 45 % de palabras clave y orden por similitud. Sin referencia válida no se ejecuta búsqueda; si la referencia no tiene letra se avisa y se ofrece abrirla en el Editor. Carga las letras bajo demanda en lotes de 16 con caché en memoria y ofrece búsqueda de filtrado y **Editar en Lote**. Detalle en `DEC-072`.
+
 ### 🧭 Contexto de la Canción Activa en el Explorador
 
 - **Navegación contextual (`lyricsReference.ts`, `trackContext.ts`, `ExplorerView`):** al entrar al Explorador con una canción sonando (o una pista seleccionada en el Editor si el reproductor está vacío), se abre automáticamente su contexto musical: Álbum si existe y, si no, Grupo o Cantante; si ya se estaba viendo una entidad que contiene la pista, se selecciona su producción. Un destino explícito de la barra MusicBee o de metadatos tiene prioridad. Cambiar de pestaña no altera la reproducción.

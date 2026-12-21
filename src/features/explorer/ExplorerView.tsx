@@ -2819,7 +2819,7 @@ export const ExplorerView: React.FC = () => {
             {/* PESTAÑA 4: DETECTOR DE VERSIONES POR LETRA */}
             {/* =================================================================== */}
             {activeArtistTab === "versiones" && (
-              <LyricMatchesView />
+              <LyricMatchesView reference={lyricsReference} />
             )}
           </>
         ) : (
