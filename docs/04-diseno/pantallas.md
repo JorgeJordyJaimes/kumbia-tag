@@ -122,6 +122,7 @@ El Explorador ofrece cuatro sub-vistas que se adaptan al filtro activo:
 ## 4. 📻 Consola Inferior Permanente de Reproducción (MusicBee)
 
 - **Miniatura Interactiva (40×40 px):** Muestra la carátula real del disco sonando. Al hacer clic, navega de inmediato a la vista del Reproductor Inmersivo.
+- **Barra de Progreso con Contorno de Alto Contraste:** En el borde superior de la consola hay un área de clic de 12 px de alto con un riel centrado de 8 px (10 px al hover), borde de 2 px azul cielo (`sky-600` en modo claro y `sky-400` en oscuro con resplandor), fondo `slate-200`/`slate-800`, relleno degradado esmeralda y tirador circular blanco con borde azul siempre visible en la posición actual. El clic en cualquier punto busca esa posición, el hover muestra el tiempo destino y el título indica `tiempo actual / duración`.
 - **Controles Joya:** Botones maquinados con pulsación táctil (`active:translate-y-[1px]`) para Play/Pause, Stop, Anterior, Siguiente, Aleatorio y Repetición.
 - **Contador de Tiempo con Alerta Serena:** Formato `MM:SS / -MM:SS`. Cuando restan menos de 30 segundos, el tiempo restante adopta un color rojo nítido y fijo, eliminando animaciones parpadeantes molestas.
 - **Botón Ecualizador (EQ) y Acceso a Karaoke:** Acceso directo a la ventana AIMP con badge iluminado si está activo, y botón dedicado de acceso directo al modo Karaoke (`[🎤 Karaoke]`).

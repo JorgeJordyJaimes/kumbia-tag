@@ -12,6 +12,11 @@
 
 ## [Unreleased]
 
+### 🎚️ Barra de Progreso con Contorno de Alto Contraste en la Consola MusicBee
+
+- **Riel y contorno (`MusicBeeBottomPlayer.tsx`):** la barra de progreso de la consola inferior ahora tiene un área de clic de 12 px con un riel centrado de 8 px (10 px al pasar el ratón), borde de 2 px **azul cielo** (`sky-600` en modo claro, `sky-400` en modo oscuro), resplandor azul en oscuro, fondo `slate-200`/`slate-800` y relleno degradado esmeralda. Así se distingue el tramo pendiente y el avanzado incluso en fondos oscuros.
+- **Tirador y búsqueda:** el tirador circular blanco con borde azul cielo queda siempre visible en la posición actual (crece al hover) y se conserva el clic para adelantar/retroceder, el tooltip de tiempo y el título con la hora actual/total. Sin cambios en la lógica de reproducción.
+
 ### ⭐ Columna «Estrellas» en la Tabla del Editor
 
 - **Nueva columna (`TableColumns.tsx`):** columna **Estrellas** (`rating`) entre **Energía** y **Formato** que muestra una insignia ámbar con estrella y el número de estrellas (1–5) guardado en cada pista; las canciones sin clasificación dejan la celda vacía (sin `-`). El tooltip y `aria-label` indican `Clasificación: N de 5 estrellas`. Es ordenable, reordenable, ocultable y se autoajusta como las demás.

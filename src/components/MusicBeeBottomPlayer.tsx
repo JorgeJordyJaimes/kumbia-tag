@@ -193,23 +193,34 @@ export const MusicBeeBottomPlayer: React.FC = () => {
 
   return (
     <footer className="h-16 bg-white dark:bg-[#0B0F12] border-t border-slate-200 dark:border-white/[0.08] px-3 sm:px-4 flex flex-col justify-between select-none text-xs z-30 shadow-[0_-8px_25px_rgba(0,0,0,0.15)] dark:shadow-[0_-15px_35px_rgba(0,0,0,0.9)]">
-      {/* Barra de progreso de audio estilizada (Línea fina que se ensancha al hover) */}
+      {/* Barra de progreso de audio con contorno contrastado en tema oscuro y claro */}
       <div
         ref={progressBarRef}
         onClick={handleSeekClick}
         onMouseMove={handleMouseMove}
         onMouseLeave={() => setHoverTime(null)}
-        className="w-full h-1.5 hover:h-2 bg-slate-200 dark:bg-[#050505] transition-all cursor-pointer relative group -mt-0.5 shadow-inner"
-        title={`${formatTime(currentTime)} / ${formatTime(duration)}`}
+        className="w-full h-3 relative cursor-pointer group -mt-1"
+        title={
+          duration > 0
+            ? `${formatTime(currentTime)} / ${formatTime(duration)} · Haz clic para adelantar o retroceder`
+            : "Sin pista en reproducción"
+        }
       >
-        {/* Barra de progreso con relleno esmeralda elegante */}
-        <div
-          style={{ width: `${progressPercent}%` }}
-          className="h-full bg-emerald-500 relative transition-all"
-        >
-          {/* Scrubber Dot visible solo en hover */}
-          <div className="absolute right-0 top-1/2 -translate-y-1/2 w-2.5 h-2.5 bg-white rounded-full shadow-md border border-slate-900 opacity-0 group-hover:opacity-100 transition-opacity" />
+        {/* Riel con borde azul cielo de alto contraste; el relleno esmeralda marca el avance */}
+        <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-2 group-hover:h-2.5 rounded-full overflow-hidden border-2 border-sky-600 dark:border-sky-400 bg-slate-200 dark:bg-slate-800 shadow-sm dark:shadow-[0_0_10px_rgba(56,189,248,0.55)] transition-all">
+          <div
+            style={{ width: `${progressPercent}%` }}
+            className="h-full bg-gradient-to-r from-emerald-600 to-emerald-500 dark:from-emerald-500 dark:to-emerald-300 transition-all"
+          />
         </div>
+
+        {/* Tirador de posición siempre visible para ubicar la barra de un vistazo */}
+        {currentTrack && duration > 0 && (
+          <div
+            style={{ left: `${progressPercent}%` }}
+            className="pointer-events-none absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-white border-2 border-sky-600 dark:border-sky-300 shadow-[0_0_6px_rgba(2,132,199,0.55)] dark:shadow-[0_0_8px_rgba(56,189,248,0.8)] transition-transform group-hover:scale-125"
+          />
+        )}
 
         {/* Tooltip de tiempo al pasar el mouse por encima */}
         {hoverTime !== null && (
