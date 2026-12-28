@@ -13,7 +13,7 @@
     <img src="https://img.shields.io/badge/Rust-1.80%2B-000000?logo=rust&logoColor=white" alt="Rust 1.80+">
     <img src="https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black" alt="React 18">
     <img src="https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white" alt="TypeScript 5">
-    <img src="https://img.shields.io/badge/pruebas-318%20frontend%20%7C%2040%20Rust-10b981" alt="Pruebas automatizadas">
+    <img src="https://img.shields.io/badge/pruebas-328%20frontend%20%7C%2041%20Rust-10b981" alt="Pruebas automatizadas">
   </p>
 
   <p>
@@ -127,7 +127,7 @@ Capturas reales de la versión **0.10.0** (tema oscuro).
 - **Contexto de la canción activa:** barra **Canción de referencia** con la pista que suena o la única seleccionada en el Editor. Permite saltar a su **Álbum**, **Grupo** o **Cantante**, y la tabla resalta la pista con la insignia `Referencia`.
 - **Discografías completas:** distingue producciones LP, 45, EP, casete y CD; agrupa ambos lados de un 45 y mantiene los álbumes completos aunque cada tema tenga un vocalista distinto acreditado en `album_artist`. Incluye tarjeta **Toda la discografía** y carrusel de producciones.
 - **Retratos y monogramas:** prioridad para la foto subida por el usuario, luego la imagen precargada del lote; si no hay fotografía, muestra un monograma de iniciales con color determinista y contraste alto en tema claro y oscuro, nunca un icono roto.
-- **Afinidad Musical:** compara entidades del mismo tipo (cantantes con cantantes, grupos con grupos, álbumes con álbumes…) combinando géneros, artistas, sello, época y BPM.
+- **Afinidad Musical:** compara entidades del mismo tipo (cantantes con cantantes, grupos con grupos, álbumes con álbumes…) combinando géneros, artistas, sello, época y BPM. Explica los pesos del cálculo y, en cada tarjeta, qué comparte con la entidad activa; en álbumes muestra la portada más repetida entre sus archivos (o el monograma de iniciales si no hay imagen).
 - **Estadísticas de la entidad:** resumen de reproducciones, BPM promedio, tonalidad predominante y categorías filtrables con Top 10/20/50.
 - **Versiones (Letras):** detecta posibles versiones o adaptaciones comparando **la letra de una única canción de referencia** contra el resto de la biblioteca (umbral 45 % de palabras clave). Navegar por álbum, grupo o cantante no cambia la referencia; sin referencia válida no se ejecuta búsqueda.
 
@@ -401,7 +401,7 @@ cargo check --manifest-path src-tauri/Cargo.toml
 cargo test --manifest-path src-tauri/Cargo.toml
 ```
 
-Estado observado en la versión 0.10.0: **42 archivos / 318 pruebas frontend** en Vitest y **40 pruebas Rust** en verde, además de compilación TypeScript/Vite y `cargo check` sin errores.
+Estado observado en la versión 0.10.0: **44 archivos / 328 pruebas frontend** en Vitest y **41 pruebas Rust** en verde, además de compilación TypeScript/Vite y `cargo check` sin errores.
 
 ### 6. Generar el instalador (build local)
 

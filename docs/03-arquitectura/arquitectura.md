@@ -113,7 +113,7 @@ src/
 │   ├── Modal.tsx, Input.tsx, Button.tsx, FormatBadge.tsx
 │   └── SpectrumVisualizer.tsx, PerfDebugPanel.tsx
 ├── features/                # Módulos por dominio funcional
-│   ├── explorer/            # ExplorerView, grouping, facets, libraryStats, entityAffinity, sessionState, CoverArtImage, ArtistPortrait, ImagePreviewModal, ArtistAvatar, EntityMonogram, entityMonogramUtils, lyricsReference, trackContext, lyricMatching, useLyricReferenceMatches, LyricMatchesView
+│   ├── explorer/            # ExplorerView, grouping, facets, libraryStats, entityAffinity, affinityPresentation, DominantCoverThumb, sessionState, CoverArtImage, ArtistPortrait, ImagePreviewModal, ArtistAvatar, EntityMonogram, entityMonogramUtils, lyricsReference, trackContext, lyricMatching, useLyricReferenceMatches, LyricMatchesView
 │   ├── track-table/         # TrackTable, grouping, TableColumns, FolderQuickScrubber
 │   ├── inspector/           # MetadataEditor, fieldUtils, CoverArtDropzone, ExpandedTextModal
 │   ├── player/              # PlayerView, KaraokeStage (solo reproducción), karaokeUtils, stanzaUtils, noteAnimation, KaraokeNote, LyricWipeText, KaraokeAuroraBackground
@@ -125,6 +125,7 @@ src/
 │   └── export/              # ExportMetadataModal
 ├── services/                # Lógica de infraestructura del frontend
 │   ├── coverCache.ts        # Caché LRU con presupuesto de bytes (carátulas y miniaturas)
+│   ├── dominantCover.ts     # Miniatura de la carátula más repetida de un álbum (IPC + caché)
 │   ├── byteLruCache.ts      # LRU genérico medido en bytes
 │   ├── artistPortrait.ts    # Caché en memoria de retratos de artista
 │   ├── equalizerService.ts  # Grafo Web Audio de 20 bandas

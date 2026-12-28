@@ -34,6 +34,67 @@ export interface EntityAffinityResult {
   sharedGenres: string[];
   sharedPublishers: string[];
   sharedArtists: string[];
+  sharedSingers: string[];
+  sharedGroups: string[];
+  sharedAlbums: string[];
+  targetAverageYear: number | null;
+  candidateAverageYear: number | null;
+  targetAverageBpm: number | null;
+  candidateAverageBpm: number | null;
+}
+
+export interface AffinityFactorInfo {
+  factor: string;
+  label: string;
+  weight: number;
+  detail: string;
+}
+
+const FACTOR_META: Record<
+  AffinityFactor,
+  { label: string; detail: string }
+> = {
+  genre: {
+    label: "Géneros",
+    detail: "Distribución de géneros en común (similitud coseno)",
+  },
+  singers: {
+    label: "Cantante",
+    detail: "Mismo cantante / voz líder en las pistas",
+  },
+  groups: {
+    label: "Grupo",
+    detail: "Mismo grupo musical en las pistas",
+  },
+  publishers: {
+    label: "Sello",
+    detail: "Misma discográfica o sello compartido",
+  },
+  era: {
+    label: "Época",
+    detail: "Años promedio cercanos (diferencia <= 10 años)",
+  },
+  bpm: {
+    label: "BPM",
+    detail: "Tempo promedio cercano (diferencia <= 30 BPM)",
+  },
+  albums: {
+    label: "Álbumes",
+    detail: "Álbumes compartidos entre las entidades",
+  },
+};
+
+/** Pesos explicados de cada tipo de entidad, para la definición de la UI. */
+export function getAffinityWeights(kind: GroupByField): AffinityFactorInfo[] {
+  const weights = WEIGHTS[kind];
+  return (Object.keys(weights) as AffinityFactor[])
+    .filter((factor) => (weights[factor] ?? 0) > 0)
+    .map((factor) => ({
+      factor,
+      label: FACTOR_META[factor].label,
+      weight: weights[factor] ?? 0,
+      detail: FACTOR_META[factor].detail,
+    }));
 }
 
 const WEIGHTS: Record<
@@ -382,6 +443,17 @@ export function calculateEntityAffinity(
     const score = scoreCandidate(kind, target, candidate);
     if (score <= 0) continue;
 
+    const sharedSingers = setIntersection(
+      target.singers,
+      candidate.singers,
+      candidate.displayValues
+    );
+    const sharedGroups = setIntersection(
+      target.groups,
+      candidate.groups,
+      candidate.displayValues
+    );
+
     results.push({
       key: candidate.displayKey,
       normalizedKey: candidate.key,
@@ -397,20 +469,20 @@ export function calculateEntityAffinity(
         candidate.publishers,
         candidate.displayValues
       ),
-      sharedArtists: Array.from(
-        new Set([
-          ...setIntersection(
-            target.singers,
-            candidate.singers,
-            candidate.displayValues
-          ),
-          ...setIntersection(
-            target.groups,
-            candidate.groups,
-            candidate.displayValues
-          ),
-        ])
-      ).sort((a, b) => a.localeCompare(b)),
+      sharedArtists: Array.from(new Set([...sharedSingers, ...sharedGroups])).sort(
+        (a, b) => a.localeCompare(b)
+      ),
+      sharedSingers,
+      sharedGroups,
+      sharedAlbums: setIntersection(
+        target.albums,
+        candidate.albums,
+        candidate.displayValues
+      ),
+      targetAverageYear: average(target.years),
+      candidateAverageYear: average(candidate.years),
+      targetAverageBpm: average(target.bpms),
+      candidateAverageBpm: average(candidate.bpms),
     });
   }
 

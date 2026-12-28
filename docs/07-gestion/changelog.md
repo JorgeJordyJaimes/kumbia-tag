@@ -12,6 +12,13 @@
 
 ## [Unreleased]
 
+### 🎵 Afinidad Musical con Portadas, Tarjetas Ampliadas y Coincidencias Explicadas
+
+- **Portada en tarjetas de álbumes (`DominantCoverThumb.tsx`, `dominantCover.ts`):** en **Afinidad Musical**, si el álbum afín tiene carátula se muestra su miniatura; si no, se conserva el monograma de iniciales. Cuando los archivos del álbum tienen varias portadas se usa la **más repetida**, calculada por el nuevo comando IPC `read_dominant_cover_thumbnail` (`tags.rs`, `cover_thumb.rs`): lee las carátulas de las pistas con imagen, cuenta sus hashes FNV-1a y devuelve la miniatura JPEG 256 px cacheada de la más frecuente (empate: primera ruta). El frontend deduplica peticiones y memoriza por conjunto de rutas.
+- **Tarjetas más grandes (`ExplorerView.tsx`):** las tarjetas pasan a `rounded-2xl` con `p-4 sm:p-5` y portada/monograma de 64–96 px según perfil; la grilla usa una columna hasta `2xl` (dos columnas en pantallas muy anchas); la puntuación se muestra en insignia y se añade el bloque **Qué comparten**.
+- **Definición y explicación de afinidad (`entityAffinity.ts`, `affinityPresentation.ts`):** la cabecera explica que cada entidad se compara pista a pista con la activa mediante un promedio ponderado y muestra los pesos de la vista como chips con descripción (`Géneros 40 %`, `Cantante 20 %`, etc.). Cada tarjeta lista los valores compartidos: géneros, cantante, grupo, sello, época promedio (Δ años) y BPM promedio (Δ), además de álbumes si el tipo los pondera. El resultado de afinidad expone `sharedSingers`, `sharedGroups`, `sharedAlbums` y promedios de año/BPM.
+- **Pruebas:** nuevos casos en `affinityPresentation.test.ts` (4), `entityAffinity.test.ts` (2), `dominantCover.test.ts` (4) y Rust `cover_thumb` (1). Total frontend: 44 archivos / 328 pruebas; Rust: 41.
+
 ### 📊 Resumen de Cobertura de Letras e Imágenes en la Cabecera
 
 - **Contadores en la cabecera (`HeaderToolbar.tsx`, `LibraryMetadataSummary.tsx`):** junto al total `N pistas` se muestran ahora `X con letra` (azul cielo) e `Y con imagen` (ámbar), calculados con la misma regla que los filtros `Con letra` y `Con carátula` (`has_lyrics`/texto inline y `has_cover`/`cover_base64`). En pantallas menores que `lg` el resumen se oculta para no saturar la barra.

@@ -46,6 +46,8 @@ export const ipc = {
       invoke<string | null>("read_track_cover", { path }),
     readTrackCoverThumbnail: (path: string) =>
       invoke<string | null>("read_track_cover_thumbnail", { path }),
+    readDominantCoverThumbnail: (paths: string[]) =>
+      invoke<string | null>("read_dominant_cover_thumbnail", { paths }),
   },
 
   lyrics: {

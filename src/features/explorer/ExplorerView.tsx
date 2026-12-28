@@ -31,7 +31,9 @@ import { usePlayerStore } from "../../stores/usePlayerStore";
 import { useNavigationStore } from "../../stores/useNavigationStore";
 import { useStatsStore } from "../../stores/useStatsStore";
 import { useShallow } from "zustand/react/shallow";
-import { calculateEntityAffinity } from "./entityAffinity";
+import { calculateEntityAffinity, getAffinityWeights, normalizeAffinityKey } from "./entityAffinity";
+import { buildAffinityMatches } from "./affinityPresentation";
+import { DominantCoverThumb } from "./DominantCoverThumb";
 import { AudioMetadata } from "../../types";
 import { LyricMatchesView } from "./LyricMatchesView";
 import { FormatBadge } from "../../components/FormatBadge";
@@ -104,6 +106,7 @@ function entityImageTypeFor(kind: GroupByField): EntityImageType | undefined {
 
 /** Clave de selección de la entrada global "Todas las canciones con <género>". */
 const ALL_GENRE_TRACKS_KEY = "__todas_las_canciones_del_genero__";
+const EMPTY_AFFINITY_TRACKS: AudioMetadata[] = [];
 
 /** Icono de cada contexto navegable de la canción de referencia. */
 const TRACK_CONTEXT_ICONS: Record<TrackContextField, LucideIcon> = {
@@ -668,6 +671,18 @@ export const ExplorerView: React.FC = () => {
     [explorerTracks, groupBy]
   );
 
+  // Índice normalizado para resolver las pistas de cada resultado de afinidad
+  const tracksByNormalizedKey = useMemo(() => {
+    const map = new Map<string, AudioMetadata[]>();
+    for (const [key, list] of allTracksByKey) {
+      const normalized = normalizeAffinityKey(key);
+      const existing = map.get(normalized);
+      if (existing) existing.push(...list);
+      else map.set(normalized, [...list]);
+    }
+    return map;
+  }, [allTracksByKey]);
+
   // Active entity selection (mantiene la clave seleccionada si sigue existiendo)
   const activeEntity = useMemo(() => {
     if (selectedArtistKey === ALL_GENRE_TRACKS_KEY && genreCollection) {
@@ -1156,6 +1171,12 @@ export const ExplorerView: React.FC = () => {
       8
     );
   }, [activeEntity, explorerTracks]);
+
+  const affinityWeightInfo = useMemo(
+    () => (activeEntity ? getAffinityWeights(activeEntity.kind) : []),
+    [activeEntity]
+  );
+  const affinityLabels = getEntityLabels(activeEntity?.kind ?? groupBy);
 
   // 5. Top Played Tracks for this Artist (for Right Panel and Tab 3)
   const topTracksForArtist = useMemo(() => {
@@ -2504,18 +2525,43 @@ export const ExplorerView: React.FC = () => {
             {/* =================================================================== */}
             {activeArtistTab === "similares" && (
               <div className="flex-1 overflow-y-auto p-5 space-y-4">
-                <div className="bg-white border border-slate-200 p-4 rounded-xl flex items-center justify-between dark:bg-[#0b1016] dark:border-white/[0.08]">
-                  <div>
-                    <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                      <Sparkles className="w-4 h-4 text-emerald-400" />
-                      <span>Afinidad Musical</span>
-                    </h3>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                      {activeEntity
-                        ? `${getEntityLabels(activeEntity.kind).plural} afines a ${activeEntity.displayName}.`
-                        : "Calculado en tu PC."}{" "}
-                      Combina distribución de géneros, artistas, sello, época y BPM (100% offline).
-                    </p>
+                <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-white/[0.08] dark:bg-[#0b1016] sm:p-5">
+                  <div className="flex flex-col gap-3 xl:flex-row xl:items-start xl:justify-between">
+                    <div className="min-w-0 space-y-1.5">
+                      <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                        <Sparkles className="w-4 h-4 text-emerald-400" />
+                        <span>Afinidad Musical</span>
+                      </h3>
+                      <p className="max-w-4xl text-xs leading-relaxed text-slate-600 dark:text-slate-300 sm:text-[13px]">
+                        {activeEntity ? (
+                          <>
+                            <strong className="font-semibold text-slate-800 dark:text-slate-100">
+                              {affinityLabels.plural} con mayor afinidad con «{activeEntity.displayName}».
+                            </strong>{" "}
+                            Cada {affinityLabels.singular.toLowerCase()} se compara pista a pista con «{activeEntity.displayName}»:
+                            se calcula un promedio ponderado de los rasgos disponibles y ese es el porcentaje de
+                            afinidad (100 % = coincidencia total). Las coincidencias que explican cada resultado
+                            aparecen dentro de su tarjeta.
+                          </>
+                        ) : (
+                          "Calculado en tu PC."
+                        )}
+                      </p>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                        Cálculo 100 % local: no se envía nada a internet. Pesos de esta vista:
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5 xl:max-w-md xl:justify-end">
+                      {affinityWeightInfo.map((info) => (
+                        <span
+                          key={info.factor}
+                          title={info.detail}
+                          className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1 font-mono text-[10.5px] text-slate-600 dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-slate-300"
+                        >
+                          {info.label} <strong className="text-emerald-700 dark:text-emerald-300">{info.weight} %</strong>
+                        </span>
+                      ))}
+                    </div>
                   </div>
                 </div>
 
@@ -2524,58 +2570,98 @@ export const ExplorerView: React.FC = () => {
                     No hay suficientes datos para calcular afinidad.
                   </div>
                 ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    {affinityResults.map((result) => (
-                      <div
-                        key={result.normalizedKey}
-                        className="bg-gradient-to-b from-white to-slate-50 border border-slate-200 hover:border-emerald-500/40 p-3.5 rounded-xl flex items-center justify-between transition group dark:from-[#0e141c] dark:to-[#070a0e] dark:border-white/[0.08]"
-                      >
-                        <div className="flex items-center gap-3 min-w-0">
-                          <div className="w-12 h-12 rounded-xl overflow-hidden border border-slate-200 flex-shrink-0 shadow-sm dark:border-white/[0.1]">
-                            <EntityMonogram
-                              name={result.key}
-                              kind={groupBy}
-                              textClassName="text-sm"
-                            />
-                          </div>
-                          <div className="min-w-0">
-                            <h4 className="text-xs font-bold text-slate-900 truncate group-hover:text-emerald-700 dark:text-white dark:group-hover:text-emerald-300">
-                              {result.key}
-                            </h4>
-                            <div className="text-[10px] text-slate-500 dark:text-slate-400 font-mono mt-0.5 truncate capitalize">
-                              {result.sharedGenres.slice(0, 2).join(" · ")}
-                              {result.sharedPublishers.length > 0
-                                ? ` · Sello: ${result.sharedPublishers[0]}`
-                                : ""}
-                            </div>
-                            <div className="text-[10px] text-emerald-600 dark:text-emerald-400 font-mono mt-1 flex items-center gap-1.5">
-                              <span className="font-bold">
-                                {result.score.toFixed(1)}% Afinidad
-                              </span>
-                              <span>·</span>
-                              <span className="text-slate-500 dark:text-slate-400">
-                                {result.trackCount} pistas locales
-                              </span>
-                            </div>
-                          </div>
-                        </div>
+                  <div className="grid grid-cols-1 2xl:grid-cols-2 gap-4">
+                    {affinityResults.map((result) => {
+                      const isAlbumAffinity = (activeEntity?.kind ?? groupBy) === "album";
+                      const candidateTracks =
+                        tracksByNormalizedKey.get(result.normalizedKey) ??
+                        EMPTY_AFFINITY_TRACKS;
+                      const matches = buildAffinityMatches(
+                        result,
+                        activeEntity?.kind ?? groupBy
+                      );
+                      const coverBoxSize = isLaptop ? "w-16 h-16" : "w-20 h-20 sm:w-24 sm:h-24";
+                      const monogramText = isLaptop ? "text-lg" : "text-2xl";
 
-                        <button
-                          type="button"
-                          onClick={() => {
-                            clearFacetFilters();
-                            setArtistSearchQuery("");
-                            setSelectedArtistKey(result.key);
-                            setActiveArtistTab("disco");
-                            setSelectedReleaseId(null);
-                          }}
-                          className="px-2.5 py-1.5 rounded bg-white dark:bg-[#131b24] hover:bg-slate-100 dark:hover:bg-[#1a2533] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-white/[0.08] text-xs font-mono flex items-center gap-1 transition flex-shrink-0 active:scale-95 ml-2 shadow-sm"
+                      return (
+                        <div
+                          key={result.normalizedKey}
+                          className="bg-gradient-to-b from-white to-slate-50 border border-slate-200 hover:border-emerald-500/40 p-4 sm:p-5 rounded-2xl flex flex-col sm:flex-row sm:items-start justify-between gap-4 transition group dark:from-[#0e141c] dark:to-[#070a0e] dark:border-white/[0.08] shadow-sm"
                         >
-                          <span>Ver</span>
-                          <ChevronRight className="w-3 h-3 text-emerald-400" />
-                        </button>
-                      </div>
-                    ))}
+                          <div className="flex items-start gap-4 min-w-0 flex-1">
+                            <div className={`${coverBoxSize} rounded-xl overflow-hidden border border-slate-200 flex-shrink-0 shadow-md dark:border-white/[0.12] bg-slate-100 dark:bg-black/40`}>
+                              {isAlbumAffinity ? (
+                                <DominantCoverThumb
+                                  tracks={candidateTracks}
+                                  name={result.key}
+                                  textClassName={monogramText}
+                                />
+                              ) : (
+                                <EntityMonogram
+                                  name={result.key}
+                                  kind={groupBy}
+                                  textClassName={monogramText}
+                                />
+                              )}
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-start justify-between gap-2">
+                                <h4 className={`${isLaptop ? "text-sm" : "text-base"} font-bold text-slate-900 truncate group-hover:text-emerald-700 dark:text-white dark:group-hover:text-emerald-300`}>
+                                  {result.key}
+                                </h4>
+                                <span
+                                  title="Promedio ponderado de los rasgos compartidos"
+                                  className="flex-shrink-0 rounded-md border border-emerald-500/35 bg-emerald-500/10 px-2 py-0.5 font-mono text-[11px] font-bold text-emerald-700 dark:text-emerald-300"
+                                >
+                                  {result.score.toFixed(1)}% Afinidad
+                                </span>
+                              </div>
+                              <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono mt-1">
+                                {result.trackCount} pistas locales
+                              </div>
+
+                              {matches.length > 0 && (
+                                <div className="mt-3 rounded-lg border border-slate-200/80 bg-slate-50/70 px-3 py-2 dark:border-white/[0.07] dark:bg-black/20">
+                                  <div className="text-[9px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                                    Qué comparten
+                                  </div>
+                                  <ul className="mt-1.5 space-y-1 text-[11px] font-mono">
+                                    {matches.map((row) => (
+                                      <li key={row.label} className="flex items-baseline gap-1.5">
+                                        <span className="w-16 flex-shrink-0 text-slate-400 dark:text-slate-500">
+                                          {row.label}:
+                                        </span>
+                                        <span
+                                          className="min-w-0 break-words text-slate-700 dark:text-slate-200"
+                                          title={row.title ?? row.value}
+                                        >
+                                          {row.value}
+                                        </span>
+                                      </li>
+                                    ))}
+                                  </ul>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              clearFacetFilters();
+                              setArtistSearchQuery("");
+                              setSelectedArtistKey(result.key);
+                              setActiveArtistTab("disco");
+                              setSelectedReleaseId(null);
+                            }}
+                            className="px-3 py-2 rounded-lg bg-white dark:bg-[#131b24] hover:bg-slate-100 dark:hover:bg-[#1a2533] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-white/[0.08] text-xs font-mono flex items-center gap-1 transition flex-shrink-0 active:scale-95 self-start sm:self-center shadow-sm"
+                          >
+                            <span>Ver</span>
+                            <ChevronRight className="w-3.5 h-3.5 text-emerald-400" />
+                          </button>
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
               </div>

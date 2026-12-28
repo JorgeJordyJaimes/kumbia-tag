@@ -3,6 +3,7 @@ import type { AudioMetadata } from "../../types";
 import {
   buildEntityProfiles,
   calculateEntityAffinity,
+  getAffinityWeights,
   normalizeAffinityKey,
 } from "./entityAffinity";
 
@@ -197,5 +198,35 @@ describe("calculateEntityAffinity", () => {
     const keys = results.map((result) => result.key);
     expect(keys).not.toContain("Oscar");
     expect(keys).not.toContain("Distinto");
+  });
+
+  it("expone los rasgos compartidos y los promedios para explicar la afinidad", () => {
+    const results = calculateEntityAffinity("album", "A", allTracks, albumA, 8);
+    const b = results.find((result) => result.key === "B")!;
+
+    expect(b.sharedSingers).toContain("Oscar");
+    expect(b.sharedGroups).toEqual([]);
+    expect(b.sharedPublishers).toContain("Infopesa");
+    expect(b.targetAverageYear).toBe(1980);
+    expect(b.candidateAverageYear).toBe(1981);
+    expect(b.targetAverageBpm).toBe(100);
+    expect(b.candidateAverageBpm).toBe(101);
+  });
+});
+
+describe("getAffinityWeights", () => {
+  it("devuelve los pesos del álbum con etiquetas explicables y suman 100", () => {
+    const weights = getAffinityWeights("album");
+
+    expect(weights.map((w) => w.label)).toEqual([
+      "Géneros",
+      "Cantante",
+      "Grupo",
+      "Sello",
+      "Época",
+      "BPM",
+    ]);
+    expect(weights.reduce((sum, w) => sum + w.weight, 0)).toBe(100);
+    expect(weights.every((w) => w.detail.length > 0)).toBe(true);
   });
 });

@@ -33,6 +33,7 @@ El frontend no llama a `invoke` de forma dispersa: **toda** la comunicación pas
 | **`focus_lyrics_calibration_window`** | Ninguno | `boolean` | Enfoca la ventana de calibración si existe; evita abrir una segunda sesión integrada. |
 | **`read_track_cover`** | `path: String` | `Option<String>` | Extrae la carátula incrustada y la devuelve como base64 (`image/jpeg`, `image/png`, etc.). |
 | **`read_track_cover_thumbnail`** | `path: String` | `Option<String>` | Genera o devuelve una miniatura JPEG de 256 px, cacheada por hash en `AppData/covers`. |
+| **`read_dominant_cover_thumbnail`** | `paths: Vec<String>` | `Option<String>` | Lee las carátulas de las pistas indicadas, elige la más repetida (hash FNV-1a; empate: primera ruta) y devuelve su miniatura JPEG 256 px cacheada en `AppData/covers`. Las rutas inválidas o sin carátula se omiten. |
 | **`read_artist_portrait`** | `name: String` | `Option<String>` | Devuelve el retrato local del artista como base64 WebP, o `null` si no existe. |
 | **`save_artist_portrait`** | `name: String`, `dataBase64: String` | `()` | Guarda el retrato WebP de hasta 512 px en `AppData/artists`. No toca el audio. |
 | **`delete_artist_portrait`** | `name: String` | `()` | Elimina el retrato local; la cabecera vuelve a la portada del primer disco. |

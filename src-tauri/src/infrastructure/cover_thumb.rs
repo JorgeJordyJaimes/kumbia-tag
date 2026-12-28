@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::fs;
 use std::io::Cursor;
 use std::path::Path;
@@ -25,13 +26,30 @@ fn cover_limits() -> Limits {
     limits
 }
 
-fn fnv1a64(bytes: &[u8]) -> u64 {
+pub fn fnv1a64(bytes: &[u8]) -> u64 {
     let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
     for byte in bytes {
         hash ^= *byte as u64;
         hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
     }
     hash
+}
+
+/// Elige el hash de carátula más repetido. En caso de empate gana el que
+/// apareció primero en la lista, para mantener un resultado estable.
+pub fn dominant_cover_hash(hashes: &[u64]) -> Option<u64> {
+    if hashes.is_empty() {
+        return None;
+    }
+    let mut counts: HashMap<u64, (usize, usize)> = HashMap::new();
+    for (index, hash) in hashes.iter().enumerate() {
+        let entry = counts.entry(*hash).or_insert((0, index));
+        entry.0 += 1;
+    }
+    counts
+        .into_iter()
+        .max_by(|a, b| a.1 .0.cmp(&b.1 .0).then_with(|| b.1 .1.cmp(&a.1 .1)))
+        .map(|(hash, _)| hash)
 }
 
 /// Genera (o recupera) una miniatura JPEG de la carátula, guardada en
@@ -103,6 +121,14 @@ mod tests {
     fn hash_estable_y_distinto() {
         assert_eq!(fnv1a64(b"abc"), fnv1a64(b"abc"));
         assert_ne!(fnv1a64(b"abc"), fnv1a64(b"abd"));
+    }
+
+    #[test]
+    fn elige_la_caratula_mas_repetida_y_desempata_por_orden() {
+        assert_eq!(dominant_cover_hash(&[]), None);
+        assert_eq!(dominant_cover_hash(&[2, 1, 2, 3, 2, 1]), Some(2));
+        assert_eq!(dominant_cover_hash(&[5, 7, 5, 7]), Some(5));
+        assert_eq!(dominant_cover_hash(&[9]), Some(9));
     }
 
     #[test]
