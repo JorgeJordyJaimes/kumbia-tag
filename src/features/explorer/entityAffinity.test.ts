@@ -227,6 +227,8 @@ describe("getAffinityWeights", () => {
       "BPM",
     ]);
     expect(weights.reduce((sum, w) => sum + w.weight, 0)).toBe(100);
+    expect(weights.find((w) => w.factor === "publishers")?.weight).toBe(10);
+    expect(weights.find((w) => w.factor === "era")?.weight).toBe(15);
     expect(weights.every((w) => w.detail.length > 0)).toBe(true);
   });
 });

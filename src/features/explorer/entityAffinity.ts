@@ -105,8 +105,8 @@ const WEIGHTS: Record<
     genre: 40,
     singers: 20,
     groups: 10,
-    publishers: 15,
-    era: 10,
+    publishers: 10,
+    era: 15,
     bpm: 5,
   },
   album_artist: {

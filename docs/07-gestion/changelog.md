@@ -12,6 +12,11 @@
 
 ## [Unreleased]
 
+### ⚖️ Ajuste de Pesos en Afinidad Musical de Álbumes
+
+- **Nuevos pesos (`entityAffinity.ts`):** en la afinidad entre álbumes, **Época** sube de 10 % a **15 %** y **Sello** baja de 15 % a **10 %**. El resto de pesos se mantiene (Géneros 40 %, Cantante 20 %, Grupo 10 %, BPM 5 %) y el total sigue siendo 100 %. Los chips de la cabecera y las puntuaciones se recalculan automáticamente con estos valores.
+- **Pruebas (`entityAffinity.test.ts`):** la prueba de pesos del álbum verifica explícitamente Sello = 10 % y Época = 15 %.
+
 ### 🎵 Afinidad Musical con Portadas, Tarjetas Ampliadas y Coincidencias Explicadas
 
 - **Portada en tarjetas de álbumes (`DominantCoverThumb.tsx`, `dominantCover.ts`):** en **Afinidad Musical**, si el álbum afín tiene carátula se muestra su miniatura; si no, se conserva el monograma de iniciales. Cuando los archivos del álbum tienen varias portadas se usa la **más repetida**, calculada por el nuevo comando IPC `read_dominant_cover_thumbnail` (`tags.rs`, `cover_thumb.rs`): lee las carátulas de las pistas con imagen, cuenta sus hashes FNV-1a y devuelve la miniatura JPEG 256 px cacheada de la más frecuente (empate: primera ruta). El frontend deduplica peticiones y memoriza por conjunto de rutas.
