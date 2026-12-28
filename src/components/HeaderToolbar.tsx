@@ -33,7 +33,9 @@ import { useSettingsStore, ScreenDensityMode } from "../stores/useSettingsStore"
 import { useFileSystem } from "../hooks/useFileSystem";
 import { ConfirmModal } from "./ConfirmModal";
 import { SettingsMenu } from "./SettingsMenu";
+import { LibraryMetadataSummary } from "./LibraryMetadataSummary";
 import { getFormatColor } from "./FormatBadge";
+import { buildLibraryMetadataStats } from "../lib/libraryMetadataStats";
 import { DiscrepancyAnalyzerModal } from "../features/discrepancy-analyzer/DiscrepancyAnalyzerModal";
 import { ExportMetadataModal } from "../features/export/ExportMetadataModal";
 import { VirtualDjModal } from "../features/virtualdj/VirtualDjModal";
@@ -249,33 +251,24 @@ export const HeaderToolbar: React.FC = () => {
     return currentPath.replace(/\\/g, "/").split("/").filter(Boolean);
   }, [currentPath]);
 
-  // Cover statistics
-  const coverStats = useMemo(() => {
-    let withCover = 0;
-    let withoutCover = 0;
-    for (const t of tracks) {
-      if (t.has_cover || Boolean(t.cover_base64)) {
-        withCover++;
-      } else {
-        withoutCover++;
-      }
-    }
-    return { withCover, withoutCover, total: tracks.length };
-  }, [tracks]);
-
-  // Lyrics statistics
-  const lyricsStats = useMemo(() => {
-    let withLyrics = 0;
-    let withoutLyrics = 0;
-    for (const t of tracks) {
-      if (t.has_lyrics || Boolean(t.lyrics && t.lyrics.trim().length > 0)) {
-        withLyrics++;
-      } else {
-        withoutLyrics++;
-      }
-    }
-    return { withLyrics, withoutLyrics, total: tracks.length };
-  }, [tracks]);
+  // Estadísticas de cobertura de metadatos (contadores del header y filtros)
+  const metadataStats = useMemo(() => buildLibraryMetadataStats(tracks), [tracks]);
+  const coverStats = useMemo(
+    () => ({
+      withCover: metadataStats.withCover,
+      withoutCover: metadataStats.withoutCover,
+      total: metadataStats.total,
+    }),
+    [metadataStats]
+  );
+  const lyricsStats = useMemo(
+    () => ({
+      withLyrics: metadataStats.withLyrics,
+      withoutLyrics: metadataStats.withoutLyrics,
+      total: metadataStats.total,
+    }),
+    [metadataStats]
+  );
 
   // Check if filters are active
   const isAllFormatsActive =
@@ -375,8 +368,11 @@ export const HeaderToolbar: React.FC = () => {
 
           {/* Lado Derecho: Contador Global y Selector de Tema */}
           <div className="flex items-center gap-2.5 justify-self-end">
-            <div className="text-xs font-mono text-slate-500 dark:text-slate-400 px-1 hidden sm:block">
-              <span className="text-slate-700 dark:text-slate-300 font-bold">{tracks.length.toLocaleString()}</span> pistas
+            <div className="hidden sm:flex items-center gap-2 text-xs font-mono text-slate-500 dark:text-slate-400 px-1">
+              <span className="whitespace-nowrap">
+                <span className="text-slate-700 dark:text-slate-300 font-bold">{tracks.length.toLocaleString()}</span> pistas
+              </span>
+              <LibraryMetadataSummary stats={metadataStats} />
             </div>
 
             {/* Selector de Modo Claro / Modo Oscuro */}

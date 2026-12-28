@@ -13,7 +13,7 @@
     <img src="https://img.shields.io/badge/Rust-1.80%2B-000000?logo=rust&logoColor=white" alt="Rust 1.80+">
     <img src="https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black" alt="React 18">
     <img src="https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white" alt="TypeScript 5">
-    <img src="https://img.shields.io/badge/pruebas-313%20frontend%20%7C%2040%20Rust-10b981" alt="Pruebas automatizadas">
+    <img src="https://img.shields.io/badge/pruebas-318%20frontend%20%7C%2040%20Rust-10b981" alt="Pruebas automatizadas">
   </p>
 
   <p>
@@ -109,6 +109,7 @@ Capturas reales de la versión **0.10.0** (tema oscuro).
 
 - **Escaneo progresivo e índice persistente:** eliges una carpeta y las pistas aparecen por lotes sin bloquear la ventana. En aperturas posteriores se usa un índice local en disco y una verificación incremental por tamaño/fecha; si cambia la letra de una unidad externa, las rutas se remapean solas.
 - **Tabla virtualizada:** ordena por varias columnas, reordena las columnas arrastrando sus encabezados, cambia su visibilidad desde el menú contextual y desplázate por miles de filas con renderizado únicamente de lo visible.
+- **Resumen de cobertura en la cabecera:** junto al total de pistas se muestran las pistas **con letra** y **con imagen**; al pasar el cursor se amplía la información con los géneros que menos tienen letra y los grupos con más archivos sin imagen.
 - **Búsqueda y filtros combinables:** `Ctrl+F` busca en todas las columnas; el filtro multicriterio combina formatos de audio, pistas con/sin carátula y pistas con/sin letra.
 - **Selección ágil:** clic, `Ctrl+Clic`, `Shift+Clic`, `Ctrl+A`, deseleccionar con `Esc` e invertir selección, con contador visible.
 - **Edición individual y en lote:** el Inspector permite modificar una pista o varias a la vez. Los campos con valores distintos muestran `‹varios valores›`; si escribes un valor nuevo, se unifica en toda la selección, y guardar escribe los tags físicamente en los archivos.
@@ -400,7 +401,7 @@ cargo check --manifest-path src-tauri/Cargo.toml
 cargo test --manifest-path src-tauri/Cargo.toml
 ```
 
-Estado observado en la versión 0.10.0: **41 archivos / 313 pruebas frontend** en Vitest y **40 pruebas Rust** en verde, además de compilación TypeScript/Vite y `cargo check` sin errores.
+Estado observado en la versión 0.10.0: **42 archivos / 318 pruebas frontend** en Vitest y **40 pruebas Rust** en verde, además de compilación TypeScript/Vite y `cargo check` sin errores.
 
 ### 6. Generar el instalador (build local)
 

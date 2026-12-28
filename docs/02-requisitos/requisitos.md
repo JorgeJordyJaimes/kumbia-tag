@@ -2,7 +2,7 @@
 
 > **Propósito:** Definir los requisitos funcionales (`RF-NNN`) y no funcionales (`RNF-NNN`) verificables de KumbiaTag.  
 > **Responde a:** ¿Qué hace exactamente la aplicación? ¿Cuáles son los criterios de aceptación medibles de cada función? ¿Qué garantías de rendimiento y memoria debe cumplir?  
-> **Fuente principal de:** Catálogo oficial de requisitos funcionales (`RF-001` a `RF-022`) y no funcionales (`RNF-001` a `RNF-007`).  
+> **Fuente principal de:** Catálogo oficial de requisitos funcionales (`RF-001` a `RF-024`) y no funcionales (`RNF-001` a `RNF-007`).  
 > **No contiene (ver):** Casos de uso y atajos de teclado → [02-requisitos/flujos-de-usuario.md](./flujos-de-usuario.md); Arquitectura interna de software → [03-arquitectura/arquitectura.md](../03-arquitectura/arquitectura.md).  
 > **Depende de:** [01-proyecto/glosario.md](../01-proyecto/glosario.md), [01-proyecto/dominio.md](../01-proyecto/dominio.md).  
 > **Entregar a otra IA para:** Verificar cumplimiento de funcionalidad, diseñar pruebas de aceptación automatizadas o evaluar el impacto de un cambio.  
@@ -37,6 +37,7 @@
 | **`RF-021`** | **Perfiles de Pantalla Laptop / Monitor** | Conmutador de densidad con recarga obligatoria que ajusta tipografías, espaciados y efectos visuales para pantallas de 13"–15" o monitores de 24"+. | CONFIRMADA · IMPLEMENTADO |
 | **`RF-022`** | **Filtros por Carátula y Letra** | Menú multicriterio que combina formatos de audio con presencia/ausencia de carátula y de letra, mostrando conteos en tiempo real y sincronización con la tabla virtual. | CONFIRMADA · IMPLEMENTADO |
 | **`RF-023`** | **Clasificación por Estrellas Persistente** | Bloque **Clasificación** de 1 a 5 estrellas en el Inspector (General), columna **Estrellas** en la tabla del Editor con el número de estrellas por pista (celda vacía si no tiene) y guardado en los tags del archivo (POPM compatible con «Clasificación» de Windows Explorer en MP3/WAV/AIFF; RATING en FLAC/M4A), con soporte de lote, limpieza y filtro por estrellas o Favoritas (4★+) en el Explorador. | CONFIRMADA · IMPLEMENTADO |
+| **`RF-024`** | **Resumen de Cobertura de Letras e Imágenes** | En la cabecera, junto al total de pistas, se muestra la cantidad de pistas con letra y con imagen; al pasar el cursor o enfocar se despliega el detalle con los géneros de menor cobertura de letra y los grupos con más pistas sin imagen, adaptable a modo claro y oscuro. | CONFIRMADA · IMPLEMENTADO |
 
 ---
 

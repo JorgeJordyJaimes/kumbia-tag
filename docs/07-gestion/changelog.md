@@ -12,6 +12,15 @@
 
 ## [Unreleased]
 
+### 📊 Resumen de Cobertura de Letras e Imágenes en la Cabecera
+
+- **Contadores en la cabecera (`HeaderToolbar.tsx`, `LibraryMetadataSummary.tsx`):** junto al total `N pistas` se muestran ahora `X con letra` (azul cielo) e `Y con imagen` (ámbar), calculados con la misma regla que los filtros `Con letra` y `Con carátula` (`has_lyrics`/texto inline y `has_cover`/`cover_base64`). En pantallas menores que `lg` el resumen se oculta para no saturar la barra.
+- **Detalle al pasar el cursor o enfocar (`role="tooltip"`):**
+  - **Letras:** `X de N pistas (P %)` y los 5 géneros con menor porcentaje de pistas con letra, mostrando `P % (con letra/total)`; se omiten los géneros con cobertura completa y se ordena por menor proporción, luego por más pistas sin letra y nombre.
+  - **Imágenes:** `Y de N pistas (P %)` y los 5 grupos (`artist`) con más pistas sin imagen, mostrando `N sin imagen (de total)` ordenados por cantidad descendente.
+  - Las pistas sin género o sin grupo se agrupan como `Sin género` / `Sin grupo`; los campos multivalor (`;`) cuentan en cada valor. Botones y tarjetas adaptados a tema claro y oscuro.
+- **Lógica pura y pruebas (`libraryMetadataStats.ts`, `libraryMetadataStats.test.ts`):** 5 casos nuevos; `HeaderToolbar` reutiliza el mismo cálculo para los conteos de los filtros. Total frontend: 42 archivos / 318 pruebas.
+
 ### 🎚️ Barra de Progreso con Contorno de Alto Contraste en la Consola MusicBee
 
 - **Riel y contorno (`MusicBeeBottomPlayer.tsx`):** la barra de progreso de la consola inferior ahora tiene un área de clic de 12 px con un riel centrado de 8 px (10 px al pasar el ratón), borde de 2 px **azul cielo** (`sky-600` en modo claro, `sky-400` en modo oscuro), resplandor azul en oscuro, fondo `slate-200`/`slate-800` y relleno degradado esmeralda. Así se distingue el tramo pendiente y el avanzado incluso en fondos oscuros.
