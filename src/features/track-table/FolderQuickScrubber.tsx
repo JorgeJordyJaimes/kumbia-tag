@@ -20,17 +20,22 @@ interface FolderQuickScrubberProps {
     imageCount?: number;
     lyricsCount?: number;
   }>;
-  onScrollToIndex: (index: number) => void;
-  scrollElement: HTMLDivElement | null;
+  onScrollToIndex: (
+    index: number,
+    align?: "start" | "center" | "end"
+  ) => void;
+  scrollRef: React.RefObject<HTMLDivElement | null>;
 }
 
 export const FolderQuickScrubber: React.FC<FolderQuickScrubberProps> = ({
   virtualItems,
   onScrollToIndex,
-  scrollElement,
+  scrollRef,
 }) => {
   const railRef = useRef<HTMLDivElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
+  const dragMoveRef = useRef<((event: MouseEvent) => void) | null>(null);
+  const dragUpRef = useRef<(() => void) | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [hoveredFolder, setHoveredFolder] = useState<{
     name: string;
@@ -59,21 +64,43 @@ export const FolderQuickScrubber: React.FC<FolderQuickScrubberProps> = ({
     return list;
   }, [virtualItems]);
 
-  // Track scroll position to update slider thumb
+  // Track scroll position to update slider thumb. Se recalcula también
+  // cuando cambia la lista virtual (búsqueda, filtros, plegado) para no
+  // quedar desincronizado con el nuevo scrollHeight.
   useEffect(() => {
+    const scrollElement = scrollRef.current;
     if (!scrollElement) return;
 
-    const onScroll = () => {
+    const updateProgress = () => {
       const maxScroll = scrollElement.scrollHeight - scrollElement.clientHeight;
-      if (maxScroll > 0) {
-        setScrollProgress(Math.min(1, Math.max(0, scrollElement.scrollTop / maxScroll)));
-      }
+      setScrollProgress(
+        maxScroll > 0
+          ? Math.min(1, Math.max(0, scrollElement.scrollTop / maxScroll))
+          : 0
+      );
     };
 
-    scrollElement.addEventListener("scroll", onScroll, { passive: true });
-    onScroll();
-    return () => scrollElement.removeEventListener("scroll", onScroll);
-  }, [scrollElement]);
+    scrollElement.addEventListener("scroll", updateProgress, { passive: true });
+    updateProgress();
+    return () => scrollElement.removeEventListener("scroll", updateProgress);
+  }, [scrollRef, virtualItems]);
+
+  // Evitar que un tooltip de carpeta quede obsoleto si la lista cambia.
+  useEffect(() => {
+    setHoveredFolder(null);
+  }, [virtualItems]);
+
+  // Limpiar listeners globales si el componente se desmonta durante un arrastre.
+  useEffect(() => {
+    return () => {
+      if (dragMoveRef.current) {
+        window.removeEventListener("mousemove", dragMoveRef.current);
+      }
+      if (dragUpRef.current) {
+        window.removeEventListener("mouseup", dragUpRef.current);
+      }
+    };
+  }, []);
 
   const getFolderFromY = (clientY: number) => {
     if (!railRef.current || motherFolders.length === 0) return null;
@@ -90,7 +117,7 @@ export const FolderQuickScrubber: React.FC<FolderQuickScrubberProps> = ({
   const scrollToFolderFromY = (clientY: number) => {
     const folder = getFolderFromY(clientY);
     if (folder) {
-      onScrollToIndex(folder.virtualIndex);
+      onScrollToIndex(folder.virtualIndex, "center");
       setHoveredFolder({
         name: folder.name,
         audioCount: folder.audioCount,
@@ -128,8 +155,12 @@ export const FolderQuickScrubber: React.FC<FolderQuickScrubberProps> = ({
       setHoveredFolder(null);
       window.removeEventListener("mousemove", onMouseMove);
       window.removeEventListener("mouseup", onMouseUp);
+      dragMoveRef.current = null;
+      dragUpRef.current = null;
     };
 
+    dragMoveRef.current = onMouseMove;
+    dragUpRef.current = onMouseUp;
     window.addEventListener("mousemove", onMouseMove);
     window.addEventListener("mouseup", onMouseUp);
   };
@@ -163,8 +194,7 @@ export const FolderQuickScrubber: React.FC<FolderQuickScrubberProps> = ({
       <button
         type="button"
         onClick={() => {
-          const first = motherFolders[0];
-          if (first) onScrollToIndex(first.virtualIndex);
+          if (virtualItems.length > 0) onScrollToIndex(0, "start");
         }}
         className="w-5 h-5 flex items-center justify-center text-teal-600 dark:text-teal-400 hover:text-teal-900 dark:hover:text-white hover:bg-teal-100/60 dark:hover:bg-teal-950/80 rounded transition-colors"
         aria-label="Ir al inicio"
@@ -200,8 +230,9 @@ export const FolderQuickScrubber: React.FC<FolderQuickScrubberProps> = ({
       <button
         type="button"
         onClick={() => {
-          const last = motherFolders[motherFolders.length - 1];
-          if (last) onScrollToIndex(last.virtualIndex);
+          if (virtualItems.length > 0) {
+            onScrollToIndex(virtualItems.length - 1, "end");
+          }
         }}
         className="w-5 h-5 flex items-center justify-center text-teal-600 dark:text-teal-400 hover:text-teal-900 dark:hover:text-white hover:bg-teal-100/60 dark:hover:bg-teal-950/80 rounded transition-colors"
         aria-label="Ir al final"

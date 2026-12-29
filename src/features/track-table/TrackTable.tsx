@@ -1,4 +1,4 @@
-import React, { useState, useRef, useMemo, useEffect } from "react";
+import React, { useState, useRef, useMemo, useEffect, useLayoutEffect } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import {
   ChevronDown,
@@ -33,9 +33,15 @@ import { AudioMetadata } from "../../types";
 import {
   tableCollator,
   extractFolderHierarchy,
+  getVirtualRowHeight,
   type MotherGroup,
   type VirtualTableItem,
 } from "./grouping";
+import {
+  captureNavigationAnchor,
+  computeAnchorScrollTop,
+  type NavigationAnchor,
+} from "./navigationAnchor";
 
 
 export const TrackTable: React.FC = () => {
@@ -744,6 +750,11 @@ export const TrackTable: React.FC = () => {
     return paths;
   }, [virtualItems]);
 
+  // Última lista virtual disponible para capturar el ancla de navegación
+  // desde manejadores nativos (scroll) sin depender de un cierre obsoleto.
+  const virtualItemsRef = useRef<VirtualTableItem[]>([]);
+  virtualItemsRef.current = virtualItems;
+
   useEffect(() => {
     useLibraryStore.getState().setOrderedVisiblePaths(visibleTrackPaths);
   }, [visibleTrackPaths]);
@@ -808,15 +819,81 @@ export const TrackTable: React.FC = () => {
   const virtualizer = useVirtualizer({
     count: virtualItems.length,
     getScrollElement: () => parentRef.current,
-    estimateSize: (index) => {
-      const item = virtualItems[index];
-      if (!item) return 36;
-      if (item.type === "mother_header") return 38;
-      if (item.type === "sub_header") return 32;
-      return 36;
-    },
+    estimateSize: (index) => getVirtualRowHeight(virtualItems[index]),
     overscan: 25,
   });
+
+  // Preserva el contexto de navegación al entrar en una búsqueda y lo
+  // restaura al limpiarla. Sin esto, al reducirse la lista durante la
+  // búsqueda el navegador recorta `scrollTop` y al limpiar la tabla salta
+  // a la parte superior, dejando el scrubber de carpetas desincronizado.
+  const navigationAnchorRef = useRef<NavigationAnchor | null>(null);
+  const previousSearchQueryRef = useRef(searchQuery);
+  const suppressAnchorCaptureRef = useRef(false);
+
+  useLayoutEffect(() => {
+    const wasSearching = previousSearchQueryRef.current.trim() !== "";
+    const isSearching = searchQuery.trim() !== "";
+
+    if (!wasSearching && isSearching) {
+      // La búsqueda comienza: conservar el ancla que había antes de filtrar.
+      if (!navigationAnchorRef.current && selectionAnchorPath) {
+        navigationAnchorRef.current = {
+          itemId: selectionAnchorPath,
+          offsetPx: 0,
+        };
+      }
+    } else if (wasSearching && !isSearching) {
+      // La búsqueda se limpió: volver exactamente al elemento y offset previos.
+      const anchor =
+        navigationAnchorRef.current ??
+        (selectionAnchorPath
+          ? { itemId: selectionAnchorPath, offsetPx: 0 }
+          : null);
+      const target = computeAnchorScrollTop(virtualItems, anchor);
+      const fallbackTarget =
+        target ?? (selectionAnchorPath
+          ? computeAnchorScrollTop(virtualItems, {
+              itemId: selectionAnchorPath,
+              offsetPx: 0,
+            })
+          : null);
+
+      if (fallbackTarget !== null && parentRef.current) {
+        suppressAnchorCaptureRef.current = true;
+        parentRef.current.scrollTop = fallbackTarget;
+        window.requestAnimationFrame(() => {
+          suppressAnchorCaptureRef.current = false;
+          if (parentRef.current) {
+            navigationAnchorRef.current = captureNavigationAnchor(
+              virtualItemsRef.current,
+              parentRef.current.scrollTop
+            );
+          }
+        });
+      }
+    }
+
+    previousSearchQueryRef.current = searchQuery;
+  }, [searchQuery, virtualItems, selectionAnchorPath]);
+
+  // Mantener actualizado el ancla mientras no hay búsqueda activa (cambios de
+  // carpeta, selección o recarga de la lista).
+  useEffect(() => {
+    if (searchQuery.trim() !== "" || suppressAnchorCaptureRef.current) return;
+    if (!parentRef.current) return;
+    navigationAnchorRef.current = captureNavigationAnchor(
+      virtualItemsRef.current,
+      parentRef.current.scrollTop
+    );
+  }, [virtualItems, searchQuery, selectionAnchorPath, currentPath]);
+
+  // Al cambiar de biblioteca/carpeta raíz no arrastrar anclas de la anterior.
+  useEffect(() => {
+    navigationAnchorRef.current = null;
+    previousSearchQueryRef.current = searchQuery;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentPath]);
 
   // Navegación por teclado con flechas Arriba/Abajo para moverse por canciones
   useEffect(() => {
@@ -1054,6 +1131,12 @@ export const TrackTable: React.FC = () => {
             onScroll={(e) => {
               if (headerContainerRef.current) {
                 headerContainerRef.current.scrollLeft = e.currentTarget.scrollLeft;
+              }
+              if (searchQuery.trim() === "" && !suppressAnchorCaptureRef.current) {
+                navigationAnchorRef.current = captureNavigationAnchor(
+                  virtualItemsRef.current,
+                  e.currentTarget.scrollTop
+                );
               }
             }}
             className="flex-1 overflow-y-auto overflow-x-auto relative [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar]:h-2.5 [&::-webkit-scrollbar-track]:bg-slate-100 dark:[&::-webkit-scrollbar-track]:bg-[#070b0e] [&::-webkit-scrollbar-track]:border-t [&::-webkit-scrollbar-track]:border-slate-200 dark:[&::-webkit-scrollbar-track]:border-white/[0.08] [&::-webkit-scrollbar-thumb]:bg-slate-300 dark:[&::-webkit-scrollbar-thumb]:bg-slate-600/80 hover:[&::-webkit-scrollbar-thumb]:bg-emerald-500 dark:hover:[&::-webkit-scrollbar-thumb]:bg-emerald-400 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:border [&::-webkit-scrollbar-thumb]:border-slate-200 dark:[&::-webkit-scrollbar-thumb]:border-black/50"
@@ -1441,10 +1524,10 @@ export const TrackTable: React.FC = () => {
         {/* Quick Vertical Slide Rail (Deslizador vertical para cientos de carpetas) */}
         <FolderQuickScrubber
           virtualItems={virtualItems}
-          onScrollToIndex={(idx) => {
-            virtualizer.scrollToIndex(idx, { align: "start" });
+          onScrollToIndex={(idx, align = "start") => {
+            virtualizer.scrollToIndex(idx, { align });
           }}
-          scrollElement={parentRef.current}
+          scrollRef={parentRef}
         />
       </div>
     </div>

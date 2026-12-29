@@ -59,6 +59,14 @@ export type VirtualTableItem =
       isIndented: boolean;
     };
 
+/** Altura estable de cada tipo de fila virtual (usada por el virtualizador y el ancla de scroll). */
+export function getVirtualRowHeight(item: VirtualTableItem | undefined): number {
+  if (!item) return 36;
+  if (item.type === "mother_header") return 38;
+  if (item.type === "sub_header") return 32;
+  return 36;
+}
+
 export function extractFolderHierarchy(trackPath: string, rootPath: string): FolderHierarchy {
   const normTrack = (trackPath || "").replace(/\\/g, "/");
   const normRoot = (rootPath || "").replace(/\\/g, "/").replace(/\/+$/, "");
