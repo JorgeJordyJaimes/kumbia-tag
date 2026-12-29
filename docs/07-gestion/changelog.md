@@ -12,7 +12,10 @@
 
 ## [Unreleased]
 
-_Sin cambios._
+### 💬 Notas de Actualización en Texto Plano
+
+- **Diálogo de nueva versión (`appUpdater.ts`, `App.tsx`):** antes de mostrar las notas de `latest.json` se convierten a texto plano legible: se eliminan encabezados `#`, negritas/`**`, backticks, viñetas markdown, enlaces markdown y emojis; los títulos quedan en mayúsculas, las viñetas usan `•` y los enlaces se muestran como `texto (url)`. Se omite el título repetido `KumbiaTag vX` porque el diálogo ya indica la versión disponible. El aviso y los botones **Actualizar ahora / Más tarde** se conservan.
+- **Pruebas (`appUpdater.test.ts`):** 4 casos nuevos para notas markdown reales, listas numeradas/blockquotes/tareas, notas vacías y texto plano sin marcas. Total frontend: 45 archivos / 339 pruebas.
 
 ## [0.11.0] - 2026-12-28
 

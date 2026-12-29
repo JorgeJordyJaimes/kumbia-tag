@@ -18,6 +18,7 @@ import { useLyricsCalibrationStore } from "./stores/useLyricsCalibrationStore";
 import { confirmAction } from "./lib/confirm";
 import {
   buscarActualizacion,
+  formatearNotasActualizacion,
   instalarActualizacion,
 } from "./services/appUpdater";
 import { useTauriEvent } from "./hooks/useTauriEvent";
@@ -56,7 +57,8 @@ export function App() {
       try {
         const info = await buscarActualizacion();
         if (!info || cancelled) return;
-        const notas = info.notes ? `\n\n${info.notes}` : "";
+        const notasPlanas = formatearNotasActualizacion(info.notes);
+        const notas = notasPlanas ? `\n\n${notasPlanas}` : "";
         const acepta = await confirmAction(
           `Está disponible la versión v${info.version} (ahora tienes la v${info.currentVersion}).${notas}\n\n¿Descargar e instalar ahora? La app se cerrará durante la instalación y volverá a abrirse.`,
           {

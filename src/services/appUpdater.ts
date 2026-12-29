@@ -41,6 +41,99 @@ export function isNewerVersion(candidate: string, current: string): boolean {
   return false;
 }
 
+/** Convierte marcas markdown sencillas a texto plano legible en el diálogo. */
+function cleanMarkdownInline(raw: string): string {
+  let text = raw
+    .replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, "")
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, label: string, url: string) =>
+      label.trim() === url.trim() ? label : `${label} (${url})`
+    )
+    .replace(/`([^`]+)`/g, "$1")
+    .replace(/(\*\*|__)(.+?)\1/g, "$2")
+    .replace(/~~(.+?)~~/g, "$1")
+    .replace(/(^|[\s(])([*_])(?=\S)(.+?)(?<=\S)\2(?=$|[\s).,;:!?])/g, "$1$3")
+    .replace(/<br\s*\/?>/gi, " ")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'");
+
+  text = text.replace(/[ \t]{2,}/g, " ").trim();
+  return text;
+}
+
+/**
+ * Convierte las notas markdown de una Release (`latest.json`) en texto plano
+ * legible para el diálogo nativo de actualización: sin `#`, `**`, backticks,
+ * viñetas markdown ni emojis; encabezados en mayúsculas y viñetas `•`.
+ */
+export function formatearNotasActualizacion(
+  notes?: string | null
+): string {
+  if (!notes) return "";
+
+  const out: string[] = [];
+  const pushBlank = () => {
+    if (out.length > 0 && out[out.length - 1] !== "") out.push("");
+  };
+
+  for (const rawLine of notes.replace(/\r\n?/g, "\n").split("\n")) {
+    const line = rawLine.trimEnd();
+    const trimmed = line.trim();
+    if (!trimmed) {
+      pushBlank();
+      continue;
+    }
+
+    // Líneas horizontales markdown (---, ***, ___)
+    if (/^([-*_])(\s*\1){2,}$/.test(trimmed)) continue;
+
+    const heading = trimmed.match(/^(#{1,6})\s+(.*)$/);
+    if (heading) {
+      const level = heading[1].length;
+      const title = cleanMarkdownInline(heading[2]).replace(/[:：]\s*$/, "");
+      if (!title) continue;
+      // El diálogo ya muestra "Está disponible la versión vX": no repetir el título.
+      if (
+        level <= 2 &&
+        /^kumbia\s*tag(?:\s+v?\d+(?:\.\d+)*)?$/i.test(title)
+      ) {
+        continue;
+      }
+      pushBlank();
+      out.push(title.toLocaleUpperCase("es"));
+      out.push("");
+      continue;
+    }
+
+    const bullet = line.match(/^(\s*)[-*+]\s+(.*)$/);
+    if (bullet) {
+      const indent = bullet[1].length >= 2 ? "  " : "";
+      const text = cleanMarkdownInline(
+        bullet[2].replace(/^\[[ xX]\]\s*/, "")
+      );
+      if (!text) continue;
+      // Evitar viñeta pegada al encabezado o al párrafo anterior sin salto.
+      if (out.length > 0 && out[out.length - 1] !== "" && !out[out.length - 1].startsWith(indent + "• ")) {
+        const last = out[out.length - 1];
+        if (last === last.toLocaleUpperCase("es") && /[A-ZÁÉÍÓÚÑ]/.test(last) && !/[.:]$/.test(last)) {
+          out.push("");
+        }
+      }
+      out.push(`${indent}• ${text}`);
+      continue;
+    }
+
+    const text = cleanMarkdownInline(trimmed.replace(/^>\s?/, ""));
+    if (text) out.push(text);
+  }
+
+  return out.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+
 let pendingUpdate: Update | null = null;
 
 function toInfo(update: Update): AppUpdateInfo {

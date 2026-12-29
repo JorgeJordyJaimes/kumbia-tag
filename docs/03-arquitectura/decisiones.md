@@ -576,6 +576,12 @@
 - **Decisión:** `navigationAnchor.ts` (puro y probado) captura el elemento virtual visible en el borde superior y su offset usando las alturas estables `getVirtualRowHeight` de `grouping.ts`. `TrackTable` mantiene el ancla mientras la búsqueda está vacía, la conserva durante una o varias búsquedas y la restaura en un `useLayoutEffect` al limpiar la búsqueda; la selección (`selectedPaths`) no se altera. `FolderQuickScrubber` recibe `scrollRef` (referencia viva en lugar de `parentRef.current` del render), recalcula su progreso cuando cambia `virtualItems`, limpia listeners/tooltip y usa `scrollToIndex(..., "center")` al arrastrar; los botones superior/inferior apuntan al primer y último elemento reales.
 - **Consecuencias:** limpiar la búsqueda devuelve la vista al elemento previo (verificado con `A2 - Penas.wav` de Sonido 2000: `scrollTop` 280009 antes y después de varias búsquedas, fila visible y seleccionada); el scrubber responde de forma predecible y los extremos llegan a `scrollTop = 0` y `maxScroll`. Nuevas pruebas `navigationAnchor.test.ts` (5 casos). Frontend: 45 archivos / 335 pruebas; Rust: 41. Queda en `[Unreleased]` hasta la próxima publicación.
 
+### `DEC-080` - Notas de Actualización en Texto Plano en el Diálogo
+- **Fecha:** 2026-12-28 · **Estado:** `CONFIRMADA · IMPLEMENTADO`
+- **Contexto:** el aviso de nueva versión mostraba `info.notes` tal cual llegaba en `latest.json`, con encabezados `##`, negritas `**`, viñetas `-`, backticks y emojis visibles en un diálogo nativo de Windows, poco profesional para el usuario final.
+- **Decisión:** función pura `formatearNotasActualizacion(notes)` en `services/appUpdater.ts` que procesa las notas markdown línea por línea: elimina marcas `#`, énfasis, backticks, viñetas markdown y pictogramas; convierte encabezados a mayúsculas, viñetas a `•`, enlaces a `texto (url)` y omite el título repetido `KumbiaTag vX`. `App.tsx` la aplica antes de construir el mensaje del diálogo; no se modifica `latest.json` ni el formato de las notas en GitHub Releases. La versión permanece en `0.11.0` hasta la próxima publicación.
+- **Consecuencias:** los avisos de actualización se leen como texto plano legible sin perder el aviso de versión, las notas ni los botones **Actualizar ahora / Más tarde**. `appUpdater.test.ts` añade 4 pruebas (notas markdown reales, listas/blockquotes/tareas, entradas vacías y texto plano); total frontend 45 archivos / 339 pruebas, Rust 41. Queda en `[Unreleased]`.
+
 ---
 
 ## 2. Actualizar cuando
