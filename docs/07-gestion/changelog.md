@@ -12,6 +12,10 @@
 
 ## [Unreleased]
 
+### 📏 Divisores de Columna Siempre Visibles para Ajustar el Ancho
+
+- **Línea divisoria en cabeceras (`TrackTable.tsx`):** cada columna muestra ahora una línea vertical tenue pero identificable en su borde derecho (`slate-400/60` en modo claro, `white/25` en modo oscuro). Al pasar el cursor o arrastrar se resalta en esmeralda de 2 px (`emerald-500` / `emerald-400`). El área de agarre mide 10 px centrados en el límite de la columna para redimensionar más rápido; se conservan el doble clic para autoajustar, el clic para ordenar y el arrastre para reordenar.
+
 ### 💬 Notas de Actualización en Texto Plano
 
 - **Diálogo de nueva versión (`appUpdater.ts`, `App.tsx`):** antes de mostrar las notas de `latest.json` se convierten a texto plano legible: se eliminan encabezados `#`, negritas/`**`, backticks, viñetas markdown, enlaces markdown y emojis; los títulos quedan en mayúsculas, las viñetas usan `•` y los enlaces se muestran como `texto (url)`. Se omite el título repetido `KumbiaTag vX` porque el diálogo ya indica la versión disponible. El aviso y los botones **Actualizar ahora / Más tarde** se conservan.

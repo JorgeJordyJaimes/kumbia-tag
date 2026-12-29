@@ -1106,7 +1106,7 @@ export const TrackTable: React.FC = () => {
                       )}
                     </div>
 
-                    {/* Resizer Divider */}
+                    {/* Resizer Divider: línea sutil siempre visible y resaltado al pasar/arrastrar */}
                     <div
                       data-col-resizer
                       onMouseDown={(e) => startResizing(colKeyStr, e)}
@@ -1116,9 +1116,18 @@ export const TrackTable: React.FC = () => {
                         autoFitColumn(colKeyStr);
                       }}
                       onClick={(e) => e.stopPropagation()}
-                      className="absolute right-0 top-0 bottom-0 w-1.5 cursor-col-resize hover:bg-emerald-400 active:bg-emerald-400 transition-colors z-20"
+                      className="group/resizer absolute -right-1 top-0 bottom-0 w-2.5 cursor-col-resize flex justify-center z-20"
                       title="Arrastrar para cambiar ancho | Doble clic para autoajustar"
-                    />
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={`pointer-events-none block h-full transition-all ${
+                          resizingColKey === colKeyStr
+                            ? "w-0.5 bg-emerald-500 dark:bg-emerald-400"
+                            : "w-px bg-slate-400/60 dark:bg-white/25 group-hover/resizer:w-0.5 group-hover/resizer:bg-emerald-500 dark:group-hover/resizer:bg-emerald-400"
+                        }`}
+                      />
+                    </div>
                   </div>
                 );
               })}
