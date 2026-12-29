@@ -6,7 +6,7 @@
 > **No contiene (ver):** Mapeo de campos y etiquetas → [03-arquitectura/modelo-de-datos.md](./modelo-de-datos.md); Contrato de comandos IPC → [03-arquitectura/interfaces.md](./interfaces.md); Decisiones técnicas → [03-arquitectura/decisiones.md](./decisiones.md).  
 > **Depende de:** [02-requisitos/requisitos.md](../02-requisitos/requisitos.md).  
 > **Entregar a otra IA para:** Modificar el backend de Rust, agregar nuevos comandos IPC, optimizar el rendimiento del motor o implementar nuevos procesadores de audio.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-12-06 · **Describe la versión:** v0.10.0
+> **Estado:** VIGENTE · **Última revisión:** 2026-12-06 · **Describe la versión:** v0.11.0
 
 ---
 
@@ -114,7 +114,7 @@ src/
 │   └── SpectrumVisualizer.tsx, PerfDebugPanel.tsx
 ├── features/                # Módulos por dominio funcional
 │   ├── explorer/            # ExplorerView, grouping, facets, libraryStats, entityAffinity, affinityPresentation, DominantCoverThumb, sessionState, CoverArtImage, ArtistPortrait, ImagePreviewModal, ArtistAvatar, EntityMonogram, entityMonogramUtils, lyricsReference, trackContext, lyricMatching, useLyricReferenceMatches, LyricMatchesView
-│   ├── track-table/         # TrackTable, grouping, TableColumns, FolderQuickScrubber
+│   ├── track-table/         # TrackTable, grouping, navigationAnchor, TableColumns, FolderQuickScrubber
 │   ├── inspector/           # MetadataEditor, fieldUtils, CoverArtDropzone, ExpandedTextModal
 │   ├── player/              # PlayerView, KaraokeStage (solo reproducción), karaokeUtils, stanzaUtils, noteAnimation, KaraokeNote, LyricWipeText, KaraokeAuroraBackground
 │   ├── lyrics-calibration/  # LyricsCalibrationHost, LyricsCalibrationWindow, LyricsCalibrationWorkspace, CalibrationHeader, CalibrationLineRow, CalibrationTransport, CalibrationQueuePanel, useCalibrationAudio, openCalibration, calibrationWindow, calibrationQueue, calibrationKeyboard, calibrationUtils, calibrationEvents, types

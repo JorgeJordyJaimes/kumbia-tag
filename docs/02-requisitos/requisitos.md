@@ -6,7 +6,7 @@
 > **No contiene (ver):** Casos de uso y atajos de teclado → [02-requisitos/flujos-de-usuario.md](./flujos-de-usuario.md); Arquitectura interna de software → [03-arquitectura/arquitectura.md](../03-arquitectura/arquitectura.md).  
 > **Depende de:** [01-proyecto/glosario.md](../01-proyecto/glosario.md), [01-proyecto/dominio.md](../01-proyecto/dominio.md).  
 > **Entregar a otra IA para:** Verificar cumplimiento de funcionalidad, diseñar pruebas de aceptación automatizadas o evaluar el impacto de un cambio.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.10.0
+> **Estado:** VIGENTE · **Última revisión:** 2026-11-21 · **Describe la versión:** v0.11.0
 
 ---
 
@@ -16,12 +16,12 @@
 | :--- | :--- | :--- | :--- |
 | **`RF-001`** | **Carga Progresiva de Biblioteca** | El sistema escanea recursivamente una carpeta seleccionada mediante diálogo nativo o ruta manual, emitiendo lotes continuos de pistas y estadísticas de carpetas vía IPC streaming sin congelar la ventana. | CONFIRMADA · IMPLEMENTADO |
 | **`RF-002`** | **Tabla Virtualizada de Pistas** | Despliegue de colecciones masivas de hasta 50.000 pistas mediante virtualización del DOM, soportando ordenamiento multicriterio y desplazamiento fluido a 60 FPS. | CONFIRMADA · IMPLEMENTADO |
-| **`RF-003`** | **Búsqueda Global Omnipresente** | Filtrado en tiempo real activable con `Ctrl+F` que evalúa simultáneamente todas las columnas de metadatos (título, grupo, cantante, sello, año, BPM, Camelot, catálogo, letra). | CONFIRMADA · IMPLEMENTADO |
+| **`RF-003`** | **Búsqueda Global Omnipresente** | Filtrado en tiempo real activable con `Ctrl+F` que evalúa simultáneamente todas las columnas de metadatos (título, grupo, cantante, sello, año, BPM, Camelot, catálogo, letra); al limpiar la búsqueda se restaura el punto de navegación previo sin perder la selección. | CONFIRMADA · IMPLEMENTADO |
 | **`RF-004`** | **Filtro Desplegable Multiformato** | Menú emergente de selección múltiple que permite filtrar la colección por uno, varios o todos los formatos de audio presentes (FLAC, MP3, WAV, etc.). | CONFIRMADA · IMPLEMENTADO |
 | **`RF-005`** | **Selección Masiva Directa** | Botones superiores para seleccionar todo visible (`Ctrl+A`), deseleccionar (`Esc`) con contador dinámico e invertir selección activa. | CONFIRMADA · IMPLEMENTADO |
-| **`RF-006`** | **Inspector de Metadatos Unificado** | Formulario ergonómico en pares para edición individual y por lote múltiple, con persistencia física garantizada en las cabeceras de los archivos de audio. | CONFIRMADA · IMPLEMENTADO |
-| **`RF-007`** | **Catalogación Fonográfica Avanzada** | Pestaña desplegable *Avanzadas* con activación contextual según formato físico (`45`, `LP`, `EP`, `CASSETE`, `CD`) para catalogación fonográfica completa. | CONFIRMADA · IMPLEMENTADO |
-| **`RF-008`** | **Exportación Kumbia Sound (CSV RFC 4180)** | Generación de un único archivo CSV unificado codificado en UTF-8 con delimitador coma/punto y coma y 31 encabezados estrictos para ingesta musicológica. | CONFIRMADA · IMPLEMENTADO |
+| **`RF-006`** | **Inspector de Metadatos Unificado** | Formulario ergonómico con un campo por fila en General (salvo Pista/Total y BPM/Key/Energía), letras y comentarios amplios con herramientas separadas, edición individual y por lote, y persistencia física garantizada en las cabeceras de los archivos de audio. | CONFIRMADA · IMPLEMENTADO |
+| **`RF-007`** | **Catalogación Fonográfica Avanzada** | Pestaña desplegable *Avanzadas* con activación contextual según formato físico (`45`, `LP`, `EP`, `CASSETE`, `CD`) para campos exclusivos del soporte y banderas fonográficas, sin duplicar los metadatos generales, que se editan únicamente en General. | CONFIRMADA · IMPLEMENTADO |
+| **`RF-008`** | **Exportación Kumbia Sound (CSV RFC 4180)** | Generación de un único archivo CSV unificado codificado en UTF-8 con delimitador coma/punto y coma y 31 encabezados estrictos en orden inmutable, alimentado por los campos generales y los exclusivos de Avanzadas sin columnas duplicadas. | CONFIRMADA · IMPLEMENTADO |
 | **`RF-009`** | **Gestor y Optimizador de Carátulas** | Extracción, visualización HD (modal con zoom) y compresión automática de imágenes incrustadas para evitar saturación del Explorador de Windows. Botón de guardado independiente de carátula. | CONFIRMADA · IMPLEMENTADO |
 | **`RF-010`** | **Análisis DSP de BPM** | **RETIRADA en v0.9.0.** El motor de tempo por DSP se eliminó; el BPM se importa desde VirtualDJ o se edita a mano. La columna, el filtro y el metadato `TBPM` se conservan. | RETIRADA · v0.9.0 |
 | **`RF-011`** | **Importador de Metadatos VirtualDJ** | Módulo para parsear el archivo `database.xml` de VirtualDJ, comparar rutas con normalización de volúmenes e importar masivamente BPM y clave Camelot. | CONFIRMADA · IMPLEMENTADO |

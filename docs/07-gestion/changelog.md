@@ -6,11 +6,31 @@
 > **No contiene (ver):** Hitos futuros y roadmap → [07-gestion/roadmap.md](./roadmap.md); Decisiones técnicas consolidadas → [03-arquitectura/decisiones.md](../03-arquitectura/decisiones.md).  
 > **Depende de:** [07-gestion/git.md](./git.md).  
 > **Entregar a otra IA para:** Conocer el historial de cambios recientes, redactar notas de lanzamiento o auditar la evolución del código.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-12-21 · **Describe la versión:** v0.10.0
+> **Estado:** VIGENTE · **Última revisión:** 2026-12-28 · **Describe la versión:** v0.11.0
 
 ---
 
 ## [Unreleased]
+
+_Sin cambios._
+
+## [0.11.0] - 2026-12-28
+
+### 🧹 Rediseño de Metadatos, Exportación Preservada y Navegación Estable
+
+**Nuevas mejoras**
+- **Pestaña General despejada (`MetadataEditor.tsx`):** cada metadato ocupa su propia fila (Título, Cantante, Grupo, Álbum, Año, Sello Discográfico, Catálogo, Género, Compositor, Director Musical, Letra y Comentario); solo **Pista # / Total** y **BPM / Key / Energía** comparten línea. Se ampliaron los espaciados verticales, el formulario admite scroll y el botón de limpieza de cada `Input` reserva `pr-9` para no solaparse con el texto.
+- **Letras y comentarios con jerarquía propia:** tarjetas `p-3` con cabecera de estado (`‹varios valores›`, `● PENDIENTE`), barra de herramientas separada (`Cargar .txt / .lrc`, `Expandir`, `Calibrar letra`, `Limpiar MIK`, `Limpiar`) y áreas de texto más grandes (`rows={7}` / `min-h-[176px]` para letra; `rows={5}` / `min-h-[128px]` para comentario, redimensionables verticalmente). Se conservan todas las funciones existentes.
+- **Pestaña Avanzadas reorganizada y sin duplicados:** se eliminaron de Avanzadas los campos que ya se editan en General (Nombre del Álbum, Año Prensaje, Catálogo Físico, Sello Editor, Pista Número, Título, Grupo Intérprete, Género/Subgénero, BPM, Tono Camelot y Comentarios). Avanzadas queda para **formato de soporte, banderas de edición, Lado Físico, Voz líder, Compositor Real, Crédito Soporte, Duración de solo lectura, banderas especiales 45/Álbum (con LP relacionado y single origen), catálogo original de reedición y Nota para el Agente**. Un aviso superior indica que los datos generales se editan en General. El cambio de pestaña reinicia el scroll del inspector al inicio.
+
+**Correcciones**
+- **Contexto de navegación al limpiar la búsqueda (`TrackTable.tsx`, `navigationAnchor.ts`):** la causa raíz era que al filtrar la lista se reducía su altura, el navegador recortaba `scrollTop` y al limpiar la búsqueda la tabla quedaba arriba y perdía la referencia de carpeta. Ahora se captura el elemento virtual visible (cabecera de carpeta o pista) y el desplazamiento interno mientras no hay búsqueda, se conserva durante una o varias búsquedas consecutivas y se restaura exactamente al limpiar. La selección de pistas no se toca.
+- **Barra lateral de carpetas sincronizada (`FolderQuickScrubber.tsx`):** recibe la referencia viva del contenedor de scroll, recalcula el progreso al cambiar la lista virtual, limpia tooltips obsoletos, usa `scrollToIndex(..., "center")` al arrastrar para que la carpeta destino coincida con el cursor y lleva los botones **Ir al inicio / Ir al final** a los extremos reales de la lista.
+- **Etiqueta de exportación corregida (`ExportMetadataModal.tsx`):** el texto informativo decía 32 columnas; el contrato real es de **31 columnas**.
+
+**Cambios internos y compatibilidad**
+- **Exportación intacta:** `KUMBIA_SOUND_HEADERS` y `generateKumbiaSoundCsv` no cambian; el CSV UTF-8 (31 columnas) sigue leyendo los campos generales y los exclusivos de Avanzadas por los mismos nombres y orden. `kumbiaSoundExport.test.ts` verifica la lista exacta de encabezados y el mapeo de una pista completa con campos de ambas pestañas.
+- **Pruebas:** 45 archivos / 335 pruebas frontend; 41 pruebas Rust.
 
 ### ⚖️ Ajuste de Pesos en Afinidad Musical de Álbumes
 
