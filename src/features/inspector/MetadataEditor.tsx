@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   Layers,
   Music2,
@@ -45,6 +45,11 @@ export const MetadataEditor: React.FC = () => {
 
   // Selector de Pestañas: General vs Avanzadas (Catalogación Fonográfica Kumbia Sound)
   const [activeInspectorTab, setActiveInspectorTab] = useState<"general" | "advanced">("general");
+  const formRef = useRef<HTMLFormElement | null>(null);
+
+  useEffect(() => {
+    formRef.current?.scrollTo({ top: 0 });
+  }, [activeInspectorTab]);
 
   // Modal frontal de edición extendida para Letra o Comentario
   const [expandedModalField, setExpandedModalField] = useState<"lyrics" | "comment" | null>(null);
@@ -918,12 +923,12 @@ export const MetadataEditor: React.FC = () => {
       )}
 
       {/* Editor Form */}
-      <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-3.5 space-y-3">
+      <form ref={formRef} onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-3.5 space-y-3">
         {/* =========================================================================
             PESTAÑA 1: GENERAL (Convencional)
         ========================================================================= */}
         {activeInspectorTab === "general" && (
-          <div className="space-y-3 animate-fade-in">
+          <div className="space-y-4 animate-fade-in p-0.5">
             {/* Dropzone de Carátula */}
             <CoverArtDropzone
               coverBase64={coverBase64}
@@ -1028,8 +1033,8 @@ export const MetadataEditor: React.FC = () => {
               </p>
             </div>
 
-            <div className="space-y-2.5">
-              <div className="flex items-center gap-1.5 text-[11px] font-bold text-teal-700 dark:text-teal-400 uppercase tracking-wider pb-1 border-b border-slate-200 dark:border-studio-border/50">
+            <div className="space-y-3.5">
+              <div className="flex items-center gap-1.5 text-[11px] font-bold text-teal-700 dark:text-teal-400 uppercase tracking-wider pb-1.5 border-b border-slate-200 dark:border-studio-border/50">
                 <Tag className="w-3.5 h-3.5" />
                 <span>Principal</span>
               </div>
@@ -1051,39 +1056,39 @@ export const MetadataEditor: React.FC = () => {
                 placeholder={isMultiple ? VARIOS_SIN_CAMBIAR : "Título de la pista"}
               />
 
-              {/* 2. Cantante y Grupo */}
-              <div className="grid grid-cols-2 gap-2">
-                <Input
-                  label="Cantante"
-                  value={albumArtist}
-                  onChange={(e) => {
-                    setAlbumArtist(e.target.value);
-                    markTouched("albumArtist");
-                  }}
-                  onClear={() => {
-                    setAlbumArtist("");
-                    markTouched("albumArtist");
-                  }}
-                  isDirty={isDirtyAlbumArtist}
-                  isMultiple={isMultipleAlbumArtist}
-                  placeholder="Cantante"
-                />
-                <Input
-                  label="Grupo"
-                  value={artist}
-                  onChange={(e) => {
-                    setArtist(e.target.value);
-                    markTouched("artist");
-                  }}
-                  onClear={() => {
-                    setArtist("");
-                    markTouched("artist");
-                  }}
-                  isDirty={isDirtyArtist}
-                  isMultiple={isMultipleArtist}
-                  placeholder="Grupo"
-                />
-              </div>
+              {/* 2. Cantante */}
+              <Input
+                label="Cantante"
+                value={albumArtist}
+                onChange={(e) => {
+                  setAlbumArtist(e.target.value);
+                  markTouched("albumArtist");
+                }}
+                onClear={() => {
+                  setAlbumArtist("");
+                  markTouched("albumArtist");
+                }}
+                isDirty={isDirtyAlbumArtist}
+                isMultiple={isMultipleAlbumArtist}
+                placeholder="Cantante"
+              />
+
+              {/* 3. Grupo */}
+              <Input
+                label="Grupo"
+                value={artist}
+                onChange={(e) => {
+                  setArtist(e.target.value);
+                  markTouched("artist");
+                }}
+                onClear={() => {
+                  setArtist("");
+                  markTouched("artist");
+                }}
+                isDirty={isDirtyArtist}
+                isMultiple={isMultipleArtist}
+                placeholder="Grupo"
+              />
 
               {/* 3. Álbum */}
               <Input
@@ -1102,105 +1107,103 @@ export const MetadataEditor: React.FC = () => {
                 placeholder="Álbum"
               />
 
-              {/* 4. Año y Pistas */}
-              <div className="grid grid-cols-2 gap-2">
+              {/* 4. Año */}
+              <Input
+                label="Año"
+                type="number"
+                value={year}
+                onChange={(e) => {
+                  setYear(e.target.value);
+                  markTouched("year");
+                }}
+                onClear={() => {
+                  setYear("");
+                  markTouched("year");
+                }}
+                isDirty={isDirtyYear}
+                isMultiple={isMultipleYear}
+                placeholder="1986"
+                className="font-mono"
+              />
+
+              {/* 5. Pista # y Total (misma línea) */}
+              <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-2">
                 <Input
-                  label="Año"
+                  label="Pista #"
                   type="number"
-                  value={year}
+                  value={trackNumber}
                   onChange={(e) => {
-                    setYear(e.target.value);
-                    markTouched("year");
+                    setTrackNumber(e.target.value);
+                    markTouched("trackNumber");
                   }}
                   onClear={() => {
-                    setYear("");
-                    markTouched("year");
+                    setTrackNumber("");
+                    markTouched("trackNumber");
                   }}
-                  isDirty={isDirtyYear}
-                  isMultiple={isMultipleYear}
-                  placeholder="1986"
-                  className="font-mono"
+                  isDirty={isDirtyTrackNumber}
+                  isMultiple={isMultipleTrackNumber}
+                  placeholder="1"
+                  className="font-mono text-center"
                 />
-                <div className="flex items-center gap-1.5">
-                  <div className="flex-1">
-                    <Input
-                      label="Pista #"
-                      type="number"
-                      value={trackNumber}
-                      onChange={(e) => {
-                        setTrackNumber(e.target.value);
-                        markTouched("trackNumber");
-                      }}
-                      onClear={() => {
-                        setTrackNumber("");
-                        markTouched("trackNumber");
-                      }}
-                      isDirty={isDirtyTrackNumber}
-                      isMultiple={isMultipleTrackNumber}
-                      placeholder="1"
-                      className="font-mono text-center"
-                    />
-                  </div>
-                  <span className="text-slate-400 dark:text-slate-600 pt-5 font-bold">/</span>
-                  <div className="flex-1">
-                    <Input
-                      label="Total"
-                      type="number"
-                      value={totalTracks}
-                      onChange={(e) => {
-                        setTotalTracks(e.target.value);
-                        markTouched("totalTracks");
-                      }}
-                      onClear={() => {
-                        setTotalTracks("");
-                        markTouched("totalTracks");
-                      }}
-                      isDirty={isDirtyTotalTracks}
-                      isMultiple={isMultipleTotalTracks}
-                      placeholder="12"
-                      className="font-mono text-center"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* 5. Sello y Catálogo */}
-              <div className="grid grid-cols-2 gap-2">
+                <span className="pb-2 text-slate-400 dark:text-slate-600 font-bold select-none" aria-hidden="true">
+                  /
+                </span>
                 <Input
-                  label="Sello Discográfico"
-                  value={publisher}
+                  label="Total"
+                  type="number"
+                  value={totalTracks}
                   onChange={(e) => {
-                    setPublisher(e.target.value);
-                    markTouched("publisher");
+                    setTotalTracks(e.target.value);
+                    markTouched("totalTracks");
                   }}
                   onClear={() => {
-                    setPublisher("");
-                    markTouched("publisher");
+                    setTotalTracks("");
+                    markTouched("totalTracks");
                   }}
-                  isDirty={isDirtyPublisher}
-                  isMultiple={isMultiplePublisher}
-                  placeholder="Infopesa, Horóscopo"
-                />
-                <Input
-                  label="Catálogo"
-                  value={catalogNumber}
-                  onChange={(e) => {
-                    setCatalogNumber(e.target.value);
-                    markTouched("catalogNumber");
-                  }}
-                  onClear={() => {
-                    setCatalogNumber("");
-                    markTouched("catalogNumber");
-                  }}
-                  isDirty={isDirtyCatalog}
-                  isMultiple={isMultipleCatalog}
-                  placeholder="INF-1234, LP-9988"
-                  className="font-mono text-amber-500 dark:text-amber-300 font-semibold"
+                  isDirty={isDirtyTotalTracks}
+                  isMultiple={isMultipleTotalTracks}
+                  placeholder="12"
+                  className="font-mono text-center"
                 />
               </div>
 
-              {/* 6. BPM, Clave Camelot y Nivel de Energía */}
-              <div className="grid grid-cols-3 gap-1.5 bg-slate-50 dark:bg-[#050505] p-2 rounded-md border border-slate-200 dark:border-white/[0.08]">
+              {/* 6. Sello Discográfico */}
+              <Input
+                label="Sello Discográfico"
+                value={publisher}
+                onChange={(e) => {
+                  setPublisher(e.target.value);
+                  markTouched("publisher");
+                }}
+                onClear={() => {
+                  setPublisher("");
+                  markTouched("publisher");
+                }}
+                isDirty={isDirtyPublisher}
+                isMultiple={isMultiplePublisher}
+                placeholder="Infopesa, Horóscopo"
+              />
+
+              {/* 7. Catálogo */}
+              <Input
+                label="Catálogo"
+                value={catalogNumber}
+                onChange={(e) => {
+                  setCatalogNumber(e.target.value);
+                  markTouched("catalogNumber");
+                }}
+                onClear={() => {
+                  setCatalogNumber("");
+                  markTouched("catalogNumber");
+                }}
+                isDirty={isDirtyCatalog}
+                isMultiple={isMultipleCatalog}
+                placeholder="INF-1234, LP-9988"
+                className="font-mono text-amber-500 dark:text-amber-300 font-semibold"
+              />
+
+              {/* 8. BPM, Clave Camelot y Nivel de Energía (misma línea) */}
+              <div className="grid grid-cols-3 gap-2 bg-slate-50 dark:bg-[#050505] p-2.5 rounded-lg border border-slate-200 dark:border-white/[0.08]">
                 <Input
                   label="BPM"
                   type="number"
@@ -1256,7 +1259,7 @@ export const MetadataEditor: React.FC = () => {
                 />
               </div>
 
-              {/* 7. Género (ancho completo para albergar múltiples subgéneros) */}
+              {/* 9. Género (ancho completo para albergar múltiples subgéneros) */}
               <Input
                 label="Género"
                 value={genre}
@@ -1273,44 +1276,44 @@ export const MetadataEditor: React.FC = () => {
                 placeholder="Cumbia Norteña, Cumbia Acordeón, Chicha..."
               />
 
-              {/* 8. Compositor y Conductor */}
-              <div className="grid grid-cols-2 gap-2">
-                <Input
-                  label="Compositor"
-                  value={composer}
-                  onChange={(e) => {
-                    setComposer(e.target.value);
-                    markTouched("composer");
-                  }}
-                  onClear={() => {
-                    setComposer("");
-                    markTouched("composer");
-                  }}
-                  isDirty={isDirtyComposer}
-                  isMultiple={isMultipleComposer}
-                  placeholder="Autor de la obra"
-                />
-                <Input
-                  label="Director Musical"
-                  value={conductor}
-                  onChange={(e) => {
-                    setConductor(e.target.value);
-                    markTouched("conductor");
-                  }}
-                  onClear={() => {
-                    setConductor("");
-                    markTouched("conductor");
-                  }}
-                  isDirty={isDirtyConductor}
-                  isMultiple={isMultipleConductor}
-                  placeholder="Director / Conductor"
-                />
-              </div>
+              {/* 10. Compositor */}
+              <Input
+                label="Compositor"
+                value={composer}
+                onChange={(e) => {
+                  setComposer(e.target.value);
+                  markTouched("composer");
+                }}
+                onClear={() => {
+                  setComposer("");
+                  markTouched("composer");
+                }}
+                isDirty={isDirtyComposer}
+                isMultiple={isMultipleComposer}
+                placeholder="Autor de la obra"
+              />
 
-              {/* Letra de la canción */}
-              <div className="space-y-1 bg-slate-50 dark:bg-[#050505] p-2 rounded-md border border-slate-200 dark:border-white/[0.08]">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1.5">
+              {/* 11. Director Musical */}
+              <Input
+                label="Director Musical"
+                value={conductor}
+                onChange={(e) => {
+                  setConductor(e.target.value);
+                  markTouched("conductor");
+                }}
+                onClear={() => {
+                  setConductor("");
+                  markTouched("conductor");
+                }}
+                isDirty={isDirtyConductor}
+                isMultiple={isMultipleConductor}
+                placeholder="Director / Conductor"
+              />
+
+              {/* 12. Letra de la canción */}
+              <div className="space-y-2.5 rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-white/[0.08] dark:bg-[#050505]">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <label className="text-[11px] font-bold text-teal-700 dark:text-teal-300 tracking-wide">
                       Letra de la canción
                     </label>
@@ -1323,82 +1326,84 @@ export const MetadataEditor: React.FC = () => {
                       </span>
                     )}
                   </div>
-                  <div className="flex items-center gap-1.5 flex-wrap justify-end">
-                    <label
-                      className="text-[10px] text-slate-600 dark:text-slate-300 hover:text-sky-600 dark:hover:text-sky-300 flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/[0.06] hover:bg-slate-200 dark:hover:bg-white/10 border border-slate-300 dark:border-white/10 cursor-pointer transition active:translate-y-[1px]"
-                      title="Importar archivo .txt o .lrc con la letra de la canción"
-                    >
-                      <UploadCloud className="w-3 h-3 text-sky-500" />
-                      <span>Cargar .txt</span>
-                      <input
-                        type="file"
-                        accept=".txt,.lrc,text/plain"
-                        onChange={handleLyricsFileInput}
-                        className="hidden"
-                      />
-                    </label>
+                  {isDirtyLyrics && (
+                    <span className="font-mono text-[10.5px] font-bold text-amber-400 flex items-center gap-1 select-none">
+                      <span>●</span>
+                      <span>PENDIENTE</span>
+                    </span>
+                  )}
+                </div>
 
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <label
+                    className="h-8 text-[11px] text-slate-600 dark:text-slate-300 hover:text-sky-600 dark:hover:text-sky-300 flex items-center gap-1.5 px-2.5 rounded-md bg-white dark:bg-white/[0.05] hover:bg-slate-100 dark:hover:bg-white/10 border border-slate-300 dark:border-white/10 cursor-pointer transition active:translate-y-[1px]"
+                    title="Importar archivo .txt o .lrc con la letra de la canción"
+                  >
+                    <UploadCloud className="w-3.5 h-3.5 text-sky-500" />
+                    <span>Cargar .txt / .lrc</span>
+                    <input
+                      type="file"
+                      accept=".txt,.lrc,text/plain"
+                      onChange={handleLyricsFileInput}
+                      className="hidden"
+                    />
+                  </label>
+
+                  <button
+                    type="button"
+                    onClick={() => setExpandedModalField("lyrics")}
+                    className="h-8 text-[11px] text-slate-600 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 flex items-center gap-1.5 px-2.5 rounded-md bg-white dark:bg-white/[0.05] hover:bg-slate-100 dark:hover:bg-white/10 border border-slate-300 dark:border-white/10 transition active:translate-y-[1px]"
+                    title="Abrir editor de letra extendido en pantalla completa al frente"
+                  >
+                    <Maximize2 className="w-3.5 h-3.5 text-emerald-500" />
+                    <span>Expandir</span>
+                  </button>
+
+                  {isSingle && current && (
                     <button
                       type="button"
-                      onClick={() => setExpandedModalField("lyrics")}
-                      className="text-[10px] text-slate-600 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/[0.06] hover:bg-slate-200 dark:hover:bg-white/10 border border-slate-300 dark:border-white/10 transition active:translate-y-[1px]"
-                      title="Abrir editor de letra extendido en pantalla completa al frente"
+                      onClick={() => {
+                        void openCalibration({
+                          tracks,
+                          // La cola del estudio es la carpeta visible, no la
+                          // única fila seleccionada: así se puede pasar a la
+                          // siguiente pista con «Siguiente» desde el Editor.
+                          visiblePaths:
+                            useLibraryStore.getState().orderedVisiblePaths,
+                          currentPath: current.path,
+                          track: current,
+                          initialLyrics: lyrics,
+                          mode: chooseCalibrationMode(
+                            parseLrc(lyrics, current.duration_secs)
+                          ),
+                        });
+                      }}
+                      className="h-8 text-[11px] text-sky-700 dark:text-sky-300 hover:text-sky-800 dark:hover:text-sky-200 flex items-center gap-1.5 px-2.5 rounded-md bg-sky-500/10 hover:bg-sky-500/20 border border-sky-500/30 transition active:translate-y-[1px] font-semibold"
+                      title="Abrir el estudio de calibración de letras a pantalla completa con esta pista"
                     >
-                      <Maximize2 className="w-3 h-3 text-emerald-500" />
-                      <span>Expandir</span>
+                      <AudioLines className="w-3.5 h-3.5 text-sky-500" />
+                      <span>Calibrar letra</span>
                     </button>
+                  )}
 
-                    {isSingle && current && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          void openCalibration({
-                            tracks,
-                            // La cola del estudio es la carpeta visible, no la
-                            // única fila seleccionada: así se puede pasar a la
-                            // siguiente pista con «Siguiente» desde el Editor.
-                            visiblePaths:
-                              useLibraryStore.getState().orderedVisiblePaths,
-                            currentPath: current.path,
-                            track: current,
-                            initialLyrics: lyrics,
-                            mode: chooseCalibrationMode(
-                              parseLrc(lyrics, current.duration_secs)
-                            ),
-                          });
-                        }}
-                        className="text-[10px] text-slate-600 dark:text-slate-300 hover:text-sky-600 dark:hover:text-sky-300 flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/[0.06] hover:bg-slate-200 dark:hover:bg-white/10 border border-slate-300 dark:border-white/10 transition active:translate-y-[1px]"
-                        title="Abrir el estudio de calibración de letras a pantalla completa con esta pista"
-                      >
-                        <AudioLines className="w-3 h-3 text-sky-500" />
-                        <span>Calibrar letra</span>
-                      </button>
-                    )}
-
-                    {lyrics && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setLyrics("");
-                          markTouched("lyrics");
-                        }}
-                        className="text-[10px] text-slate-400 hover:text-red-400 flex items-center gap-0.5 px-1 py-0.5 rounded hover:bg-white/[0.05]"
-                        title="Borrar letra en todos los archivos seleccionados"
-                      >
-                        <X className="w-3 h-3" />
-                        <span>Limpiar</span>
-                      </button>
-                    )}
-                    {isDirtyLyrics && (
-                      <span className="font-mono text-[10.5px] font-bold text-amber-400 flex items-center gap-1 select-none">
-                        <span>●</span>
-                        <span>PENDIENTE</span>
-                      </span>
-                    )}
-                  </div>
+                  {lyrics && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setLyrics("");
+                        markTouched("lyrics");
+                      }}
+                      className="ml-auto h-8 text-[11px] text-slate-500 hover:text-red-500 dark:hover:text-red-400 flex items-center gap-1 px-2.5 rounded-md hover:bg-red-500/10 transition"
+                      title="Borrar letra en todos los archivos seleccionados"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                      <span>Limpiar</span>
+                    </button>
+                  )}
                 </div>
+
                 <textarea
-                  rows={4}
+                  rows={7}
                   value={lyrics}
                   onFocus={(e) => {
                     if (isMultipleLyrics) {
@@ -1415,7 +1420,7 @@ export const MetadataEditor: React.FC = () => {
                   }}
                   onDrop={handleLyricsDrop}
                   placeholder="Pega la letra aquí o arrastra un archivo .txt / .lrc..."
-                  className={`w-full bg-white dark:bg-[#070a0e] ring-1 ring-slate-300 dark:ring-white/10 px-2.5 py-1.5 rounded-md text-xs font-mono text-slate-900 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-600 focus:outline-none resize-none transition-colors ${
+                  className={`w-full min-h-[176px] resize-y bg-white dark:bg-[#070a0e] ring-1 ring-slate-300 dark:ring-white/10 px-3 py-2.5 rounded-md text-xs font-mono leading-relaxed text-slate-900 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-600 focus:outline-none transition-colors ${
                     isMultipleLyrics ? "text-amber-600 dark:text-amber-400 italic bg-amber-500/[0.04] border border-amber-500/40" : ""
                   } ${
                     isDirtyLyrics
@@ -1423,12 +1428,15 @@ export const MetadataEditor: React.FC = () => {
                       : "ring-slate-300 dark:ring-white/[0.08] focus:ring-emerald-500/50"
                   }`}
                 />
+                <p className="text-[10px] leading-relaxed text-slate-500 dark:text-slate-400">
+                  Pega o escribe la letra, o arrastra un archivo .txt / .lrc. Usa «Expandir» para el editor a pantalla completa y «Calibrar letra» para sincronizarla con el audio.
+                </p>
               </div>
 
-              {/* Comentario (debajo de letra con el mismo diseño y tamaño) */}
-              <div className="space-y-1 bg-slate-50 dark:bg-[#050505] p-2 rounded-md border border-slate-200 dark:border-white/[0.08]">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1.5">
+              {/* 13. Comentario */}
+              <div className="space-y-2.5 rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-white/[0.08] dark:bg-[#050505]">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <label className="text-[11px] font-bold text-teal-700 dark:text-teal-300 tracking-wide">
                       Comentario
                     </label>
@@ -1441,65 +1449,67 @@ export const MetadataEditor: React.FC = () => {
                       </span>
                     )}
                   </div>
-                  <div className="flex items-center gap-1.5">
-                    {!isMultipleComment && comment && parseMikComment(comment).matched && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const parsed = parseMikComment(comment);
-                          if (!parsed.matched) return;
-                          setComment(parsed.cleanedComment);
-                          markTouched("comment");
-                          if (parsed.extractedEnergy && !energyLevel.trim()) {
-                            setEnergyLevel(String(parsed.extractedEnergy));
-                            markTouched("energyLevel");
-                          }
-                          if (parsed.extractedKey && !initialKey.trim()) {
-                            setInitialKey(parsed.extractedKey);
-                            markTouched("initialKey");
-                          }
-                        }}
-                        className="text-[10px] text-amber-600 dark:text-amber-300 hover:text-amber-500 flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 transition active:translate-y-[1px] font-semibold"
-                        title="Quita el prefijo de Mixed In Key conservando tu nota y guarda la Energía en EnergyLevel"
-                      >
-                        <Zap className="w-3 h-3" />
-                        <span>Limpiar MIK</span>
-                      </button>
-                    )}
+                  {isDirtyComment && (
+                    <span className="font-mono text-[10.5px] font-bold text-amber-400 flex items-center gap-1 select-none">
+                      <span>●</span>
+                      <span>PENDIENTE</span>
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {!isMultipleComment && comment && parseMikComment(comment).matched && (
                     <button
                       type="button"
-                      onClick={() => setExpandedModalField("comment")}
-                      className="text-[10px] text-slate-600 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/[0.06] hover:bg-slate-200 dark:hover:bg-white/10 border border-slate-300 dark:border-white/10 transition active:translate-y-[1px]"
-                      title="Abrir editor de comentario extendido en pantalla completa al frente"
+                      onClick={() => {
+                        const parsed = parseMikComment(comment);
+                        if (!parsed.matched) return;
+                        setComment(parsed.cleanedComment);
+                        markTouched("comment");
+                        if (parsed.extractedEnergy && !energyLevel.trim()) {
+                          setEnergyLevel(String(parsed.extractedEnergy));
+                          markTouched("energyLevel");
+                        }
+                        if (parsed.extractedKey && !initialKey.trim()) {
+                          setInitialKey(parsed.extractedKey);
+                          markTouched("initialKey");
+                        }
+                      }}
+                      className="h-8 text-[11px] text-amber-600 dark:text-amber-300 hover:text-amber-500 flex items-center gap-1.5 px-2.5 rounded-md bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 transition active:translate-y-[1px] font-semibold"
+                      title="Quita el prefijo de Mixed In Key conservando tu nota y guarda la Energía en EnergyLevel"
                     >
-                      <Maximize2 className="w-3 h-3 text-emerald-500" />
-                      <span>Expandir</span>
+                      <Zap className="w-3.5 h-3.5" />
+                      <span>Limpiar MIK</span>
                     </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setExpandedModalField("comment")}
+                    className="h-8 text-[11px] text-slate-600 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 flex items-center gap-1.5 px-2.5 rounded-md bg-white dark:bg-white/[0.05] hover:bg-slate-100 dark:hover:bg-white/10 border border-slate-300 dark:border-white/10 transition active:translate-y-[1px]"
+                    title="Abrir editor de comentario extendido en pantalla completa al frente"
+                  >
+                    <Maximize2 className="w-3.5 h-3.5 text-emerald-500" />
+                    <span>Expandir</span>
+                  </button>
 
-                    {comment && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setComment("");
-                          markTouched("comment");
-                        }}
-                        className="text-[10px] text-slate-400 hover:text-red-400 flex items-center gap-0.5 px-1 py-0.5 rounded hover:bg-white/[0.05]"
-                        title="Borrar comentario en todos los archivos seleccionados"
-                      >
-                        <X className="w-3 h-3" />
-                        <span>Limpiar</span>
-                      </button>
-                    )}
-                    {isDirtyComment && (
-                      <span className="font-mono text-[10.5px] font-bold text-amber-400 flex items-center gap-1 select-none">
-                        <span>●</span>
-                        <span>PENDIENTE</span>
-                      </span>
-                    )}
-                  </div>
+                  {comment && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setComment("");
+                        markTouched("comment");
+                      }}
+                      className="ml-auto h-8 text-[11px] text-slate-500 hover:text-red-500 dark:hover:text-red-400 flex items-center gap-1 px-2.5 rounded-md hover:bg-red-500/10 transition"
+                      title="Borrar comentario en todos los archivos seleccionados"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                      <span>Limpiar</span>
+                    </button>
+                  )}
                 </div>
+
                 <textarea
-                  rows={4}
+                  rows={5}
                   value={comment}
                   onFocus={(e) => {
                     if (isMultipleComment) {
@@ -1511,7 +1521,7 @@ export const MetadataEditor: React.FC = () => {
                     markTouched("comment");
                   }}
                   placeholder={isMultipleComment ? VARIOS_SIN_CAMBIAR : "Nota, dedicatoria o detalle de la pista..."}
-                  className={`w-full bg-white dark:bg-[#070a0e] ring-1 ring-slate-300 dark:ring-white/10 px-2.5 py-1.5 rounded-md text-xs font-mono text-slate-900 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-600 focus:outline-none resize-none transition-colors ${
+                  className={`w-full min-h-[128px] resize-y bg-white dark:bg-[#070a0e] ring-1 ring-slate-300 dark:ring-white/10 px-3 py-2.5 rounded-md text-xs font-mono leading-relaxed text-slate-900 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-600 focus:outline-none transition-colors ${
                     isMultipleComment ? "text-amber-600 dark:text-amber-400 italic bg-amber-500/[0.04] border border-amber-500/40" : ""
                   } ${
                     isDirtyComment
@@ -1519,6 +1529,9 @@ export const MetadataEditor: React.FC = () => {
                       : "ring-slate-300 dark:ring-white/[0.08] focus:ring-emerald-500/50"
                   }`}
                 />
+                <p className="text-[10px] leading-relaxed text-slate-500 dark:text-slate-400">
+                  Se exporta como COMENTARIOS en el catálogo Kumbia Sound.
+                </p>
               </div>
             </div>
           </div>
@@ -1528,9 +1541,22 @@ export const MetadataEditor: React.FC = () => {
             PESTAÑA 2: AVANZADAS (Sistema de Catalogación Fonográfica Kumbia Sound)
         ========================================================================= */}
         {activeInspectorTab === "advanced" && (
-          <div className="space-y-3.5 animate-fade-in">
+          <div className="space-y-4 animate-fade-in p-0.5">
+            <div className="rounded-lg border border-sky-500/25 bg-sky-500/[0.06] px-3 py-2.5 text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">
+              <span className="font-bold text-sky-700 dark:text-sky-300">Catalogación física y fonográfica.</span>{" "}
+              Título, cantante, grupo, álbum, año, pista, sello, catálogo, BPM, Key, energía, género, compositores, letra y comentario se editan en la{" "}
+              <button
+                type="button"
+                onClick={() => setActiveInspectorTab("general")}
+                className="font-semibold text-sky-700 dark:text-sky-300 underline underline-offset-2 hover:text-sky-500 dark:hover:text-sky-200"
+              >
+                pestaña General
+              </button>
+              . Esta pestaña contiene los datos exclusivos del soporte físico y la exportación Kumbia Sound.
+            </div>
+
             {/* 1. Selector Obligatorio de Formato de Soporte Físico */}
-            <div className="space-y-1 bg-emerald-500/10 p-2.5 rounded-lg border border-emerald-500/30 shadow-sm">
+            <div className="space-y-2 bg-emerald-500/10 p-3 rounded-lg border border-emerald-500/30 shadow-sm">
               <label className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider flex items-center justify-between">
                 <span className="flex items-center gap-1.5">
                   <span>Formato de Origen (Soporte Físico)</span>
@@ -1542,7 +1568,7 @@ export const MetadataEditor: React.FC = () => {
                 </span>
                 <span className="text-[10px] font-mono font-bold text-emerald-500 uppercase">Obligatorio</span>
               </label>
-              <div className="grid grid-cols-5 gap-1 bg-white dark:bg-[#050505] p-1 rounded-md border border-slate-200 dark:border-white/10">
+              <div className="grid grid-cols-5 gap-1.5 bg-white dark:bg-[#050505] p-1.5 rounded-md border border-slate-200 dark:border-white/10">
                 {(["45", "LP", "EP", "CASSETE", "CD"] as const).map((fmt) => (
                   <button
                     key={fmt}
@@ -1578,95 +1604,25 @@ export const MetadataEditor: React.FC = () => {
             </div>
 
             {/* SECCIÓN A: Metadatos a nivel de Álbum / Lanzamiento */}
-            <div className="space-y-2.5 p-2.5 rounded-lg bg-slate-50 dark:bg-[#050505] border border-slate-200 dark:border-white/[0.08]">
-              <div className="flex items-center gap-1.5 text-[11px] font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider pb-1 border-b border-slate-200 dark:border-white/10">
+            <div className="space-y-3 p-3 rounded-lg bg-slate-50 dark:bg-[#050505] border border-slate-200 dark:border-white/[0.08]">
+              <div className="flex items-center gap-1.5 text-[11px] font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider pb-1.5 border-b border-slate-200 dark:border-white/10">
                 <Disc3 className="w-3.5 h-3.5" />
                 <span>A. Lanzamiento / Álbum (Sesión)</span>
               </div>
 
-              {/* Nombre Álbum & Grupo Álbum */}
-              <div className="space-y-1">
-                <Input
-                  label="Nombre del Álbum"
-                  value={album}
-                  onChange={(e) => {
-                    setAlbum(e.target.value);
-                    markTouched("album");
-                  }}
-                  onClear={() => {
-                    setAlbum("");
-                    markTouched("album");
-                  }}
-                  isDirty={isDirtyAlbum}
-                  isMultiple={isMultipleAlbum}
-                  placeholder={is45Format ? "En 45 RPM: 'Lado A / Lado B' (auto si vacío)" : "Título del álbum"}
-                />
-                {is45Format && !album.trim() && (
-                  <p className="text-[10px] text-amber-500/90 italic pl-1">
-                    ⚡ Se autogenerará como &quot;Tema Lado A / Tema Lado B&quot; al exportar.
-                  </p>
-                )}
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
-                <Input
-                  label="Año Prensaje"
-                  type="number"
-                  value={year}
-                  onChange={(e) => {
-                    setYear(e.target.value);
-                    markTouched("year");
-                  }}
-                  onClear={() => {
-                    setYear("");
-                    markTouched("year");
-                  }}
-                  isDirty={isDirtyYear}
-                  isMultiple={isMultipleYear}
-                  placeholder="1975"
-                  className="font-mono"
-                />
-                <Input
-                  label="Número Catálogo Físico"
-                  value={catalogNumber}
-                  onChange={(e) => {
-                    setCatalogNumber(e.target.value);
-                    markTouched("catalogNumber");
-                  }}
-                  onClear={() => {
-                    setCatalogNumber("");
-                    markTouched("catalogNumber");
-                  }}
-                  isDirty={isDirtyCatalog}
-                  isMultiple={isMultipleCatalog}
-                  placeholder="LPS-2001, VIR-1024"
-                  className="font-mono text-amber-500 dark:text-amber-300 font-semibold"
-                />
-              </div>
-
-              <Input
-                label="Sello Editor"
-                value={publisher}
-                onChange={(e) => {
-                  setPublisher(e.target.value);
-                  markTouched("publisher");
-                }}
-                onClear={() => {
-                  setPublisher("");
-                  markTouched("publisher");
-                }}
-                isDirty={isDirtyPublisher}
-                isMultiple={isMultiplePublisher}
-                placeholder="Infopesa, Virrey, Sono Radio"
-              />
+              {is45Format && !album.trim() && (
+                <p className="text-[10px] text-amber-600 dark:text-amber-400/90 italic leading-relaxed">
+                  ⚡ El álbum en 45 RPM se autogenerará como «Tema Lado A / Tema Lado B» al exportar si queda vacío en General.
+                </p>
+              )}
 
               {/* Banderas Booleanas del Álbum */}
-              <div className="space-y-1.5 pt-1 border-t border-slate-200 dark:border-white/10">
+              <div className="space-y-2 pt-0.5">
                 <span className="text-[10.5px] font-semibold text-slate-700 dark:text-slate-300">
-                  Características de Edición:
+                  Características de Edición
                 </span>
-                <div className="grid grid-cols-2 gap-1.5 text-[11px]">
-                  <label className="flex items-center gap-2 cursor-pointer p-1 rounded hover:bg-white/[0.04]">
+                <div className="space-y-1.5 text-[11px]">
+                  <label className="flex items-center gap-2.5 cursor-pointer p-2 rounded-md border border-slate-200 bg-white hover:bg-slate-100 dark:border-white/[0.07] dark:bg-white/[0.02] dark:hover:bg-white/[0.05] transition-colors">
                     <input
                       type="checkbox"
                       checked={isCompilation}
@@ -1679,7 +1635,7 @@ export const MetadataEditor: React.FC = () => {
                     <span className="text-slate-700 dark:text-slate-300">Recopilatorio</span>
                   </label>
 
-                  <label className="flex items-center gap-2 cursor-pointer p-1 rounded hover:bg-white/[0.04]">
+                  <label className="flex items-center gap-2.5 cursor-pointer p-2 rounded-md border border-slate-200 bg-white hover:bg-slate-100 dark:border-white/[0.07] dark:bg-white/[0.02] dark:hover:bg-white/[0.05] transition-colors">
                     <input
                       type="checkbox"
                       checked={isVariousArtists}
@@ -1692,7 +1648,7 @@ export const MetadataEditor: React.FC = () => {
                     <span className="text-slate-700 dark:text-slate-300">Varios Artistas</span>
                   </label>
 
-                  <label className="flex items-center gap-2 cursor-pointer p-1 rounded hover:bg-white/[0.04]">
+                  <label className="flex items-center gap-2.5 cursor-pointer p-2 rounded-md border border-slate-200 bg-white hover:bg-slate-100 dark:border-white/[0.07] dark:bg-white/[0.02] dark:hover:bg-white/[0.05] transition-colors">
                     <input
                       type="checkbox"
                       checked={isSplitRelease}
@@ -1705,7 +1661,7 @@ export const MetadataEditor: React.FC = () => {
                     <span className="text-slate-700 dark:text-slate-300">Disco Split (Caras compartidas)</span>
                   </label>
 
-                  <label className="flex items-center gap-2 cursor-pointer p-1 rounded hover:bg-white/[0.04]">
+                  <label className="flex items-center gap-2.5 cursor-pointer p-2 rounded-md border border-slate-200 bg-white hover:bg-slate-100 dark:border-white/[0.07] dark:bg-white/[0.02] dark:hover:bg-white/[0.05] transition-colors">
                     <input
                       type="checkbox"
                       checked={isReissue}
@@ -1721,7 +1677,7 @@ export const MetadataEditor: React.FC = () => {
 
                 {/* Si es reedición, mostrar campo de catálogo original */}
                 {isReissue && (
-                  <div className="pt-1 animate-fade-in">
+                  <div className="pt-2 animate-fade-in">
                     <Input
                       label="Catálogo Edición Original"
                       value={originalReleaseCatalog}
@@ -1744,121 +1700,70 @@ export const MetadataEditor: React.FC = () => {
             </div>
 
             {/* SECCIÓN B: Metadatos a nivel de Pista */}
-            <div className="space-y-2.5 p-2.5 rounded-lg bg-slate-50 dark:bg-[#050505] border border-slate-200 dark:border-white/[0.08]">
-              <div className="flex items-center gap-1.5 text-[11px] font-bold text-sky-600 dark:text-sky-400 uppercase tracking-wider pb-1 border-b border-slate-200 dark:border-white/10">
+            <div className="space-y-3 p-3 rounded-lg bg-slate-50 dark:bg-[#050505] border border-slate-200 dark:border-white/[0.08]">
+              <div className="flex items-center gap-1.5 text-[11px] font-bold text-sky-600 dark:text-sky-400 uppercase tracking-wider pb-1.5 border-b border-slate-200 dark:border-white/10">
                 <Music className="w-3.5 h-3.5" />
                 <span>B. Pista Particular (Fonograma)</span>
               </div>
 
-              {/* Lado Físico y Pista Número */}
-              <div className="grid grid-cols-2 gap-2">
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between">
-                    <label className="text-[11px] font-bold text-teal-700 dark:text-teal-300 tracking-wide">
-                      Lado Físico
-                    </label>
-                    {isMultiplePhysicalSide && (
-                      <span className="font-mono text-[9.5px] font-semibold text-amber-500/90 dark:text-amber-400/90 italic">
-                        ‹varios lados›
-                      </span>
-                    )}
-                  </div>
-                  {isCdFormat ? (
-                    <div className="px-2 py-1.5 rounded bg-slate-200/60 dark:bg-white/[0.04] text-slate-500 text-[11px] font-mono text-center">
-                      (No aplica en CD)
-                    </div>
-                  ) : (
-                    <div className="grid grid-cols-2 gap-1 bg-white dark:bg-[#070a0e] p-0.5 rounded border border-slate-300 dark:border-white/10">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setPhysicalSide("A");
-                          markTouched("physicalSide");
-                        }}
-                        className={`py-1 text-center font-mono font-bold text-xs rounded transition ${
-                          physicalSide === "A"
-                            ? "bg-sky-500 text-white shadow"
-                            : "text-slate-500 hover:text-slate-200"
-                        }`}
-                      >
-                        Lado A
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setPhysicalSide("B");
-                          markTouched("physicalSide");
-                        }}
-                        className={`py-1 text-center font-mono font-bold text-xs rounded transition ${
-                          physicalSide === "B"
-                            ? "bg-sky-500 text-white shadow"
-                            : "text-slate-500 hover:text-slate-200"
-                        }`}
-                      >
-                        Lado B
-                      </button>
-                    </div>
+              {/* Lado Físico */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <label className="text-[11px] font-bold text-teal-700 dark:text-teal-300 tracking-wide">
+                    Lado Físico
+                  </label>
+                  {isMultiplePhysicalSide && (
+                    <span className="font-mono text-[9.5px] font-semibold text-amber-500/90 dark:text-amber-400/90 italic">
+                      ‹varios lados›
+                    </span>
                   )}
                 </div>
-
-                <div>
-                  <Input
-                    label="Pista Número"
-                    type="number"
-                    value={trackNumber}
-                    onChange={(e) => {
-                      setTrackNumber(e.target.value);
-                      markTouched("trackNumber");
-                    }}
-                    onClear={() => {
-                      setTrackNumber("");
-                      markTouched("trackNumber");
-                    }}
-                    isDirty={isDirtyTrackNumber}
-                    isMultiple={isMultipleTrackNumber}
-                    placeholder="1"
-                    className="font-mono text-center"
-                  />
-                </div>
+                {isCdFormat ? (
+                  <div className="px-3 py-2 rounded-md bg-slate-200/60 dark:bg-white/[0.04] text-slate-500 text-[11px] font-mono text-center">
+                    (No aplica en CD)
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 gap-1.5 bg-white dark:bg-[#070a0e] p-1 rounded-md border border-slate-300 dark:border-white/10">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPhysicalSide("A");
+                        markTouched("physicalSide");
+                      }}
+                      className={`py-2 text-center font-mono font-bold text-xs rounded transition ${
+                        physicalSide === "A"
+                          ? "bg-sky-500 text-white shadow"
+                          : "text-slate-500 hover:text-slate-900 dark:hover:text-slate-200"
+                      }`}
+                    >
+                      Lado A
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPhysicalSide("B");
+                        markTouched("physicalSide");
+                      }}
+                      className={`py-2 text-center font-mono font-bold text-xs rounded transition ${
+                        physicalSide === "B"
+                          ? "bg-sky-500 text-white shadow"
+                          : "text-slate-500 hover:text-slate-900 dark:hover:text-slate-200"
+                      }`}
+                    >
+                      Lado B
+                    </button>
+                  </div>
+                )}
               </div>
 
-              {/* Título & Grupo Intérprete */}
-              <Input
-                label="Título de la Canción"
-                value={title}
-                onChange={(e) => {
-                  setTitle(e.target.value);
-                  markTouched("title");
-                }}
-                onClear={() => {
-                  setTitle("");
-                  markTouched("title");
-                }}
-                isDirty={isDirtyTitle}
-                isMultiple={isMultipleTitle}
-                placeholder="Título de la obra"
-              />
-
-              <Input
-                label="Grupo Intérprete"
-                value={artist}
-                onChange={(e) => {
-                  setArtist(e.target.value);
-                  markTouched("artist");
-                }}
-                onClear={() => {
-                  setArtist("");
-                  markTouched("artist");
-                }}
-                isDirty={isDirtyArtist}
-                isMultiple={isMultipleArtist}
-                placeholder="Agrupación que ejecuta la pista"
-              />
+              <p className="text-[10px] leading-relaxed text-slate-500 dark:text-slate-400">
+                Título, pista, grupo, género, BPM y tono se editan en la pestaña General.
+              </p>
 
               {/* Voz (Vocalista Principal / Instrumental) */}
-              <div className="space-y-1 bg-white dark:bg-[#070a0e] p-2 rounded-md border border-slate-200 dark:border-white/10">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1.5">
+              <div className="space-y-2 bg-white dark:bg-[#070a0e] p-3 rounded-md border border-slate-200 dark:border-white/10">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <div className="flex items-center gap-1.5 flex-wrap">
                     <label className="text-[11px] font-bold text-teal-700 dark:text-teal-300 tracking-wide flex items-center gap-1.5">
                       <Mic className="w-3.5 h-3.5 text-sky-400" />
                       <span>Voz (Cantante Principal)</span>
@@ -1872,17 +1777,17 @@ export const MetadataEditor: React.FC = () => {
                       </span>
                     )}
                   </div>
-                  <div className="flex items-center gap-1">
+                  <div className="flex items-center gap-1.5">
                     <button
                       type="button"
                       onClick={() => {
                         setVocalLead("Instrumental");
                         markTouched("vocalLead");
                       }}
-                      className={`px-1.5 py-0.5 rounded text-[10px] font-semibold border transition ${
+                      className={`px-2 py-1 rounded-md text-[10px] font-semibold border transition ${
                         vocalLead.toLowerCase() === "instrumental"
                           ? "bg-amber-500 text-white border-amber-600"
-                          : "bg-slate-100 dark:bg-white/[0.05] text-slate-600 dark:text-slate-400 border-slate-300 dark:border-white/10 hover:text-white"
+                          : "bg-slate-100 dark:bg-white/[0.05] text-slate-600 dark:text-slate-400 border-slate-300 dark:border-white/10 hover:text-slate-900 dark:hover:text-white"
                       }`}
                     >
                       Instrumental
@@ -1894,7 +1799,7 @@ export const MetadataEditor: React.FC = () => {
                           setVocalLead("");
                           markTouched("vocalLead");
                         }}
-                        className="px-1 py-0.5 rounded text-[9px] text-slate-400 hover:text-red-400"
+                        className="px-1.5 py-1 rounded-md text-[10px] text-slate-500 hover:text-red-500 dark:hover:text-red-400 hover:bg-red-500/10"
                       >
                         Limpiar
                       </button>
@@ -1912,7 +1817,7 @@ export const MetadataEditor: React.FC = () => {
                     markTouched("vocalLead");
                   }}
                   placeholder="Nombre del cantante, o dejar vacío si desconocido"
-                  className={`w-full bg-white dark:bg-[#050505] ring-1 ring-slate-300 dark:ring-white/10 px-2 py-1 rounded text-xs text-slate-900 dark:text-slate-200 focus:outline-none ${
+                  className={`w-full bg-white dark:bg-[#050505] ring-1 ring-slate-300 dark:ring-white/10 px-3 py-2 rounded-md text-xs text-slate-900 dark:text-slate-200 focus:outline-none ${
                     isMultipleVocalLead ? "text-amber-600 dark:text-amber-400 italic font-mono bg-amber-500/[0.04]" : ""
                   } ${
                     isDirtyVocalLead ? "ring-amber-400/60 bg-amber-950/10" : ""
@@ -1954,77 +1859,23 @@ export const MetadataEditor: React.FC = () => {
                 />
               </div>
 
-              {/* Subgénero, Duración MM:SS y Clave Camelot */}
-              <div className="grid grid-cols-2 gap-2">
-                <Input
-                  label="Género / Subgénero"
-                  value={genre}
-                  onChange={(e) => {
-                    setGenre(e.target.value);
-                    markTouched("genre");
-                  }}
-                  onClear={() => {
-                    setGenre("");
-                    markTouched("genre");
-                  }}
-                  isDirty={isDirtyGenre}
-                  isMultiple={isMultipleGenre}
-                  placeholder="Cumbia Costeña, Cumbia Andina"
-                />
-                <div className="space-y-1">
-                  <label className="text-[11px] font-bold text-teal-700 dark:text-teal-300 tracking-wide">
-                    Duración MM:SS
-                  </label>
-                  <div className="w-full bg-slate-100 dark:bg-[#070a0e] border border-slate-300 dark:border-white/10 px-2.5 py-1.5 rounded-md text-xs font-mono font-bold text-emerald-500 text-center">
-                    {durationMMSS}
-                  </div>
+              {/* Duración (solo lectura) */}
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-bold text-teal-700 dark:text-teal-300 tracking-wide">
+                  Duración MM:SS
+                </label>
+                <div className="w-full bg-slate-100 dark:bg-[#070a0e] border border-slate-300 dark:border-white/10 px-3 py-2 rounded-md text-xs font-mono font-bold text-emerald-500 text-center">
+                  {durationMMSS}
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-2">
-                <Input
-                  label="BPM (Tempo)"
-                  type="number"
-                  step="1"
-                  value={bpm}
-                  onChange={(e) => {
-                    setBpm(e.target.value);
-                    markTouched("bpm");
-                  }}
-                  onClear={() => {
-                    setBpm("");
-                    markTouched("bpm");
-                  }}
-                  isDirty={isDirtyBpm}
-                  isMultiple={isMultipleBpm}
-                  placeholder="105"
-                  className="font-mono text-amber-500 font-bold text-center"
-                />
-                <Input
-                  label="Tono Camelot"
-                  value={initialKey}
-                  onChange={(e) => {
-                    setInitialKey(e.target.value);
-                    markTouched("initialKey");
-                  }}
-                  onClear={() => {
-                    setInitialKey("");
-                    markTouched("initialKey");
-                  }}
-                  isDirty={isDirtyKey}
-                  isMultiple={isMultipleKey}
-                  placeholder="8A, 11B, 4A"
-                  className="font-mono text-sky-400 font-bold text-center"
-                />
-              </div>
-
               {/* Banderas Condicionales por Formato */}
-              <div className="pt-2 border-t border-slate-200 dark:border-white/10 space-y-2">
-                <div className="flex items-center justify-between">
+              <div className="pt-3 border-t border-slate-200 dark:border-white/10 space-y-2.5">
+                <div className="space-y-1.5">
                   <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300">
                     Banderas Especiales ({releaseFormat})
                   </span>
-                  <label className="flex items-center gap-1.5 text-[11px] cursor-pointer">
+                  <label className="flex items-center gap-2.5 text-[11px] cursor-pointer p-2 rounded-md border border-slate-200 bg-white hover:bg-slate-100 dark:border-white/[0.07] dark:bg-white/[0.02] dark:hover:bg-white/[0.05] transition-colors">
                     <input
                       type="checkbox"
                       checked={isMedley}
@@ -2034,18 +1885,18 @@ export const MetadataEditor: React.FC = () => {
                       }}
                       className="rounded border-slate-300 text-emerald-500 focus:ring-0"
                     />
-                    <span className="font-semibold text-amber-500">Es Mosaico (Popurrí)</span>
+                    <span className="font-semibold text-amber-600 dark:text-amber-400">Es Mosaico (Popurrí)</span>
                   </label>
                 </div>
 
                 {/* Banderas específicas para Singles 45 RPM */}
                 {is45Format && (
-                  <div className="p-2 rounded bg-amber-500/10 border border-amber-500/30 space-y-2 animate-fade-in">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-amber-500">
-                      Banderas Exclusivas de 45 RPM:
+                  <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/30 space-y-3 animate-fade-in">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+                      Banderas Exclusivas de 45 RPM
                     </span>
-                    <div className="space-y-1 text-[11px]">
-                      <label className="flex items-center gap-2 cursor-pointer">
+                    <div className="space-y-2 text-[11px]">
+                      <label className="flex items-start gap-2.5 cursor-pointer p-2 rounded-md border border-amber-500/20 bg-white/60 dark:bg-black/20 hover:bg-white dark:hover:bg-black/35 transition-colors">
                         <input
                           type="checkbox"
                           checked={is45Only}
@@ -2053,11 +1904,11 @@ export const MetadataEditor: React.FC = () => {
                             setIs45Only(e.target.checked);
                             markTouched("is45Only");
                           }}
-                          className="rounded border-slate-300 text-amber-500 focus:ring-0"
+                          className="mt-0.5 rounded border-slate-300 text-amber-500 focus:ring-0"
                         />
-                        <span>Solo en 45 (Jamás incluido en LP posterior)</span>
+                        <span className="leading-relaxed">Solo en 45 (Jamás incluido en LP posterior)</span>
                       </label>
-                      <label className="flex items-center gap-2 cursor-pointer">
+                      <label className="flex items-start gap-2.5 cursor-pointer p-2 rounded-md border border-amber-500/20 bg-white/60 dark:bg-black/20 hover:bg-white dark:hover:bg-black/35 transition-colors">
                         <input
                           type="checkbox"
                           checked={isIncludedInLp}
@@ -2065,11 +1916,11 @@ export const MetadataEditor: React.FC = () => {
                             setIsIncludedInLp(e.target.checked);
                             markTouched("isIncludedInLp");
                           }}
-                          className="rounded border-slate-300 text-amber-500 focus:ring-0"
+                          className="mt-0.5 rounded border-slate-300 text-amber-500 focus:ring-0"
                         />
-                        <span>Incluido en LP (Posteriormente formó parte de LP)</span>
+                        <span className="leading-relaxed">Incluido en LP (Posteriormente formó parte de LP)</span>
                       </label>
-                      <label className="flex items-center gap-2 cursor-pointer">
+                      <label className="flex items-start gap-2.5 cursor-pointer p-2 rounded-md border border-amber-500/20 bg-white/60 dark:bg-black/20 hover:bg-white dark:hover:bg-black/35 transition-colors">
                         <input
                           type="checkbox"
                           checked={isExtractedFromLp}
@@ -2077,9 +1928,9 @@ export const MetadataEditor: React.FC = () => {
                             setIsExtractedFromLp(e.target.checked);
                             markTouched("isExtractedFromLp");
                           }}
-                          className="rounded border-slate-300 text-amber-500 focus:ring-0"
+                          className="mt-0.5 rounded border-slate-300 text-amber-500 focus:ring-0"
                         />
-                        <span>Extraído de LP (Nació en LP, single promocional)</span>
+                        <span className="leading-relaxed">Extraído de LP (Nació en LP, single promocional)</span>
                       </label>
                     </div>
 
@@ -2108,11 +1959,11 @@ export const MetadataEditor: React.FC = () => {
 
                 {/* Banderas para Álbumes (LP, EP, Cassette, CD) */}
                 {!is45Format && (
-                  <div className="p-2 rounded bg-sky-500/10 border border-sky-500/30 space-y-2 animate-fade-in">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-sky-400">
-                      Banderas Exclusivas de Álbum / CD:
+                  <div className="p-3 rounded-lg bg-sky-500/10 border border-sky-500/30 space-y-3 animate-fade-in">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-sky-600 dark:text-sky-400">
+                      Banderas Exclusivas de Álbum / CD
                     </span>
-                    <label className="flex items-center gap-2 cursor-pointer text-[11px]">
+                    <label className="flex items-start gap-2.5 cursor-pointer text-[11px] p-2 rounded-md border border-sky-500/20 bg-white/60 dark:bg-black/20 hover:bg-white dark:hover:bg-black/35 transition-colors">
                       <input
                         type="checkbox"
                         checked={isUnreleasedRecording}
@@ -2120,9 +1971,9 @@ export const MetadataEditor: React.FC = () => {
                           setIsUnreleasedRecording(e.target.checked);
                           markTouched("isUnreleasedRecording");
                         }}
-                        className="rounded border-slate-300 text-sky-500 focus:ring-0"
+                        className="mt-0.5 rounded border-slate-300 text-sky-500 focus:ring-0"
                       />
-                      <span>Grabación Inédita (Grabado para el álbum, no existía en 45)</span>
+                      <span className="leading-relaxed">Grabación Inédita (Grabado para el álbum, no existía en 45)</span>
                     </label>
 
                     {!isUnreleasedRecording && (
@@ -2149,16 +2000,16 @@ export const MetadataEditor: React.FC = () => {
             </div>
 
             {/* SECCIÓN C: Documentación y Notas para el Agente */}
-            <div className="space-y-2.5 p-2.5 rounded-lg bg-slate-50 dark:bg-[#050505] border border-slate-200 dark:border-white/[0.08]">
-              <div className="flex items-center gap-1.5 text-[11px] font-bold text-teal-600 dark:text-teal-400 uppercase tracking-wider pb-1 border-b border-slate-200 dark:border-white/10">
+            <div className="space-y-3 p-3 rounded-lg bg-slate-50 dark:bg-[#050505] border border-slate-200 dark:border-white/[0.08]">
+              <div className="flex items-center gap-1.5 text-[11px] font-bold text-teal-600 dark:text-teal-400 uppercase tracking-wider pb-1.5 border-b border-slate-200 dark:border-white/10">
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>C. Instrucciones IA e Investigación</span>
               </div>
 
               {/* Nota para el Agente */}
-              <div className="space-y-1">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1.5">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 flex-wrap">
                     <label className="text-[11px] font-bold text-teal-700 dark:text-teal-300 tracking-wide">
                       Nota para el Agente de IA
                     </label>
@@ -2179,10 +2030,10 @@ export const MetadataEditor: React.FC = () => {
                           setAgentNotes("");
                           markTouched("agentNotes");
                         }}
-                        className="text-[10px] text-slate-400 hover:text-red-400 flex items-center gap-0.5 px-1 py-0.5 rounded hover:bg-white/[0.05]"
+                        className="h-7 text-[11px] text-slate-500 hover:text-red-500 dark:hover:text-red-400 flex items-center gap-1 px-2 rounded-md hover:bg-red-500/10 transition"
                         title="Borrar notas en todos los archivos seleccionados"
                       >
-                        <X className="w-3 h-3" />
+                        <X className="w-3.5 h-3.5" />
                         <span>Limpiar</span>
                       </button>
                     )}
@@ -2195,7 +2046,7 @@ export const MetadataEditor: React.FC = () => {
                   </div>
                 </div>
                 <textarea
-                  rows={2}
+                  rows={4}
                   value={agentNotes}
                   onFocus={(e) => {
                     if (isMultipleAgentNotes) e.target.select();
@@ -2205,66 +2056,13 @@ export const MetadataEditor: React.FC = () => {
                     markTouched("agentNotes");
                   }}
                   placeholder="ej. Desglose de mosaico: '1. Colegiala (01:10) / 2. Cariñito (00:55)', advertencias..."
-                  className={`w-full bg-white dark:bg-[#070a0e] ring-1 ring-slate-300 dark:ring-white/10 px-2.5 py-1.5 rounded-md text-xs font-mono text-slate-900 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-600 focus:outline-none transition resize-y ${
+                  className={`w-full min-h-[104px] resize-y bg-white dark:bg-[#070a0e] ring-1 ring-slate-300 dark:ring-white/10 px-3 py-2.5 rounded-md text-xs font-mono leading-relaxed text-slate-900 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-600 focus:outline-none transition ${
                     isMultipleAgentNotes ? "text-amber-600 dark:text-amber-400 italic bg-amber-500/[0.04] border border-amber-500/40" : ""
                   }`}
                 />
-              </div>
-
-              {/* Comentarios de Investigación */}
-              <div className="space-y-1">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1.5">
-                    <label className="text-[11px] font-bold text-teal-700 dark:text-teal-300 tracking-wide">
-                      Comentarios y Notas Históricas
-                    </label>
-                    {isMultipleComment && (
-                      <span
-                        className="font-mono text-[9.5px] font-semibold text-amber-500/90 dark:text-amber-400/90 italic flex items-center gap-0.5 select-none"
-                        title="Los archivos seleccionados contienen comentarios distintos. Puedes borrarlo para vaciarlo o escribir uno nuevo para unificarlos a todos."
-                      >
-                        ‹varios valores›
-                      </span>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    {comment && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setComment("");
-                          markTouched("comment");
-                        }}
-                        className="text-[10px] text-slate-400 hover:text-red-400 flex items-center gap-0.5 px-1 py-0.5 rounded hover:bg-white/[0.05]"
-                        title="Borrar comentarios en todos los archivos seleccionados"
-                      >
-                        <X className="w-3 h-3" />
-                        <span>Limpiar</span>
-                      </button>
-                    )}
-                    {isDirtyComment && (
-                      <span className="font-mono text-[10.5px] font-bold text-amber-400 flex items-center gap-1 select-none">
-                        <span>●</span>
-                        <span>PENDIENTE</span>
-                      </span>
-                    )}
-                  </div>
-                </div>
-                <textarea
-                  rows={2}
-                  value={comment}
-                  onFocus={(e) => {
-                    if (isMultipleComment) e.target.select();
-                  }}
-                  onChange={(e) => {
-                    setComment(e.target.value);
-                    markTouched("comment");
-                  }}
-                  placeholder="Notas de prensaje, matriz, anécdotas..."
-                  className={`w-full bg-white dark:bg-[#070a0e] ring-1 ring-slate-300 dark:ring-white/10 px-2.5 py-1.5 rounded-md text-xs font-mono text-slate-900 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-600 focus:outline-none transition resize-y ${
-                    isMultipleComment ? "text-amber-600 dark:text-amber-400 italic bg-amber-500/[0.04] border border-amber-500/40" : ""
-                  }`}
-                />
+                <p className="text-[10px] leading-relaxed text-slate-500 dark:text-slate-400">
+                  Se exporta como NOTA_PARA_EL_AGENTE. El comentario general y las notas históricas se editan en General y se exportan como COMENTARIOS.
+                </p>
               </div>
             </div>
           </div>

@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
+import type { AudioMetadata } from "../types";
 import {
   KUMBIA_SOUND_HEADERS,
   escapeCsvField,
   formatDurationMMSS,
+  generateKumbiaSoundCsv,
   sanitizeCamelotKey,
 } from "./kumbiaSoundExport";
 
@@ -12,6 +14,126 @@ describe("KUMBIA_SOUND_HEADERS", () => {
     expect(KUMBIA_SOUND_HEADERS[0]).toBe("FORMATO");
     expect(KUMBIA_SOUND_HEADERS).toContain("VOZ");
     expect(KUMBIA_SOUND_HEADERS).toContain("LADO_FISICO");
+  });
+
+  it("conserva exactamente el orden de columnas del catálogo", () => {
+    expect([...KUMBIA_SOUND_HEADERS]).toEqual([
+      "FORMATO",
+      "NUMERO_CATALOGO",
+      "SELLO_DISCOGRAFICO",
+      "ANO_PUBLICACION",
+      "NOMBRE_ALBUM",
+      "LADO_FISICO",
+      "PISTA_NUMERO",
+      "TITULO_CANCION",
+      "GRUPO_INTERPRETE",
+      "VOZ",
+      "COMPOSITOR_REAL",
+      "CREDITO_SOPORTE",
+      "GENERO_MUSICAL",
+      "DURACION_MMSS",
+      "BPM",
+      "TONO_CAMELOT",
+      "ES_MOSAICO",
+      "ES_DISCO_SPLIT",
+      "ES_RECOPILATORIO",
+      "ES_VARIOS_ARTISTAS",
+      "ES_REEDICION",
+      "ALBUM_ORIGINAL_CATALOGO",
+      "SOLO_EN_45",
+      "INCLUIDO_EN_LP",
+      "EXTRAIDO_DE_LP",
+      "LP_RELACIONADO",
+      "ES_GRABACION_INEDITA",
+      "SINGLE_ORIGEN_CATALOGO",
+      "LETRA_TEMA",
+      "NOTA_PARA_EL_AGENTE",
+      "COMENTARIOS",
+    ]);
+  });
+});
+
+describe("generateKumbiaSoundCsv", () => {
+  it("combina metadatos generales y avanzados en las columnas correctas", () => {
+    const track = {
+      path: "C:/musica/tema.mp3",
+      filename: "tema.mp3",
+      format: "MP3",
+      title: "Cumbia chiclayana",
+      artist: "Agrupación 2000",
+      album: "Corazoncito",
+      album_artist: "Ángel Urbina",
+      year: 1987,
+      genre: "Cumbia Norteña",
+      track_number: 1,
+      duration_secs: 174,
+      bpm: 106.3,
+      initial_key: "11A",
+      comment: "Comentario general",
+      catalog_number: "INF-208405",
+      publisher: "Infopesa",
+      composer: "Compositor General",
+      lyrics: "La la la",
+      release_format: "LP",
+      physical_side: "A",
+      vocal_lead: "Voz Principal",
+      real_composer: "Compositor Real",
+      support_credit: "Crédito Soporte",
+      is_compilation: true,
+      is_split_release: true,
+      is_reissue: true,
+      original_release_catalog: "LPS-001",
+      is_medley: true,
+      is_45_only: false,
+      is_included_in_lp: true,
+      is_extracted_from_lp: false,
+      related_lp_catalog: "LPS-005",
+      is_unreleased_recording: true,
+      origin_45_catalog: "SGL-001",
+      agent_notes: "Nota del agente",
+    } as AudioMetadata;
+
+    const csv = generateKumbiaSoundCsv({
+      delimiter: ",",
+      withBom: false,
+      tracks: [track],
+    });
+    const [headerLine, dataLine] = csv.split("\r\n");
+
+    expect(headerLine).toBe(KUMBIA_SOUND_HEADERS.join(","));
+    const cells = dataLine.split(",");
+    const valueOf = (header: (typeof KUMBIA_SOUND_HEADERS)[number]) =>
+      cells[KUMBIA_SOUND_HEADERS.indexOf(header)];
+
+    expect(valueOf("FORMATO")).toBe("LP");
+    expect(valueOf("NUMERO_CATALOGO")).toBe("INF-208405");
+    expect(valueOf("SELLO_DISCOGRAFICO")).toBe("Infopesa");
+    expect(valueOf("ANO_PUBLICACION")).toBe("1987");
+    expect(valueOf("NOMBRE_ALBUM")).toBe("Corazoncito");
+    expect(valueOf("LADO_FISICO")).toBe("A");
+    expect(valueOf("PISTA_NUMERO")).toBe("1");
+    expect(valueOf("TITULO_CANCION")).toBe("Cumbia chiclayana");
+    expect(valueOf("GRUPO_INTERPRETE")).toBe("Agrupación 2000");
+    expect(valueOf("VOZ")).toBe("Voz Principal");
+    expect(valueOf("COMPOSITOR_REAL")).toBe("Compositor Real");
+    expect(valueOf("CREDITO_SOPORTE")).toBe("Crédito Soporte");
+    expect(valueOf("GENERO_MUSICAL")).toBe("Cumbia Norteña");
+    expect(valueOf("DURACION_MMSS")).toBe("02:54");
+    expect(valueOf("BPM")).toBe("106");
+    expect(valueOf("TONO_CAMELOT")).toBe("11A");
+    expect(valueOf("ES_MOSAICO")).toBe("SI");
+    expect(valueOf("ES_DISCO_SPLIT")).toBe("SI");
+    expect(valueOf("ES_RECOPILATORIO")).toBe("SI");
+    expect(valueOf("ES_REEDICION")).toBe("SI");
+    expect(valueOf("ALBUM_ORIGINAL_CATALOGO")).toBe("LPS-001");
+    expect(valueOf("INCLUIDO_EN_LP")).toBe("SI");
+    expect(valueOf("LP_RELACIONADO")).toBe("LPS-005");
+    expect(valueOf("ES_GRABACION_INEDITA")).toBe("SI");
+    expect(valueOf("SINGLE_ORIGEN_CATALOGO")).toBe("SGL-001");
+    expect(valueOf("LETRA_TEMA")).toBe("La la la");
+    expect(valueOf("NOTA_PARA_EL_AGENTE")).toBe("Nota del agente");
+    expect(valueOf("COMENTARIOS")).toBe("Comentario general");
+    expect(cells).toHaveLength(KUMBIA_SOUND_HEADERS.length);
   });
 });
 

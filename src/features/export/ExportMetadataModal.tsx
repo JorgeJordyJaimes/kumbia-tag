@@ -120,7 +120,7 @@ export const ExportMetadataModal: React.FC<ExportMetadataModalProps> = ({ isOpen
                 Exportar Metadatos para Kumbia Sound
               </h2>
               <p className="text-[11px] text-slate-500">
-                Genera el archivo CSV estandarizado de 32 columnas para el sistema de ingesta
+                Genera el archivo CSV estandarizado de 31 columnas para el sistema de ingesta
               </p>
             </div>
           </div>
@@ -214,7 +214,7 @@ export const ExportMetadataModal: React.FC<ExportMetadataModalProps> = ({ isOpen
             <div className="grid grid-cols-2 gap-1.5 text-[11px] text-slate-600 dark:text-slate-400">
               <div className="flex items-center gap-1.5">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
-                <span>32 columnas exactas verificadas</span>
+                <span>31 columnas exactas verificadas</span>
               </div>
               <div className="flex items-center gap-1.5">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
