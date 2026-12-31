@@ -6,11 +6,15 @@
 > **No contiene (ver):** Hitos futuros y roadmap → [07-gestion/roadmap.md](./roadmap.md); Decisiones técnicas consolidadas → [03-arquitectura/decisiones.md](../03-arquitectura/decisiones.md).  
 > **Depende de:** [07-gestion/git.md](./git.md).  
 > **Entregar a otra IA para:** Conocer el historial de cambios recientes, redactar notas de lanzamiento o auditar la evolución del código.  
-> **Estado:** VIGENTE · **Última revisión:** 2026-12-28 · **Describe la versión:** v0.11.0
+> **Estado:** VIGENTE · **Última revisión:** 2026-12-31 · **Describe la versión:** v0.12.0
 
 ---
 
 ## [Unreleased]
+
+_Sin cambios._
+
+## [0.12.0] - 2026-12-31
 
 ### 🧭 Analizador de Discrepancias: Análisis Manual, Ignorados Persistentes y Rediseño Claro/Oscuro
 

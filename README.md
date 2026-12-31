@@ -13,7 +13,7 @@
     <img src="https://img.shields.io/badge/Rust-1.80%2B-000000?logo=rust&logoColor=white" alt="Rust 1.80+">
     <img src="https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black" alt="React 18">
     <img src="https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white" alt="TypeScript 5">
-    <img src="https://img.shields.io/badge/pruebas-339%20frontend%20%7C%2041%20Rust-10b981" alt="Pruebas automatizadas">
+    <img src="https://img.shields.io/badge/pruebas-353%20frontend%20%7C%2046%20Rust-10b981" alt="Pruebas automatizadas">
   </p>
 
   <p>
@@ -293,7 +293,7 @@ Capturas reales de la interfaz (tema oscuro).
 ## Instalación para usuarios
 
 1. Entra en **[GitHub Releases](https://github.com/JorgeJordyJaimes/kumbia-tag/releases/latest)**.
-2. Descarga `KumbiaTag_0.11.0_x64-setup.exe` (o la versión más reciente publicada).
+2. Descarga `KumbiaTag_0.12.0_x64-setup.exe` (o la versión más reciente publicada).
 3. Ejecuta el instalador: instala **por usuario**, en español, con accesos directos y sin pedir permisos de administrador.
 4. Si Windows SmartScreen muestra «Windows protegió tu PC» porque el instalador no está firmado con un certificado comercial, pulsa **Más información → Ejecutar de todas formas**.
 5. El instalador incluye la comprobación/descarga de **WebView2** y del **Visual C++ Redistributable 2015–2022 (x64)** si faltan en el equipo. En Windows 11 WebView2 suele venir preinstalado.
@@ -401,7 +401,7 @@ cargo check --manifest-path src-tauri/Cargo.toml
 cargo test --manifest-path src-tauri/Cargo.toml
 ```
 
-Estado observado en la versión 0.11.0: **45 archivos / 339 pruebas frontend** en Vitest y **41 pruebas Rust** en verde, además de compilación TypeScript/Vite y `cargo check` sin errores.
+Estado observado en la versión 0.12.0: **49 archivos / 353 pruebas frontend** en Vitest y **46 pruebas Rust** en verde, además de compilación TypeScript/Vite y `cargo check` sin errores.
 
 ### 6. Generar el instalador (build local)
 
@@ -479,7 +479,7 @@ Los archivos de datos del usuario se guardan fuera del repositorio: el índice l
 
 ## Estado del proyecto y limitaciones
 
-- **Versión actual:** `0.11.0` - release publicada en [GitHub Releases](https://github.com/JorgeJordyJaimes/kumbia-tag/releases/latest). Plataforma objetivo: Windows 10/11 x64.
+- **Versión actual:** `0.12.0` - release publicada en [GitHub Releases](https://github.com/JorgeJordyJaimes/kumbia-tag/releases/latest). Plataforma objetivo: Windows 10/11 x64.
 - **Calidad automatizada:** pruebas unitarias de lógica pura y dominio con Vitest y `cargo test`; la interfaz se verifica manualmente con recetas documentadas en [`docs/06-calidad/pruebas.md`](docs/06-calidad/pruebas.md).
 - **Rendimiento:** escaneo progresivo, índice local reutilizable, escritura de tags en lotes y virtualización de la tabla. La interfaz no se bloquea con operaciones de disco.
 - **Limitaciones conocidas y decisiones conscientes:**

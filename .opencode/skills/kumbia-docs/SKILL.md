@@ -29,7 +29,7 @@ description: Úsala para auditar, sincronizar o redactar la documentación de Ku
 
 ## Reglas específicas del proyecto
 
-- **Versión:** consulta siempre `package.json`/`src-tauri/tauri.conf.json` (actualmente `0.11.0`). No subas versión ni cabeceras si el usuario no lo pide expresamente; cuando lo pida, actualiza las cabeceras «Describe la versión» de los documentos y sigue el flujo de release de `docs/07-gestion/git.md`.
+- **Versión:** consulta siempre `package.json`/`src-tauri/tauri.conf.json` (actualmente `0.12.0`). No subas versión ni cabeceras si el usuario no lo pide expresamente; cuando lo pida, actualiza las cabeceras «Describe la versión» de los documentos y sigue el flujo de release de `docs/07-gestion/git.md`.
 - El contrato IPC canónico es `docs/03-arquitectura/interfaces.md`; la implementación tipada vive en `src/lib/ipc.ts`.
 - La matriz real de formatos es `docs/03-arquitectura/formatos-soportados.md`; no prometas escritura para OGG/Opus.
 - Las mediciones de `docs/06-calidad/registro-mediciones/` son evidencia inmutable: no se reescriben.
