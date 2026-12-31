@@ -359,6 +359,18 @@ function analyzePairDiscrepancy(a: string, b: string): string[] | null {
 }
 
 /**
+ * Construye un identificador estable para un grupo de discrepancias a partir
+ * del campo y del conjunto ordenado de variantes. Así el grupo conserva su
+ * identidad aunque cambie el orden de las pistas o el número de resultados.
+ */
+export function buildDiscrepancyClusterId(field: TargetField, variantValues: string[]): string {
+  const uniqueSorted = Array.from(new Set(variantValues)).sort((a, b) =>
+    a.localeCompare(b, "es")
+  );
+  return `cluster:${field}:${JSON.stringify(uniqueSorted)}`;
+}
+
+/**
  * Escanea la biblioteca completa para el campo seleccionado y agrupa las discrepancias en clusters.
  */
 export function findDiscrepancies(
@@ -459,7 +471,7 @@ export function findDiscrepancies(
       const suggestedCanonical = variants[0].value;
 
       clusters.push({
-        id: `cluster-${field}-${clusters.length + 1}`,
+        id: buildDiscrepancyClusterId(field, variants.map((v) => v.value)),
         field,
         fieldLabel,
         variants,

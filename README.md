@@ -154,7 +154,7 @@ Capturas reales de la interfaz (tema oscuro).
 ### 🧰 Herramientas de depuración y flujo de trabajo
 
 - **Copiar y pegar etiquetas en orden (estilo TagScanner):** `Ctrl+Shift+C` guarda las etiquetas de las pistas seleccionadas —incluidas carátula y letra— y `Ctrl+Shift+V` las aplica en orden a las pistas destino con vista previa y reordenamiento manual. Útil para migrar metadatos entre MP3 y FLAC/WAV.
-- **Analizador de discrepancias:** localiza variaciones ortográficas, dobles espacios, tildes perdidas, problemas de codificación/mojibake y comentarios con prefijos de Mixed In Key, con sugerencias, unificación y pila de Deshacer.
+- **Analizador de discrepancias:** localiza variaciones ortográficas, dobles espacios, tildes perdidas, problemas de codificación/mojibake y comentarios con prefijos de Mixed In Key, con sugerencias, unificación y pila de Deshacer. Los resultados se actualizan solo con el botón **Analizar discrepancias**; **Ignorar grupo** se conserva durante el ciclo hasta el siguiente análisis sin modificar los archivos, y la interfaz separa claramente grupos y pasos 1/2 en modo claro y oscuro.
 - **Importador VirtualDJ:** lee `database.xml` y cruza rutas para importar BPM y tonalidad Camelot masivamente a la biblioteca.
 - **Exportación Kumbia Sound:** genera un CSV UTF-8 con 31 columnas y reglas RFC 4180 para llevar tus metadatos musicales a otras herramientas.
 - **Actualizador integrado:** en la versión instalada, Configuración → **Buscar actualizaciones** descarga e instala la release firmada desde GitHub.
