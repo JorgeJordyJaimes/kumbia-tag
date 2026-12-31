@@ -28,6 +28,8 @@ import { setCachedCover, getTrackCoverBase64 } from "../../services/coverCache";
 import { formatDurationMMSS } from "../../services/kumbiaSoundExport";
 import { useTauriEvent } from "../../hooks/useTauriEvent";
 import { readTextFileWithEncodingFallback } from "../../lib/fileEncoding";
+import { formatRatingValue, normalizeRating, toggleRatingSelection } from "../../lib/rating";
+import { RatingStars } from "./RatingStars";
 import { ipc, IPC_EVENTS } from "../../lib/ipc";
 import { getCommonBool, getCommonValue } from "./fieldUtils";
 import { parseLrc } from "../../services/lyricsService";
@@ -189,7 +191,7 @@ export const MetadataEditor: React.FC = () => {
       setBpm(current.bpm ? current.bpm.toFixed(1) : "");
       setInitialKey(current.initial_key || "");
       setEnergyLevel(current.energy_level ? current.energy_level.toString() : "");
-      setRating(current.rating ?? 0);
+      setRating(normalizeRating(current.rating));
       setRatingMixed(false);
       setComposer(current.composer || "");
       setConductor(current.conductor || "");
@@ -268,9 +270,9 @@ export const MetadataEditor: React.FC = () => {
       setInitialKey(getCommonValue(selectedTracks, (t) => t.initial_key));
       setEnergyLevel(getCommonValue(selectedTracks, (t) => (t.energy_level ? t.energy_level.toString() : "")));
       {
-        const firstRating = selectedTracks[0]?.rating ?? 0;
+        const firstRating = normalizeRating(selectedTracks[0]?.rating);
         const mixedRating = selectedTracks.some(
-          (t) => (t.rating ?? 0) !== firstRating
+          (t) => normalizeRating(t.rating) !== firstRating
         );
         setRating(mixedRating ? 0 : firstRating);
         setRatingMixed(mixedRating);
@@ -420,7 +422,7 @@ export const MetadataEditor: React.FC = () => {
         const parsedEnergy = energyLevel.trim() ? parseInt(energyLevel, 10) : 0;
         update.energy_level =
           !isNaN(parsedEnergy) && parsedEnergy >= 1 && parsedEnergy <= 10 ? parsedEnergy : 0;
-        update.rating = Math.max(0, Math.min(5, Math.round(rating)));
+        update.rating = normalizeRating(rating);
         update.lyrics = lyrics.trim();
         if (isCoverModified) {
           update.cover_bytes_base64 = coverBase64 || "REMOVE";
@@ -504,7 +506,7 @@ export const MetadataEditor: React.FC = () => {
           update.lyrics = lyrics.trim();
         }
         if (touchedFields.has("rating")) {
-          update.rating = Math.max(0, Math.min(5, Math.round(rating)));
+          update.rating = normalizeRating(rating);
         }
         if (isCoverModified) {
           update.cover_bytes_base64 = coverBase64 || "REMOVE";
@@ -619,7 +621,7 @@ export const MetadataEditor: React.FC = () => {
   const isDirtyBpm = isSingle && current ? bpm !== (current.bpm ? current.bpm.toFixed(1) : "") : touchedFields.has("bpm") && bpm !== VARIOS_SIN_CAMBIAR;
   const isDirtyKey = isSingle && current ? initialKey !== (current.initial_key || "") : touchedFields.has("initialKey") && initialKey !== VARIOS_SIN_CAMBIAR;
   const isDirtyEnergy = isSingle && current ? energyLevel !== (current.energy_level ? current.energy_level.toString() : "") : touchedFields.has("energyLevel") && energyLevel !== VARIOS_SIN_CAMBIAR;
-  const isDirtyRating = isSingle && current ? rating !== (current.rating ?? 0) : touchedFields.has("rating");
+  const isDirtyRating = isSingle && current ? rating !== normalizeRating(current.rating) : touchedFields.has("rating");
   const isDirtyComposer = isSingle && current ? composer !== (current.composer || "") : touchedFields.has("composer") && composer !== VARIOS_SIN_CAMBIAR;
   const isDirtyConductor = isSingle && current ? conductor !== (current.conductor || "") : touchedFields.has("conductor") && conductor !== VARIOS_SIN_CAMBIAR;
   const isDirtyPublisher = isSingle && current ? publisher !== (current.publisher || "") : touchedFields.has("publisher") && publisher !== VARIOS_SIN_CAMBIAR;
@@ -732,7 +734,7 @@ export const MetadataEditor: React.FC = () => {
       setBpm(current.bpm ? current.bpm.toFixed(1) : "");
       setInitialKey(current.initial_key || "");
       setEnergyLevel(current.energy_level ? current.energy_level.toString() : "");
-      setRating(current.rating ?? 0);
+      setRating(normalizeRating(current.rating));
       setRatingMixed(false);
       setComposer(current.composer || "");
       setConductor(current.conductor || "");
@@ -773,9 +775,9 @@ export const MetadataEditor: React.FC = () => {
       setInitialKey(getCommonValue(selectedTracks, (t) => t.initial_key));
       setEnergyLevel(getCommonValue(selectedTracks, (t) => (t.energy_level ? t.energy_level.toString() : "")));
       {
-        const firstRating = selectedTracks[0]?.rating ?? 0;
+        const firstRating = normalizeRating(selectedTracks[0]?.rating);
         const mixedRating = selectedTracks.some(
-          (t) => (t.rating ?? 0) !== firstRating
+          (t) => normalizeRating(t.rating) !== firstRating
         );
         setRating(mixedRating ? 0 : firstRating);
         setRatingMixed(mixedRating);
@@ -844,6 +846,12 @@ export const MetadataEditor: React.FC = () => {
 
   // Duración formateada en MM:SS
   const durationMMSS = formatDurationMMSS(current?.duration_secs);
+
+  const handleSelectRating = (value: number) => {
+    setRating((previous) => toggleRatingSelection(previous, value));
+    setRatingMixed(false);
+    markTouched("rating");
+  };
 
   return (
     <aside className="w-80 min-w-[320px] max-w-[320px] flex-shrink-0 bg-white dark:bg-[#0B0F12] border-l border-slate-200 dark:border-white/[0.08] flex flex-col h-full text-xs select-none shadow-sm dark:shadow-[-10px_0_30px_rgba(0,0,0,0.5)] panel-contained">
@@ -946,8 +954,8 @@ export const MetadataEditor: React.FC = () => {
               selectedCount={selectedTracks.length}
             />
 
-            {/* Clasificación en estrellas (metadato persistente) */}
-            <div className="space-y-1.5 rounded-md border border-amber-500/30 bg-amber-500/[0.04] p-2 dark:bg-amber-500/[0.06]">
+            {/* Clasificación en estrellas (metadato persistente, pasos de 0.5) */}
+            <div className="space-y-2 rounded-lg border border-amber-500/30 bg-amber-500/[0.04] p-3 dark:bg-amber-500/[0.06]">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
                   <Star className="w-3.5 h-3.5 text-amber-500 shrink-0" aria-hidden="true" />
@@ -970,45 +978,15 @@ export const MetadataEditor: React.FC = () => {
                   )}
                 </div>
                 <span className="shrink-0 font-mono text-[10px] text-amber-700 dark:text-amber-300/90">
-                  {rating}/5
+                  {isMultipleRating
+                    ? "—/5"
+                    : rating > 0
+                      ? `${formatRatingValue(rating)}/5`
+                      : "0/5"}
                 </span>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <div
-                  role="group"
-                  aria-label="Clasificación de la pista"
-                  className="flex items-center gap-0.5"
-                >
-                  {[1, 2, 3, 4, 5].map((star) => (
-                    <button
-                      key={star}
-                      type="button"
-                      onClick={() => {
-                        setRating(rating === star ? 0 : star);
-                        setRatingMixed(false);
-                        markTouched("rating");
-                      }}
-                      aria-label={`${star} ${star === 1 ? "estrella" : "estrellas"}`}
-                      aria-pressed={rating >= star}
-                      title={
-                        rating === star
-                          ? `Quitar clasificación (${star}★)`
-                          : `Marcar ${star} ${star === 1 ? "estrella" : "estrellas"}`
-                      }
-                      className="rounded p-0.5 transition hover:bg-amber-500/15 active:scale-90 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-amber-400/70"
-                    >
-                      <Star
-                        className={`w-4 h-4 transition ${
-                          rating >= star
-                            ? "fill-amber-400 text-amber-400"
-                            : "fill-transparent text-slate-400 dark:text-slate-500 hover:text-amber-400"
-                        }`}
-                        strokeWidth={1.8}
-                        aria-hidden="true"
-                      />
-                    </button>
-                  ))}
-                </div>
+                <RatingStars value={rating} onSelect={handleSelectRating} />
                 {rating > 0 || isMultipleRating ? (
                   <button
                     type="button"
@@ -1029,7 +1007,7 @@ export const MetadataEditor: React.FC = () => {
                 )}
               </div>
               <p className="text-[10px] leading-relaxed text-slate-500 dark:text-slate-400">
-                Se guarda en el archivo como metadato (POPM en MP3/WAV/AIFF; RATING en FLAC/M4A). En MP3, Windows Explorer lo muestra como «Clasificación»; el Explorador puede filtrar por estrellas o favoritas.
+                Clic en la mitad izquierda de una estrella para media estrella y en la mitad derecha para la estrella completa (0.5 a 5). Se guarda en el archivo (POPM + TXXX RATING en MP3/WAV/AIFF; RATING en FLAC/M4A; ID3 en WMA); Windows Explorer redondea las medias estrellas a la estrella entera.
               </p>
             </div>
 

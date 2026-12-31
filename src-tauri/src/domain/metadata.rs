@@ -37,9 +37,10 @@ pub struct AudioMetadata {
     pub initial_key: Option<String>, // e.g. "8A" or "Am"
     #[serde(default)]
     pub energy_level: Option<u8>, // 1..=10 (Mixed In Key EnergyLevel)
-    /// Calificación personal de 1 a 5 estrellas (POPM en ID3, RATING en Vorbis/MP4).
+    /// Calificación personal de 0.5 a 5 estrellas en pasos de 0.5 (POPM/TXXX
+    /// en ID3, RATING en Vorbis/MP4).
     #[serde(default)]
-    pub rating: Option<u8>,
+    pub rating: Option<f32>,
     
     // Technical metadata
     pub file_size_bytes: Option<u64>,
@@ -101,9 +102,9 @@ pub struct MetadataUpdate {
     pub initial_key: Option<String>,
     #[serde(default)]
     pub energy_level: Option<u8>,
-    /// 1..=5 estrellas; `Some(0)` elimina la clasificación.
+    /// 0.5..=5.0 estrellas en pasos de 0.5; `Some(0.0)` elimina la clasificación.
     #[serde(default)]
-    pub rating: Option<u8>,
+    pub rating: Option<f32>,
     pub cover_bytes_base64: Option<String>,
     pub lyrics: Option<String>,
 
@@ -194,8 +195,18 @@ pub fn parse_energy_level(raw: &str) -> Option<u8> {
     None
 }
 
-/// Convierte estrellas (1-5) al byte POPM que interpreta Windows Explorer:
-/// 1→1, 2→64, 3→128, 4→196, 5→255 (0 = sin clasificación).
+/// Normaliza una calificación a estrellas en pasos de 0.5 dentro de 0.5..=5.0.
+/// Valores no finitos o `<= 0` devuelven `None` (sin clasificación).
+pub fn normalize_rating(stars: f32) -> Option<f32> {
+    if !stars.is_finite() || stars <= 0.0 {
+        return None;
+    }
+    let clamped = stars.clamp(0.5, 5.0);
+    Some((clamped * 2.0).round() / 2.0)
+}
+
+/// Convierte estrellas (1-5 enteras) al byte POPM canónico que interpreta
+/// Windows Explorer: 1→1, 2→64, 3→128, 4→196, 5→255 (0 = sin clasificación).
 pub fn stars_to_popm(stars: u8) -> u8 {
     match stars {
         1 => 1,
@@ -207,7 +218,18 @@ pub fn stars_to_popm(stars: u8) -> u8 {
     }
 }
 
-/// Convierte un byte POPM a estrellas (1-5). Acepta la escala de Windows
+/// Convierte una calificación (con posibles medias estrellas) al byte POPM de
+/// Windows Explorer, redondeando a la estrella entera más cercana. La precisión
+/// de las medias estrellas se guarda aparte (TXXX RATING en ID3 o RATING en
+/// FLAC/MP4).
+pub fn rating_to_popm(stars: f32) -> u8 {
+    match normalize_rating(stars) {
+        Some(value) => stars_to_popm(value.round() as u8),
+        None => 0,
+    }
+}
+
+/// Convierte un byte POPM a estrellas enteras (1-5). Acepta la escala de Windows
 /// (1/64/128/196/255), valores directos 1-5 de otros reproductores y valores
 /// intermedios por bandas.
 pub fn popm_to_stars(value: u8) -> Option<u8> {
@@ -222,10 +244,25 @@ pub fn popm_to_stars(value: u8) -> Option<u8> {
     }
 }
 
+/// Lee un byte POPM como calificación en estrellas (entera, en pasos de 0.5).
+pub fn popm_to_rating(value: u8) -> Option<f32> {
+    popm_to_stars(value).map(|stars| stars as f32)
+}
+
+/// Formatea una calificación para etiquetas de texto: `"4"` o `"3.5"`.
+pub fn format_rating_text(stars: f32) -> Option<String> {
+    let units = (normalize_rating(stars)? * 2.0).round() as u8;
+    if units % 2 == 0 {
+        Some((units / 2).to_string())
+    } else {
+        Some(format!("{:.1}", units as f32 / 2.0))
+    }
+}
+
 /// Parsea el texto de una etiqueta de calificación (`RATING`/`FMPS_RATING`).
-/// `fraction = true` interpreta una fracción 0..1; si no, acepta 1-5 directo o
-/// una escala porcentual 0-100.
-pub fn parse_rating_text(raw: &str, fraction: bool) -> Option<u8> {
+/// `fraction = true` interpreta una fracción 0..1; si no, acepta 0.5..5 directo
+/// (con medias estrellas) o una escala porcentual 0-100.
+pub fn parse_rating_text(raw: &str, fraction: bool) -> Option<f32> {
     let trimmed = raw.trim().replace(',', ".");
     if trimmed.is_empty() {
         return None;
@@ -235,18 +272,22 @@ pub fn parse_rating_text(raw: &str, fraction: bool) -> Option<u8> {
         return None;
     }
     let stars = if fraction {
-        (value * 5.0).round()
+        value * 5.0
     } else if value <= 5.0 {
-        value.round()
+        value
     } else {
-        (value / 20.0).round()
+        value / 20.0
     };
-    Some(stars.clamp(1.0, 5.0) as u8)
+    let half_units = (stars * 2.0).round().clamp(1.0, 10.0);
+    Some(half_units / 2.0)
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{parse_energy_level, parse_rating_text, popm_to_stars, stars_to_popm};
+    use super::{
+        format_rating_text, normalize_rating, parse_energy_level, parse_rating_text,
+        popm_to_rating, popm_to_stars, rating_to_popm, stars_to_popm,
+    };
 
     #[test]
     fn parsea_niveles_de_energia_validos() {
@@ -286,12 +327,42 @@ mod tests {
     }
 
     #[test]
-    fn parsea_textos_de_calificacion() {
-        assert_eq!(parse_rating_text("5", false), Some(5));
-        assert_eq!(parse_rating_text(" 3 ", false), Some(3));
-        assert_eq!(parse_rating_text("100", false), Some(5));
-        assert_eq!(parse_rating_text("80", false), Some(4));
-        assert_eq!(parse_rating_text("0,8", true), Some(4));
+    fn normaliza_medias_estrellas_y_popm_redondeado() {
+        assert_eq!(normalize_rating(0.0), None);
+        assert_eq!(normalize_rating(-1.0), None);
+        assert_eq!(normalize_rating(f32::NAN), None);
+        assert_eq!(normalize_rating(0.5), Some(0.5));
+        assert_eq!(normalize_rating(3.5), Some(3.5));
+        assert_eq!(normalize_rating(5.0), Some(5.0));
+        assert_eq!(normalize_rating(6.0), Some(5.0));
+        assert_eq!(normalize_rating(4.3), Some(4.5));
+
+        assert_eq!(rating_to_popm(0.0), 0);
+        assert_eq!(rating_to_popm(0.5), 1);
+        assert_eq!(rating_to_popm(2.5), 128);
+        assert_eq!(rating_to_popm(3.5), 196);
+        assert_eq!(rating_to_popm(4.5), 255);
+        assert_eq!(popm_to_rating(196), Some(4.0));
+        assert_eq!(popm_to_rating(0), None);
+
+        assert_eq!(format_rating_text(4.0).as_deref(), Some("4"));
+        assert_eq!(format_rating_text(3.5).as_deref(), Some("3.5"));
+        assert_eq!(format_rating_text(0.5).as_deref(), Some("0.5"));
+        assert_eq!(format_rating_text(0.0), None);
+    }
+
+    #[test]
+    fn parsea_textos_de_calificacion_con_medias_estrellas() {
+        assert_eq!(parse_rating_text("5", false), Some(5.0));
+        assert_eq!(parse_rating_text(" 3 ", false), Some(3.0));
+        assert_eq!(parse_rating_text("100", false), Some(5.0));
+        assert_eq!(parse_rating_text("80", false), Some(4.0));
+        assert_eq!(parse_rating_text("0,8", true), Some(4.0));
+        assert_eq!(parse_rating_text("3.5", false), Some(3.5));
+        assert_eq!(parse_rating_text("4,5", false), Some(4.5));
+        assert_eq!(parse_rating_text("0.5", false), Some(0.5));
+        assert_eq!(parse_rating_text("0.7", true), Some(3.5));
+        assert_eq!(parse_rating_text("70", false), Some(3.5));
         assert_eq!(parse_rating_text("0", false), None);
         assert_eq!(parse_rating_text("", false), None);
         assert_eq!(parse_rating_text("alta", false), None);

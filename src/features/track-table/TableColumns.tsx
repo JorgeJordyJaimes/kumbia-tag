@@ -4,6 +4,7 @@ import { AudioMetadata } from "../../types";
 import { FormatBadge } from "../../components/FormatBadge";
 import { getCamelotColor } from "./camelotColors";
 import { formatMultiValue } from "../../lib/multiValue";
+import { formatRatingValue } from "../../lib/rating";
 
 function getEnergyBadgeStyle(level: number): string {
   if (level <= 3) {
@@ -330,20 +331,18 @@ export const columns: ColumnDef[] = [
     minWidth: 68,
     headerAlign: "center",
     renderCell: (track) => {
-      const rating =
-        typeof track.rating === "number" && track.rating > 0
-          ? Math.min(5, Math.round(track.rating))
-          : 0;
+      const ratingText = formatRatingValue(track.rating);
+      const hasRating = ratingText.length > 0;
       return (
         <div className="text-center font-mono">
-          {rating > 0 ? (
+          {hasRating ? (
             <span
-              title={`Clasificación: ${rating} de 5 estrellas`}
-              aria-label={`${rating} de 5 estrellas`}
+              title={`Clasificación: ${ratingText} de 5 estrellas`}
+              aria-label={`${ratingText} de 5 estrellas`}
               className="inline-flex items-center justify-center gap-0.5 rounded px-1.5 py-0.5 text-[11px] font-bold tabular-nums text-amber-700 dark:text-amber-300 bg-amber-500/10 border border-amber-500/30"
             >
               <Star className="w-2.5 h-2.5 fill-amber-400 text-amber-400" aria-hidden="true" />
-              <span>{rating}</span>
+              <span>{ratingText}</span>
             </span>
           ) : null}
         </div>

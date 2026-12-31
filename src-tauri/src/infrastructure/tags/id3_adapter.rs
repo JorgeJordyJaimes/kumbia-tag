@@ -1218,13 +1218,13 @@ mod tests {
                 &file_path,
                 &MetadataUpdate {
                     path: file_path.to_string_lossy().to_string(),
-                    rating: Some(4),
+                    rating: Some(4.0),
                     ..Default::default()
                 },
             )
             .unwrap();
         let meta = adapter.read(&file_path).unwrap();
-        assert_eq!(meta.rating, Some(4));
+        assert_eq!(meta.rating, Some(4.0));
 
         // El marco POPM usa la escala de Windows (4 estrellas = 196).
         let tag = Tag::read_from_path(&file_path).unwrap();
@@ -1236,13 +1236,42 @@ mod tests {
             })
             .expect("POPM escrito");
         assert_eq!(popm.rating, 196);
+        assert!(tag.extended_texts().all(|t| !t.description.eq_ignore_ascii_case("RATING")));
+
+        // Media estrella: TXXX RATING conserva 3.5 y POPM redondea a 4★ (196).
+        adapter
+            .write(
+                &file_path,
+                &MetadataUpdate {
+                    path: file_path.to_string_lossy().to_string(),
+                    rating: Some(3.5),
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+        let meta_half = adapter.read(&file_path).unwrap();
+        assert_eq!(meta_half.rating, Some(3.5));
+        let tag_half = Tag::read_from_path(&file_path).unwrap();
+        let rating_text = tag_half
+            .extended_texts()
+            .find(|t| t.description.eq_ignore_ascii_case("RATING"))
+            .map(|t| t.value.clone());
+        assert_eq!(rating_text.as_deref(), Some("3.5"));
+        let popm_half = tag_half
+            .frames()
+            .find_map(|frame| match frame.content() {
+                Content::Popularimeter(p) if frame.id() == "POPM" => Some(p.rating),
+                _ => None,
+            })
+            .expect("POPM escrito para media estrella");
+        assert_eq!(popm_half, 196);
 
         adapter
             .write(
                 &file_path,
                 &MetadataUpdate {
                     path: file_path.to_string_lossy().to_string(),
-                    rating: Some(0),
+                    rating: Some(0.0),
                     ..Default::default()
                 },
             )
@@ -1251,6 +1280,9 @@ mod tests {
         assert_eq!(cleared.rating, None);
         let tag_cleared = Tag::read_from_path(&file_path).unwrap();
         assert!(tag_cleared.frames().all(|frame| frame.id() != "POPM"));
+        assert!(tag_cleared
+            .extended_texts()
+            .all(|t| !t.description.eq_ignore_ascii_case("RATING")));
 
         let _ = fs::remove_file(&file_path);
     }

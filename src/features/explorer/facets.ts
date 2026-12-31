@@ -1,5 +1,6 @@
 import type { AudioMetadata } from "../../types";
 import { splitMultiValue } from "../../lib/multiValue";
+import { formatRatingValue, ratingToHalfUnits } from "../../lib/rating";
 
 /** Valor que representa "sin filtrar" en cualquiera de las facetas. */
 export const FACET_ALL = "ALL";
@@ -10,7 +11,7 @@ export interface FacetFilters {
   genre: string;
   decade: string;
   publisher: string;
-  /** `ALL`, `favorites` (4★ o más), `5`..`1` o `unrated`. */
+  /** `ALL`, `favorites` (4★ o más), `5`, `4.5`, `4` … `0.5` o `unrated`. */
   rating: string;
 }
 
@@ -18,33 +19,40 @@ export interface FacetFilters {
 export const RATING_FILTER_ORDER = [
   "favorites",
   "5",
+  "4.5",
   "4",
+  "3.5",
   "3",
+  "2.5",
   "2",
+  "1.5",
   "1",
+  "0.5",
   "unrated",
 ] as const;
 
 /** Etiquetas visibles de cada filtro de calificación. */
 export const RATING_FILTER_LABELS: Record<string, string> = {
-  favorites: "Favoritas (4★ o 5★)",
+  favorites: "Favoritas (4★ o más)",
   "5": "5 estrellas",
+  "4.5": "4 estrellas y media",
   "4": "4 estrellas",
+  "3.5": "3 estrellas y media",
   "3": "3 estrellas",
+  "2.5": "2 estrellas y media",
   "2": "2 estrellas",
+  "1.5": "1 estrella y media",
   "1": "1 estrella",
+  "0.5": "Media estrella",
   unrated: "Sin clasificación",
 };
 
-/** Opciones de calificación a las que pertenece una pista. */
+/** Opciones de calificación a las que pertenece una pista (pasos de 0.5). */
 export function ratingFilterValues(rating?: number | null): string[] {
-  const stars =
-    typeof rating === "number" && Number.isFinite(rating)
-      ? Math.max(0, Math.min(5, Math.round(rating)))
-      : 0;
-  if (stars <= 0) return ["unrated"];
-  const values = [String(stars)];
-  if (stars >= 4) values.push("favorites");
+  const units = ratingToHalfUnits(rating);
+  if (units <= 0) return ["unrated"];
+  const values = [formatRatingValue(rating)];
+  if (units >= 8) values.push("favorites");
   return values;
 }
 

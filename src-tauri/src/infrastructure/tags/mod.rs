@@ -25,32 +25,154 @@ pub fn is_energy_tag_key(key: &str) -> bool {
     )
 }
 
-/// Lee la calificación (1-5 estrellas) del primer marco `POPM` con valor.
-pub fn read_id3_rating(tag: &id3::Tag) -> Option<u8> {
-    for frame in tag.frames() {
+/// Lee la calificación (0.5–5.0 estrellas) del texto extendido `RATING` o,
+/// si no existe, del primer marco `POPM` con valor (estrellas enteras).
+/// Si el `POPM` fue modificado por otro programa (no coincide con el redondeo
+/// del texto `RATING`), prevalece el `POPM` para no restaurar una media
+/// estrella obsoleta.
+pub fn read_id3_rating(tag: &id3::Tag) -> Option<f32> {
+    let text_rating = tag
+        .extended_texts()
+        .find(|text| text.description.trim().eq_ignore_ascii_case("RATING"))
+        .and_then(|text| {
+            crate::domain::metadata::parse_rating_text(&text.value, false)
+        });
+    let popm = tag.frames().find_map(|frame| {
         if frame.id() == "POPM" {
             if let id3::frame::Content::Popularimeter(popm) = frame.content() {
-                if let Some(stars) = crate::domain::metadata::popm_to_stars(popm.rating) {
-                    return Some(stars);
+                if popm.rating > 0 {
+                    return Some(popm.rating);
                 }
             }
         }
+        None
+    });
+
+    match (text_rating, popm) {
+        (Some(text), Some(raw)) => {
+            if crate::domain::metadata::rating_to_popm(text) == raw {
+                Some(text)
+            } else {
+                crate::domain::metadata::popm_to_rating(raw)
+            }
+        }
+        (Some(text), None) => Some(text),
+        (None, Some(raw)) => crate::domain::metadata::popm_to_rating(raw),
+        (None, None) => None,
     }
-    None
 }
 
-/// Escribe o elimina (si `stars == 0`) el marco `POPM` con la escala de
-/// Windows Explorer para que «Clasificación» muestre las mismas estrellas.
-pub fn write_id3_rating(tag: &mut id3::Tag, stars: u8) {
+#[cfg(test)]
+mod rating_tests {
+    use super::{read_id3_rating, write_id3_rating};
+    use id3::frame::{Content, ExtendedText, Popularimeter};
+    use id3::{Frame, Tag, TagLike};
+
+    fn push_popm(tag: &mut Tag, rating: u8) {
+        tag.add_frame(Frame::with_content(
+            "POPM",
+            Content::Popularimeter(Popularimeter {
+                user: "Windows Media Player 9 Series".to_string(),
+                rating,
+                counter: 0,
+            }),
+        ));
+    }
+
+    #[test]
+    fn lee_media_estrella_escrita_y_redondea_popm() {
+        let mut tag = Tag::new();
+        write_id3_rating(&mut tag, 3.5);
+
+        assert_eq!(read_id3_rating(&tag), Some(3.5));
+        let popm = tag.frames().find_map(|f| match f.content() {
+            Content::Popularimeter(p) if f.id() == "POPM" => Some(p.rating),
+            _ => None,
+        });
+        assert_eq!(popm, Some(196));
+    }
+
+    #[test]
+    fn ignora_texto_de_media_estrella_obsoleto_si_popm_cambio() {
+        let mut tag = Tag::new();
+        write_id3_rating(&mut tag, 3.5);
+        // Otro programa cambia POPM a 3 estrellas (128) sin tocar TXXX.
+        tag.remove("POPM");
+        push_popm(&mut tag, 128);
+
+        assert_eq!(read_id3_rating(&tag), Some(3.0));
+    }
+
+    #[test]
+    fn acepta_texto_rating_sin_popm() {
+        let mut tag = Tag::new();
+        tag.add_frame(Frame::with_content(
+            "TXXX",
+            Content::ExtendedText(ExtendedText {
+                description: "RATING".to_string(),
+                value: "2.5".to_string(),
+            }),
+        ));
+
+        assert_eq!(read_id3_rating(&tag), Some(2.5));
+    }
+
+    #[test]
+    fn sobrescribir_estrella_entera_elimina_texto_de_media_estrella() {
+        let mut tag = Tag::new();
+        write_id3_rating(&mut tag, 4.5);
+        assert_eq!(read_id3_rating(&tag), Some(4.5));
+
+        write_id3_rating(&mut tag, 3.0);
+        assert_eq!(read_id3_rating(&tag), Some(3.0));
+        assert!(tag
+            .extended_texts()
+            .all(|t| !t.description.eq_ignore_ascii_case("RATING")));
+
+        write_id3_rating(&mut tag, 0.0);
+        assert_eq!(read_id3_rating(&tag), None);
+        assert!(tag.frames().all(|f| f.id() != "POPM"));
+    }
+}
+
+/// Escribe o elimina (si `stars <= 0`) la clasificación ID3. Las medias
+/// estrellas se guardan con precisión en `TXXX:RATING`; `POPM` conserva
+/// siempre la escala canónica de Windows Explorer redondeada a estrella entera.
+pub fn write_id3_rating(tag: &mut id3::Tag, stars: f32) {
     use id3::TagLike;
+    let existing_rating_texts: Vec<String> = tag
+        .extended_texts()
+        .filter(|t| t.description.trim().eq_ignore_ascii_case("RATING"))
+        .map(|t| t.description.clone())
+        .collect();
+    for description in existing_rating_texts {
+        tag.remove_extended_text(Some(&description), None);
+    }
     tag.remove("POPM");
-    let clamped = stars.min(5);
-    if clamped > 0 {
+
+    let Some(normalized) = crate::domain::metadata::normalize_rating(stars) else {
+        return;
+    };
+    let half_units = (normalized * 2.0).round() as u8;
+    if half_units % 2 != 0 {
+        if let Some(text) = crate::domain::metadata::format_rating_text(normalized) {
+            tag.add_frame(id3::frame::Frame::with_content(
+                "TXXX",
+                id3::frame::Content::ExtendedText(id3::frame::ExtendedText {
+                    description: "RATING".to_string(),
+                    value: text,
+                }),
+            ));
+        }
+    }
+
+    let popm_value = crate::domain::metadata::rating_to_popm(normalized);
+    if popm_value > 0 {
         tag.add_frame(id3::frame::Frame::with_content(
             "POPM",
             id3::frame::Content::Popularimeter(id3::frame::Popularimeter {
                 user: "Windows Media Player 9 Series".to_string(),
-                rating: crate::domain::metadata::stars_to_popm(clamped),
+                rating: popm_value,
                 counter: 0,
             }),
         ));

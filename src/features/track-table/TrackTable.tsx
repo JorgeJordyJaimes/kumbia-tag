@@ -14,6 +14,7 @@ import {
   ChevronsDownUp,
   ChevronsUpDown,
 } from "lucide-react";
+import { formatRatingValue } from "../../lib/rating";
 import { useLibraryStore, isTrackMatchingFilters } from "../../stores/useLibraryStore";
 import { usePlayerStore } from "../../stores/usePlayerStore";
 import { useLyricsCalibrationStore } from "../../stores/useLyricsCalibrationStore";
@@ -385,7 +386,8 @@ export const TrackTable: React.FC = () => {
         text = t.energy_level ? `${t.energy_level}` : "";
         extraWidth += 16;
       } else if (colKey === "rating") {
-        text = t.rating && t.rating > 0 ? `★ ${t.rating}` : "";
+        const ratingText = formatRatingValue(t.rating);
+        text = ratingText ? `★ ${ratingText}` : "";
         extraWidth += 16;
       } else if (colKey === "format") {
         text = t.format || "";

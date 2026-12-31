@@ -105,7 +105,7 @@ impl TagRepository for WmaAdapter {
         let mut bpm: Option<f32> = None;
         let mut initial_key: Option<String> = None;
         let mut energy_level: Option<u8> = None;
-        let mut rating: Option<u8> = None;
+        let mut rating: Option<f32> = None;
         let mut duration_secs: Option<f64> = None;
         let mut bitrate_kbps: Option<u32> = None;
         let mut has_cover = false;
@@ -309,15 +309,15 @@ impl TagRepository for WmaAdapter {
                                 rating = if value == 0 {
                                     None
                                 } else if value <= 12 {
-                                    Some(1)
+                                    Some(1.0)
                                 } else if value <= 37 {
-                                    Some(2)
+                                    Some(2.0)
                                 } else if value <= 62 {
-                                    Some(3)
+                                    Some(3.0)
                                 } else if value <= 87 {
-                                    Some(4)
+                                    Some(4.0)
                                 } else {
-                                    Some(5)
+                                    Some(5.0)
                                 };
                             }
                         }

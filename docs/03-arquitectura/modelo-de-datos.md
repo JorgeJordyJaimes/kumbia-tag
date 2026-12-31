@@ -39,7 +39,7 @@ export interface AudioMetadata {
   bpm?: number;
   initial_key?: string;         // Camelot ("8A") o notación musical ("Am")
   energy_level?: number;        // Nivel de energía 1..10 (Mixed In Key EnergyLevel)
-  rating?: number;              // Clasificación personal 1..5 estrellas (POPM / RATING)
+  rating?: number;              // Clasificación personal 0.5..5 en pasos de 0.5 (media estrella)
 
   // Metadatos técnicos
   file_size_bytes?: number;
@@ -79,7 +79,7 @@ export interface AudioMetadata {
 }
 ```
 
-`MetadataUpdate` comparte los campos editables y usa `Option<T>` en Rust: **un campo ausente no se modifica**; una cadena vacía o `false` sí limpia la etiqueta. En `rating`, un valor `0` elimina la clasificación (borra `POPM`/`RATING`) y `1`–`5` la fija.
+`MetadataUpdate` comparte los campos editables y usa `Option<T>` en Rust: **un campo ausente no se modifica**; una cadena vacía o `false` sí limpia la etiqueta. En `rating` (`Option<f32>`), un valor `0` elimina la clasificación (borra `POPM`/`TXXX:RATING`/`RATING`) y `0.5`–`5` la fija redondeando al medio más cercano (`normalize_rating`).
 
 ---
 
@@ -104,11 +104,11 @@ export interface AudioMetadata {
 | **BPM** | `f32` | `TBPM` | `BPM` | `tmpo` | `WM/BeatsPerMinute` |
 | **Tono** | `String` | `TKEY` / `TXXX:INITIALKEY` | `INITIALKEY` | `----:com.apple.iTunes:initialkey` | `WM/InitialKey` |
 | **Energía** | `u8` | `TXXX:EnergyLevel` | `ENERGYLEVEL` | `----:com.apple.iTunes:EnergyLevel` | `WM/ENERGYLEVEL` / `TXXX:EnergyLevel` |
-| **Calificación** | `u8` (1–5) | `POPM` (escala Windows: 1/64/128/196/255, usuario «Windows Media Player 9 Series») | `RATING` (lee `FMPS_RATING` como 0–1) | `----:com.apple.iTunes:RATING` | `WM/SharedUserRating` (lectura) |
+| **Calificación** | `f32` (0.5–5, pasos de 0.5) | `POPM` (escala Windows redondeada: 1/64/128/196/255, usuario «Windows Media Player 9 Series») + `TXXX:RATING` con la nota exacta cuando es media estrella (`0.5`, `1.5`, …) | `RATING` (`0.5`–`5`; lee `FMPS_RATING` como 0–1) | `----:com.apple.iTunes:RATING` (`0.5`–`5`) | `WM/SharedUserRating` (lectura, estrella entera) o ID3 embebido (escritura) |
 | **Letra** | `String` | `USLT` (texto/LRC) + `SYLT` (sincronía binaria) | `LYRICS` | `©lyr` | `WM/Lyrics` |
 | **Comentario** | `String` | `COMM` | `COMMENT` | `©cmt` | `Description` |
 
-> **Nota WMA:** el adaptador ASF/WMA tiene **soporte básico oficial**. Lee los campos generales y la carátula, pero al escribir usa un bloque ID3 embebido y solo cubre título, artista, álbum, artista del álbum, año, género, BPM, tono, comentario, letra, catálogo y carátula. No escribe los campos fonográficos avanzados ni los discos. `.asf` está aceptado en la allowlist y el inspector deshabilita la pestaña **Avanzadas** para estos formatos. La calificación se lee de `WM/SharedUserRating` o del ID3 embebido; en MP3/WAV/AIFF se escribe como `POPM` (Windows Explorer muestra las estrellas en **Clasificación** en MP3; en WAV/AIFF y FLAC/M4A KumbiaTag conserva y filtra la nota).
+> **Nota WMA:** el adaptador ASF/WMA tiene **soporte básico oficial**. Lee los campos generales y la carátula, pero al escribir usa un bloque ID3 embebido y solo cubre título, artista, álbum, artista del álbum, año, género, BPM, tono, comentario, letra, catálogo y carátula. No escribe los campos fonográficos avanzados ni los discos. `.asf` está aceptado en la allowlist y el inspector deshabilita la pestaña **Avanzadas** para estos formatos. La calificación se lee de `WM/SharedUserRating` (mapeado a estrella entera) o del ID3 embebido; al escribir se guarda en el ID3 embebido con la misma lógica que MP3/WAV/AIFF. En MP3, Windows Explorer muestra las estrellas en **Clasificación** y redondea las medias estrellas a la estrella entera; en WAV/AIFF, FLAC/M4A y WMA KumbiaTag conserva y filtra la nota exacta.
 
 ---
 

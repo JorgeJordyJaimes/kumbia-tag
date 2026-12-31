@@ -35,6 +35,7 @@ import { calculateEntityAffinity, getAffinityWeights, normalizeAffinityKey } fro
 import { buildAffinityMatches } from "./affinityPresentation";
 import { DominantCoverThumb } from "./DominantCoverThumb";
 import { AudioMetadata } from "../../types";
+import { formatRatingValue } from "../../lib/rating";
 import { LyricMatchesView } from "./LyricMatchesView";
 import { FormatBadge } from "../../components/FormatBadge";
 import { HoverMarqueeText } from "../../components/HoverMarqueeText";
@@ -2264,11 +2265,11 @@ export const ExplorerView: React.FC = () => {
                                       />
                                       {track.rating ? (
                                         <span
-                                          title={`Clasificación: ${track.rating} de 5 estrellas`}
+                                          title={`Clasificación: ${formatRatingValue(track.rating)} de 5 estrellas`}
                                           className="inline-flex shrink-0 items-center gap-0.5 rounded border border-amber-500/30 bg-amber-500/10 px-1 py-0.5 font-mono text-[9px] font-bold text-amber-600 dark:text-amber-300"
                                         >
                                           <Star className="h-2.5 w-2.5 fill-current" aria-hidden="true" />
-                                          {track.rating}
+                                          {formatRatingValue(track.rating)}
                                         </span>
                                       ) : null}
                                       {isReferenceTrack && (

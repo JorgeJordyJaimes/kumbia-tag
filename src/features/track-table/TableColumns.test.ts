@@ -66,6 +66,13 @@ describe("columna Estrellas", () => {
     expect(html.replace(/<[^>]*>/g, "")).toBe("4");
   });
 
+  it("muestra medias estrellas como 4.5", () => {
+    const html = renderToStaticMarkup(ratingCol!.renderCell(makeTrack(4.5), 0));
+
+    expect(html).toContain("Clasificación: 4.5 de 5 estrellas");
+    expect(html.replace(/<[^>]*>/g, "")).toBe("4.5");
+  });
+
   it("deja la celda vacía cuando la pista no tiene estrellas", () => {
     for (const rating of [undefined, 0]) {
       const html = renderToStaticMarkup(ratingCol!.renderCell(makeTrack(rating), 0));

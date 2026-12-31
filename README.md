@@ -113,17 +113,17 @@ Capturas reales de la interfaz (tema oscuro).
 - **Búsqueda y filtros combinables:** `Ctrl+F` busca en todas las columnas; el filtro multicriterio combina formatos de audio, pistas con/sin carátula y pistas con/sin letra.
 - **Selección ágil:** clic, `Ctrl+Clic`, `Shift+Clic`, `Ctrl+A`, deseleccionar con `Esc` e invertir selección, con contador visible.
 - **Edición individual y en lote:** el Inspector permite modificar una pista o varias a la vez. Los campos con valores distintos muestran `‹varios valores›`; si escribes un valor nuevo, se unifica en toda la selección, y guardar escribe los tags físicamente en los archivos.
-- **Campos estándar y DJ:** título, grupo/cantante, álbum, año, pista/total, sello, catálogo, BPM, tonalidad Camelot, energía 1–10, género multivalor, compositor, director musical, comentario, letra, carátula y clasificación 1–5★.
+- **Campos estándar y DJ:** título, grupo/cantante, álbum, año, pista/total, sello, catálogo, BPM, tonalidad Camelot, energía 1–10, género multivalor, compositor, director musical, comentario, letra, carátula y clasificación de 0.5 a 5★ en medias estrellas.
 - **Catalogación fonográfica Kumbia Sound:** pestaña **Avanzadas** con formato de soporte (`45`, `LP`, `EP`, `CASSETE`, `CD`), lado físico, voz líder, compositor real, crédito de soporte, compilación, varios artistas, disco split, reedición, mosaico, solo 45, incluido/extraído de LP, catálogos relacionados, grabación inédita y notas para el agente.
 - **Carátulas:** zona de carga con vista previa, guardado independiente de carátula, optimización/compresión y visor HD con zoom. Los formatos y límites de tamaño se validan en el backend.
 - **Letras:** editor de texto con contador de líneas, carga de `.txt`/`.lrc`, arrastrar y soltar archivos, y editor expandido a pantalla completa para redactar cómodo.
-- **Clasificación persistente:** bloque de 5 estrellas en el Inspector; al guardar se escribe en el tag (`POPM` en MP3/WAV/AIFF; `RATING` en FLAC/M4A). En MP3, Windows Explorer la muestra como **Clasificación**. En selección múltiple admite notas distintas o unificarlas.
+- **Clasificación persistente con medias estrellas:** bloque de 5 estrellas en el Inspector, cada una con mitad izquierda para media estrella y mitad derecha para estrella completa (0.5 a 5); al guardar se escribe en el tag (`TXXX:RATING` + `POPM` redondeado en MP3/WAV/AIFF/WMA; `RATING` en FLAC/M4A). En MP3, Windows Explorer la muestra como **Clasificación** redondeando las medias estrellas a la estrella entera. En selección múltiple admite notas distintas o unificarlas.
 
 ### 🧭 Explorador musical
 
 - **Navegación por entidad:** cantantes, grupos, álbumes, géneros, años, sellos, BPM, Camelot y energía, con búsqueda y orden por nombre, cantidad de temas o reproducciones.
 - **Filtros contextuales:** género, década, sello y calificación, combinables con conteos recalculados según las demás facetas activas.
-- **Calificación y favoritas:** filtra por `Favoritas (4★ o 5★)`, una nota exacta o `Sin clasificación`; cada pista clasificada muestra `★ N` junto al título.
+- **Calificación y favoritas:** filtra por `Favoritas (4★ o más)`, una nota exacta con medias estrellas (`4 estrellas y media`, `Media estrella`…) o `Sin clasificación`; cada pista clasificada muestra `★ N` (por ejemplo `★ 4.5`) junto al título.
 - **Contexto de la canción activa:** barra **Canción de referencia** con la pista que suena o la única seleccionada en el Editor. Permite saltar a su **Álbum**, **Grupo** o **Cantante**, y la tabla resalta la pista con la insignia `Referencia`.
 - **Discografías completas:** distingue producciones LP, 45, EP, casete y CD; agrupa ambos lados de un 45 y mantiene los álbumes completos aunque cada tema tenga un vocalista distinto acreditado en `album_artist`. Incluye tarjeta **Toda la discografía** y carrusel de producciones.
 - **Retratos y monogramas:** prioridad para la foto subida por el usuario, luego la imagen precargada del lote; si no hay fotografía, muestra un monograma de iniciales con color determinista y contraste alto en tema claro y oscuro, nunca un icono roto.
@@ -176,14 +176,14 @@ Capturas reales de la interfaz (tema oscuro).
 2. Selecciona una pista o varias con `Ctrl+Clic` / `Shift+Clic`. `Ctrl+A` selecciona todo lo visible y `Esc` limpia la selección.
 3. En el **Inspector** de la derecha modifica los campos. En selección múltiple, los campos con valores distintos muestran `‹varios valores›`; escribe el valor que quieras unificar o usa el botón de limpiar.
 4. Para portada, abre la zona de carátula; para letra, escribe/pega o carga un `.txt`/`.lrc`.
-5. Marca la **Clasificación** con 1–5 estrellas si quieres destacar favoritas.
+5. Marca la **Clasificación** con 0.5 a 5 estrellas si quieres destacar favoritas: clic en la mitad izquierda de una estrella para media estrella y en la mitad derecha para la estrella completa.
 6. Pulsa **Guardar etiquetas** o `Ctrl+S`. La escritura se hace en el archivo real y se muestra el progreso; en selección múltiple solo se aplican los campos modificados.
 
 ### 3. Explorar por grupo, cantante, álbum o género
 
 1. Cambia a la pestaña **Explorador**.
 2. En **Navegar Por** elige Cantantes, Grupos, Álbumes, Géneros, Años, Disqueras/Sellos, BPM, Camelot o Energía.
-3. Afina con **Género**, **Década**, **Sello** y **Calificación** (`Favoritas` = 4★ o 5★).
+3. Afina con **Género**, **Década**, **Sello** y **Calificación** (`Favoritas` = 4★ o más, o una nota exacta con medias estrellas).
 4. Selecciona una entidad en el directorio lateral. La cabecera muestra su imagen o monograma, sus reproducciones y producciones; abajo puedes reproducir toda la discografía o una producción.
 5. Si hay una canción sonando o seleccionada, la barra **Canción de referencia** te permite saltar a su Álbum, Grupo o Cantante y ver **Coincidencias** de letras.
 6. En las pestañas de la entidad explora **Discografía/Contenido**, **Afinidad Musical**, **Estadísticas** y **Versiones (Letras)**.
@@ -486,7 +486,7 @@ Los archivos de datos del usuario se guardan fuera del repositorio: el índice l
   - El instalador **no está firmado con un certificado de código comercial**; SmartScreen puede avisar en la primera instalación.
   - **OGG y Opus no están soportados** (se retiraron en v0.4.0).
   - **WMA/ASF** tiene soporte básico: campos generales y carátula; no escriben campos fonográficos avanzados ni discos.
-  - La **clasificación por estrellas** se guarda en el tag, pero Windows Explorer muestra estrellas nativas únicamente en MP3 (en FLAC/M4A/WAV la nota se conserva y filtra dentro de KumbiaTag).
+  - La **clasificación por estrellas** admite medias estrellas en KumbiaTag y se guarda exacta en el tag; Windows Explorer muestra estrellas nativas únicamente en MP3 y redondea las medias estrellas a la estrella entera (en FLAC/M4A/WAV la nota exacta se conserva y filtra dentro de KumbiaTag).
   - La ventana de calibración en segundo plano mantiene la sesión en memoria mientras está abierta; cerrar sin guardar descarta el borrador.
   - La búsqueda en LRCLIB es opcional, manual y puede no encontrar música independiente poco indexada.
   - La herramienta `tools/lyrics-companion` (transcripción automática con Whisper) fue **descartada** tras el piloto por requerir casi la misma corrección que escribir la letra; su código queda como referencia histórica y no forma parte del flujo de la app.
@@ -499,7 +499,7 @@ Los archivos de datos del usuario se guardan fuera del repositorio: el índice l
 Sí puede mostrar una advertencia porque el instalador no está firmado comercialmente. Es un proyecto personal sin certificado de firma de código; pulsa **Más información → Ejecutar de todas formas**.
 
 **¿Por qué no aparecen mis estrellas en la Clasificación de Windows Explorer?**
-Windows Explorer muestra de forma nativa la propiedad «Clasificación» en MP3 (KumbiaTag escribe `POPM` con la escala de Windows). En FLAC, M4A y WAV la calificación se guarda en sus tags (`RATING` / `POPM`) y se ve y filtra dentro de KumbiaTag, aunque el shell de Windows no pinte estrellas para esos formatos. Si un archivo ya tenía clasificación de otra app y no aparece, recarga la carpeta o reescanea la biblioteca.
+Windows Explorer muestra de forma nativa la propiedad «Clasificación» en MP3, pero solo con estrellas enteras: si en KumbiaTag marcaste una media estrella (por ejemplo `3.5`), el Explorador redondea y muestra 4. KumbiaTag conserva la nota exacta en `TXXX:RATING` (ID3) o `RATING` (FLAC/M4A) y la mantiene al recargar. En FLAC, M4A, WAV y WMA la calificación se guarda en sus tags y se ve y filtra dentro de KumbiaTag, aunque el shell de Windows no pinte estrellas para esos formatos. Si un archivo ya tenía clasificación de otra app y no aparece, recarga la carpeta o reescanea la biblioteca.
 
 **¿Puedo abrir `.ogg` u `.opus`?**
 No. Fueron retirados del escaneo y de la lista de extensiones aceptadas. Convierte esos archivos a MP3, FLAC o M4A si quieres catalogarlos.

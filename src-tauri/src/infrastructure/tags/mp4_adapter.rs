@@ -275,10 +275,9 @@ impl TagRepository for Mp4Adapter {
         }
         if let Some(stars) = update.rating {
             let ident = FreeformIdent::new_static("com.apple.iTunes", "RATING");
-            if stars == 0 {
-                tag.remove_data_of(&ident);
-            } else {
-                tag.set_data(ident, Data::Utf8(stars.min(5).to_string()));
+            match crate::domain::metadata::format_rating_text(stars) {
+                Some(text) => tag.set_data(ident, Data::Utf8(text)),
+                None => tag.remove_data_of(&ident),
             }
         }
         if let Some(ref cover_b64) = update.cover_bytes_base64 {

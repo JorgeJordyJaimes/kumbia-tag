@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { normalizeRating } from "../lib/rating";
 import {
   AudioMetadata,
   AudioFormatFilter,
@@ -357,9 +358,10 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
               : update.energy_level ?? track.energy_level,
           rating:
             update.rating !== undefined
-              ? update.rating > 0
-                ? Math.max(1, Math.min(5, Math.round(update.rating)))
-                : undefined
+              ? (() => {
+                  const normalized = normalizeRating(update.rating);
+                  return normalized > 0 ? normalized : undefined;
+                })()
               : track.rating,
           lyrics: update.lyrics !== undefined ? update.lyrics : track.lyrics,
           has_lyrics:

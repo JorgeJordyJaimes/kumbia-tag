@@ -135,24 +135,41 @@ describe("facets", () => {
     ).toBe(true);
   });
 
-  it("filtra por estrellas, favoritas (4★+) y sin clasificación", () => {
+  it("filtra por estrellas, medias estrellas, favoritas (4★+) y sin clasificación", () => {
     expect(ratingFilterValues(5)).toEqual(["5", "favorites"]);
+    expect(ratingFilterValues(4.5)).toEqual(["4.5", "favorites"]);
     expect(ratingFilterValues(4)).toEqual(["4", "favorites"]);
+    expect(ratingFilterValues(3.5)).toEqual(["3.5"]);
     expect(ratingFilterValues(3)).toEqual(["3"]);
+    expect(ratingFilterValues(2.5)).toEqual(["2.5"]);
+    expect(ratingFilterValues(1.5)).toEqual(["1.5"]);
+    expect(ratingFilterValues(0.5)).toEqual(["0.5"]);
     expect(ratingFilterValues(undefined)).toEqual(["unrated"]);
     expect(ratingFilterValues(0)).toEqual(["unrated"]);
 
     const tracks = [
       track({ path: "C:/5.mp3", rating: 5, genre: "Cumbia" }),
+      track({ path: "C:/4.5.mp3", rating: 4.5, genre: "Cumbia" }),
       track({ path: "C:/4.mp3", rating: 4, genre: "Cumbia" }),
       track({ path: "C:/3.mp3", rating: 3, genre: "Chicha" }),
+      track({ path: "C:/0.5.mp3", rating: 0.5, genre: "Chicha" }),
       track({ path: "C:/0.mp3", genre: "Chicha" }),
     ];
     expect(
       tracks.filter((t) =>
         matchesFacetFilters(t, { ...filters, rating: "favorites" })
       )
-    ).toHaveLength(2);
+    ).toHaveLength(3);
+    expect(
+      tracks.filter((t) =>
+        matchesFacetFilters(t, { ...filters, rating: "4.5" })
+      )
+    ).toHaveLength(1);
+    expect(
+      tracks.filter((t) =>
+        matchesFacetFilters(t, { ...filters, rating: "0.5" })
+      )
+    ).toHaveLength(1);
     expect(
       tracks.filter((t) =>
         matchesFacetFilters(t, { ...filters, rating: "3" })
@@ -166,9 +183,11 @@ describe("facets", () => {
     expect(
       buildFacetCounts(tracks, { ...filters, rating: FACET_ALL }, "rating")
     ).toEqual([
-      { name: "favorites", count: 2 },
+      { name: "favorites", count: 3 },
+      { name: "0.5", count: 1 },
       { name: "3", count: 1 },
       { name: "4", count: 1 },
+      { name: "4.5", count: 1 },
       { name: "5", count: 1 },
       { name: "unrated", count: 1 },
     ]);

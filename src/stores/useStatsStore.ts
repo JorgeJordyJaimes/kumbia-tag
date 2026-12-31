@@ -159,7 +159,7 @@ export const useStatsStore = create<StatsState>()(
 
       setTrackRating: (filePath: string, rating: number) => {
         if (!filePath) return;
-        const safeRating = Math.max(0, Math.min(5, Math.round(rating)));
+        const safeRating = Math.max(0, Math.min(5, Math.round(rating * 2) / 2));
 
         set((state) => {
           const prev = state.trackStats[filePath] || {

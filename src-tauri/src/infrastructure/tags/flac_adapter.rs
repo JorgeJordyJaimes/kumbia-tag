@@ -311,8 +311,8 @@ impl TagRepository for FlacAdapter {
             if let Some(stars) = update.rating {
                 vorbis.remove("RATING");
                 vorbis.remove("FMPS_RATING");
-                if stars > 0 {
-                    vorbis.set("RATING", vec![stars.min(5).to_string()]);
+                if let Some(text) = crate::domain::metadata::format_rating_text(stars) {
+                    vorbis.set("RATING", vec![text]);
                 }
             }
             if let Some(ref l) = update.lyrics {
