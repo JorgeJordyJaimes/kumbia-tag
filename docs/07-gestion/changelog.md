@@ -12,6 +12,10 @@
 
 ## [Unreleased]
 
+### 🖼️ Corrección de Recorte en los Recuadros de Producciones del Explorador
+
+- **Carrusel de producciones (`ExplorerView.tsx`):** el contenedor horizontal con `overflow-x-auto` no reservaba espacio interior para el escalado de las tarjetas (`hover:scale-[1.01]` y seleccionada `scale-[1.02]` + `ring-2`), por lo que el borde superior quedaba recortado bajo «Producciones Discográficas» y los bordes laterales/derecho se perdían en las esquinas. La fila añade ahora padding interior (`pt-2 px-1.5` en laptop, `pt-2 px-2` en monitor, conservando el `pb` existente) compensado con márgenes negativos equivalentes (`-mt-2 -mx-1.5/2`): el área de recorte del scrollport cubre la expansión de la tarjeta sin alterar la alineación de las tarjetas normales ni la altura total del bloque. El efecto de ampliación se conserva intacto. Verificado en 1024×720 y 1360×850, densidades laptop y monitor, temas claro/oscuro, con tarjetas en esquina izquierda y derecha seleccionadas y en hover.
+
 ### 📊 Estadísticas Ampliadas de Imágenes y Letras en la Cabecera
 
 - **Modal de estadísticas ampliadas (`LibraryMetadataStatsModal.tsx`, `LibraryMetadataSummary.tsx`):** los indicadores `X con letra` e `Y con imagen` conservan su tarjeta rápida al pasar el cursor o enfocar, y ahora al hacer clic abren un modal con scroll (`createPortal`, cierre con Escape/fondo/botón) con resumen en tarjetas, barras de progreso y secciones separadas. Las tarjetas y listas usan contraste explícito en modo claro y oscuro.
