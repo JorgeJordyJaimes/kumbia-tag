@@ -4,7 +4,11 @@ import {
   FACET_ALL,
   buildFacetCounts,
   decadeOf,
+  formatYearRangeLabel,
+  getYearBounds,
+  isUsableYear,
   matchesFacetFilters,
+  matchesYearRange,
   ratingFilterValues,
   withActiveFacet,
 } from "./facets";
@@ -201,5 +205,153 @@ describe("facets", () => {
     expect(withActiveFacet([{ name: "1970s", count: 2 }], FACET_ALL)).toEqual([
       { name: "1970s", count: 2 },
     ]);
+  });
+
+  it("filtra por año exacto, intervalo, límites abiertos y excluye pistas sin año cuando hay filtro", () => {
+    const y1968 = track({ year: 1968 });
+    const y1972 = track({ year: 1972 });
+    const y1974 = track({ year: 1974 });
+    const y1975 = track({ year: 1975 });
+    const noYear = track({ year: undefined });
+    const all = [y1968, y1972, y1974, y1975, noYear];
+
+    expect(isUsableYear(1972)).toBe(true);
+    expect(isUsableYear(0)).toBe(false);
+    expect(isUsableYear(Number.NaN)).toBe(false);
+    expect(isUsableYear(999)).toBe(false);
+    expect(isUsableYear(undefined)).toBe(false);
+
+    expect(getYearBounds(all)).toEqual({ min: 1968, max: 1975 });
+    expect(getYearBounds([noYear])).toBeNull();
+
+    // Sin filtro: todas, incluidas las pistas sin año.
+    expect(all.filter((t) => matchesFacetFilters(t, filters))).toHaveLength(5);
+    expect(matchesYearRange(undefined, null, null)).toBe(true);
+
+    // Intervalo 1968–1974
+    const inRange = { ...filters, yearMin: 1968, yearMax: 1974 };
+    expect(all.filter((t) => matchesFacetFilters(t, inRange))).toEqual([
+      y1968,
+      y1972,
+      y1974,
+    ]);
+    expect(matchesFacetFilters(noYear, inRange)).toBe(false);
+
+    // Año concreto 1972
+    const exact = { ...filters, yearMin: 1972, yearMax: 1972 };
+    expect(all.filter((t) => matchesFacetFilters(t, exact))).toEqual([y1972]);
+
+    // Límites abiertos
+    expect(
+      all.filter((t) => matchesFacetFilters(t, { ...filters, yearMin: 1974 }))
+    ).toEqual([y1974, y1975]);
+    expect(
+      all.filter((t) =>
+        matchesFacetFilters(t, {
+          genre: FACET_ALL,
+          decade: FACET_ALL,
+          publisher: FACET_ALL,
+          rating: FACET_ALL,
+          yearMax: 1972,
+        })
+      )
+    ).toEqual([y1968, y1972]);
+
+    expect(formatYearRangeLabel(1972, 1972)).toBe("Año 1972");
+    expect(formatYearRangeLabel(1968, 1974)).toBe("1968–1974");
+    expect(formatYearRangeLabel(null, null, { min: 1968, max: 2024 })).toBe(
+      "Todos los años (1968–2024)"
+    );
+    expect(formatYearRangeLabel(null, 1974, { min: 1968, max: 2024 })).toBe(
+      "1968–1974"
+    );
+    expect(formatYearRangeLabel(1980, null, { min: 1968, max: 2024 })).toBe(
+      "1980–2024"
+    );
+  });
+
+  it("combina año con grupo y álbum y calcula opciones dinámicas según el universo activo", () => {
+    const tracks = [
+      track({
+        path: "C:/a.mp3",
+        artist: "Grupo A",
+        album: "Álbum X",
+        genre: "Cumbia",
+        year: 1972,
+      }),
+      track({
+        path: "C:/b.mp3",
+        artist: "Grupo A",
+        album: "Álbum Y",
+        genre: "Chicha",
+        year: 1980,
+      }),
+      track({
+        path: "C:/c.mp3",
+        artist: "Grupo B",
+        album: "Álbum Z",
+        genre: "Cumbia",
+        year: 1972,
+      }),
+      track({
+        path: "C:/d.mp3",
+        artist: "Grupo A; Grupo C",
+        album: "Álbum X",
+        genre: "Chicha",
+        year: 1972,
+      }),
+    ];
+
+    const only1972 = { ...filters, yearMin: 1972, yearMax: 1972 };
+    expect(buildFacetCounts(tracks, only1972, "group")).toEqual([
+      { name: "Grupo A", count: 2 },
+      { name: "Grupo B", count: 1 },
+      { name: "Grupo C", count: 1 },
+    ]);
+    expect(buildFacetCounts(tracks, only1972, "album")).toEqual([
+      { name: "Álbum X", count: 2 },
+      { name: "Álbum Z", count: 1 },
+    ]);
+    expect(buildFacetCounts(tracks, only1972, "genre")).toEqual([
+      { name: "Cumbia", count: 2 },
+      { name: "Chicha", count: 1 },
+    ]);
+
+    // Al elegir Grupo A, los álbumes/géneros posteriores solo muestran lo suyo
+    const only1972GroupA = { ...only1972, group: "Grupo A" };
+    expect(buildFacetCounts(tracks, only1972GroupA, "album")).toEqual([
+      { name: "Álbum X", count: 2 },
+    ]);
+    expect(buildFacetCounts(tracks, only1972GroupA, "genre")).toEqual([
+      { name: "Chicha", count: 1 },
+      { name: "Cumbia", count: 1 },
+    ]);
+    expect(
+      tracks.filter((t) => matchesFacetFilters(t, only1972GroupA))
+    ).toHaveLength(2);
+
+    // Elegir un álbum restringe los grupos disponibles
+    const only1972AlbumX = { ...only1972, album: "Álbum X" };
+    expect(buildFacetCounts(tracks, only1972AlbumX, "group")).toEqual([
+      { name: "Grupo A", count: 2 },
+      { name: "Grupo C", count: 1 },
+    ]);
+    expect(
+      tracks.filter((t) => matchesFacetFilters(t, only1972AlbumX))
+    ).toHaveLength(2);
+
+    // El filtro de grupo respeta valores múltiples separados por `;`
+    expect(
+      matchesFacetFilters(tracks[3], { ...filters, group: "Grupo C" })
+    ).toBe(true);
+    expect(
+      matchesFacetFilters(tracks[3], { ...filters, group: "Grupo B" })
+    ).toBe(false);
+    expect(
+      matchesFacetFilters(tracks[0], { ...filters, album: "Álbum X" })
+    ).toBe(true);
+    expect(
+      matchesFacetFilters(tracks[1], { ...filters, album: "Álbum X" })
+    ).toBe(false);
   });
 });

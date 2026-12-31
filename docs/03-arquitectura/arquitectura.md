@@ -114,7 +114,7 @@ src/
 │   ├── Modal.tsx, Input.tsx, Button.tsx, FormatBadge.tsx
 │   └── SpectrumVisualizer.tsx, PerfDebugPanel.tsx
 ├── features/                # Módulos por dominio funcional
-│   ├── explorer/            # ExplorerView, grouping, facets, libraryStats, entityAffinity, affinityPresentation, DominantCoverThumb, sessionState, CoverArtImage, ArtistPortrait, ImagePreviewModal, ArtistAvatar, EntityMonogram, entityMonogramUtils, lyricsReference, trackContext, lyricMatching, useLyricReferenceMatches, LyricMatchesView
+│   ├── explorer/            # ExplorerView, grouping, facets, YearRangeFilter, libraryStats, entityAffinity, affinityPresentation, DominantCoverThumb, sessionState, CoverArtImage, ArtistPortrait, ImagePreviewModal, ArtistAvatar, EntityMonogram, entityMonogramUtils, lyricsReference, trackContext, lyricMatching, useLyricReferenceMatches, LyricMatchesView
 │   ├── track-table/         # TrackTable, grouping, navigationAnchor, TableColumns, FolderQuickScrubber, FolderRatingSummary
 │   ├── inspector/           # MetadataEditor, fieldUtils, CoverArtDropzone, ExpandedTextModal
 │   ├── player/              # PlayerView, KaraokeStage (solo reproducción), karaokeUtils, stanzaUtils, noteAnimation, KaraokeNote, LyricWipeText, KaraokeAuroraBackground

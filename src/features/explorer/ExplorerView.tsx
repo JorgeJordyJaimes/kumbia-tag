@@ -73,10 +73,13 @@ import {
   RATING_FILTER_LABELS,
   RATING_FILTER_ORDER,
   buildFacetCounts,
+  formatYearRangeLabel,
+  getYearBounds,
   matchesFacetFilters,
   withActiveFacet,
   type FacetFilters,
 } from "./facets";
+import { YearRangeFilter } from "./YearRangeFilter";
 import { formatMultiValue } from "../../lib/multiValue";
 import { isSamePath } from "../../lib/pathMatch";
 import { genreRoleOfGroup, tracksWithGenre } from "./genreHierarchy";
@@ -247,8 +250,20 @@ export const ExplorerView: React.FC = () => {
   const [groupBy, setGroupByState] = useState<GroupByField>(
     explorerTarget?.field ?? explorerSession.groupBy
   );
+  const [selectedYearMin, setSelectedYearMinState] = useState<number | null>(
+    explorerTarget ? null : explorerSession.secondaryYearMin
+  );
+  const [selectedYearMax, setSelectedYearMaxState] = useState<number | null>(
+    explorerTarget ? null : explorerSession.secondaryYearMax
+  );
   const [selectedSecondaryGenre, setSelectedSecondaryGenreState] = useState<string>(
     explorerTarget ? FACET_ALL : explorerSession.secondaryGenre
+  );
+  const [selectedSecondaryGroup, setSelectedSecondaryGroupState] = useState<string>(
+    explorerTarget ? FACET_ALL : explorerSession.secondaryGroup
+  );
+  const [selectedSecondaryAlbum, setSelectedSecondaryAlbumState] = useState<string>(
+    explorerTarget ? FACET_ALL : explorerSession.secondaryAlbum
   );
   const [selectedDecade, setSelectedDecadeState] = useState<string>(
     explorerTarget ? FACET_ALL : explorerSession.secondaryDecade
@@ -259,6 +274,8 @@ export const ExplorerView: React.FC = () => {
   const [selectedRatingFilter, setSelectedRatingFilterState] = useState<string>(
     explorerTarget ? FACET_ALL : explorerSession.secondaryRating
   );
+  /** Permite ver toda la discografía del grupo ignorando solo el filtro de año. */
+  const [showAllGroupProductions, setShowAllGroupProductions] = useState(false);
   const [artistSearchQuery, setArtistSearchQuery] = useState("");
   const [selectedArtistKey, setSelectedArtistKeyState] = useState<string | null>(
     explorerTarget?.value ?? explorerSession.selectedArtistKey
@@ -329,9 +346,28 @@ export const ExplorerView: React.FC = () => {
     setGroupByState(val);
   };
 
+  const setSelectedYearRange = (min: number | null, max: number | null) => {
+    explorerSession.secondaryYearMin = min;
+    explorerSession.secondaryYearMax = max;
+    setSelectedYearMinState(min);
+    setSelectedYearMaxState(max);
+    setSelectedArtistKey(null);
+    setSelectedReleaseId(null);
+  };
+
   const setSelectedSecondaryGenre = (val: string) => {
     explorerSession.secondaryGenre = val;
     setSelectedSecondaryGenreState(val);
+  };
+
+  const setSelectedSecondaryGroup = (val: string) => {
+    explorerSession.secondaryGroup = val;
+    setSelectedSecondaryGroupState(val);
+  };
+
+  const setSelectedSecondaryAlbum = (val: string) => {
+    explorerSession.secondaryAlbum = val;
+    setSelectedSecondaryAlbumState(val);
   };
 
   const setSelectedDecade = (val: string) => {
@@ -360,12 +396,16 @@ export const ExplorerView: React.FC = () => {
   };
 
   const clearFacetFilters = () => {
+    setSelectedYearRange(null, null);
     setSelectedSecondaryGenre(FACET_ALL);
+    setSelectedSecondaryGroup(FACET_ALL);
+    setSelectedSecondaryAlbum(FACET_ALL);
     setSelectedDecade(FACET_ALL);
     setSelectedPublisher(FACET_ALL);
     setSelectedRatingFilter(FACET_ALL);
     setSelectedArtistKey(null);
     setSelectedReleaseId(null);
+    setShowAllGroupProductions(false);
   };
 
   const setActiveArtistTab = (val: "disco" | "similares" | "metricas" | "versiones") => {
@@ -397,7 +437,11 @@ export const ExplorerView: React.FC = () => {
       explorerSession.groupBy = field;
       explorerSession.selectedArtistKey = value;
       explorerSession.selectedReleaseId = null;
+      explorerSession.secondaryYearMin = null;
+      explorerSession.secondaryYearMax = null;
       explorerSession.secondaryGenre = FACET_ALL;
+      explorerSession.secondaryGroup = FACET_ALL;
+      explorerSession.secondaryAlbum = FACET_ALL;
       explorerSession.secondaryDecade = FACET_ALL;
       explorerSession.secondaryPublisher = FACET_ALL;
       explorerSession.secondaryRating = FACET_ALL;
@@ -406,10 +450,15 @@ export const ExplorerView: React.FC = () => {
       setGroupByState(field);
       setSelectedArtistKeyState(value);
       setSelectedReleaseIdState(null);
+      setSelectedYearMinState(null);
+      setSelectedYearMaxState(null);
       setSelectedSecondaryGenreState(FACET_ALL);
+      setSelectedSecondaryGroupState(FACET_ALL);
+      setSelectedSecondaryAlbumState(FACET_ALL);
       setSelectedDecadeState(FACET_ALL);
       setSelectedPublisherState(FACET_ALL);
       setSelectedRatingFilterState(FACET_ALL);
+      setShowAllGroupProductions(false);
       setActiveArtistTabState("disco");
       setArtistSearchQuery("");
       setShowLeftSidebar(true);
@@ -442,15 +491,31 @@ export const ExplorerView: React.FC = () => {
   }>({ visible: false, x: 0, y: 0, track: null });
 
   // 1. Facetas contextuales: cada lista muestra cuántas pistas quedarían
-  //    al combinarla con las otras facetas activas.
+  //    al combinarla con las otras facetas activas (incluido el año/intervalo).
+  const yearBounds = useMemo(() => getYearBounds(explorerTracks), [explorerTracks]);
+  const hasActiveYearFilter = selectedYearMin !== null || selectedYearMax !== null;
+
   const facetFilters = useMemo<FacetFilters>(
     () => ({
+      yearMin: selectedYearMin,
+      yearMax: selectedYearMax,
       genre: selectedSecondaryGenre,
+      group: selectedSecondaryGroup,
+      album: selectedSecondaryAlbum,
       decade: selectedDecade,
       publisher: selectedPublisher,
       rating: selectedRatingFilter,
     }),
-    [selectedSecondaryGenre, selectedDecade, selectedPublisher, selectedRatingFilter]
+    [
+      selectedYearMin,
+      selectedYearMax,
+      selectedSecondaryGenre,
+      selectedSecondaryGroup,
+      selectedSecondaryAlbum,
+      selectedDecade,
+      selectedPublisher,
+      selectedRatingFilter,
+    ]
   );
 
   const availableGenres = useMemo(
@@ -460,6 +525,24 @@ export const ExplorerView: React.FC = () => {
         selectedSecondaryGenre
       ),
     [explorerTracks, facetFilters, selectedSecondaryGenre]
+  );
+
+  const availableGroups = useMemo(
+    () =>
+      withActiveFacet(
+        buildFacetCounts(explorerTracks, facetFilters, "group"),
+        selectedSecondaryGroup
+      ),
+    [explorerTracks, facetFilters, selectedSecondaryGroup]
+  );
+
+  const availableAlbums = useMemo(
+    () =>
+      withActiveFacet(
+        buildFacetCounts(explorerTracks, facetFilters, "album"),
+        selectedSecondaryAlbum
+      ),
+    [explorerTracks, facetFilters, selectedSecondaryAlbum]
   );
 
   const availableDecades = useMemo(
@@ -491,7 +574,10 @@ export const ExplorerView: React.FC = () => {
   }, [explorerTracks, facetFilters, selectedRatingFilter]);
 
   const hasActiveFacetFilters =
+    hasActiveYearFilter ||
     selectedSecondaryGenre !== FACET_ALL ||
+    selectedSecondaryGroup !== FACET_ALL ||
+    selectedSecondaryAlbum !== FACET_ALL ||
     selectedDecade !== FACET_ALL ||
     selectedPublisher !== FACET_ALL ||
     selectedRatingFilter !== FACET_ALL;
@@ -500,6 +586,22 @@ export const ExplorerView: React.FC = () => {
   const filteredTracks = useMemo(
     () => explorerTracks.filter((track) => matchesFacetFilters(track, facetFilters)),
     [explorerTracks, facetFilters]
+  );
+
+  // Pistas que cumplen el resto de facetas pero ignoran solo el año/intervalo:
+  // alimenta el switch «Mostrar también las demás producciones del grupo».
+  const tracksIgnoringYear = useMemo(
+    () =>
+      !hasActiveYearFilter
+        ? filteredTracks
+        : explorerTracks.filter((track) =>
+            matchesFacetFilters(track, {
+              ...facetFilters,
+              yearMin: null,
+              yearMax: null,
+            })
+          ),
+    [hasActiveYearFilter, filteredTracks, explorerTracks, facetFilters]
   );
 
   // 3. Agrupar pistas según el Criterio Principal.
@@ -685,7 +787,7 @@ export const ExplorerView: React.FC = () => {
   }, [allTracksByKey]);
 
   // Active entity selection (mantiene la clave seleccionada si sigue existiendo)
-  const activeEntity = useMemo(() => {
+  const activeEntityBase = useMemo(() => {
     if (selectedArtistKey === ALL_GENRE_TRACKS_KEY && genreCollection) {
       return genreCollection;
     }
@@ -704,6 +806,61 @@ export const ExplorerView: React.FC = () => {
       isGenreCollection: false as const,
     };
   }, [sortedEntityGroups, selectedArtistKey, groupBy, allTracksByKey, genreCollection]);
+
+  const canShowAllGroupProductions = Boolean(
+    hasActiveYearFilter &&
+      (groupBy === "artist" || groupBy === "album_artist") &&
+      activeEntityBase &&
+      !activeEntityBase.isGenreCollection
+  );
+
+  // Al cambiar de grupo, de dimensión principal o de intervalo de años, el
+  // switch vuelve a su estado por defecto (solo producciones del intervalo).
+  useEffect(() => {
+    setShowAllGroupProductions(false);
+  }, [activeEntityBase?.key, groupBy, selectedYearMin, selectedYearMax]);
+
+  // La entidad activa usa sus pistas filtradas por año/intervalo por defecto.
+  // Con el switch activado se muestran también las demás producciones del
+  // grupo (se ignora únicamente el filtro de año; los demás filtros siguen).
+  const activeEntity = useMemo(() => {
+    if (!activeEntityBase) return null;
+    if (!showAllGroupProductions || !canShowAllGroupProductions) {
+      return activeEntityBase;
+    }
+    const key = activeEntityBase.key;
+    const matchesGroupKey = (track: AudioMetadata) => {
+      const values = getTrackGroupValues(track, groupBy);
+      if (key === "(Sin especificar)") return values.length === 0;
+      return values.includes(key);
+    };
+    const tracks = tracksIgnoringYear.filter(matchesGroupKey);
+    if (tracks.length === 0) return activeEntityBase;
+    const totalPlays = tracks.reduce(
+      (acc, t) => acc + (trackStats[t.path]?.playCount || 0),
+      0
+    );
+    return {
+      ...activeEntityBase,
+      tracks,
+      count: tracks.length,
+      totalPlays,
+    };
+  }, [
+    activeEntityBase,
+    showAllGroupProductions,
+    canShowAllGroupProductions,
+    tracksIgnoringYear,
+    groupBy,
+    trackStats,
+  ]);
+
+  const activeYearRangeLabel = hasActiveYearFilter
+    ? formatYearRangeLabel(selectedYearMin, selectedYearMax, yearBounds)
+    : "";
+  const showingFilteredPeriod =
+    hasActiveYearFilter &&
+    !(showAllGroupProductions && canShowAllGroupProductions);
 
   // Foto o pista representativa con carátula del artista activo
   const artistPhotoTrack = useMemo(() => {
@@ -1002,13 +1159,15 @@ export const ExplorerView: React.FC = () => {
     return {
       id: "ALL",
       isSingle: false,
-      displayTitle: "Toda la discografía",
+      displayTitle: showingFilteredPeriod && activeYearRangeLabel
+        ? activeYearRangeLabel
+        : "Toda la discografía",
       badgeText: `${activeEntity.count} temas`,
       tracks: activeEntity.tracks,
       totalPlays: activeEntity.totalPlays,
       repTrack: artistPhotoTrack || activeEntity.tracks[0],
     };
-  }, [activeEntity, artistPhotoTrack]);
+  }, [activeEntity, artistPhotoTrack, showingFilteredPeriod, activeYearRangeLabel]);
 
   // Carrusel de producciones virtualizado: solo se montan las tarjetas
   // visibles más un margen de seguridad. Con artistas de 50+ discos evita
@@ -1284,8 +1443,16 @@ export const ExplorerView: React.FC = () => {
       {showLeftSidebar && (
         <aside className={`${isLaptop ? "w-60 md:w-68" : "w-72 md:w-80"} flex-shrink-0 border-r border-slate-200 dark:border-white/[0.08] bg-slate-50 dark:bg-gradient-to-b dark:bg-[#06090d] dark:from-[#080c10] dark:to-[#050505] flex flex-col transition-all duration-300 animate-fade-in z-20`}>
           
-          {/* Menú Desplegable "Navegar Por" y Filtro Secundario de Género Disponible */}
-          <div className="p-2.5 border-b border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#090d12] space-y-2">
+          {/* Filtro inicial de año/intervalo + "Navegar Por" + filtros complementarios */}
+          <div className="p-2.5 border-b border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#090d12] space-y-2 max-h-[58vh] overflow-y-auto [&::-webkit-scrollbar]:w-1">
+            <YearRangeFilter
+              bounds={yearBounds}
+              yearMin={selectedYearMin}
+              yearMax={selectedYearMax}
+              onChange={setSelectedYearRange}
+              onClear={() => setSelectedYearRange(null, null)}
+            />
+
             <div>
               <label className="text-[10px] font-mono text-emerald-400 font-bold mb-1 flex items-center justify-between uppercase tracking-wider">
                 <span className="flex items-center gap-1">
@@ -1297,9 +1464,11 @@ export const ExplorerView: React.FC = () => {
               <div className="relative">
                 <select
                   value={groupBy}
+                  title="Primer criterio de exploración después del filtro de año: elige grupos, álbumes, géneros u otra dimensión"
                   onChange={(e) => {
                     setGroupBy(e.target.value as GroupByField);
-                    clearFacetFilters();
+                    setSelectedArtistKey(null);
+                    setSelectedReleaseId(null);
                   }}
                   className="w-full bg-white dark:bg-[#0c1015] border border-slate-300 dark:border-white/[0.12] hover:border-slate-400 dark:hover:border-white/25 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 dark:text-white font-medium focus:outline-none focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400/40 transition shadow-inner cursor-pointer"
                 >
@@ -1351,6 +1520,52 @@ export const ExplorerView: React.FC = () => {
                   {availableGenres.map((g) => (
                     <option key={g.name} value={g.name}>
                       {g.name} ({g.count})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[9px] font-mono text-slate-500 dark:text-slate-400 mb-0.5 uppercase tracking-wider">
+                  Grupo
+                </label>
+                <select
+                  value={selectedSecondaryGroup}
+                  title={selectedSecondaryGroup !== FACET_ALL ? selectedSecondaryGroup : undefined}
+                  onChange={(e) => {
+                    setSelectedSecondaryGroup(e.target.value);
+                    setSelectedArtistKey(null);
+                    setSelectedReleaseId(null);
+                  }}
+                  className="w-full bg-white dark:bg-[#0c1015] border border-slate-300 dark:border-white/[0.12] hover:border-slate-400 dark:hover:border-white/25 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 dark:text-slate-200 font-medium focus:outline-none focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400/40 transition shadow-inner cursor-pointer"
+                >
+                  <option value={FACET_ALL}>Todos los grupos ({availableGroups.length})</option>
+                  {availableGroups.map((g) => (
+                    <option key={g.name} value={g.name}>
+                      {g.name} ({g.count})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[9px] font-mono text-slate-500 dark:text-slate-400 mb-0.5 uppercase tracking-wider">
+                  Álbum
+                </label>
+                <select
+                  value={selectedSecondaryAlbum}
+                  title={selectedSecondaryAlbum !== FACET_ALL ? selectedSecondaryAlbum : undefined}
+                  onChange={(e) => {
+                    setSelectedSecondaryAlbum(e.target.value);
+                    setSelectedArtistKey(null);
+                    setSelectedReleaseId(null);
+                  }}
+                  className="w-full bg-white dark:bg-[#0c1015] border border-slate-300 dark:border-white/[0.12] hover:border-slate-400 dark:hover:border-white/25 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 dark:text-slate-200 font-medium focus:outline-none focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400/40 transition shadow-inner cursor-pointer"
+                >
+                  <option value={FACET_ALL}>Todos los álbumes ({availableAlbums.length})</option>
+                  {availableAlbums.map((a) => (
+                    <option key={a.name} value={a.name}>
+                      {a.name} ({a.count})
                     </option>
                   ))}
                 </select>
@@ -1865,6 +2080,14 @@ export const ExplorerView: React.FC = () => {
                           </span>
                           <span>·</span>
                           <span className="text-slate-500 dark:text-slate-400">{activeEntity.count} temas locales</span>
+                          {hasActiveYearFilter && activeYearRangeLabel && (
+                            <>
+                              <span>·</span>
+                              <span className="rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+                                {activeYearRangeLabel}
+                              </span>
+                            </>
+                          )}
                         </>
                       )}
                     </div>
@@ -2348,12 +2571,45 @@ export const ExplorerView: React.FC = () => {
                 <div className={`border-t border-slate-200 dark:border-white/[0.08] bg-slate-50 dark:bg-[#07090c] ${isLaptop ? "p-1.5 pb-2" : "p-2.5"} flex-shrink-0 relative`}>
                   
                   {/* Encabezado del Carrusel con Controles de Desplazamiento */}
-                  <div className={`flex items-center justify-between ${isLaptop ? "mb-1" : "mb-1.5"} px-1`}>
+                  <div className={`flex flex-wrap items-center justify-between gap-2 ${isLaptop ? "mb-1" : "mb-1.5"} px-1`}>
                     <span className="text-[10px] font-mono uppercase text-slate-400 font-bold tracking-wider">
                       Producciones Discográficas ({artistReleases.length})
                     </span>
                     
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {canShowAllGroupProductions && (
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={showAllGroupProductions}
+                          onClick={() => setShowAllGroupProductions((prev) => !prev)}
+                          title="Con el switch activado se muestran todas las producciones del grupo aunque estén fuera del intervalo de años seleccionado"
+                          className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 dark:border-white/[0.14] bg-white dark:bg-white/[0.04] px-2 py-1 font-mono text-[10px] font-semibold text-slate-700 dark:text-slate-200 hover:border-emerald-400/60 transition"
+                        >
+                          <span
+                            className={`relative inline-flex h-3.5 w-6 shrink-0 items-center rounded-full transition-colors ${
+                              showAllGroupProductions
+                                ? "bg-emerald-500"
+                                : "bg-slate-300 dark:bg-white/20"
+                            }`}
+                            aria-hidden="true"
+                          >
+                            <span
+                              className={`inline-block h-2.5 w-2.5 rounded-full bg-white shadow transition-transform ${
+                                showAllGroupProductions
+                                  ? "translate-x-[12px]"
+                                  : "translate-x-[2px]"
+                              }`}
+                            />
+                          </span>
+                          <span>
+                            {groupBy === "album_artist"
+                              ? "Mostrar también las demás producciones de este cantante"
+                              : "Mostrar también las demás producciones de este grupo"}
+                          </span>
+                        </button>
+                      )}
+                      <div className="flex items-center gap-1.5">
                       <button
                         type="button"
                         onClick={() => scrollCarousel("left")}
@@ -2370,6 +2626,7 @@ export const ExplorerView: React.FC = () => {
                       >
                         <ChevronRight className="w-3.5 h-3.5" />
                       </button>
+                      </div>
                     </div>
                   </div>
 
