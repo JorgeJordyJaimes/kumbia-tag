@@ -12,6 +12,11 @@
 
 ## [Unreleased]
 
+### 🎨 Marca de Kumbia Sound: Carpeta Canónica y Logo en el Exportador
+
+- **Carpeta de marca (`assets/brand/kumbia-sound/`):** se incorporan al repositorio los logos del canal de YouTube y la organización **Kumbia Sound** (distintos del icono de la app): emblema circular (`kumbia-sound-logo-circular.png`, 1024×983 transparente, y su versión HD `kumbia-sound-logo-circular-hd.png`, 4280×4112), logo institucional transparente (`kumbia-sound-logo-trans.png`, 1024×724) y variante con fondo burdeos (`kumbia-sound-logo.png`), con `README.md` que documenta origen, tamaños y usos. Proceden de `WEB Kumbia Sound/public/branding/` y `editor-video-kumbia/recursos canal/`.
+- **Logo en el exportador (`ExportMetadataModal.tsx`):** la cabecera del modal **Exportar Metadatos para Kumbia Sound** muestra el emblema circular del canal en un recuadro oscuro de 48×48 px (`rounded-xl`, borde rojo tenue) que garantiza legibilidad en tema claro y oscuro; sustituye el icono genérico de hoja de cálculo.
+
 ### 📅 Filtro por Año o Intervalo y Exploración Flexible en el Explorador
 
 - **Filtro inicial de año/intervalo (`YearRangeFilter.tsx`, `facets.ts`, `sessionState.ts`):** nuevo control al inicio del panel izquierdo, antes de **Navegar Por** y del resto de filtros, con dos campos numéricos exactos (desde/hasta), un deslizador de doble tirador estilo segmentación y botón **Limpiar**. Admite un año concreto (`1972`), intervalos (`1968–1974`) y límites abiertos; se guarda en `explorerSession.secondaryYearMin`/`secondaryYearMax`. Con el filtro activo, las pistas sin año válido quedan fuera; al cambiarlo se recalculan directorio, producciones, listado de canciones, estadísticas y opciones de todos los demás filtros.

@@ -1,6 +1,5 @@
 import React, { useState, useMemo } from "react";
 import {
-  FileSpreadsheet,
   Download,
   Copy,
   Check,
@@ -11,6 +10,7 @@ import {
 import { useLibraryStore } from "../../stores/useLibraryStore";
 import { generateKumbiaSoundCsv } from "../../services/kumbiaSoundExport";
 import { Button } from "../../components/Button";
+import kumbiaSoundLogo from "../../../assets/brand/kumbia-sound/kumbia-sound-logo-circular.png";
 
 interface ExportMetadataModalProps {
   isOpen: boolean;
@@ -111,9 +111,17 @@ export const ExportMetadataModal: React.FC<ExportMetadataModalProps> = ({ isOpen
       <div className="relative w-full max-w-2xl bg-white dark:bg-[#0B0F12] border border-slate-200 dark:border-white/10 rounded-xl shadow-2xl flex flex-col max-h-[90vh] overflow-hidden">
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-white/[0.08] bg-slate-50 dark:bg-[#070a0e]">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-500">
-              <FileSpreadsheet className="w-5 h-5" />
+          <div className="flex items-center gap-3">
+            <div
+              className="h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-red-500/40 bg-[#180506] shadow-sm"
+              title="Kumbia Sound"
+            >
+              <img
+                src={kumbiaSoundLogo}
+                alt="Logo de Kumbia Sound"
+                className="h-full w-full object-contain"
+                draggable={false}
+              />
             </div>
             <div>
               <h2 className="text-sm font-bold text-slate-900 dark:text-white">
