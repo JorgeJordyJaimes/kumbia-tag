@@ -11,20 +11,20 @@ describe("FolderRatingSummary", () => {
     expect(html).not.toContain("overflow-hidden");
   });
 
-  it("muestra 5 estrellas con relleno proporcional y el promedio numérico", () => {
+  it("muestra una sola estrella y el promedio numérico al lado", () => {
     const html = renderToStaticMarkup(<FolderRatingSummary average={4.3} ratedCount={10} />);
 
     expect(html).toContain("Promedio: 4.3 de 5 estrellas (10 pistas valoradas)");
     expect(html).toContain("4.3");
-    expect(html.match(/overflow-hidden/g)).toHaveLength(5);
-    expect(html).toContain("width:30%");
+    expect(html.match(/<svg/g)).toHaveLength(1);
+    expect(html).not.toContain("overflow-hidden");
   });
 
   it("usa singular en la descripción cuando solo hay una pista valorada", () => {
     const html = renderToStaticMarkup(<FolderRatingSummary average={5} ratedCount={1} />);
 
     expect(html).toContain("Promedio: 5.0 de 5 estrellas (1 pista valorada)");
-    expect(html.match(/overflow-hidden/g)).toHaveLength(5);
-    expect(html).toContain("width:100%");
+    expect(html.match(/<svg/g)).toHaveLength(1);
+    expect(html).not.toContain("overflow-hidden");
   });
 });
