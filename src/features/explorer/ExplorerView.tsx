@@ -2260,8 +2260,8 @@ export const ExplorerView: React.FC = () => {
                           <span
                             className={`${isLaptop ? "px-1.5 py-0.2 text-[8px]" : "px-2 py-0.5 text-[9px]"} rounded-md font-mono font-bold border ${
                               currentRelease.isSingle
-                                ? "bg-rose-950/80 text-rose-300 border-rose-500/40"
-                                : "bg-black/80 text-amber-300 border-amber-500/30"
+                                ? "bg-rose-50 text-rose-800 border-rose-300 dark:bg-rose-950/80 dark:text-rose-300 dark:border-rose-500/40"
+                                : "bg-amber-50 text-amber-900 border-amber-300 dark:bg-black/80 dark:text-amber-300 dark:border-amber-500/30"
                             }`}
                           >
                             {currentRelease.badgeText}
@@ -2329,8 +2329,8 @@ export const ExplorerView: React.FC = () => {
                           <span
                             className={`px-2 py-0.5 rounded-md border font-semibold shadow-sm ${
                               currentRelease.isSingle
-                                ? "bg-rose-950/40 text-rose-300 border-rose-500/30"
-                                : "bg-emerald-950/40 text-emerald-300 border-emerald-500/30"
+                                ? "bg-rose-50 text-rose-800 border-rose-300 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-500/30"
+                                : "bg-emerald-50 text-emerald-800 border-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-500/30"
                             }`}
                           >
                             {currentRelease.badgeText}
@@ -2664,7 +2664,7 @@ export const ExplorerView: React.FC = () => {
                             monogramTextClassName={isLaptop ? "text-base" : "text-2xl"}
                           />
                           <span
-                            className={`absolute ${isLaptop ? "top-1 left-1 px-1.5 py-0.2 text-[8px]" : "top-1.5 left-1.5 px-2 py-0.5 text-[9px]"} rounded font-mono font-bold border bg-emerald-950/90 text-emerald-300 border-emerald-500/40`}
+                            className={`absolute ${isLaptop ? "top-1 left-1 px-1.5 py-0.2 text-[8px]" : "top-1.5 left-1.5 px-2 py-0.5 text-[9px]"} rounded font-mono font-bold border bg-emerald-50 text-emerald-800 border-emerald-300 dark:bg-emerald-950/90 dark:text-emerald-300 dark:border-emerald-500/40`}
                           >
                             TODO
                           </span>
@@ -2677,12 +2677,12 @@ export const ExplorerView: React.FC = () => {
                         <h5 className={`${isLaptop ? "text-[11px]" : "text-xs sm:text-sm"} font-bold text-slate-900 dark:text-white truncate group-hover:text-emerald-700 dark:group-hover:text-emerald-300`}>
                           Toda la discografía
                         </h5>
-                        <p className={`${isLaptop ? "text-[10px]" : "text-[11px]"} text-emerald-600 dark:text-emerald-400 truncate font-mono mt-0.5`}>
+                        <p className={`${isLaptop ? "text-[10px]" : "text-[11px]"} text-emerald-700 dark:text-emerald-400 truncate font-mono mt-0.5`}>
                           {activeEntity.count} temas · Reproducir todo
                         </p>
                         <div className={`flex items-center justify-between ${isLaptop ? "text-[10px] mt-1 pt-0.5" : "text-[11px] mt-1.5 pt-1"} text-slate-500 dark:text-slate-400 font-mono tabular-nums border-t border-slate-200 dark:border-white/[0.04]`}>
                           <span>Todos</span>
-                          <span className="text-emerald-600 dark:text-emerald-400 font-bold">
+                          <span className="text-emerald-700 dark:text-emerald-400 font-bold">
                             ▶ {activeEntity.totalPlays}
                           </span>
                         </div>
@@ -2709,20 +2709,21 @@ export const ExplorerView: React.FC = () => {
                               track={rel.repTrack}
                               isSingle={rel.isSingle}
                               title={rel.displayTitle}
+                              fallback="kumbia-sound"
                             />
 
                             {/* Badge */}
                             <span
                               className={`absolute ${isLaptop ? "top-1 left-1 px-1.5 py-0.2 text-[8px]" : "top-1.5 left-1.5 px-2 py-0.5 text-[9px]"} rounded font-mono font-bold border ${
                                 rel.isSingle
-                                  ? "bg-red-950/90 text-red-300 border-red-500/40"
+                                  ? "bg-rose-50 text-rose-800 border-rose-300 dark:bg-red-950/90 dark:text-red-300 dark:border-red-500/40"
                                   : rel.formatType === "EP"
-                                  ? "bg-purple-950/90 text-purple-300 border-purple-500/40"
+                                  ? "bg-purple-50 text-purple-800 border-purple-300 dark:bg-purple-950/90 dark:text-purple-300 dark:border-purple-500/40"
                                   : rel.formatType === "Cassette"
-                                  ? "bg-cyan-950/90 text-cyan-300 border-cyan-500/40"
+                                  ? "bg-cyan-50 text-cyan-800 border-cyan-300 dark:bg-cyan-950/90 dark:text-cyan-300 dark:border-cyan-500/40"
                                   : rel.formatType === "CD"
-                                  ? "bg-sky-950/90 text-sky-300 border-sky-500/40"
-                                  : "bg-black/80 text-amber-300 border-amber-500/30"
+                                  ? "bg-sky-50 text-sky-800 border-sky-300 dark:bg-sky-950/90 dark:text-sky-300 dark:border-sky-500/40"
+                                  : "bg-amber-50 text-amber-900 border-amber-300 dark:bg-black/80 dark:text-amber-300 dark:border-amber-500/30"
                               }`}
                             >
                               {rel.isSingle ? "45" : (rel.formatType || "LP")}
@@ -2745,7 +2746,7 @@ export const ExplorerView: React.FC = () => {
 
                           {rel.groupName && rel.groupName.toLowerCase() !== activeEntity.key.toLowerCase() && (
                             <p
-                              className={`${isLaptop ? "text-[10px]" : "text-[11px]"} text-emerald-400/90 truncate font-mono mt-0.5`}
+                              className={`${isLaptop ? "text-[10px]" : "text-[11px]"} text-emerald-700 dark:text-emerald-400/90 truncate font-mono mt-0.5`}
                               title={rel.groupName}
                             >
                               {rel.groupName}
@@ -2755,7 +2756,7 @@ export const ExplorerView: React.FC = () => {
                           <div className={`flex items-center justify-between ${isLaptop ? "text-[10px] mt-1 pt-0.5" : "text-[11px] mt-1.5 pt-1"} text-slate-400 font-mono tabular-nums border-t border-slate-200 dark:border-white/[0.04]`}>
                             <span>{rel.year || "—"}</span>
                             {rel.totalPlays > 0 && (
-                              <span className="text-emerald-600 dark:text-emerald-400 font-bold tabular-nums">
+                              <span className="text-emerald-700 dark:text-emerald-400 font-bold tabular-nums">
                                 ▶ {rel.totalPlays}
                               </span>
                             )}

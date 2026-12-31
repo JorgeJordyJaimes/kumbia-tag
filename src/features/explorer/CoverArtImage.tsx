@@ -1,12 +1,20 @@
 import React, { useEffect, useState } from "react";
 import type { AudioMetadata } from "../../types";
 import { getCachedCoverThumbSync, getTrackCoverThumbnail } from "../../services/coverCache";
+import kumbiaSoundLogo from "../../../assets/brand/kumbia-sound/kumbia-sound-logo-circular.png";
 
 interface CoverArtImageProps {
   track?: AudioMetadata;
   isSingle: boolean;
   title: string;
   className?: string;
+  /**
+   * Respaldo visual cuando la producción no tiene portada incrustada.
+   * - `"default"`: icono histórico (45 RPM / disco) para el resto de contextos.
+   * - `"kumbia-sound"`: logotipo circular de Kumbia Sound solo para las
+   *   tarjetas de «Producciones Discográficas» del Explorador.
+   */
+  fallback?: "default" | "kumbia-sound";
 }
 
 /**
@@ -17,6 +25,7 @@ const CoverArtImageComponent: React.FC<CoverArtImageProps> = ({
   isSingle,
   title,
   className,
+  fallback = "default",
 }) => {
   const [coverUrl, setCoverUrl] = useState<string | null>(() => {
     if (!track) return null;
@@ -80,6 +89,24 @@ const CoverArtImageComponent: React.FC<CoverArtImageProps> = ({
         decoding="async"
         onError={() => setFailedCoverUrl(coverUrl)}
       />
+    );
+  }
+
+  // Respaldo de marca para «Producciones Discográficas»: se muestra el logo
+  // circular de Kumbia Sound sin importar el formato (LP, 45, EP, Cassette, CD).
+  // Es un recurso visual temporal en memoria: nunca se escribe en el audio.
+  if (fallback === "kumbia-sound") {
+    return (
+      <div className="w-full h-full rounded-lg bg-gradient-to-br from-sky-50 via-slate-50 to-slate-100 dark:from-[#16212e] dark:via-[#090e15] dark:to-black border border-slate-200 dark:border-white/[0.08] flex items-center justify-center relative overflow-hidden shadow-inner">
+        <div className="h-[78%] w-[78%] rounded-full bg-[#180506] ring-2 ring-rose-500/50 dark:ring-rose-500/40 shadow-md overflow-hidden flex items-center justify-center">
+          <img
+            src={kumbiaSoundLogo}
+            alt="Kumbia Sound"
+            className="h-full w-full object-contain"
+            draggable={false}
+          />
+        </div>
+      </div>
     );
   }
 

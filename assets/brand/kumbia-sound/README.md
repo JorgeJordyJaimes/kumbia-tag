@@ -23,6 +23,7 @@ No se han regenerado ni modificado.
 ## Dónde se usa en KumbiaTag
 
 - **Exportador Kumbia Sound (`src/features/export/ExportMetadataModal.tsx`):** la cabecera del modal **Exportar Metadatos para Kumbia Sound** muestra `kumbia-sound-logo-circular.png` en un recuadro oscuro para mantener la legibilidad en tema claro y oscuro.
+- **Respaldo de portada en el Explorador (`src/features/explorer/CoverArtImage.tsx`):** las tarjetas del carrusel **Producciones Discográficas** usan `kumbia-sound-logo-circular.png` como respaldo temporal cuando una producción no tiene portada incrustada (LP, 45, EP, Cassette o CD), dentro de un disco oscuro. Es un recurso en memoria: nunca se escribe ni incrusta en los archivos de audio, y demás contextos (portada principal, iniciales, iconos `45 RPM`/`💽`) conservan sus respaldos.
 - **Documentación:** los archivos quedan disponibles para README, manuales y futuras pantallas de la organización.
 
 Al integrar el logo en código React, importarlo desde esta carpeta (`import logo from "../../../assets/brand/kumbia-sound/..."`) para que Vite lo empaquete; no duplicar el archivo en `src/assets/` salvo que se procese para un formato nuevo.
