@@ -1,6 +1,10 @@
 import React, { useState } from "react";
 import { Image as ImageIcon, ScrollText } from "lucide-react";
-import type { LibraryMetadataStats } from "../lib/libraryMetadataStats";
+import { LYRICS_EXCLUDED_GENRES, type LibraryMetadataStats } from "../lib/libraryMetadataStats";
+import {
+  LibraryMetadataStatsModal,
+  type LibraryMetadataStatsKind,
+} from "./LibraryMetadataStatsModal";
 
 interface LibraryMetadataSummaryProps {
   stats: LibraryMetadataStats;
@@ -11,17 +15,24 @@ type InfoKind = "lyrics" | "cover" | null;
 /**
  * Resumen de cobertura de letras e imágenes en la cabecera.
  * Cada indicador muestra el total de pistas con el metadato y, al pasar el
- * cursor o enfocar con el teclado, despliega el detalle por género o grupo.
+ * cursor o enfocar con el teclado, despliega el detalle rápido. Al hacer clic
+ * abre el modal con las estadísticas ampliadas.
  */
 export const LibraryMetadataSummary: React.FC<LibraryMetadataSummaryProps> = ({
   stats,
 }) => {
   const [openInfo, setOpenInfo] = useState<InfoKind>(null);
+  const [expandedInfo, setExpandedInfo] = useState<LibraryMetadataStatsKind | null>(null);
   const total = stats.total;
-  const percent = (count: number) =>
-    total > 0 ? Math.round((count / total) * 100) : 0;
+  const lyricsTotal = stats.lyricsTotal;
+  const percent = (count: number, denominator: number = total) =>
+    denominator > 0 ? Math.round((count / denominator) * 100) : 0;
   const closeIf = (kind: Exclude<InfoKind, null>) =>
     setOpenInfo((prev) => (prev === kind ? null : prev));
+  const openExpanded = (kind: LibraryMetadataStatsKind) => {
+    setOpenInfo(null);
+    setExpandedInfo(kind);
+  };
 
   const triggerBase =
     "flex items-center gap-1 whitespace-nowrap rounded-md border px-1.5 py-0.5 font-mono text-[11px] text-slate-600 dark:text-slate-300 transition-colors focus:outline-none focus-visible:ring-1";
@@ -32,6 +43,7 @@ export const LibraryMetadataSummary: React.FC<LibraryMetadataSummaryProps> = ({
   const emptyText = "text-[10.5px] text-slate-500 dark:text-slate-400";
 
   return (
+    <>
     <div className="hidden lg:flex items-center gap-1.5">
       <span
         className="mx-0.5 h-3.5 w-px bg-slate-300 dark:bg-white/15"
@@ -46,8 +58,10 @@ export const LibraryMetadataSummary: React.FC<LibraryMetadataSummaryProps> = ({
       >
         <button
           type="button"
-          aria-label={`Letras: ${stats.withLyrics} de ${total} pistas tienen letra`}
+          aria-label={`Letras: ${stats.withLyrics} de ${lyricsTotal} pistas evaluadas tienen letra`}
           aria-expanded={openInfo === "lyrics"}
+          aria-haspopup="dialog"
+          onClick={() => openExpanded("lyrics")}
           onFocus={() => setOpenInfo("lyrics")}
           onBlur={() => closeIf("lyrics")}
           className={`${triggerBase} border-sky-500/30 bg-sky-500/10 hover:border-sky-500/55 hover:bg-sky-500/20 focus-visible:ring-sky-400`}
@@ -77,21 +91,27 @@ export const LibraryMetadataSummary: React.FC<LibraryMetadataSummaryProps> = ({
                   Letras en la biblioteca
                 </span>
                 <span className="rounded border border-sky-500/30 bg-sky-500/10 px-1.5 py-0.5 font-bold tabular-nums text-sky-700 dark:text-sky-300">
-                  {percent(stats.withLyrics)}%
+                  {percent(stats.withLyrics, lyricsTotal)}%
                 </span>
               </div>
               <p className={`mt-1.5 ${emptyText}`}>
-                {stats.withLyrics.toLocaleString()} de {total.toLocaleString()} pistas
-                tienen letra como metadato.
+                {stats.withLyrics.toLocaleString()} de {lyricsTotal.toLocaleString()} pistas
+                evaluadas tienen letra como metadato.
               </p>
+              {stats.excludedLyricsTracks > 0 && (
+                <p className="mt-1 text-[10px] text-slate-500 dark:text-slate-400">
+                  Se excluyen {stats.excludedLyricsTracks.toLocaleString()} pista(s) de{" "}
+                  {LYRICS_EXCLUDED_GENRES.join(", ")}.
+                </p>
+              )}
 
               <div className="mt-2 border-t border-slate-200 pt-2 dark:border-white/[0.08]">
                 <div className={sectionTitle}>Géneros con menos letra</div>
                 {stats.genresWithLeastLyrics.length === 0 ? (
                   <p className={emptyText}>
-                    {total === 0
-                      ? "No hay pistas cargadas."
-                      : "Todas las pistas tienen letra."}
+                    {lyricsTotal === 0
+                      ? "No hay pistas evaluadas."
+                      : "Todos los géneros evaluados tienen letra."}
                   </p>
                 ) : (
                   <ul className="space-y-1">
@@ -118,6 +138,9 @@ export const LibraryMetadataSummary: React.FC<LibraryMetadataSummaryProps> = ({
                     ))}
                   </ul>
                 )}
+                <div className="mt-2 border-t border-slate-200 pt-2 text-[10px] text-sky-700 dark:border-white/[0.08] dark:text-sky-300">
+                  Haz clic en el indicador para abrir el análisis completo.
+                </div>
               </div>
             </div>
           </div>
@@ -134,6 +157,8 @@ export const LibraryMetadataSummary: React.FC<LibraryMetadataSummaryProps> = ({
           type="button"
           aria-label={`Imágenes: ${stats.withCover} de ${total} pistas tienen imagen`}
           aria-expanded={openInfo === "cover"}
+          aria-haspopup="dialog"
+          onClick={() => openExpanded("cover")}
           onFocus={() => setOpenInfo("cover")}
           onBlur={() => closeIf("cover")}
           className={`${triggerBase} border-amber-500/30 bg-amber-500/10 hover:border-amber-500/55 hover:bg-amber-500/20 focus-visible:ring-amber-400`}
@@ -203,11 +228,20 @@ export const LibraryMetadataSummary: React.FC<LibraryMetadataSummaryProps> = ({
                     ))}
                   </ul>
                 )}
+                <div className="mt-2 border-t border-slate-200 pt-2 text-[10px] text-amber-700 dark:border-white/[0.08] dark:text-amber-300">
+                  Haz clic en el indicador para abrir el análisis completo.
+                </div>
               </div>
             </div>
           </div>
         )}
       </div>
     </div>
+    <LibraryMetadataStatsModal
+      kind={expandedInfo}
+      stats={stats}
+      onClose={() => setExpandedInfo(null)}
+    />
+    </>
   );
 };

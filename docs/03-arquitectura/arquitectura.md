@@ -102,19 +102,20 @@ src/
 │   ├── format.ts            # Formateo de duración compartido
 │   ├── timeFormat.ts        # Formateo MM:SS.cc para calibración de letras
 │   ├── multiValue.ts        # Separación de metadatos multivalor por `;`
-│   ├── libraryMetadataStats.ts # Cobertura de letras por género e imágenes por grupo
+│   ├── libraryMetadataStats.ts # Cobertura de letras (género principal, exclusiones), imágenes por grupo/álbum y formatos
 │   ├── fileEncoding.ts      # Detección de codificación para letras .lrc/.txt
 │   └── useScrollingClass.ts # Estado de scroll para la tabla virtual
 ├── components/              # Componentes transversales
 │   ├── HeaderToolbar.tsx    # Navegación, filtros y acciones globales
-│   ├── LibraryMetadataSummary.tsx # Chips y tarjeta de cobertura de letras/imágenes
+│   ├── LibraryMetadataSummary.tsx # Chips, hover rápido y apertura del modal de cobertura
+│   ├── LibraryMetadataStatsModal.tsx # Estadísticas ampliadas de letras, imágenes y formatos
 │   ├── SettingsMenu.tsx     # Popover de perfiles Laptop/Monitor
 │   ├── MusicBeeBottomPlayer.tsx
 │   ├── Modal.tsx, Input.tsx, Button.tsx, FormatBadge.tsx
 │   └── SpectrumVisualizer.tsx, PerfDebugPanel.tsx
 ├── features/                # Módulos por dominio funcional
 │   ├── explorer/            # ExplorerView, grouping, facets, libraryStats, entityAffinity, affinityPresentation, DominantCoverThumb, sessionState, CoverArtImage, ArtistPortrait, ImagePreviewModal, ArtistAvatar, EntityMonogram, entityMonogramUtils, lyricsReference, trackContext, lyricMatching, useLyricReferenceMatches, LyricMatchesView
-│   ├── track-table/         # TrackTable, grouping, navigationAnchor, TableColumns, FolderQuickScrubber
+│   ├── track-table/         # TrackTable, grouping, navigationAnchor, TableColumns, FolderQuickScrubber, FolderRatingSummary
 │   ├── inspector/           # MetadataEditor, fieldUtils, CoverArtDropzone, ExpandedTextModal
 │   ├── player/              # PlayerView, KaraokeStage (solo reproducción), karaokeUtils, stanzaUtils, noteAnimation, KaraokeNote, LyricWipeText, KaraokeAuroraBackground
 │   ├── lyrics-calibration/  # LyricsCalibrationHost, LyricsCalibrationWindow, LyricsCalibrationWorkspace, CalibrationHeader, CalibrationLineRow, CalibrationTransport, CalibrationQueuePanel, useCalibrationAudio, openCalibration, calibrationWindow, calibrationQueue, calibrationKeyboard, calibrationUtils, calibrationEvents, types

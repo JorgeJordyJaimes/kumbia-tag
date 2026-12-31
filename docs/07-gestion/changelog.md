@@ -12,7 +12,18 @@
 
 ## [Unreleased]
 
-_Sin cambios._
+### 📊 Estadísticas Ampliadas de Imágenes y Letras en la Cabecera
+
+- **Modal de estadísticas ampliadas (`LibraryMetadataStatsModal.tsx`, `LibraryMetadataSummary.tsx`):** los indicadores `X con letra` e `Y con imagen` conservan su tarjeta rápida al pasar el cursor o enfocar, y ahora al hacer clic abren un modal con scroll (`createPortal`, cierre con Escape/fondo/botón) con resumen en tarjetas, barras de progreso y secciones separadas. Las tarjetas y listas usan contraste explícito en modo claro y oscuro.
+- **Imágenes y portadas (`libraryMetadataStats.ts`):** el modal de imágenes muestra la cobertura de pistas, grupos y álbumes con listas de **más portadas pendientes** y **mayor cobertura** (hasta 10 cada una, con conteos de completos y pendientes), además del desglose por formato de publicación (`LP`, `45`, `EP`, `Mini LP`, `Cassette`, `CD` y otros valores explícitos): completos, pendientes, porcentaje y total. Solo cuenta álbumes con `release_format` incrustado y consistente (sin inferir formatos por el nombre); cada álbum se cuenta una sola vez y un álbum se considera completo cuando todas sus pistas tienen imagen. Los lados A/B de un single 45 se unen por prefijo numérico y no se duplican.
+- **Letras (`libraryMetadataStats.ts`):** las estadísticas de letras excluyen por completo los géneros `Balada`, `Baion`, `Pandilla`, `Rock`, `Bolero` e `Instrumental` (comparación normalizada sin tildes ni mayúsculas). Cada pista se clasifica por su género principal (primer valor de `;`), evitando duplicar una misma pista en varios géneros. El modal muestra pistas evaluadas, con/sin letra, excluidas, géneros con el 100 %, géneros con menor porcentaje y géneros con mayor porcentaje (sin 100 %), con conteos `con letra / sin letra / total` y barras de progreso. Los contadores de los filtros `Con letra` / `Sin letra` siguen usando el total real de la biblioteca (`allWithLyrics`/`allWithoutLyrics`).
+- **Pruebas:** `libraryMetadataStats.test.ts` ampliado a 9 casos (exclusión de géneros, género principal multivalor, álbumes por producción, formatos explícitos/contradictorios/ausentes, lados A/B unidos, normalización de formatos y listas vacías). Verificación visual en la app dev con 6.865 pistas reales (modal de imágenes y letras en claro/oscuro; hover conservado; 262 pistas excluidas de letras; LP 6/6 y 45 20/28 identificados).
+
+### ⭐ Promedio de Estrellas en Carpetas de Álbum y Grupo
+
+- **Indicador en cabeceras de carpeta (`TrackTable.tsx`, `FolderRatingSummary.tsx`, `grouping.ts`, `rating.ts`):** cada cabecera de álbum (`sub_header`) y de grupo (`mother_header`) muestra ahora un promedio de estrellas compacto con 5 estrellas pequeñas rellenas proporcionalmente y el valor numérico a un decimal (`5.0`, `3.9`…). Si ninguna pista de la carpeta tiene valoración muestra `Sin valoraciones` con estrella en contorno. El promedio del grupo se calcula sobre **todas las pistas valoradas del grupo y sus subcarpetas** (suma de valoraciones individuales / cantidad de pistas valoradas), no promediando promedios de álbumes; las pistas sin nota quedan fuera del denominador y se admiten medias estrellas.
+- **Actualización reactiva:** el promedio se recalcula desde `tracks` al cambiar una valoración en el Inspector, por lo que las carpetas de álbum y la carpeta principal del grupo se actualizan sin recargar. `calculateRatingAverage` en `lib/rating.ts` centraliza la fórmula ponderada y se prueba con el ejemplo 10×5 + 20×3 + 5×4 = 3.7 (no 4.0).
+- **Pruebas:** `FolderRatingSummary.test.tsx` (3 casos: sin valoraciones, relleno proporcional 4.3 y singular) y 2 casos nuevos en `rating.test.ts`. Total frontend: **50 archivos / 361 pruebas**; Rust: 46.
 
 ## [0.12.0] - 2026-12-31
 

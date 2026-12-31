@@ -14,7 +14,8 @@ import {
   ChevronsDownUp,
   ChevronsUpDown,
 } from "lucide-react";
-import { formatRatingValue } from "../../lib/rating";
+import { calculateRatingAverage, formatRatingValue } from "../../lib/rating";
+import { FolderRatingSummary } from "./FolderRatingSummary";
 import { useLibraryStore, isTrackMatchingFilters } from "../../stores/useLibraryStore";
 import { usePlayerStore } from "../../stores/usePlayerStore";
 import { useLyricsCalibrationStore } from "../../stores/useLyricsCalibrationStore";
@@ -672,6 +673,9 @@ export const TrackTable: React.FC = () => {
         (t) => t.has_lyrics || Boolean(t.lyrics && t.lyrics.trim().length > 0)
       ).length;
 
+      // Promedio ponderado por pista valorada de todo el grupo (incluye subcarpetas)
+      const motherRating = calculateRatingAverage(mother.allTracks.map((t) => t.rating));
+
       // Add Mother Header
       items.push({
         type: "mother_header",
@@ -682,6 +686,8 @@ export const TrackTable: React.FC = () => {
         audioCount,
         imageCount,
         lyricsCount,
+        averageRating: motherRating.average,
+        ratedCount: motherRating.ratedCount,
         isCollapsed: isMotherCollapsed,
         allTrackPaths: mother.allTracks.map((t) => t.path),
       });
@@ -709,6 +715,7 @@ export const TrackTable: React.FC = () => {
           const subLyricsCount = sub.tracks.filter(
             (t) => t.has_lyrics || Boolean(t.lyrics && t.lyrics.trim().length > 0)
           ).length;
+          const subRating = calculateRatingAverage(sub.tracks.map((t) => t.rating));
 
           items.push({
             type: "sub_header",
@@ -719,6 +726,8 @@ export const TrackTable: React.FC = () => {
             audioCount: subAudioCount,
             imageCount: subImageCount,
             lyricsCount: subLyricsCount,
+            averageRating: subRating.average,
+            ratedCount: subRating.ratedCount,
             isCollapsed: isSubCollapsed,
             trackPaths: sub.tracks.map((t) => t.path),
           });
@@ -1289,6 +1298,11 @@ export const TrackTable: React.FC = () => {
                                 <span>{item.lyricsCount}</span>
                               </span>
                             )}
+
+                            <FolderRatingSummary
+                              average={item.averageRating ?? null}
+                              ratedCount={item.ratedCount ?? 0}
+                            />
                           </div>
                         </div>
 
@@ -1393,6 +1407,11 @@ export const TrackTable: React.FC = () => {
                                 <span>{item.lyricsCount}</span>
                               </span>
                             )}
+
+                            <FolderRatingSummary
+                              average={item.averageRating ?? null}
+                              ratedCount={item.ratedCount ?? 0}
+                            />
                           </div>
                         </div>
 

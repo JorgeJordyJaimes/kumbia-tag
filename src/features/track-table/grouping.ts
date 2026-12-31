@@ -36,6 +36,10 @@ export type VirtualTableItem =
       audioCount: number;
       imageCount: number;
       lyricsCount: number;
+      /** Promedio de estrellas de todas las pistas valoradas de la carpeta (incluye subcarpetas). */
+      averageRating?: number | null;
+      /** Cantidad de pistas con valoración usadas en el promedio. */
+      ratedCount?: number;
       isCollapsed: boolean;
       allTrackPaths: string[];
     }
@@ -48,6 +52,10 @@ export type VirtualTableItem =
       audioCount: number;
       imageCount: number;
       lyricsCount: number;
+      /** Promedio de estrellas de las pistas valoradas del álbum. */
+      averageRating?: number | null;
+      /** Cantidad de pistas con valoración usadas en el promedio. */
+      ratedCount?: number;
       isCollapsed: boolean;
       trackPaths: string[];
     }

@@ -51,3 +51,38 @@ export function formatRatingText(value?: number | null): string {
 export function ratingToFilterValue(value?: number | null): string {
   return formatRatingValue(value) || "unrated";
 }
+
+export interface RatingAverage {
+  /** Promedio redondeado a un decimal (0.5–5) o `null` si ninguna pista tiene nota. */
+  average: number | null;
+  /** Cantidad de pistas con valoración > 0 usadas en el promedio. */
+  ratedCount: number;
+  /** Suma de las valoraciones normalizadas usadas en el promedio. */
+  sum: number;
+}
+
+/**
+ * Promedio de estrellas ponderado por archivo: cada valoración individual
+ * cuenta una vez y las pistas sin clasificar se excluyen del denominador.
+ */
+export function calculateRatingAverage(
+  ratings: Iterable<number | null | undefined>
+): RatingAverage {
+  let sum = 0;
+  let ratedCount = 0;
+  for (const raw of ratings) {
+    if (typeof raw !== "number" || !Number.isFinite(raw) || raw <= 0) continue;
+    const units = ratingToHalfUnits(raw);
+    if (units <= 0) continue;
+    sum += units / 2;
+    ratedCount++;
+  }
+  if (ratedCount === 0) {
+    return { average: null, ratedCount: 0, sum: 0 };
+  }
+  return {
+    average: Math.round((sum / ratedCount) * 10) / 10,
+    ratedCount,
+    sum,
+  };
+}

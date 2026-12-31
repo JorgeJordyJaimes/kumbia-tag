@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  calculateRatingAverage,
   formatRatingText,
   formatRatingValue,
   normalizeRating,
@@ -58,5 +59,28 @@ describe("rating", () => {
     expect(toggleRatingSelection(4, 4)).toBe(0);
     expect(toggleRatingSelection(3.7, 3.5)).toBe(0);
     expect(toggleRatingSelection(0, 0)).toBe(0);
+  });
+
+  it("calcula el promedio ponderado por archivo excluyendo las pistas sin nota", () => {
+    expect(calculateRatingAverage([])).toEqual({ average: null, ratedCount: 0, sum: 0 });
+    expect(calculateRatingAverage([undefined, null, 0])).toEqual({
+      average: null,
+      ratedCount: 0,
+      sum: 0,
+    });
+
+    const weighted = calculateRatingAverage([
+      5, 5, 5, 5, 5, 5, 5, 5, 5, 5, // 10 pistas con 5
+      3, 3, 3, 3, 3, 3, 3, 3, 3, 3, // 20 pistas con 3
+      3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+      4, 4, 4, 4, 4, // 5 pistas con 4
+      undefined, 0, // sin nota: fuera del denominador
+    ]);
+    expect(weighted.ratedCount).toBe(35);
+    expect(weighted.sum).toBe(130);
+    expect(weighted.average).toBe(3.7); // 130 / 35, no el promedio simple (4.0)
+
+    expect(calculateRatingAverage([4, 3.5, undefined, 2.5]).average).toBe(3.3);
+    expect(calculateRatingAverage([4.5, 4.5]).average).toBe(4.5);
   });
 });

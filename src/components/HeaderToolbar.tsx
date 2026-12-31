@@ -261,10 +261,12 @@ export const HeaderToolbar: React.FC = () => {
     }),
     [metadataStats]
   );
+  // Los filtros de letra cuentan todas las pistas de la biblioteca (sin exclusiones
+  // de géneros); las estadísticas del indicador usan el conteo evaluado.
   const lyricsStats = useMemo(
     () => ({
-      withLyrics: metadataStats.withLyrics,
-      withoutLyrics: metadataStats.withoutLyrics,
+      withLyrics: metadataStats.allWithLyrics,
+      withoutLyrics: metadataStats.allWithoutLyrics,
       total: metadataStats.total,
     }),
     [metadataStats]
