@@ -21,7 +21,7 @@ La siguiente matriz describe el comportamiento **verificado en código** a trav�
 | **`.wav` / `.wave`** | Waveform PCM | ✔ chunk ID3 | ✔ chunk ID3 | ✔ / ✔ | `id3` 1.16 | El chunk ID3 se añade al RIFF. |
 | **`.aiff` / `.aif`** | Audio Interchange File Format | ✔ chunk ID3 | ✔ chunk ID3 | ✔ / ✔ | `id3` 1.16 | Mismo adaptador que MP3/WAV. |
 | **`.m4a` / `.mp4` / `.aac`** | MPEG-4 Part 14 | ✔ átomos MP4 | ✔ átomos MP4 | ✔ / ✔ | `mp4ameta` 0.12 | Campos fonográficos en `----:com.apple.iTunes:*`. |
-| **`.wma` / `.asf`** | Windows Media / ASF | ✔ básico | ✔ básico | ✔ / ✔ (ID3 embebido) | Adaptador ASF/WMA propio | **Soporte básico oficial.** Escribe título, artista, álbum, artista del álbum, año, género, BPM, tono, comentario, letra, catálogo y carátula. No escribe campos fonográficos, discos ni letras estructuradas. El inspector deshabilita la pestaña **Avanzadas** para estos formatos. |
+| **`.wma` / `.asf`** | Windows Media / ASF | ✔ básico | ✔ básico | ✔ / ✔ (ID3 embebido) | Adaptador ASF/WMA propio | **Soporte básico oficial.** Escribe título, artista, álbum, artista del álbum, año, género, BPM, tono, comentario, letra, catálogo y carátula. No escribe campos fonográficos, discos ni letras estructuradas. El inspector deshabilita la pestaña **Avanzadas** para estos formatos. **Reproducción:** el WebView2 no decodifica WMA; el comando `decode_wma_to_wav` lo decodifica con **Windows Media Foundation** (incluido en Windows 10/11) a WAV PCM 16 bits en memoria y el frontend lo reproduce como blob temporal, sin modificar el archivo. |
 
 ### 1.1. Leyenda
 
@@ -46,6 +46,7 @@ Desde v0.4.0, los archivos `.ogg` y `.opus` **no se escanean, no se listan y no 
 ## 3. 🛡️ Resiliencia ante Archivos Dañados o No Soportados
 
 1. **Aislamiento por pista:** si un archivo presenta cabeceras corruptas o un códec no reconocido, el adaptador captura el error con `Result` y omite la pista sin abortar el escaneo del resto del directorio.
+2. **Reproducción WMA/ASF:** el backend decodifica el archivo a WAV PCM 16 bits en memoria mediante Windows Media Foundation (`decode_wma_to_wav`) y el frontend lo reproduce como Blob temporal. No requiere ffmpeg ni escribe archivos temporales; en ediciones Windows N sin Media Feature Pack la decodificación devuelve un error descriptivo y el resto de formatos sigue funcionando.
 2. **Fuente única de extensiones:** el escáner y el rescan incremental usan `is_valid_audio_extension()` de `security.rs`. La allowlist vigente es: `mp3, flac, m4a, mp4, aac, wav, wave, wma, asf, aiff, aif`.
 3. **Archivos de sistema:** se ignoran `Thumbs.db`, `.DS_Store`, `desktop.ini` y archivos que empiezan con `._`.
 4. **Imágenes sueltas:** `cover.jpg`, `folder.png`, `front.jpg`, etc. no entran a la tabla como canciones; se enlazan como carátula de soporte de la carpeta.

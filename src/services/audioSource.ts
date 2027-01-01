@@ -36,13 +36,48 @@ export function getAudioMimeType(path: string): string {
 }
 
 /**
+ * Indica si la ruta corresponde a un archivo WMA/ASF, que el WebView no
+ * puede decodificar por sí mismo y requiere traducirse a WAV con Media Foundation.
+ */
+export function isWmaPath(path: string): boolean {
+  const ext = path.split(".").pop()?.toLowerCase();
+  return ext === "wma" || ext === "asf";
+}
+
+/**
+ * Pide al backend la decodificación de un WMA/ASF a WAV PCM y devuelve un
+ * object URL listo para un `HTMLAudioElement`. El blob vive solo en memoria.
+ */
+export async function fetchDecodedWmaWavUrl(
+  path: string
+): Promise<{ url: string; cleanup: AudioSourceCleanup }> {
+  const payload = await ipc.library.decodeWmaToWav(path);
+  const bytes =
+    payload instanceof ArrayBuffer ? new Uint8Array(payload) : new Uint8Array(payload);
+  const blob = new Blob([bytes], { type: "audio/wav" });
+  const url = URL.createObjectURL(blob);
+  return { url, cleanup: () => URL.revokeObjectURL(url) };
+}
+
+/**
  * Carga la pista con la fuente directa del protocolo `asset` de Tauri. Es la
  * vía rápida: no copia el archivo por IPC, solo lo expone al elemento de audio.
+ * Para WMA/ASF decodifica a WAV porque Chromium/WebView2 no trae ese códec.
  */
 export async function loadCalibrationAudio(
   audio: HTMLAudioElement,
-  path: string
+  path: string,
+  isStillWanted?: () => boolean
 ): Promise<AudioSourceCleanup> {
+  if (isWmaPath(path)) {
+    const { url, cleanup } = await fetchDecodedWmaWavUrl(path);
+    if (isStillWanted && !isStillWanted()) {
+      cleanup();
+      return () => {};
+    }
+    audio.src = url;
+    return cleanup;
+  }
   audio.src = convertFileSrc(path);
   return () => {};
 }
@@ -54,8 +89,18 @@ export async function loadCalibrationAudio(
  */
 export async function loadCalibrationAudioFallback(
   audio: HTMLAudioElement,
-  path: string
+  path: string,
+  isStillWanted?: () => boolean
 ): Promise<AudioSourceCleanup> {
+  if (isWmaPath(path)) {
+    const { url, cleanup } = await fetchDecodedWmaWavUrl(path);
+    if (isStillWanted && !isStillWanted()) {
+      cleanup();
+      return () => {};
+    }
+    audio.src = url;
+    return cleanup;
+  }
   const payload = await ipc.library.readAudioFile(path);
   const bytes =
     payload instanceof ArrayBuffer ? new Uint8Array(payload) : new Uint8Array(payload);

@@ -37,3 +37,11 @@ symphonia = { version = "0.5", features = ["all"] }
 
 # Image Processing (thumbnails de carátulas)
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "gif", "bmp", "webp"] }
+
+# Decodificación WMA nativa en Windows mediante Media Foundation
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = [
+    "Win32_Foundation",
+    "Win32_Media_MediaFoundation",
+    "Win32_System_Com",
+] }

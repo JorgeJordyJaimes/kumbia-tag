@@ -22,11 +22,12 @@ import {
 } from "../services/equalizerService";
 import { useEqualizerStore } from "./useEqualizerStore";
 import { isSamePath } from "../lib/pathMatch";
-import { getAudioMimeType } from "../services/audioSource";
+import { getAudioMimeType, isWmaPath, fetchDecodedWmaWavUrl } from "../services/audioSource";
 
 let hasCountedCurrentPlay = false;
 let lyricsFetchController: AbortController | null = null;
 let lyricsFetchToken = 0;
+let playRequestToken = 0;
 const LYRICS_FETCH_TIMEOUT_MS = 15_000;
 
 function cancelPendingLyricsFetch() {
@@ -40,6 +41,7 @@ function cancelPendingLyricsFetch() {
 // Audio Engine Singleton
 let globalAudio: HTMLAudioElement | null = null;
 let currentBlobUrl: string | null = null;
+let currentDecodedCleanup: (() => void) | null = null;
 
 function ensureEqualizerAttached(audio: HTMLAudioElement) {
   try {
@@ -57,6 +59,10 @@ function revokeCurrentBlob() {
   if (currentBlobUrl) {
     URL.revokeObjectURL(currentBlobUrl);
     currentBlobUrl = null;
+  }
+  if (currentDecodedCleanup) {
+    currentDecodedCleanup();
+    currentDecodedCleanup = null;
   }
 }
 
@@ -225,6 +231,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
 
     playTrack: async (track: AudioMetadata, newQueue?: AudioMetadata[]) => {
       cancelPendingLyricsFetch();
+      const requestToken = ++playRequestToken;
       const state = get();
       const queue = newQueue || (state.queue.length > 0 ? state.queue : [track]);
       let qIdx = queue.findIndex((t) => t.path === track.path);
@@ -253,6 +260,27 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
         revokeCurrentBlob();
         ensureEqualizerAttached(audio);
 
+        // WMA/ASF: el WebView no trae el códec; el backend lo decodifica a WAV
+        // PCM en memoria (Media Foundation) y se reproduce como blob temporal.
+        if (isWmaPath(track.path)) {
+          const decoded = await fetchDecodedWmaWavUrl(track.path);
+          if (requestToken !== playRequestToken) {
+            decoded.cleanup();
+            return;
+          }
+          currentDecodedCleanup = decoded.cleanup;
+          audio.src = decoded.url;
+          try {
+            await audio.play();
+          } catch (playErr) {
+            if (requestToken !== playRequestToken) return;
+            throw playErr;
+          }
+          if (requestToken !== playRequestToken) return;
+          set({ isPlaying: true });
+          return;
+        }
+
         let src = "";
         try {
           src = convertFileSrc(track.path);
@@ -274,13 +302,17 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
         }
 
         if (!success) {
+          if (requestToken !== playRequestToken) return;
           await loadViaBlob(track.path, audio);
+          if (requestToken !== playRequestToken) return;
           await audio.play();
           set({ isPlaying: true });
         }
       } catch (err) {
-        console.error("No se pudo reproducir el archivo de audio:", err);
-        set({ isPlaying: false });
+        if (requestToken === playRequestToken) {
+          console.error("No se pudo reproducir el archivo de audio:", err);
+          set({ isPlaying: false });
+        }
       }
     },
 

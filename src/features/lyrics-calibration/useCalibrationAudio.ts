@@ -123,14 +123,18 @@ export function useCalibrationAudio(path: string | null): {
         // La fuente directa no sirvió: reintenta una sola vez con blob por IPC.
         cleanupRef.current?.();
         cleanupRef.current = null;
-        const cleanup = await loadCalibrationAudioFallback(audio, currentPath);
+        const cleanup = await loadCalibrationAudioFallback(
+          audio,
+          currentPath,
+          () => pathRef.current === currentPath
+        );
         if (pathRef.current !== currentPath) {
           // La pista cambió mientras se leía el blob: descarta la fuente vieja
           // y restablece la actual para no reproducir la canción equivocada.
           cleanup();
           const activePath = pathRef.current;
           if (activePath) {
-            void loadCalibrationAudio(audio, activePath);
+            void loadCalibrationAudio(audio, activePath, () => pathRef.current === activePath);
           } else {
             audio.removeAttribute("src");
             audio.load();
@@ -210,9 +214,9 @@ export function useCalibrationAudio(path: string | null): {
       cancelled = true;
     };
 
-    loadCalibrationAudio(audio, path)
+    loadCalibrationAudio(audio, path, () => !cancelled && pathRef.current === path)
       .then((release) => {
-        if (cancelled) {
+        if (cancelled || pathRef.current !== path) {
           release();
           return;
         }

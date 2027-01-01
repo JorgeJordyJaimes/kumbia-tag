@@ -441,6 +441,42 @@ pub async fn read_audio_file(path: String) -> Result<Response, String> {
     Ok(Response::new(bytes))
 }
 
+/// Decodifica un WMA/ASF a WAV PCM 16 bits en memoria para que el WebView
+/// (que no trae códec WMA) pueda reproducirlo como blob. Solo lee el archivo:
+/// no modifica el audio ni sus etiquetas.
+#[tauri::command]
+pub async fn decode_wma_to_wav(path: String) -> Result<Response, String> {
+    let p = Path::new(&path);
+    crate::infrastructure::fs::validate_audio_file_path(p)?;
+    crate::infrastructure::fs::require_within_library(p)?;
+
+    if !crate::infrastructure::audio::is_wma_path(p) {
+        return Err(format!(
+            "El archivo '{}' no es un WMA/ASF válido para decodificar",
+            path
+        ));
+    }
+
+    let meta = tokio::fs::metadata(p)
+        .await
+        .map_err(|e| format!("Error accediendo al archivo WMA '{}': {}", path, e))?;
+    if meta.len() > crate::infrastructure::fs::MAX_AUDIO_READ_BYTES {
+        return Err(format!(
+            "El archivo WMA excede el límite de seguridad de {} MB",
+            crate::infrastructure::fs::MAX_AUDIO_READ_BYTES / (1024 * 1024)
+        ));
+    }
+
+    let path_owned = p.to_path_buf();
+    let wav = tauri::async_runtime::spawn_blocking(move || {
+        crate::infrastructure::audio::decode_wma_to_wav(&path_owned)
+    })
+    .await
+    .map_err(|e| format!("Error interno al decodificar WMA: {}", e))??;
+
+    Ok(Response::new(wav))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

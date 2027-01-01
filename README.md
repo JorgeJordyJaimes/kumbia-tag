@@ -134,6 +134,7 @@ Capturas reales de la interfaz (tema oscuro).
 
 ### 🎧 Reproductor, karaoke y sonido
 
+- **Reproducción de WMA/ASF:** el reproductor y el estudio de calibración reproducen `.wma` y `.asf` en Windows 10/11; el backend los decodifica en memoria a WAV PCM 16 bits con Windows Media Foundation (sin ffmpeg ni archivos temporales) y el frontend los carga como blob. El archivo original no se modifica.
 - **Consola inferior permanente (estilo MusicBee):** carátula, transporte completo (Play/Pausa, Detener, Anterior, Siguiente, Aleatorio, Repetición), volumen, tiempo con aviso de últimos 30 segundos, formato y botón directo a **Karaoke**.
 - **Navegación desde la ficha:** al reproducir, los metadatos de la consola (grupo, cantante, álbum, género, BPM, Camelot, energía) son clicables y abren el Explorador agrupado por ese valor.
 - **Reproductor inmersivo:** carátula grande a alta definición, ficha fonográfica con cola de 3 pistas, herramientas, búsqueda de letras en LRCLIB y visualizador de espectro FFT.
@@ -285,7 +286,7 @@ Capturas reales de la interfaz (tema oscuro).
 | **WAV / WAVE** | ✔ chunk ID3 | Escritura interoperable con Windows (ID3 antes de `data` + `LIST/INFO` regenerado). |
 | **AIFF / AIF** | ✔ chunk ID3 | Comparte el adaptador ID3 de MP3/WAV. |
 | **M4A / MP4 / AAC** | ✔ átomos MP4 | Campos personalizados en `----:com.apple.iTunes:*`. |
-| **WMA / ASF** | ✔ soporte básico | Lectura/escritura de campos generales y carátula; los campos fonográficos avanzados y discos no se escriben. |
+| **WMA / ASF** | ✔ soporte básico | Lectura/escritura de campos generales y carátula; los campos fonográficos avanzados y discos no se escriben. Reproducción en Windows 10/11: el backend lo decodifica a WAV PCM 16 bits en memoria con Windows Media Foundation (sin modificar el archivo). |
 
 > **No soportados:** `.ogg` y `.opus` fueron retirados en v0.4.0 porque no existe adaptador de escritura verificado. El escáner no los lista ni los acepta.
 

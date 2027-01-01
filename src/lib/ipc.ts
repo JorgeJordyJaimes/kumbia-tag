@@ -35,6 +35,8 @@ export const ipc = {
       invoke<boolean>("library_path_exists", { path }),
     readAudioFile: (path: string) =>
       invoke<ArrayBuffer | number[]>("read_audio_file", { path }),
+    decodeWmaToWav: (path: string) =>
+      invoke<ArrayBuffer | number[]>("decode_wma_to_wav", { path }),
   },
 
   tags: {

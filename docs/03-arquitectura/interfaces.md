@@ -38,6 +38,7 @@ El frontend no llama a `invoke` de forma dispersa: **toda** la comunicación pas
 | **`save_artist_portrait`** | `name: String`, `dataBase64: String` | `()` | Guarda el retrato WebP de hasta 512 px en `AppData/artists`. No toca el audio. |
 | **`delete_artist_portrait`** | `name: String` | `()` | Elimina el retrato local; la cabecera vuelve a la portada del primer disco. |
 | **`read_audio_file`** | `path: String` | `Vec<u8>` | Respaldo binario de lectura cuando el protocolo directo de Tauri no tiene acceso a la unidad. Límite: 350 MB. |
+| **`decode_wma_to_wav`** | `path: String` | `Vec<u8>` (WAV PCM 16 bits) | Decodifica un `.wma`/`.asf` a WAV PCM 16 bits **en memoria** con Windows Media Foundation (sin ffmpeg ni archivos temporales) para que el `HTMLAudioElement` pueda reproducirlo como Blob. Valida existencia, allowlist, pertenencia a la biblioteca y límite de 350 MB; el PCM resultante tiene cota de 256 MB. No modifica el archivo. |
 | **`preview_rename`** | `paths: String[]`, `pattern: String` | `RenamePreview[]` | Genera la simulación de renombrado sin alterar archivos en disco. |
 | **`execute_rename`** | `previews: RenamePreview[]` | `BatchOperationReport` | Aplica el renombrado transaccional en dos fases. |
 | **`rename_single_file`** | `oldPath: String`, `newName: String` | `SingleRenameResult` | Renombra un único archivo validando que permanezca en su mismo directorio. |

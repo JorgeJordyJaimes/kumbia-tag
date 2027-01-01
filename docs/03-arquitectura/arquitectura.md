@@ -70,7 +70,7 @@ src-tauri/src/
 │   ├── library_index.rs    # Índice persistente, validación delta y remapeo de volumen
 │   └── batch_tagger.rs     # Escritor concurrente de etiquetas y progreso
 ├── commands/               # Controladores de entrada IPC expuestos al frontend
-│   ├── library.rs          # scan_directory, load_library_stream, reindex_library
+│   ├── library.rs          # scan_directory, load_library_stream, reindex_library, decode_wma_to_wav
 │   ├── tags.rs             # read_tracks_metadata, save_tracks_metadata, read_track_cover
 │   ├── artists.rs          # read/save/delete_artist_portrait (WebP en AppData)
 │   ├── renamer.rs          # preview_rename, execute_rename, rename_single_file
@@ -87,6 +87,7 @@ src-tauri/src/
 │   └── traits/             # TagRepository
 └── infrastructure/         # Adaptadores de integración con librerías nativas
     ├── tags/               # id3, flac, mp4, wma y registro de adaptadores
+    ├── audio/              # Decodificador WMA/ASF a WAV PCM 16 bits con Windows Media Foundation
     ├── cover_thumb.rs      # miniaturas JPEG 256 px cacheadas por hash
     └── fs/                 # security.rs (validación/límites), allowlist.rs (raíces) y file_renamer.rs
 ```
