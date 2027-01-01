@@ -55,6 +55,11 @@ export interface UndoAction {
   }>;
   newValue: string;
   affectedCount: number;
+  /**
+   * Referencias de elementos que se ocultaron como resueltos al aplicar esta
+   * acción; al deshacerla vuelven a mostrarse en el analizador.
+   */
+  resolvedRefs?: Array<{ kind: "cluster" | "mik"; id: string }>;
 }
 
 /**

@@ -108,6 +108,37 @@ describe("useDiscrepancyAnalyzerStore", () => {
     expect(stateB.ignoredMikIds).toEqual({});
   });
 
+  it("oculta los elementos resueltos en el ciclo, permite restaurarlos y los limpia en un análisis nuevo", () => {
+    const tracks = buildTracks();
+    const snapshot = useDiscrepancyAnalyzerStore.getState().analyze(tracks);
+    const clusterId = snapshot.clustersByField.genre[0].id;
+    const encodingId = snapshot.encodingIssues[0].id;
+    const mikId = snapshot.mikIssues[0].id;
+    const store = useDiscrepancyAnalyzerStore.getState();
+
+    store.resolveCluster(clusterId);
+    store.resolveEncodingIssues([encodingId]);
+    store.resolveMikIssues([mikId]);
+    expect(useDiscrepancyAnalyzerStore.getState().resolvedClusterIds[clusterId]).toBe(true);
+    expect(useDiscrepancyAnalyzerStore.getState().resolvedEncodingIds[encodingId]).toBe(true);
+    expect(useDiscrepancyAnalyzerStore.getState().resolvedMikIds[mikId]).toBe(true);
+    // El snapshot no se altera: solo cambia la visibilidad del ciclo.
+    expect(useDiscrepancyAnalyzerStore.getState().snapshot).toBe(snapshot);
+
+    store.restoreResolvedCluster(clusterId);
+    store.restoreResolvedMikIssues([mikId]);
+    expect(useDiscrepancyAnalyzerStore.getState().resolvedClusterIds[clusterId]).toBeUndefined();
+    expect(useDiscrepancyAnalyzerStore.getState().resolvedMikIds[mikId]).toBeUndefined();
+
+    store.resolveCluster(clusterId);
+    store.resolveMikIssues([mikId]);
+    const nextSnapshot = useDiscrepancyAnalyzerStore.getState().analyze(tracks);
+    expect(nextSnapshot).not.toBe(snapshot);
+    expect(useDiscrepancyAnalyzerStore.getState().resolvedClusterIds).toEqual({});
+    expect(useDiscrepancyAnalyzerStore.getState().resolvedEncodingIds).toEqual({});
+    expect(useDiscrepancyAnalyzerStore.getState().resolvedMikIds).toEqual({});
+  });
+
   it("solo ejecuta el análisis inicial cuando no hay snapshot y hay pistas", () => {
     const tracksA = buildTracks();
     const tracksB = buildTracks().slice(0, 1);

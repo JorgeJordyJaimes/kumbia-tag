@@ -67,6 +67,8 @@ export default {
         "spin-slow": "spin 8s linear infinite",
         "fade-in": "fadeIn 140ms ease-out forwards",
         "pop-in": "popIn 160ms cubic-bezier(0.16, 1, 0.3, 1) forwards",
+        "banner-in": "bannerIn 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards",
+        "card-shake": "cardShake 460ms cubic-bezier(0.36, 0.07, 0.19, 0.97)",
       },
       keyframes: {
         fadeIn: {
@@ -76,6 +78,15 @@ export default {
         popIn: {
           "0%": { opacity: "0", transform: "scale(0.98)" },
           "100%": { opacity: "1", transform: "scale(1)" },
+        },
+        bannerIn: {
+          "0%": { opacity: "0", transform: "translateY(-6px)" },
+          "100%": { opacity: "1", transform: "translateY(0)" },
+        },
+        cardShake: {
+          "0%, 100%": { transform: "translateX(0)" },
+          "15%, 45%, 75%": { transform: "translateX(-4px)" },
+          "30%, 60%, 90%": { transform: "translateX(4px)" },
         },
       },
     },

@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo, useEffect, useRef } from "react";
 import {
   X,
   Sparkles,
@@ -28,7 +28,7 @@ import {
   EncodingIssue,
 } from "./discrepancyService";
 import { MikCommentIssue } from "./mikCommentCleaner";
-import { MetadataUpdate } from "../../types";
+import { BatchOperationReport, MetadataUpdate } from "../../types";
 import { ipc, IPC_EVENTS } from "../../lib/ipc";
 import { useTauriEvent } from "../../hooks/useTauriEvent";
 import { SaveProgressBanner, type SaveProgressState } from "../../components/SaveProgressBanner";
@@ -49,6 +49,39 @@ interface ClusterSelectionState {
 const EMPTY_CLUSTERS: DiscrepancyCluster[] = [];
 const EMPTY_ENCODING_ISSUES: EncodingIssue[] = [];
 const EMPTY_MIK_ISSUES: MikCommentIssue[] = [];
+const CARD_EXIT_MS = 300;
+const CARD_SHAKE_MS = 650;
+
+type CardKind = "cluster" | "encoding" | "mik";
+
+function cardKey(kind: CardKind, id: string): string {
+  return `${kind}:${id}`;
+}
+
+interface ErrorNotice {
+  title: string;
+  message: string;
+  details?: string[];
+}
+
+/** Marca como fallidas las rutas del reporte; si el backend no dio detalle, todas. */
+function failedPathSet(
+  report: BatchOperationReport | undefined,
+  allPaths: string[]
+): Set<string> {
+  const failed = new Set(report?.errors?.map((e) => e.path) || []);
+  if (report && report.failed > 0 && failed.size === 0) {
+    for (const path of allPaths) failed.add(path);
+  }
+  return failed;
+}
+
+function describeReportErrors(errors?: Array<{ path: string; error: string }>): string[] {
+  return (errors || []).slice(0, 5).map((e) => {
+    const filename = e.path.split(/[\\/]/).pop() || e.path;
+    return `${filename}: ${e.error}`;
+  });
+}
 
 function formatAnalysisTime(timestamp: number): string {
   return new Date(timestamp).toLocaleTimeString("es-PE", {
@@ -69,11 +102,19 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
   const ignoredClusterIds = useDiscrepancyAnalyzerStore((s) => s.ignoredClusterIds);
   const ignoredEncodingIds = useDiscrepancyAnalyzerStore((s) => s.ignoredEncodingIds);
   const ignoredMikIds = useDiscrepancyAnalyzerStore((s) => s.ignoredMikIds);
+  const resolvedClusterIds = useDiscrepancyAnalyzerStore((s) => s.resolvedClusterIds);
+  const resolvedEncodingIds = useDiscrepancyAnalyzerStore((s) => s.resolvedEncodingIds);
+  const resolvedMikIds = useDiscrepancyAnalyzerStore((s) => s.resolvedMikIds);
   const analyzeDiscrepancies = useDiscrepancyAnalyzerStore((s) => s.analyze);
   const ensureInitialAnalysis = useDiscrepancyAnalyzerStore((s) => s.ensureInitialAnalysis);
   const ignoreCluster = useDiscrepancyAnalyzerStore((s) => s.ignoreCluster);
   const ignoreEncodingIssue = useDiscrepancyAnalyzerStore((s) => s.ignoreEncodingIssue);
   const ignoreMikIssue = useDiscrepancyAnalyzerStore((s) => s.ignoreMikIssue);
+  const resolveCluster = useDiscrepancyAnalyzerStore((s) => s.resolveCluster);
+  const resolveEncodingIssues = useDiscrepancyAnalyzerStore((s) => s.resolveEncodingIssues);
+  const resolveMikIssues = useDiscrepancyAnalyzerStore((s) => s.resolveMikIssues);
+  const restoreResolvedCluster = useDiscrepancyAnalyzerStore((s) => s.restoreResolvedCluster);
+  const restoreResolvedMikIssues = useDiscrepancyAnalyzerStore((s) => s.restoreResolvedMikIssues);
 
   const [selectedField, setSelectedField] = useState<TargetField>("album_artist");
   const [viewMode, setViewMode] = useState<"fields" | "encoding" | "mik_cleanup">("fields");
@@ -103,10 +144,25 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
   const rawEncodingIssues = snapshot?.encodingIssues ?? EMPTY_ENCODING_ISSUES;
   const rawMikIssues = snapshot?.mikIssues ?? EMPTY_MIK_ISSUES;
 
+  const pendingEncodingCount = useMemo(
+    () =>
+      rawEncodingIssues.filter(
+        (issue) => !ignoredEncodingIds[issue.id] && !resolvedEncodingIds[issue.id]
+      ).length,
+    [rawEncodingIssues, ignoredEncodingIds, resolvedEncodingIds]
+  );
+  const pendingMikCount = useMemo(
+    () =>
+      rawMikIssues.filter(
+        (issue) => !ignoredMikIds[issue.id] && !resolvedMikIds[issue.id]
+      ).length,
+    [rawMikIssues, ignoredMikIds, resolvedMikIds]
+  );
+
   const filteredEncodingIssues = useMemo(() => {
     const q = encodingSearch.toLowerCase().trim();
     return rawEncodingIssues.filter((issue) => {
-      if (ignoredEncodingIds[issue.id]) return false;
+      if (ignoredEncodingIds[issue.id] || resolvedEncodingIds[issue.id]) return false;
       if (!q) return true;
       return (
         issue.trackTitle.toLowerCase().includes(q) ||
@@ -115,7 +171,7 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
         issue.fieldLabel.toLowerCase().includes(q)
       );
     });
-  }, [rawEncodingIssues, ignoredEncodingIds, encodingSearch]);
+  }, [rawEncodingIssues, ignoredEncodingIds, resolvedEncodingIds, encodingSearch]);
 
   const unfetchedLyricsCount = useMemo(() => {
     return tracks.filter((t) => t.has_lyrics && !t.lyrics).length;
@@ -124,7 +180,7 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
   const filteredMikIssues = useMemo(() => {
     const q = mikSearch.toLowerCase().trim();
     return rawMikIssues.filter((issue) => {
-      if (ignoredMikIds[issue.id]) return false;
+      if (ignoredMikIds[issue.id] || resolvedMikIds[issue.id]) return false;
       if (!q) return true;
       return (
         issue.trackTitle.toLowerCase().includes(q) ||
@@ -132,7 +188,7 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
         issue.originalComment.toLowerCase().includes(q)
       );
     });
-  }, [rawMikIssues, ignoredMikIds, mikSearch]);
+  }, [rawMikIssues, ignoredMikIds, resolvedMikIds, mikSearch]);
 
   const buildMikCleanupUpdate = (issue: MikCommentIssue): MetadataUpdate => {
     const update: MetadataUpdate = {
@@ -150,7 +206,7 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
 
   const applyMikCleanupBatch = async (issuesToClean: MikCommentIssue[], singleId?: string) => {
     if (issuesToClean.length === 0) return;
-
+    clearError();
     setIsApplying(true);
     if (singleId) setApplyingClusterId(singleId);
 
@@ -159,13 +215,10 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
       setSaveProgress({ current: 0, total: updates.length });
       const report = await ipc.tags.saveTracksMetadata(updates);
 
-      if (report && report.failed > 0) {
-        alert(`Atención: ${report.failed} de ${updates.length} pista(s) no pudieron ser actualizadas en disco.`);
-      }
-
-      const failedPaths = new Set(report?.errors?.map((e) => e.path) || []);
-      const successfulUpdates = updates.filter((u) => !failedPaths.has(u.path));
-      const successfulIssues = issuesToClean.filter((iss) => !failedPaths.has(iss.trackPath));
+      const failed = failedPathSet(report, updates.map((u) => u.path));
+      const successfulIssues = issuesToClean.filter((iss) => !failed.has(iss.trackPath));
+      const failedIssues = issuesToClean.filter((iss) => failed.has(iss.trackPath));
+      const successfulUpdates = updates.filter((u) => !failed.has(u.path));
 
       if (successfulUpdates.length > 0) {
         updateTracksFromUpdates(successfulUpdates);
@@ -182,17 +235,33 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
           })),
           newValue: "Comentarios limpios",
           affectedCount: successfulIssues.length,
+          resolvedRefs: successfulIssues.map((iss) => ({ kind: "mik" as const, id: iss.id })),
         };
         setUndoStack((prev) => [undoEntry, ...prev]);
-
-        setSuccessMessage(
+        showSuccess(
           `Se limpiaron ${successfulUpdates.length} comentario(s) de Mixed In Key conservando tus notas y asegurando su energía.`
         );
-        setTimeout(() => setSuccessMessage(null), 4500);
+        animateExit(
+          successfulIssues.map((iss) => cardKey("mik", iss.id)),
+          () => resolveMikIssues(successfulIssues.map((iss) => iss.id))
+        );
+      }
+
+      if (failedIssues.length > 0) {
+        triggerShake(failedIssues.map((iss) => cardKey("mik", iss.id)));
+        const allFailed = successfulIssues.length === 0;
+        showError(
+          allFailed ? "No se pudo limpiar Mixed In Key" : "Limpieza parcial de Mixed In Key",
+          allFailed
+            ? `No se pudieron actualizar ${failedIssues.length} de ${issuesToClean.length} pista(s).`
+            : `Se actualizaron ${successfulIssues.length} pista(s), pero ${failedIssues.length} no se pudieron actualizar.`,
+          describeReportErrors(report?.errors)
+        );
       }
     } catch (err) {
       console.error("Error al limpiar comentarios Mixed In Key:", err);
-      alert(`Error al limpiar comentarios: ${err}`);
+      triggerShake(issuesToClean.map((iss) => cardKey("mik", iss.id)));
+      showError("Error al limpiar comentarios", String(err));
     } finally {
       setIsApplying(false);
       setApplyingClusterId(null);
@@ -203,7 +272,13 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
   // Manejador para aplicar corrección individual de codificación
   const handleApplyEncodingFix = async (issue: EncodingIssue) => {
     const finalValue = editingEncodingValues[issue.id] ?? issue.suggestedFix;
-    if (!finalValue) return;
+    const key = cardKey("encoding", issue.id);
+    clearError();
+    if (!finalValue) {
+      triggerShake([key]);
+      showError("Corrección vacía", "No hay un valor válido que guardar para esta corrección.");
+      return;
+    }
 
     setIsApplying(true);
     setApplyingClusterId(issue.id);
@@ -214,9 +289,14 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
       };
 
       const report = await ipc.tags.saveTracksMetadata([update]);
-
-      if (report && report.failed > 0) {
-        alert("Atención: No se pudo actualizar el archivo en disco. Puede estar abierto o en reproducción.");
+      const failed = failedPathSet(report, [issue.trackPath]);
+      if (failed.has(issue.trackPath)) {
+        triggerShake([key]);
+        showError(
+          "No se pudo aplicar la corrección",
+          `No se pudo actualizar "${issue.trackTitle}" (${issue.fieldLabel}) en disco.`,
+          describeReportErrors(report?.errors)
+        );
         return;
       }
 
@@ -225,11 +305,23 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
       // Si es la pista en reproducción actual o en cola, sincronizarla también
       usePlayerStore.getState().syncTrackMetadata(update);
 
-      setSuccessMessage(`Corrección aplicada con éxito en "${issue.trackTitle}" (${issue.fieldLabel}).`);
-      setTimeout(() => setSuccessMessage(null), 3000);
+      showSuccess(
+        `Corrección aplicada con éxito en "${issue.trackTitle}" (${issue.fieldLabel}).`,
+        3500
+      );
+      animateExit([key], () => {
+        setEditingEncodingValues((prev) => {
+          if (!(issue.id in prev)) return prev;
+          const next = { ...prev };
+          delete next[issue.id];
+          return next;
+        });
+        resolveEncodingIssues([issue.id]);
+      });
     } catch (err) {
       console.error("Error guardando corrección de codificación:", err);
-      alert("Error al guardar la corrección.");
+      triggerShake([key]);
+      showError("Error al guardar la corrección", String(err));
     } finally {
       setIsApplying(false);
       setApplyingClusterId(null);
@@ -243,8 +335,12 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
       (iss) => iss.suggestedFix !== iss.originalValue && !iss.suggestedFix.includes("\uFFFD")
     );
 
+    clearError();
     if (repairable.length === 0) {
-      alert("No hay sugerencias automáticas seguras pendientes en los elementos filtrados.");
+      showError(
+        "Sin sugerencias seguras",
+        "No hay sugerencias automáticas seguras pendientes en los elementos filtrados."
+      );
       return;
     }
 
@@ -265,20 +361,47 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
       setSaveProgress({ current: 0, total: updates.length });
 
       const report = await ipc.tags.saveTracksMetadata(updates);
+      const failed = failedPathSet(report, updates.map((u) => u.path));
+      const successfulIssues = repairable.filter((iss) => !failed.has(iss.trackPath));
+      const failedIssues = repairable.filter((iss) => failed.has(iss.trackPath));
+      const successfulUpdates = updates.filter((u) => !failed.has(u.path));
 
-      if (report && report.failed > 0) {
-        alert(`Atención: ${report.failed} de ${updates.length} pista(s) no pudieron ser actualizadas.`);
+      if (successfulUpdates.length > 0) {
+        updateTracksFromUpdates(successfulUpdates);
+        showSuccess(
+          `Se repararon ${successfulIssues.length} elemento(s) automáticamente con éxito.`,
+          3500
+        );
+        animateExit(
+          successfulIssues.map((iss) => cardKey("encoding", iss.id)),
+          () => {
+            resolveEncodingIssues(successfulIssues.map((iss) => iss.id));
+            setEditingEncodingValues((prev) => {
+              const next = { ...prev };
+              for (const iss of successfulIssues) delete next[iss.id];
+              return next;
+            });
+          }
+        );
       }
 
-      const failedPaths = new Set(report?.errors?.map((e) => e.path) || []);
-      const successfulUpdates = updates.filter((u) => !failedPaths.has(u.path));
-      updateTracksFromUpdates(successfulUpdates);
-
-      setSuccessMessage(`Se repararon ${successfulUpdates.length} elemento(s) automáticamente con éxito.`);
-      setTimeout(() => setSuccessMessage(null), 3500);
+      if (failedIssues.length > 0) {
+        triggerShake(failedIssues.map((iss) => cardKey("encoding", iss.id)));
+        const allFailed = successfulIssues.length === 0;
+        showError(
+          allFailed
+            ? "No se pudieron aplicar las correcciones"
+            : "Reparación parcial de codificación",
+          allFailed
+            ? `No se pudieron actualizar ${failedIssues.length} de ${updates.length} pista(s).`
+            : `Se repararon ${successfulIssues.length} elemento(s), pero ${failedIssues.length} no se pudieron actualizar.`,
+          describeReportErrors(report?.errors)
+        );
+      }
     } catch (err) {
       console.error("Error aplicando reparaciones masivas de codificación:", err);
-      alert("Error al aplicar las correcciones.");
+      triggerShake(repairable.map((iss) => cardKey("encoding", iss.id)));
+      showError("Error al aplicar las correcciones", String(err));
     } finally {
       setIsApplying(false);
       setSaveProgress(null);
@@ -313,12 +436,11 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
 
       if (updates.length > 0) {
         updateTracksFromUpdates(updates);
-        setSuccessMessage(`Se escanearon las letras de ${updates.length} pista(s) con éxito.`);
-        setTimeout(() => setSuccessMessage(null), 3000);
+        showSuccess(`Se escanearon las letras de ${updates.length} pista(s) con éxito.`, 3000);
       }
     } catch (err) {
       console.error("Error escaneando letras:", err);
-      alert("Ocurrió un error al leer las letras desde el disco.");
+      showError("Error al leer letras", "Ocurrió un error al leer las letras desde el disco.");
     } finally {
       setIsScanningLyrics(false);
     }
@@ -327,6 +449,113 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
   const [isApplying, setIsApplying] = useState<boolean>(false);
   const [applyingClusterId, setApplyingClusterId] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [errorNotice, setErrorNotice] = useState<ErrorNotice | null>(null);
+  const [exitingKeys, setExitingKeys] = useState<Record<string, true>>({});
+  const [shakingKeys, setShakingKeys] = useState<Record<string, true>>({});
+
+  const successTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const exitJobsRef = useRef<Array<{ timer: ReturnType<typeof setTimeout>; finish: () => void }>>([]);
+  const shakeTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
+
+  const showSuccess = (message: string, duration = 5000) => {
+    if (successTimerRef.current) clearTimeout(successTimerRef.current);
+    setSuccessMessage(message);
+    successTimerRef.current = setTimeout(() => {
+      setSuccessMessage(null);
+      successTimerRef.current = null;
+    }, duration);
+  };
+
+  const showError = (title: string, message: string, details?: string[]) => {
+    setErrorNotice({ title, message, details });
+  };
+
+  const clearError = () => setErrorNotice(null);
+
+  const triggerShake = (keys: string[]) => {
+    const unique = Array.from(new Set(keys));
+    if (unique.length === 0) return;
+    setShakingKeys((prev) => {
+      const next = { ...prev };
+      for (const key of unique) next[key] = true;
+      return next;
+    });
+    for (const key of unique) {
+      const existing = shakeTimersRef.current.get(key);
+      if (existing) clearTimeout(existing);
+      const timer = setTimeout(() => {
+        shakeTimersRef.current.delete(key);
+        setShakingKeys((prev) => {
+          if (!prev[key]) return prev;
+          const next = { ...prev };
+          delete next[key];
+          return next;
+        });
+      }, CARD_SHAKE_MS);
+      shakeTimersRef.current.set(key, timer);
+    }
+  };
+
+  const runExitAnimation = (keys: string[], onFinished: () => void) => {
+    if (keys.length === 0) {
+      onFinished();
+      return;
+    }
+    setExitingKeys((prev) => {
+      const next = { ...prev };
+      for (const key of keys) next[key] = true;
+      return next;
+    });
+    const finish = () => {
+      setExitingKeys((prev) => {
+        const next = { ...prev };
+        for (const key of keys) delete next[key];
+        return next;
+      });
+      onFinished();
+    };
+    const timer = setTimeout(() => {
+      exitJobsRef.current = exitJobsRef.current.filter((job) => job.timer !== timer);
+      finish();
+    }, CARD_EXIT_MS);
+    exitJobsRef.current.push({ timer, finish });
+  };
+
+  /** Anima la salida y resuelve el elemento solo si el snapshot no cambió durante la animación. */
+  const animateExit = (keys: string[], resolveFn: () => void) => {
+    const snapshotStamp = snapshot?.analyzedAt;
+    const unique = Array.from(new Set(keys));
+    if (unique.length === 0) {
+      resolveFn();
+      return;
+    }
+    runExitAnimation(unique, () => {
+      if (useDiscrepancyAnalyzerStore.getState().snapshot?.analyzedAt === snapshotStamp) {
+        resolveFn();
+      }
+    });
+  };
+
+  useEffect(() => {
+    if (!isOpen) {
+      setErrorNotice(null);
+      setSuccessMessage(null);
+    }
+  }, [isOpen]);
+
+  useEffect(() => {
+    return () => {
+      if (successTimerRef.current) clearTimeout(successTimerRef.current);
+      shakeTimersRef.current.forEach((timer) => clearTimeout(timer));
+      shakeTimersRef.current.clear();
+      const pending = exitJobsRef.current;
+      exitJobsRef.current = [];
+      for (const job of pending) {
+        clearTimeout(job.timer);
+        job.finish();
+      }
+    };
+  }, []);
 
   // Selecciones por cluster (clave = id estable del clúster)
   const [clusterSelections, setClusterSelections] = useState<Record<string, ClusterSelectionState>>({});
@@ -347,12 +576,21 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
     ? snapshot.clustersByField[selectedField] ?? EMPTY_CLUSTERS
     : EMPTY_CLUSTERS;
 
-  // Clusters visibles (excluyendo los ignorados manualmente en este ciclo)
+  // Clusters visibles (excluyendo los ignorados y los ya aplicados en este ciclo)
   const visibleClusters = useMemo(() => {
-    return clusters.filter((c) => !ignoredClusterIds[c.id]);
-  }, [clusters, ignoredClusterIds]);
+    return clusters.filter(
+      (c) => !ignoredClusterIds[c.id] && !resolvedClusterIds[c.id]
+    );
+  }, [clusters, ignoredClusterIds, resolvedClusterIds]);
 
-  const ignoredInField = clusters.length - visibleClusters.length;
+  const ignoredInField = useMemo(
+    () => clusters.filter((c) => ignoredClusterIds[c.id] && !resolvedClusterIds[c.id]).length,
+    [clusters, ignoredClusterIds, resolvedClusterIds]
+  );
+  const resolvedInField = useMemo(
+    () => clusters.filter((c) => resolvedClusterIds[c.id]).length,
+    [clusters, resolvedClusterIds]
+  );
 
   // Hay cambios en los metadatos desde que se congeló el último análisis
   const hasPendingChanges = snapshot !== null && snapshot.sourceTracks !== tracks;
@@ -515,14 +753,23 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
     });
   };
 
-  // Ignorar grupo completo durante el ciclo de análisis actual
+  // Ignorar grupo completo durante el ciclo de análisis actual (con animación de salida)
   const handleIgnoreCluster = (clusterId: string) => {
-    ignoreCluster(clusterId);
+    animateExit([cardKey("cluster", clusterId)], () => ignoreCluster(clusterId));
+  };
+
+  const handleIgnoreEncodingAnimated = (issueId: string) => {
+    animateExit([cardKey("encoding", issueId)], () => ignoreEncodingIssue(issueId));
+  };
+
+  const handleIgnoreMikAnimated = (issueId: string) => {
+    animateExit([cardKey("mik", issueId)], () => ignoreMikIssue(issueId));
   };
 
   // Ejecutar un análisis nuevo con los metadatos actuales de la biblioteca
   const handleAnalyzeDiscrepancies = () => {
     if (isAnalyzing || isApplying) return;
+    clearError();
     setIsAnalyzing(true);
     window.setTimeout(() => {
       try {
@@ -532,13 +779,13 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
           (sum, list) => sum + list.length,
           0
         );
-        setSuccessMessage(
-          `Análisis actualizado: ${groups} grupo(s) de discrepancias, ${result.encodingIssues.length} carácter(es) corrupto(s) y ${result.mikIssues.length} comentario(s) Mixed In Key.`
+        showSuccess(
+          `Análisis actualizado: ${groups} grupo(s) de discrepancias, ${result.encodingIssues.length} carácter(es) corrupto(s) y ${result.mikIssues.length} comentario(s) Mixed In Key.`,
+          5000
         );
-        setTimeout(() => setSuccessMessage(null), 5000);
       } catch (err) {
         console.error("Error al analizar discrepancias:", err);
-        alert("No se pudo completar el análisis de discrepancias.");
+        showError("No se pudo analizar", "No se pudo completar el análisis de discrepancias.");
       } finally {
         setIsAnalyzing(false);
       }
@@ -548,7 +795,16 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
   // Manejador para aplicar la corrección de forma selectiva
   const handleApplyCorrection = async (cluster: DiscrepancyCluster) => {
     const selection = clusterSelections[cluster.id];
-    if (!selection) return;
+    const key = cardKey("cluster", cluster.id);
+    clearError();
+    if (!selection) {
+      triggerShake([key]);
+      showError(
+        "Selección incompleta",
+        "No hay una selección válida para este grupo. Vuelve a elegir la versión canónica."
+      );
+      return;
+    }
 
     const chosenValue =
       selection.choice === "custom"
@@ -556,7 +812,11 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
         : selection.variantValue;
 
     if (!chosenValue) {
-      alert("Por favor introduce o selecciona un valor válido para la corrección.");
+      triggerShake([key]);
+      showError(
+        "Valor no válido",
+        "Por favor introduce o selecciona un valor válido para la corrección."
+      );
       return;
     }
 
@@ -579,7 +839,11 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
     }
 
     if (tracksToUpdate.length === 0) {
-      alert("No has seleccionado ninguna variante para reemplazar. Marca al menos una casilla.");
+      triggerShake([key]);
+      showError(
+        "Sin variantes seleccionadas",
+        "No has seleccionado ninguna variante para reemplazar. Marca al menos una casilla."
+      );
       return;
     }
 
@@ -594,30 +858,15 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
       setSaveProgress({ current: 0, total: updates.length });
 
       const report = await ipc.tags.saveTracksMetadata(updates);
+      const failed = failedPathSet(report, updates.map((u) => u.path));
+      const successfulUpdates = updates.filter((u) => !failed.has(u.path));
+      const successfulPrev = tracksToUpdate.filter((t) => !failed.has(t.path));
+      const failedCount = updates.length - successfulUpdates.length;
 
-      if (report && report.failed > 0) {
-        const errorLines = report.errors?.map((e) => {
-          const filename = e.path.split(/[\\/]/).pop() || e.path;
-          return `• ${filename}: ${e.error}`;
-        }).slice(0, 5).join("\n") || "";
+      if (successfulUpdates.length > 0) {
+        updateTracksFromUpdates(successfulUpdates);
 
-        alert(
-          `Atención: No se pudieron actualizar ${report.failed} de ${updates.length} pista(s).\n\n` +
-          (errorLines ? `Detalles de los errores:\n${errorLines}\n\n` : "") +
-          `Posibles causas:\n` +
-          `1. El archivo está siendo reproducido actualmente o abierto por otra aplicación (bloqueo de archivo).\n` +
-          `2. Permisos o atributos de seguridad en Windows.`
-        );
-      }
-
-      const failedPaths = new Set(report?.errors?.map((e) => e.path) || []);
-      const successfulUpdates = updates.filter((u) => !failedPaths.has(u.path));
-
-      updateTracksFromUpdates(successfulUpdates);
-
-      // Guardar en la pila de deshacer únicamente las pistas modificadas con éxito
-      const successfulPrev = tracksToUpdate.filter((t) => !failedPaths.has(t.path));
-      if (successfulPrev.length > 0) {
+        // Guardar en la pila de deshacer únicamente las pistas modificadas con éxito
         const action: UndoAction = {
           id: `undo-${Date.now()}`,
           field: cluster.field,
@@ -626,17 +875,37 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
           previousValues: successfulPrev,
           newValue: chosenValue,
           affectedCount: successfulPrev.length,
+          // Solo se oculta el grupo cuando se aplicó completo; si fue parcial
+          // seguirá visible para reintentar y no debe reaparecer con Deshacer.
+          resolvedRefs:
+            failedCount === 0
+              ? [{ kind: "cluster", id: cluster.id }]
+              : undefined,
         };
         setUndoStack((prev) => [action, ...prev]);
       }
 
-      setSuccessMessage(
-        `Se unificaron ${successfulPrev.length} pista(s) seleccionadas de "${cluster.fieldLabel}" a "${chosenValue}".`
-      );
-      setTimeout(() => setSuccessMessage(null), 5000);
+      if (failedCount === 0) {
+        showSuccess(
+          `Se unificaron ${successfulUpdates.length} pista(s) seleccionadas de "${cluster.fieldLabel}" a "${chosenValue}".`,
+          5000
+        );
+        animateExit([key], () => resolveCluster(cluster.id));
+      } else {
+        triggerShake([key]);
+        const allFailed = successfulUpdates.length === 0;
+        showError(
+          allFailed ? "No se pudo aplicar la unificación" : "Unificación parcial",
+          allFailed
+            ? `No se pudieron actualizar ${failedCount} de ${updates.length} pista(s) seleccionadas. El grupo permanece para reintentar.`
+            : `Se actualizaron ${successfulUpdates.length} de ${updates.length} pista(s); ${failedCount} no se pudieron actualizar. El grupo permanece para reintentar.`,
+          describeReportErrors(report?.errors)
+        );
+      }
     } catch (err) {
       console.error("Error al aplicar corrección de discrepancia:", err);
-      alert(`Error al guardar corrección: ${err}`);
+      triggerShake([key]);
+      showError("Error al guardar la corrección", String(err));
     } finally {
       setIsApplying(false);
       setApplyingClusterId(null);
@@ -650,6 +919,7 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
 
     const [lastAction, ...restStack] = undoStack;
     setIsUndoing(true);
+    clearError();
 
     try {
       const updates: MetadataUpdate[] = lastAction.previousValues.map((item) =>
@@ -668,24 +938,40 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
 
       setSaveProgress({ current: 0, total: updates.length });
       const report = await ipc.tags.saveTracksMetadata(updates);
+      const failed = failedPathSet(report, updates.map((u) => u.path));
+      const successfulUpdates = updates.filter((u) => !failed.has(u.path));
+      const failedCount = updates.length - successfulUpdates.length;
 
-      if (report && report.failed > 0) {
-        alert(`Atención: No se pudieron revertir ${report.failed} pista(s).`);
+      if (successfulUpdates.length > 0) {
+        updateTracksFromUpdates(successfulUpdates);
+        setUndoStack(restStack);
+
+        // Los grupos/avisos ocultados al aplicar vuelven a mostrarse al deshacer.
+        const refs = lastAction.resolvedRefs || [];
+        for (const ref of refs) {
+          if (ref.kind === "cluster") restoreResolvedCluster(ref.id);
+        }
+        const mikIds = refs.filter((ref) => ref.kind === "mik").map((ref) => ref.id);
+        if (mikIds.length > 0) restoreResolvedMikIssues(mikIds);
+
+        showSuccess(
+          `Corrección deshecha con éxito: se restauraron ${successfulUpdates.length} pista(s) de "${lastAction.fieldLabel}".`,
+          5000
+        );
       }
 
-      const failedPaths = new Set(report?.errors?.map((e) => e.path) || []);
-      const successfulUpdates = updates.filter((u) => !failedPaths.has(u.path));
-
-      updateTracksFromUpdates(successfulUpdates);
-      setUndoStack(restStack);
-
-      setSuccessMessage(
-        `Corrección deshecha con éxito: se restauraron ${successfulUpdates.length} pista(s) de "${lastAction.fieldLabel}".`
-      );
-      setTimeout(() => setSuccessMessage(null), 5000);
+      if (failedCount > 0) {
+        showError(
+          successfulUpdates.length === 0 ? "No se pudo deshacer el cambio" : "Deshacer parcial",
+          successfulUpdates.length === 0
+            ? `No se pudieron revertir ${failedCount} pista(s).`
+            : `Se revirtieron ${successfulUpdates.length} pista(s), pero ${failedCount} no se pudieron restaurar.`,
+          describeReportErrors(report?.errors)
+        );
+      }
     } catch (err) {
       console.error("Error al deshacer corrección:", err);
-      alert(`Error al deshacer: ${err}`);
+      showError("Error al deshacer", String(err));
     } finally {
       setIsUndoing(false);
       setSaveProgress(null);
@@ -829,7 +1115,7 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
             >
               <AlertOctagon className="w-3.5 h-3.5" />
               <span>Caracteres Corruptos ()</span>
-              {rawEncodingIssues.length > 0 && (
+              {pendingEncodingCount > 0 && (
                 <span
                   className={`px-1.5 py-0.2 rounded-full font-mono text-[10px] font-bold border ${
                     viewMode === "encoding"
@@ -837,7 +1123,7 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
                       : "bg-rose-500/15 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300 border-rose-500/30"
                   }`}
                 >
-                  {rawEncodingIssues.length}
+                  {pendingEncodingCount}
                 </span>
               )}
             </button>
@@ -854,7 +1140,7 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
             >
               <Zap className="w-3.5 h-3.5" />
               <span>Limpiar Mixed In Key</span>
-              {rawMikIssues.length > 0 && (
+              {pendingMikCount > 0 && (
                 <span
                   className={`px-1.5 py-0.2 rounded-full font-mono text-[10px] font-bold border ${
                     viewMode === "mik_cleanup"
@@ -862,7 +1148,7 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
                       : "bg-amber-500/15 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300 border-amber-500/30"
                   }`}
                 >
-                  {rawMikIssues.length}
+                  {pendingMikCount}
                 </span>
               )}
             </button>
@@ -909,6 +1195,11 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
                 ({ignoredInField} ignorado{ignoredInField > 1 ? "s" : ""})
               </span>
             )}
+            {viewMode === "fields" && resolvedInField > 0 && (
+              <span className="font-semibold text-emerald-700 dark:text-emerald-400">
+                ({resolvedInField} resuelto{resolvedInField > 1 ? "s" : ""})
+              </span>
+            )}
           </div>
         </div>
 
@@ -929,9 +1220,42 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
 
         {/* Notificación de éxito temporal */}
         {successMessage && (
-          <div className="px-5 py-2 bg-emerald-50 border-b border-emerald-300 text-emerald-800 dark:bg-emerald-950/80 dark:border-emerald-500/40 dark:text-emerald-300 flex items-center gap-2 font-mono text-xs animate-fade-in">
+          <div
+            role="status"
+            className="px-5 py-2 bg-emerald-50 border-b border-emerald-300 text-emerald-800 dark:bg-emerald-950/80 dark:border-emerald-500/40 dark:text-emerald-300 flex items-center gap-2 font-mono text-xs animate-banner-in"
+          >
             <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
             <span>{successMessage}</span>
+          </div>
+        )}
+
+        {/* Notificación de error de aplicación (persiste hasta cerrarla o aplicar otra cosa) */}
+        {errorNotice && (
+          <div
+            role="alert"
+            className="px-5 py-2.5 bg-rose-50 border-b border-rose-300 text-rose-800 dark:bg-rose-950/70 dark:border-rose-500/40 dark:text-rose-200 flex items-start gap-2.5 font-mono text-xs animate-banner-in"
+          >
+            <AlertTriangle className="w-4 h-4 text-rose-600 dark:text-rose-400 flex-shrink-0 mt-0.5" />
+            <div className="min-w-0 flex-1">
+              <p className="font-bold">{errorNotice.title}</p>
+              <p className="mt-0.5">{errorNotice.message}</p>
+              {errorNotice.details && errorNotice.details.length > 0 && (
+                <ul className="mt-1 list-disc pl-4 space-y-0.5 text-[11px]">
+                  {errorNotice.details.map((detail, idx) => (
+                    <li key={idx} className="break-words">{detail}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => setErrorNotice(null)}
+              className="p-1 rounded text-rose-600 dark:text-rose-300 hover:bg-rose-500/15 transition flex-shrink-0"
+              title="Cerrar aviso de error"
+              aria-label="Cerrar aviso de error"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
           </div>
         )}
 
@@ -1061,11 +1385,25 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
               ) : (
                 filteredMikIssues.map((issue, idx) => {
                   const isThisApplying = isApplying && applyingClusterId === issue.id;
+                  const itemKey = cardKey("mik", issue.id);
+                  const isExiting = Boolean(exitingKeys[itemKey]);
+                  const isShaking = Boolean(shakingKeys[itemKey]);
 
                   return (
                     <div
                       key={issue.id}
-                      className="bg-white dark:bg-[#0B0F12] rounded-xl border border-amber-500/20 dark:border-amber-500/30 shadow-sm p-4 space-y-3"
+                      data-discrepancy-item={itemKey}
+                      className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${
+                        isExiting
+                          ? "grid-rows-[0fr] opacity-0 pointer-events-none"
+                          : "grid-rows-[1fr] opacity-100"
+                      }`}
+                    >
+                      <div className="overflow-hidden">
+                    <div
+                      className={`bg-white dark:bg-[#0B0F12] rounded-xl border border-amber-500/20 dark:border-amber-500/30 shadow-sm p-4 space-y-3 ${
+                        isShaking ? "animate-card-shake ring-2 ring-inset ring-rose-500/70" : ""
+                      }`}
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200 dark:border-white/[0.06]">
                         <div className="flex items-center gap-2 min-w-0">
@@ -1092,7 +1430,7 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
 
                           <button
                             type="button"
-                            onClick={() => ignoreMikIssue(issue.id)}
+                            onClick={() => handleIgnoreMikAnimated(issue.id)}
                             className="p-1 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 transition"
                             title="Ignorar esta pista"
                           >
@@ -1142,6 +1480,8 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
                             <span>Limpiar</span>
                           </button>
                         </div>
+                      </div>
+                    </div>
                       </div>
                     </div>
                   );
@@ -1237,11 +1577,25 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
                 filteredEncodingIssues.map((issue, idx) => {
                   const currentValue = editingEncodingValues[issue.id] ?? issue.suggestedFix;
                   const isThisApplying = isApplying && applyingClusterId === issue.id;
+                  const itemKey = cardKey("encoding", issue.id);
+                  const isExiting = Boolean(exitingKeys[itemKey]);
+                  const isShaking = Boolean(shakingKeys[itemKey]);
 
                   return (
                     <div
                       key={issue.id}
-                      className="bg-white dark:bg-[#0B0F12] rounded-xl border border-rose-200 dark:border-rose-500/30 shadow-sm dark:shadow-[0_4px_20px_rgba(0,0,0,0.5)] p-4 space-y-3 relative overflow-hidden"
+                      data-discrepancy-item={itemKey}
+                      className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${
+                        isExiting
+                          ? "grid-rows-[0fr] opacity-0 pointer-events-none"
+                          : "grid-rows-[1fr] opacity-100"
+                      }`}
+                    >
+                      <div className="overflow-hidden">
+                    <div
+                      className={`bg-white dark:bg-[#0B0F12] rounded-xl border border-rose-200 dark:border-rose-500/30 shadow-sm dark:shadow-[0_4px_20px_rgba(0,0,0,0.5)] p-4 space-y-3 relative overflow-hidden ${
+                        isShaking ? "animate-card-shake ring-2 ring-inset ring-rose-500/70" : ""
+                      }`}
                     >
                       {/* Cabecera del Item */}
                       <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-200 dark:border-white/[0.06]">
@@ -1266,7 +1620,7 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
 
                           <button
                             type="button"
-                            onClick={() => ignoreEncodingIssue(issue.id)}
+                            onClick={() => handleIgnoreEncodingAnimated(issue.id)}
                             className="p-1 text-slate-500 hover:text-slate-800 dark:hover:text-slate-300 transition"
                             title="Ignorar esta advertencia"
                           >
@@ -1355,6 +1709,8 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
                         </div>
                       </div>
                     </div>
+                      </div>
+                    </div>
                   );
                 })
               )}
@@ -1366,7 +1722,7 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
               </div>
               <div>
                 <h3 className="font-bold text-sm text-slate-900 dark:text-white">
-                  {clusters.length > 0 ? "Grupos ignorados en este análisis" : "¡Metadatos Impecables!"}
+                  {clusters.length > 0 ? "Sin discrepancias pendientes" : "¡Metadatos Impecables!"}
                 </h3>
                 <p className="text-slate-500 dark:text-slate-400 text-xs mt-1 max-w-md">
                   {clusters.length > 0 ? (
@@ -1375,8 +1731,12 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
                       <strong className="text-slate-800 dark:text-slate-200 font-semibold">
                         {activeFieldDef.label}
                       </strong>{" "}
-                      están ignorados en este ciclo. Pulsa{" "}
-                      <strong>Analizar discrepancias</strong> para volver a evaluarlos.
+                      {ignoredInField > 0 && resolvedInField > 0
+                        ? "están ignorados o ya fueron aplicados en este ciclo."
+                        : ignoredInField > 0
+                        ? "están ignorados en este ciclo."
+                        : "ya fueron aplicados en este ciclo."}{" "}
+                      Pulsa <strong>Analizar discrepancias</strong> para volver a evaluarlos.
                     </>
                   ) : (
                     <>
@@ -1414,11 +1774,25 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
               const tracksToReplaceCount = markedVariants.reduce((sum, v) => sum + v.count, 0);
 
               const isThisApplying = isApplying && applyingClusterId === cluster.id;
+              const itemKey = cardKey("cluster", cluster.id);
+              const isExiting = Boolean(exitingKeys[itemKey]);
+              const isShaking = Boolean(shakingKeys[itemKey]);
 
               return (
                 <div
                   key={cluster.id}
-                  className="rounded-2xl border border-slate-300/90 dark:border-white/[0.12] bg-white dark:bg-[#0B0F12] shadow-[0_2px_12px_rgba(15,23,42,0.07)] dark:shadow-[0_8px_28px_rgba(0,0,0,0.5)] overflow-hidden text-slate-900 dark:text-slate-100"
+                  data-discrepancy-item={itemKey}
+                  className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${
+                    isExiting
+                      ? "grid-rows-[0fr] opacity-0 pointer-events-none"
+                      : "grid-rows-[1fr] opacity-100"
+                  }`}
+                >
+                  <div className="overflow-hidden">
+                <div
+                  className={`rounded-2xl border border-slate-300/90 dark:border-white/[0.12] bg-white dark:bg-[#0B0F12] shadow-[0_2px_12px_rgba(15,23,42,0.07)] dark:shadow-[0_8px_28px_rgba(0,0,0,0.5)] overflow-hidden text-slate-900 dark:text-slate-100 ${
+                    isShaking ? "animate-card-shake ring-2 ring-inset ring-rose-500/70 border-rose-400 dark:border-rose-400/70" : ""
+                  }`}
                 >
                   {/* Cabecera del Cluster */}
                   <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 bg-slate-50 border-b border-slate-300/80 dark:bg-white/[0.03] dark:border-white/[0.10]">
@@ -1725,6 +2099,8 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
                   </div>
                   </div>
                 </div>
+                  </div>
+                </div>
               );
             })
           )}
@@ -1768,8 +2144,7 @@ export const DiscrepancyAnalyzerModal: React.FC<DiscrepancyAnalyzerModalProps> =
             updateTracksFromUpdates([update]);
             usePlayerStore.getState().syncTrackMetadata(update);
             setExpandedLyricTrack(null);
-            setSuccessMessage("Letra actualizada y guardada con éxito en disco.");
-            setTimeout(() => setSuccessMessage(null), 3000);
+            showSuccess("Letra actualizada y guardada con éxito en disco.", 3000);
           }}
           onClose={() => setExpandedLyricTrack(null)}
         />

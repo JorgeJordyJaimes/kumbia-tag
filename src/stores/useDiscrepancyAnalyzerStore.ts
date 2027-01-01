@@ -33,6 +33,10 @@ interface DiscrepancyAnalyzerState {
   ignoredClusterIds: Record<string, true>;
   ignoredEncodingIds: Record<string, true>;
   ignoredMikIds: Record<string, true>;
+  /** Elementos ya aplicados con éxito en este ciclo: dejan de mostrarse hasta nuevo análisis. */
+  resolvedClusterIds: Record<string, true>;
+  resolvedEncodingIds: Record<string, true>;
+  resolvedMikIds: Record<string, true>;
   /** Ejecuta un análisis nuevo, reemplaza el snapshot y limpia los ignorados. */
   analyze: (tracks: AudioMetadata[]) => DiscrepancyAnalysisSnapshot;
   /**
@@ -43,6 +47,11 @@ interface DiscrepancyAnalyzerState {
   ignoreCluster: (clusterId: string) => void;
   ignoreEncodingIssue: (issueId: string) => void;
   ignoreMikIssue: (issueId: string) => void;
+  resolveCluster: (clusterId: string) => void;
+  resolveEncodingIssues: (issueIds: string[]) => void;
+  resolveMikIssues: (issueIds: string[]) => void;
+  restoreResolvedCluster: (clusterId: string) => void;
+  restoreResolvedMikIssues: (issueIds: string[]) => void;
   /** Vuelve al estado inicial (útil en pruebas). */
   reset: () => void;
 }
@@ -52,9 +61,18 @@ const INITIAL_STATE = {
   ignoredClusterIds: {},
   ignoredEncodingIds: {},
   ignoredMikIds: {},
+  resolvedClusterIds: {},
+  resolvedEncodingIds: {},
+  resolvedMikIds: {},
 } satisfies Pick<
   DiscrepancyAnalyzerState,
-  "snapshot" | "ignoredClusterIds" | "ignoredEncodingIds" | "ignoredMikIds"
+  | "snapshot"
+  | "ignoredClusterIds"
+  | "ignoredEncodingIds"
+  | "ignoredMikIds"
+  | "resolvedClusterIds"
+  | "resolvedEncodingIds"
+  | "resolvedMikIds"
 >;
 
 function buildSnapshot(tracks: AudioMetadata[], analyzedAt: number): DiscrepancyAnalysisSnapshot {
@@ -80,6 +98,9 @@ export const useDiscrepancyAnalyzerStore = create<DiscrepancyAnalyzerState>((set
       ignoredClusterIds: {},
       ignoredEncodingIds: {},
       ignoredMikIds: {},
+      resolvedClusterIds: {},
+      resolvedEncodingIds: {},
+      resolvedMikIds: {},
     });
     return snapshot;
   },
@@ -99,5 +120,37 @@ export const useDiscrepancyAnalyzerStore = create<DiscrepancyAnalyzerState>((set
     set((state) => ({
       ignoredMikIds: { ...state.ignoredMikIds, [issueId]: true },
     })),
+  resolveCluster: (clusterId) =>
+    set((state) => ({
+      resolvedClusterIds: { ...state.resolvedClusterIds, [clusterId]: true },
+    })),
+  resolveEncodingIssues: (issueIds) =>
+    set((state) => {
+      if (issueIds.length === 0) return state;
+      const next = { ...state.resolvedEncodingIds };
+      for (const id of issueIds) next[id] = true;
+      return { resolvedEncodingIds: next };
+    }),
+  resolveMikIssues: (issueIds) =>
+    set((state) => {
+      if (issueIds.length === 0) return state;
+      const next = { ...state.resolvedMikIds };
+      for (const id of issueIds) next[id] = true;
+      return { resolvedMikIds: next };
+    }),
+  restoreResolvedCluster: (clusterId) =>
+    set((state) => {
+      if (!state.resolvedClusterIds[clusterId]) return state;
+      const next = { ...state.resolvedClusterIds };
+      delete next[clusterId];
+      return { resolvedClusterIds: next };
+    }),
+  restoreResolvedMikIssues: (issueIds) =>
+    set((state) => {
+      if (issueIds.length === 0) return state;
+      const next = { ...state.resolvedMikIds };
+      for (const id of issueIds) delete next[id];
+      return { resolvedMikIds: next };
+    }),
   reset: () => set({ ...INITIAL_STATE }),
 }));
