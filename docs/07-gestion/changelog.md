@@ -12,6 +12,10 @@
 
 ## [Unreleased]
 
+### 🧭 Barra Navegadora de Carpetas: Carpeta Destino Alineada Arriba
+
+- **Corrección (`FolderQuickScrubber.tsx`):** al pulsar o arrastrar la barra navegadora lateral, `scrollToFolderFromY` llamaba a `onScrollToIndex(folder.virtualIndex, "center")`, dejando la carpeta destino centrada a media pantalla. Ahora usa `align: "start"`, por lo que la cabecera de la carpeta seleccionada queda en la parte superior de la tabla (justo bajo la fila de cabeceras de columnas), como se espera al navegar entre carpetas. Los botones **Ir al inicio** e **Ir al final** conservan sus extremos (`start`/`end`) y el tooltip flotante mantiene el conteo de temas, imágenes y letras. Verificado en app dev con la biblioteca de 6.865 pistas: al seleccionar **Grupo Celeste** en la barra, su cabecera queda en el borde superior del área de scroll (`targetTop − scrollerTop = 0`).
+
 ### 🎵 Reproducción Nativa de WMA/ASF en Windows
 
 - **Causa:** el reproductor usa `HTMLAudioElement` del WebView2 (Chromium), que no incluye el códec Windows Media Audio; la reproducción directa por `asset` y el respaldo binario fallaban con `.wma`/`.asf`.

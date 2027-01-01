@@ -117,7 +117,9 @@ export const FolderQuickScrubber: React.FC<FolderQuickScrubberProps> = ({
   const scrollToFolderFromY = (clientY: number) => {
     const folder = getFolderFromY(clientY);
     if (folder) {
-      onScrollToIndex(folder.virtualIndex, "center");
+      // La carpeta elegida en la barra navegadora debe quedar al inicio
+      // (parte superior) de la tabla, no centrada a mitad del listado.
+      onScrollToIndex(folder.virtualIndex, "start");
       setHoveredFolder({
         name: folder.name,
         audioCount: folder.audioCount,
