@@ -6,7 +6,6 @@ import {
   Tag,
   Loader2,
   Disc3,
-  Mic,
   Music,
   Sparkles,
   Star,
@@ -131,7 +130,6 @@ export const MetadataEditor: React.FC = () => {
   // Form state - Campos Avanzados de Catalogación Fonográfica (Kumbia Sound)
   const [releaseFormat, setReleaseFormat] = useState<string>("45");
   const [physicalSide, setPhysicalSide] = useState<string>("A");
-  const [vocalLead, setVocalLead] = useState<string>("");
   const [realComposer, setRealComposer] = useState<string>("");
   const [supportCredit, setSupportCredit] = useState<string>("");
   const [isCompilation, setIsCompilation] = useState<boolean>(false);
@@ -203,7 +201,6 @@ export const MetadataEditor: React.FC = () => {
       setPhysicalSide(
         current.physical_side || (current.release_format === "CD" ? "" : current.track_number === 2 ? "B" : "A")
       );
-      setVocalLead(current.vocal_lead || current.album_artist || current.artist || "");
       setRealComposer(current.real_composer || current.composer || "");
       setSupportCredit(current.support_credit || current.composer || "");
       setIsCompilation(!!current.is_compilation);
@@ -285,7 +282,6 @@ export const MetadataEditor: React.FC = () => {
       // Campos fonográficos comunes
       setReleaseFormat(getCommonValue(selectedTracks, (t) => t.release_format) || "45");
       setPhysicalSide(getCommonValue(selectedTracks, (t) => t.physical_side));
-      setVocalLead(getCommonValue(selectedTracks, (t) => t.vocal_lead || t.album_artist || t.artist));
       setRealComposer(getCommonValue(selectedTracks, (t) => t.real_composer || t.composer));
       setSupportCredit(getCommonValue(selectedTracks, (t) => t.support_credit || t.composer));
       setIsCompilation(getCommonBool(selectedTracks, (t) => t.is_compilation));
@@ -431,10 +427,8 @@ export const MetadataEditor: React.FC = () => {
         // Campos fonográficos Kumbia Sound
         update.release_format = releaseFormat || "45";
         update.physical_side = releaseFormat === "CD" ? "" : physicalSide;
-        update.vocal_lead = vocalLead.trim();
-        if (touchedFields.has("vocalLead") && !touchedFields.has("albumArtist") && vocalLead.toLowerCase() !== "instrumental" && vocalLead.trim().length > 0) {
-          update.album_artist = vocalLead.trim();
-        }
+        // La voz es el Cantante (album_artist); se refleja en vocal_lead/VOZ para interoperabilidad.
+        update.vocal_lead = albumArtist.trim();
         update.real_composer = realComposer.trim();
         update.support_credit = supportCredit.trim();
         update.is_compilation = isCompilation;
@@ -463,6 +457,7 @@ export const MetadataEditor: React.FC = () => {
         }
         if (touchedFields.has("albumArtist") && albumArtist !== VARIOS_SIN_CAMBIAR) {
           update.album_artist = albumArtist.trim();
+          update.vocal_lead = albumArtist.trim();
         }
         if (touchedFields.has("year") && year !== VARIOS_SIN_CAMBIAR) {
           update.year = year.trim() ? parseInt(year, 10) : 0;
@@ -518,12 +513,6 @@ export const MetadataEditor: React.FC = () => {
         }
         if (touchedFields.has("physicalSide") && physicalSide !== VARIOS_SIN_CAMBIAR) {
           update.physical_side = releaseFormat === "CD" ? "" : physicalSide.trim();
-        }
-        if (touchedFields.has("vocalLead") && vocalLead !== VARIOS_SIN_CAMBIAR) {
-          update.vocal_lead = vocalLead.trim();
-        if (touchedFields.has("vocalLead") && !touchedFields.has("albumArtist") && vocalLead.toLowerCase() !== "instrumental" && vocalLead.trim().length > 0) {
-          update.album_artist = vocalLead.trim();
-        }
         }
         if (touchedFields.has("realComposer") && realComposer !== VARIOS_SIN_CAMBIAR) {
           update.real_composer = realComposer.trim();
@@ -630,7 +619,6 @@ export const MetadataEditor: React.FC = () => {
   // Estados sucios avanzados
   const isDirtyReleaseFormat = isSingle && current ? releaseFormat !== (current.release_format || "45") : touchedFields.has("releaseFormat") && releaseFormat !== VARIOS_SIN_CAMBIAR;
   const isDirtyPhysicalSide = isSingle && current ? physicalSide !== (current.physical_side || (current.track_number === 2 ? "B" : "A")) : touchedFields.has("physicalSide") && physicalSide !== VARIOS_SIN_CAMBIAR;
-  const isDirtyVocalLead = isSingle && current ? vocalLead !== (current.vocal_lead || "") : touchedFields.has("vocalLead") && vocalLead !== VARIOS_SIN_CAMBIAR;
   const isDirtyRealComposer = isSingle && current ? realComposer !== (current.real_composer || current.composer || "") : touchedFields.has("realComposer") && realComposer !== VARIOS_SIN_CAMBIAR;
   const isDirtySupportCredit = isSingle && current ? supportCredit !== (current.support_credit || current.composer || "") : touchedFields.has("supportCredit") && supportCredit !== VARIOS_SIN_CAMBIAR;
   const isDirtyCompilation = isSingle && current ? isCompilation !== (!!current.is_compilation) : touchedFields.has("isCompilation");
@@ -668,7 +656,6 @@ export const MetadataEditor: React.FC = () => {
   const isMultipleLyrics = isMultiple && lyrics === VARIOS_SIN_CAMBIAR;
   const isMultipleReleaseFormat = isMultiple && releaseFormat === VARIOS_SIN_CAMBIAR;
   const isMultiplePhysicalSide = isMultiple && physicalSide === VARIOS_SIN_CAMBIAR;
-  const isMultipleVocalLead = isMultiple && vocalLead === VARIOS_SIN_CAMBIAR;
   const isMultipleRealComposer = isMultiple && realComposer === VARIOS_SIN_CAMBIAR;
   const isMultipleSupportCredit = isMultiple && supportCredit === VARIOS_SIN_CAMBIAR;
   const isMultipleOriginalCatalog = isMultiple && originalReleaseCatalog === VARIOS_SIN_CAMBIAR;
@@ -697,7 +684,6 @@ export const MetadataEditor: React.FC = () => {
     isDirtyLyrics,
     isDirtyReleaseFormat,
     isDirtyPhysicalSide,
-    isDirtyVocalLead,
     isDirtyRealComposer,
     isDirtySupportCredit,
     isDirtyCompilation,
@@ -744,7 +730,6 @@ export const MetadataEditor: React.FC = () => {
       // Campos fonográficos Kumbia Sound
       setReleaseFormat(current.release_format || "45");
       setPhysicalSide(current.physical_side || (current.track_number === 2 ? "B" : "A"));
-      setVocalLead(current.vocal_lead || current.album_artist || current.artist || "");
       setRealComposer(current.real_composer || current.composer || "");
       setSupportCredit(current.support_credit || current.composer || "");
       setIsCompilation(!!current.is_compilation);
@@ -789,7 +774,6 @@ export const MetadataEditor: React.FC = () => {
 
       setReleaseFormat(getCommonValue(selectedTracks, (t) => t.release_format) || "45");
       setPhysicalSide(getCommonValue(selectedTracks, (t) => t.physical_side));
-      setVocalLead(getCommonValue(selectedTracks, (t) => t.vocal_lead || t.album_artist || t.artist));
       setRealComposer(getCommonValue(selectedTracks, (t) => t.real_composer || t.composer));
       setSupportCredit(getCommonValue(selectedTracks, (t) => t.support_credit || t.composer));
       setIsCompilation(getCommonBool(selectedTracks, (t) => t.is_compilation));
@@ -1735,73 +1719,8 @@ export const MetadataEditor: React.FC = () => {
               </div>
 
               <p className="text-[10px] leading-relaxed text-slate-500 dark:text-slate-400">
-                Título, pista, grupo, género, BPM y tono se editan en la pestaña General.
+                Título, pista, cantante, grupo, género, BPM y tono se editan en la pestaña General.
               </p>
-
-              {/* Voz (Vocalista Principal / Instrumental) */}
-              <div className="space-y-2 bg-white dark:bg-[#070a0e] p-3 rounded-md border border-slate-200 dark:border-white/10">
-                <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <label className="text-[11px] font-bold text-teal-700 dark:text-teal-300 tracking-wide flex items-center gap-1.5">
-                      <Mic className="w-3.5 h-3.5 text-sky-400" />
-                      <span>Voz (Cantante Principal)</span>
-                    </label>
-                    {isMultipleVocalLead && (
-                      <span
-                        className="font-mono text-[9.5px] font-semibold text-amber-500/90 dark:text-amber-400/90 italic flex items-center gap-0.5 select-none"
-                        title="Los archivos seleccionados contienen cantantes distintos."
-                      >
-                        ‹varios valores›
-                      </span>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setVocalLead("Instrumental");
-                        markTouched("vocalLead");
-                      }}
-                      className={`px-2 py-1 rounded-md text-[10px] font-semibold border transition ${
-                        vocalLead.toLowerCase() === "instrumental"
-                          ? "bg-amber-500 text-white border-amber-600"
-                          : "bg-slate-100 dark:bg-white/[0.05] text-slate-600 dark:text-slate-400 border-slate-300 dark:border-white/10 hover:text-slate-900 dark:hover:text-white"
-                      }`}
-                    >
-                      Instrumental
-                    </button>
-                    {vocalLead && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setVocalLead("");
-                          markTouched("vocalLead");
-                        }}
-                        className="px-1.5 py-1 rounded-md text-[10px] text-slate-500 hover:text-red-500 dark:hover:text-red-400 hover:bg-red-500/10"
-                      >
-                        Limpiar
-                      </button>
-                    )}
-                  </div>
-                </div>
-                <input
-                  type="text"
-                  value={vocalLead}
-                  onFocus={(e) => {
-                    if (isMultipleVocalLead) e.target.select();
-                  }}
-                  onChange={(e) => {
-                    setVocalLead(e.target.value);
-                    markTouched("vocalLead");
-                  }}
-                  placeholder="Nombre del cantante, o dejar vacío si desconocido"
-                  className={`w-full bg-white dark:bg-[#050505] ring-1 ring-slate-300 dark:ring-white/10 px-3 py-2 rounded-md text-xs text-slate-900 dark:text-slate-200 focus:outline-none ${
-                    isMultipleVocalLead ? "text-amber-600 dark:text-amber-400 italic font-mono bg-amber-500/[0.04]" : ""
-                  } ${
-                    isDirtyVocalLead ? "ring-amber-400/60 bg-amber-950/10" : ""
-                  }`}
-                />
-              </div>
 
               {/* Compositor Real y Crédito de Soporte */}
               <div className="space-y-2">

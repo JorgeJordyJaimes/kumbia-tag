@@ -172,8 +172,13 @@ export function generateKumbiaSoundCsv(options: ExportOptions): string {
       pistaNumero = ladoFisico === "B" ? 2 : 1;
     }
 
-    // Regla VOZ: si vocal_lead existe se respeta; si no, hereda del Cantante (album_artist)
-    let voz = (track.vocal_lead && track.vocal_lead.trim()) || (track.album_artist && track.album_artist.trim()) || "";
+    // Regla VOZ: el Cantante (album_artist) es la voz; si faltara, se conserva
+    // el vocal_lead legado. El valor "Instrumental" se normaliza.
+    const vozRaw =
+      (track.album_artist && track.album_artist.trim()) ||
+      (track.vocal_lead && track.vocal_lead.trim()) ||
+      "";
+    let voz = vozRaw;
     if (voz.toLowerCase() === "instrumental") {
       voz = "Instrumental";
     }

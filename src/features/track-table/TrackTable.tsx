@@ -583,8 +583,8 @@ export const TrackTable: React.FC = () => {
         valA = a.support_credit || a.composer || '';
         valB = b.support_credit || b.composer || '';
       } else if (column === 'vocal_lead') {
-        valA = a.vocal_lead || a.album_artist || '';
-        valB = b.vocal_lead || b.album_artist || '';
+        valA = a.album_artist || a.vocal_lead || '';
+        valB = b.album_artist || b.vocal_lead || '';
       }
 
       if (valA === undefined || valA === null || valA === '') return 1;

@@ -120,7 +120,7 @@ Los campos fonográficos se persisten en marcos personalizados: `TXXX` en ID3v2,
 | :--- | :--- | :--- | :--- | :--- |
 | `release_format` | `FORMATO` | `FORMATO` | `FORMATO` | `45`, `LP`, `EP`, `CASSETE`, `CD` |
 | `physical_side` | `LADO_FISICO` | `LADO_FISICO` | `LADO_FISICO` | `A`, `B` (vacío en CD) |
-| `vocal_lead` | `VOZ` | `VOZ` | `VOZ` | Texto o `Instrumental` |
+| `vocal_lead` | `VOZ` | `VOZ` | `VOZ` | Texto o `Instrumental` (espejo de `album_artist`; legado de solo lectura) |
 | `real_composer` | `COMPOSITOR_REAL` | `COMPOSITOR_REAL` | `COMPOSITOR_REAL` | Texto |
 | `support_credit` | `CREDITO_SOPORTE` | `CREDITO_SOPORTE` | `CREDITO_SOPORTE` | Texto |
 | `is_compilation` | `ES_RECOPILATORIO` | `ES_RECOPILATORIO` | `ES_RECOPILATORIO` | `SI` / ausente |
@@ -128,6 +128,8 @@ Los campos fonográficos se persisten en marcos personalizados: `TXXX` en ID3v2,
 | `is_split_release` | `ES_DISCO_SPLIT` | `ES_DISCO_SPLIT` | `ES_DISCO_SPLIT` | `SI` / ausente |
 | `is_reissue` | `ES_REEDICION` | `ES_REEDICION` | `ES_REEDICION` | `SI` / ausente |
 | `original_release_catalog` | `ALBUM_ORIGINAL_CATALOGO` | `ALBUM_ORIGINAL_CATALOGO` | `ALBUM_ORIGINAL_CATALOGO` | Código de catálogo |
+
+> **Nota Voz:** **Cantante** (`album_artist`) es la fuente única de la voz; la interfaz ya no edita `vocal_lead` por separado. Al guardar se refleja `album_artist` en la etiqueta `VOZ` (`vocal_lead`) para interoperabilidad, y la exportación CSV usa `album_artist` (normalizando `Instrumental`) con `vocal_lead` solo como respaldo si falta.
 | `is_medley` | `ES_MOSAICO` | `ES_MOSAICO` | `ES_MOSAICO` | `SI` / ausente |
 | `is_45_only` | `SOLO_EN_45` | `SOLO_EN_45` | `SOLO_EN_45` | `SI` / ausente |
 | `is_included_in_lp` | `INCLUIDO_EN_LP` | `INCLUIDO_EN_LP` | `INCLUIDO_EN_LP` | `SI` / ausente |

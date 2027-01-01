@@ -436,7 +436,7 @@ export const columns: ColumnDef[] = [
     defaultWidth: 120,
     minWidth: 70,
     renderCell: (track) => {
-      const val = track.vocal_lead || track.album_artist;
+      const val = track.album_artist || track.vocal_lead;
       return (
         <div className="truncate pr-2 text-xs text-slate-700 dark:text-slate-300" title={val}>
           {val ? (

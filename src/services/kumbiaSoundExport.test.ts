@@ -114,7 +114,8 @@ describe("generateKumbiaSoundCsv", () => {
     expect(valueOf("PISTA_NUMERO")).toBe("1");
     expect(valueOf("TITULO_CANCION")).toBe("Cumbia chiclayana");
     expect(valueOf("GRUPO_INTERPRETE")).toBe("Agrupación 2000");
-    expect(valueOf("VOZ")).toBe("Voz Principal");
+    // VOZ sale del Cantante (album_artist), aunque exista un vocal_lead legado distinto.
+    expect(valueOf("VOZ")).toBe("Ángel Urbina");
     expect(valueOf("COMPOSITOR_REAL")).toBe("Compositor Real");
     expect(valueOf("CREDITO_SOPORTE")).toBe("Crédito Soporte");
     expect(valueOf("GENERO_MUSICAL")).toBe("Cumbia Norteña");
@@ -134,6 +135,34 @@ describe("generateKumbiaSoundCsv", () => {
     expect(valueOf("NOTA_PARA_EL_AGENTE")).toBe("Nota del agente");
     expect(valueOf("COMENTARIOS")).toBe("Comentario general");
     expect(cells).toHaveLength(KUMBIA_SOUND_HEADERS.length);
+  });
+
+  it("exporta VOZ desde Cantante, normaliza Instrumental y conserva el legado si falta album_artist", () => {
+    const base = {
+      path: "C:/musica/tema.mp3",
+      filename: "tema.mp3",
+      format: "MP3",
+      title: "Tema",
+      artist: "Grupo",
+      album: "Álbum",
+      year: 1980,
+      genre: "Cumbia",
+    } as AudioMetadata;
+    const csv = generateKumbiaSoundCsv({
+      delimiter: ",",
+      withBom: false,
+      tracks: [
+        { ...base, path: "C:/a.mp3", album_artist: "INSTRUMENTAL" },
+        { ...base, path: "C:/b.mp3", album_artist: "", vocal_lead: "Voz Legado" },
+        { ...base, path: "C:/c.mp3", album_artist: "Cantante Real", vocal_lead: "Otro" },
+      ],
+    });
+    const lines = csv.split("\r\n");
+    const indexOfVoz = KUMBIA_SOUND_HEADERS.indexOf("VOZ");
+    const vozOf = (line: string) => line.split(",")[indexOfVoz];
+    expect(vozOf(lines[1])).toBe("Instrumental");
+    expect(vozOf(lines[2])).toBe("Voz Legado");
+    expect(vozOf(lines[3])).toBe("Cantante Real");
   });
 });
 
