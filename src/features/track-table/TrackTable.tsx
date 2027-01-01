@@ -13,6 +13,7 @@ import {
   Loader2,
   ChevronsDownUp,
   ChevronsUpDown,
+  Pin,
 } from "lucide-react";
 import { calculateRatingAverage, formatRatingValue } from "../../lib/rating";
 import { FolderRatingSummary } from "./FolderRatingSummary";
@@ -27,6 +28,13 @@ import {
   ADVANCED_FLAG_COLUMN_KEYS,
 } from "./TableColumns";
 import { ColumnHeaderMenu } from "./ColumnHeaderMenu";
+import {
+  FREEZE_COLUMNS_STORAGE_KEY,
+  PINNED_COLUMNS_STORAGE_KEY,
+  computePinnedOffsets,
+  getLastPinnedColumnKey,
+  parsePinnedColumnKeys,
+} from "./columnFreeze";
 import { FolderQuickScrubber } from "./FolderQuickScrubber";
 import { useTableHotkeys } from "./useTableHotkeys";
 import { useScrollingClass } from "../../lib/useScrollingClass";
@@ -46,6 +54,31 @@ import {
   type NavigationAnchor,
 } from "./navigationAnchor";
 
+/**
+ * Fondo opaco de una celda fijada para tapar las columnas que pasan por
+ * debajo. Los tonos reproducen el color sólido resultante del fondo
+ * translúcido de la fila sobre la tabla (claro y oscuro), incluyendo hover.
+ */
+function pinnedCellBackgroundClass(
+  isPlaying: boolean,
+  isSelectedRow: boolean,
+  isCursorRow: boolean
+): string {
+  if (isPlaying && isSelectedRow) {
+    return isCursorRow
+      ? "bg-[#fdf9ce] dark:bg-[#362a0b] group-hover:bg-[#fdf195] dark:group-hover:bg-[#45350d]"
+      : "bg-[#fcfbee] dark:bg-[#191408] group-hover:bg-[#fdf9ce] dark:group-hover:bg-[#271f09]";
+  }
+  if (isPlaying) {
+    return "bg-[#e5f5f2] dark:bg-[#070f0c] group-hover:bg-[#f1f5f9] dark:group-hover:bg-[#12181D]";
+  }
+  if (isSelectedRow) {
+    return isCursorRow
+      ? "bg-[#fcf9d4] dark:bg-[#2c230a] group-hover:bg-[#fdf9c9] dark:group-hover:bg-[#3b2e0c]"
+      : "bg-[#fcfbf0] dark:bg-[#161207] group-hover:bg-[#fcfbee] dark:group-hover:bg-[#231b09]";
+  }
+  return "bg-[#f8fafc] dark:bg-[#050505] group-hover:bg-[#f8fafc] dark:group-hover:bg-[#12181D]";
+}
 
 export const TrackTable: React.FC = () => {
   const parentRef = useRef<HTMLDivElement>(null);
@@ -179,6 +212,67 @@ export const TrackTable: React.FC = () => {
     } catch {}
     return new Set(DEFAULT_COLUMN_KEYS);
   });
+
+  // Fijación de columnas (opcional, desactivada por defecto). Solo afecta al Editor.
+  const [freezeColumnsEnabled, setFreezeColumnsEnabled] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(FREEZE_COLUMNS_STORAGE_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+  const [pinnedColumnKeys, setPinnedColumnKeys] = useState<Set<string>>(() => {
+    try {
+      if (localStorage.getItem(FREEZE_COLUMNS_STORAGE_KEY) !== "1") return new Set();
+      const restored = parsePinnedColumnKeys(
+        localStorage.getItem(PINNED_COLUMNS_STORAGE_KEY),
+        new Set(columnMap.keys())
+      );
+      // Solo cuentan las columnas visibles en la disposición actual.
+      return new Set(Array.from(restored).filter((key) => visibleColumns.has(key)));
+    } catch {
+      return new Set();
+    }
+  });
+
+  const persistPinnedColumns = (next: Set<string>) => {
+    try {
+      localStorage.setItem(PINNED_COLUMNS_STORAGE_KEY, JSON.stringify(Array.from(next)));
+    } catch {}
+  };
+
+  const handleToggleFreezeColumns = () => {
+    const next = !freezeColumnsEnabled;
+    setFreezeColumnsEnabled(next);
+    if (next) {
+      try {
+        localStorage.setItem(FREEZE_COLUMNS_STORAGE_KEY, "1");
+      } catch {}
+      // Al activar no se fija ninguna columna automáticamente.
+      setPinnedColumnKeys(new Set());
+      persistPinnedColumns(new Set());
+    } else {
+      setPinnedColumnKeys(new Set());
+      try {
+        localStorage.removeItem(FREEZE_COLUMNS_STORAGE_KEY);
+        localStorage.removeItem(PINNED_COLUMNS_STORAGE_KEY);
+      } catch {}
+    }
+  };
+
+  const handleTogglePinnedColumn = (colKey: string) => {
+    if (!freezeColumnsEnabled) return;
+    const next = new Set(pinnedColumnKeys);
+    if (next.has(colKey)) next.delete(colKey);
+    else next.add(colKey);
+    setPinnedColumnKeys(next);
+    persistPinnedColumns(next);
+  };
+
+  const handleClearPinnedColumns = () => {
+    setPinnedColumnKeys(new Set());
+    persistPinnedColumns(new Set());
+  };
 
   // Reordenado de columnas arrastrando con el puntero (WebView2 no siempre
   // dispara el HTML5 drag&drop de forma fiable; el puntero sí). El clic sin
@@ -316,6 +410,25 @@ export const TrackTable: React.FC = () => {
     );
     return Math.max(800, 38 + colsTotal);
   }, [activeColumns, columnWidths]);
+
+  // Desplazamiento izquierdo acumulado de cada columna fijada visible.
+  // Solo hay columnas fijadas si la función opcional está activada.
+  const pinnedOffsets = useMemo(
+    () =>
+      computePinnedOffsets(
+        activeColumns,
+        columnWidths,
+        pinnedColumnKeys,
+        freezeColumnsEnabled
+      ),
+    [freezeColumnsEnabled, activeColumns, pinnedColumnKeys, columnWidths]
+  );
+
+  const lastPinnedColumnKey = useMemo(
+    () =>
+      getLastPinnedColumnKey(activeColumns, pinnedColumnKeys, freezeColumnsEnabled),
+    [freezeColumnsEnabled, activeColumns, pinnedColumnKeys]
+  );
 
   // Resizing mouse handlers
   const startResizing = (colKey: string, e: React.MouseEvent) => {
@@ -544,20 +657,23 @@ export const TrackTable: React.FC = () => {
   };
 
   const handleToggleColumn = (colKey: string) => {
-    setVisibleColumns((prev) => {
-      const next = new Set(prev);
-      if (next.has(colKey)) {
-        if (next.size > 1) {
-          next.delete(colKey);
-        }
-      } else {
-        next.add(colKey);
-      }
-      try {
-        localStorage.setItem("kumbia_tag_visible_columns", JSON.stringify(Array.from(next)));
-      } catch {}
-      return next;
-    });
+    const isVisible = visibleColumns.has(colKey);
+    if (isVisible && visibleColumns.size <= 1) return;
+
+    const next = new Set(visibleColumns);
+    if (isVisible) next.delete(colKey);
+    else next.add(colKey);
+
+    setVisibleColumns(next);
+    if (isVisible && pinnedColumnKeys.has(colKey)) {
+      const pinnedNext = new Set(pinnedColumnKeys);
+      pinnedNext.delete(colKey);
+      setPinnedColumnKeys(pinnedNext);
+      persistPinnedColumns(pinnedNext);
+    }
+    try {
+      localStorage.setItem("kumbia_tag_visible_columns", JSON.stringify(Array.from(next)));
+    } catch {}
   };
 
   const handleShowAll = () => {
@@ -572,10 +688,12 @@ export const TrackTable: React.FC = () => {
     setColumnOrder(DEFAULT_COLUMN_KEYS);
     setColumnWidths(DEFAULT_COLUMN_WIDTHS);
     setVisibleColumns(new Set(DEFAULT_COLUMN_KEYS));
+    setPinnedColumnKeys(new Set());
     try {
       localStorage.removeItem("kumbia_tag_column_order_v4");
       localStorage.removeItem("kumbia_tag_column_widths");
       localStorage.removeItem("kumbia_tag_visible_columns");
+      localStorage.removeItem(PINNED_COLUMNS_STORAGE_KEY);
     } catch {}
     setContextMenuPos(null);
   };
@@ -1056,6 +1174,11 @@ export const TrackTable: React.FC = () => {
         onMoveColumn={handleMoveColumn}
         onShowAll={handleShowAll}
         onResetDefaults={handleResetDefaults}
+        freezeColumnsEnabled={freezeColumnsEnabled}
+        pinnedColumns={pinnedColumnKeys}
+        onToggleFreezeColumns={handleToggleFreezeColumns}
+        onTogglePinnedColumn={handleTogglePinnedColumn}
+        onClearPinnedColumns={handleClearPinnedColumns}
       />
 
       {/* Main Table Area: Always-visible scrollbars + synced horizontal scroll + folder quick slide */}
@@ -1114,11 +1237,20 @@ export const TrackTable: React.FC = () => {
                 const colKeyStr = String(col.key);
                 const isOver = dragOverColKey === colKeyStr;
                 const isDragging = draggingColKey === colKeyStr;
+                const pinnedOffset = pinnedOffsets.get(colKeyStr);
+                const isPinned = pinnedOffset !== undefined;
+                const isLastPinned = isPinned && colKeyStr === lastPinnedColumnKey;
 
                 return (
                   <div
                     key={colKeyStr}
                     data-col-key={colKeyStr}
+                    data-pinned-column={isPinned ? "true" : undefined}
+                    style={
+                      isPinned
+                        ? { position: "sticky", left: `${pinnedOffset}px`, zIndex: 30 }
+                        : undefined
+                    }
                     onMouseDown={(e) => handleHeaderPointerDown(e, colKeyStr)}
                     onClick={() => {
                       if (suppressSortClickRef.current) {
@@ -1133,8 +1265,18 @@ export const TrackTable: React.FC = () => {
                         : isDragging
                         ? "opacity-40 bg-slate-200 dark:bg-white/10 ring-1 ring-emerald-400/50"
                         : ""
+                    } ${
+                      isPinned
+                        ? `bg-slate-100 dark:bg-[#090d12] ${
+                            isLastPinned
+                              ? "border-r-2 border-emerald-500/60 dark:border-emerald-400/50 shadow-[6px_0_10px_-6px_rgba(15,23,42,0.45)] dark:shadow-[6px_0_12px_-6px_rgba(0,0,0,0.95)]"
+                              : "border-r border-emerald-500/25 dark:border-emerald-400/20"
+                          }`
+                        : ""
                     }`}
-                    title={`Arrastrar: reordenar columna | Clic: ordenar | Clic derecho: configurar orden`}
+                    title={`Arrastrar: reordenar columna | Clic: ordenar | Clic derecho: configurar orden${
+                      isPinned ? " | Columna fijada" : ""
+                    }`}
                   >
                     <div className="pointer-events-none select-none flex items-center justify-center text-center gap-1 overflow-hidden w-full">
                       <span className="truncate">{col.label}</span>
@@ -1487,7 +1629,7 @@ export const TrackTable: React.FC = () => {
                         height: `${virtualRow.size}px`,
                         transform: `translateY(${virtualRow.start}px)`,
                       }}
-                      className={`grid items-center px-2 text-xs cursor-pointer ${
+                      className={`group grid items-center px-2 text-xs cursor-pointer ${
                         item.isIndented ? "pl-6" : ""
                       } ${rowStateClass}`}
                     >
@@ -1510,9 +1652,34 @@ export const TrackTable: React.FC = () => {
                       </div>
                       {activeColumns.map((col) => {
                         const isRenaming = col.key === "filename" && renamingPath === track.path;
+                        const colKeyStr = String(col.key);
+                        const pinnedOffset = pinnedOffsets.get(colKeyStr);
+                        const isPinned = pinnedOffset !== undefined;
+                        const isLastPinned = isPinned && colKeyStr === lastPinnedColumnKey;
 
                         return (
-                          <div key={String(col.key)} className="overflow-hidden">
+                          <div
+                            key={colKeyStr}
+                            data-pinned-column={isPinned ? "true" : undefined}
+                            style={
+                              isPinned
+                                ? { position: "sticky", left: `${pinnedOffset}px`, zIndex: 20 }
+                                : undefined
+                            }
+                            className={`overflow-hidden ${
+                              isPinned
+                                ? `self-stretch flex items-center [&>*]:w-full [&>*]:min-w-0 ${pinnedCellBackgroundClass(
+                                    isCurrentlyPlaying,
+                                    isSelected,
+                                    isCursor
+                                  )} ${
+                                    isLastPinned
+                                      ? "border-r-2 border-emerald-500/60 dark:border-emerald-400/50 shadow-[6px_0_10px_-6px_rgba(15,23,42,0.35)] dark:shadow-[6px_0_12px_-6px_rgba(0,0,0,0.95)]"
+                                      : "border-r border-emerald-500/25 dark:border-emerald-400/20"
+                                  }`
+                                : ""
+                            }`}
+                          >
                             {col.renderCell(track, item.index, {
                               isRenaming,
                               renameValue,
@@ -1560,6 +1727,32 @@ export const TrackTable: React.FC = () => {
             </div>
 
             <div className="flex items-center gap-2 text-[10px]">
+              <button
+                type="button"
+                role="switch"
+                aria-checked={freezeColumnsEnabled}
+                aria-label="Activar o desactivar fijación de columnas"
+                onClick={handleToggleFreezeColumns}
+                title={
+                  freezeColumnsEnabled
+                    ? "Fijación de columnas activada. Haz clic derecho en las cabeceras para fijar o desfijar columnas; pulsa aquí para desactivar."
+                    : "Activar fijación de columnas (por defecto desactivada). Después podrás fijar columnas desde el menú de cabeceras."
+                }
+                className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 border font-mono transition-colors ${
+                  freezeColumnsEnabled
+                    ? "bg-emerald-500/15 border-emerald-500/45 text-emerald-700 dark:text-emerald-300"
+                    : "bg-transparent border-transparent text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-white/10"
+                }`}
+              >
+                <Pin className={`w-3 h-3 ${freezeColumnsEnabled ? "fill-current" : ""}`} />
+                <span>
+                  {freezeColumnsEnabled
+                    ? `Fijación activa${
+                        pinnedColumnKeys.size > 0 ? ` (${pinnedColumnKeys.size})` : ""
+                      }`
+                    : "Fijar columnas"}
+                </span>
+              </button>
               <span className="text-slate-500">
                 {activeColumns.length} columnas activas
               </span>

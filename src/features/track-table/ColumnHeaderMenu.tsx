@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useMemo } from "react";
-import { Check, RotateCcw, SlidersHorizontal, X, ArrowUp, ArrowDown } from "lucide-react";
+import { createPortal } from "react-dom";
+import { Check, RotateCcw, SlidersHorizontal, X, ArrowUp, ArrowDown, Pin } from "lucide-react";
 import { ColumnDef } from "./TableColumns";
 
 interface ColumnHeaderMenuProps {
@@ -13,6 +14,11 @@ interface ColumnHeaderMenuProps {
   onMoveColumn: (key: string, direction: "up" | "down") => void;
   onShowAll: () => void;
   onResetDefaults: () => void;
+  freezeColumnsEnabled: boolean;
+  pinnedColumns: Set<string>;
+  onToggleFreezeColumns: () => void;
+  onTogglePinnedColumn: (key: string) => void;
+  onClearPinnedColumns: () => void;
 }
 
 export const ColumnHeaderMenu: React.FC<ColumnHeaderMenuProps> = ({
@@ -26,6 +32,11 @@ export const ColumnHeaderMenu: React.FC<ColumnHeaderMenuProps> = ({
   onMoveColumn,
   onShowAll,
   onResetDefaults,
+  freezeColumnsEnabled,
+  pinnedColumns,
+  onToggleFreezeColumns,
+  onTogglePinnedColumn,
+  onClearPinnedColumns,
 }) => {
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -58,11 +69,13 @@ export const ColumnHeaderMenu: React.FC<ColumnHeaderMenuProps> = ({
 
   // Clamp menu inside window bounds
   const menuWidth = 270;
-  const menuHeight = 480;
+  const menuHeight = 540;
   const x = Math.min(position.x, window.innerWidth - menuWidth - 10);
   const y = Math.min(position.y, window.innerHeight - menuHeight - 10);
 
-  return (
+  // Se monta en document.body para que position:fixed use el viewport real
+  // (el panel de la tabla usa contain: layout, que altera el bloque contenedor).
+  return createPortal(
     <>
       {/* Invisible backdrop to detect outside clicks */}
       <div
@@ -95,6 +108,64 @@ export const ColumnHeaderMenu: React.FC<ColumnHeaderMenuProps> = ({
           </button>
         </div>
 
+        {/* Fijación opcional de columnas (desactivada por defecto) */}
+        <div className="px-3 py-2 border-b border-slate-200 dark:border-studio-border bg-white dark:bg-[#0b1016] space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <Pin
+                className={`w-3.5 h-3.5 flex-shrink-0 ${
+                  freezeColumnsEnabled ? "text-emerald-600 dark:text-emerald-400" : "text-slate-400"
+                }`}
+              />
+              <span className="text-[11px] font-semibold truncate text-slate-700 dark:text-slate-200">
+                Fijar columnas
+              </span>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={freezeColumnsEnabled}
+              aria-label="Activar o desactivar fijación de columnas"
+              onClick={onToggleFreezeColumns}
+              title={
+                freezeColumnsEnabled
+                  ? "Desactivar fijación de columnas"
+                  : "Activar para permitir fijar columnas al desplazar horizontalmente"
+              }
+              className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full border transition-colors ${
+                freezeColumnsEnabled
+                  ? "bg-emerald-500 border-emerald-600"
+                  : "bg-slate-200 dark:bg-white/10 border-slate-300 dark:border-white/15"
+              }`}
+            >
+              <span
+                className={`inline-block h-2.5 w-2.5 rounded-full bg-white shadow transition-transform ${
+                  freezeColumnsEnabled ? "translate-x-[14px]" : "translate-x-[2px]"
+                }`}
+              />
+            </button>
+          </div>
+          {freezeColumnsEnabled && (
+            <div className="flex items-center justify-between gap-2 text-[10px] font-mono text-slate-500 dark:text-slate-400">
+              <span>
+                {pinnedColumns.size > 0
+                  ? `${pinnedColumns.size} fijada${pinnedColumns.size > 1 ? "s" : ""}`
+                  : "Usa el pin de cada columna"}
+              </span>
+              {pinnedColumns.size > 0 && (
+                <button
+                  type="button"
+                  onClick={onClearPinnedColumns}
+                  className="text-emerald-600 dark:text-emerald-400 hover:underline"
+                  title="Desfijar todas las columnas"
+                >
+                  Quitar todas
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+
         {/* Info hint */}
         <div className="px-3 py-1 bg-slate-50 dark:bg-black/30 border-b border-slate-200 dark:border-white/[0.05] text-[10px] text-slate-500 font-mono flex items-center justify-between">
           <span>Usa las flechas para mover</span>
@@ -109,6 +180,7 @@ export const ColumnHeaderMenu: React.FC<ColumnHeaderMenuProps> = ({
             const isLastVisible = isVisible && visibleColumns.size === 1;
             const isFirst = idx === 0;
             const isLast = idx === orderedColumns.length - 1;
+            const isPinned = pinnedColumns.has(colKey);
 
             return (
               <div
@@ -143,6 +215,33 @@ export const ColumnHeaderMenu: React.FC<ColumnHeaderMenuProps> = ({
                     className="sr-only"
                   />
                 </label>
+
+                {/* Fijar / desfijar columna (solo con la función activada) */}
+                {freezeColumnsEnabled && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onTogglePinnedColumn(colKey);
+                    }}
+                    disabled={!isVisible}
+                    aria-pressed={isPinned}
+                    className={`p-1 rounded transition disabled:opacity-25 disabled:cursor-not-allowed ${
+                      isPinned
+                        ? "text-emerald-600 dark:text-emerald-400 bg-emerald-500/15"
+                        : "text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-emerald-500/10"
+                    }`}
+                    title={
+                      !isVisible
+                        ? "Muestra la columna para poder fijarla"
+                        : isPinned
+                        ? "Desfijar columna"
+                        : "Fijar columna"
+                    }
+                  >
+                    <Pin className={`w-3 h-3 ${isPinned ? "fill-current" : ""}`} />
+                  </button>
+                )}
 
                 {/* Move Left / Right buttons */}
                 <div className="flex items-center gap-0.5 opacity-60 group-hover:opacity-100 transition-opacity">
@@ -195,6 +294,7 @@ export const ColumnHeaderMenu: React.FC<ColumnHeaderMenuProps> = ({
           </button>
         </div>
       </div>
-    </>
+    </>,
+    document.body
   );
 };
