@@ -2,6 +2,7 @@ import React, { useState, useRef, useMemo, useEffect, useLayoutEffect } from "re
 import { useVirtualizer } from "@tanstack/react-virtual";
 import {
   ChevronDown,
+  ChevronUp,
   ChevronRight,
   ChevronLeft,
   Folder,
@@ -53,32 +54,6 @@ import {
   computeAnchorScrollTop,
   type NavigationAnchor,
 } from "./navigationAnchor";
-
-/**
- * Fondo opaco de una celda fijada para tapar las columnas que pasan por
- * debajo. Los tonos reproducen el color sólido resultante del fondo
- * translúcido de la fila sobre la tabla (claro y oscuro), incluyendo hover.
- */
-function pinnedCellBackgroundClass(
-  isPlaying: boolean,
-  isSelectedRow: boolean,
-  isCursorRow: boolean
-): string {
-  if (isPlaying && isSelectedRow) {
-    return isCursorRow
-      ? "bg-[#fdf9ce] dark:bg-[#362a0b] group-hover:bg-[#fdf195] dark:group-hover:bg-[#45350d]"
-      : "bg-[#fcfbee] dark:bg-[#191408] group-hover:bg-[#fdf9ce] dark:group-hover:bg-[#271f09]";
-  }
-  if (isPlaying) {
-    return "bg-[#e5f5f2] dark:bg-[#070f0c] group-hover:bg-[#f1f5f9] dark:group-hover:bg-[#12181D]";
-  }
-  if (isSelectedRow) {
-    return isCursorRow
-      ? "bg-[#fcf9d4] dark:bg-[#2c230a] group-hover:bg-[#fdf9c9] dark:group-hover:bg-[#3b2e0c]"
-      : "bg-[#fcfbf0] dark:bg-[#161207] group-hover:bg-[#fcfbee] dark:group-hover:bg-[#231b09]";
-  }
-  return "bg-[#f8fafc] dark:bg-[#050505] group-hover:bg-[#f8fafc] dark:group-hover:bg-[#12181D]";
-}
 
 export const TrackTable: React.FC = () => {
   const parentRef = useRef<HTMLDivElement>(null);
@@ -478,11 +453,11 @@ export const TrackTable: React.FC = () => {
       maxW = ctx.measureText(colDef.label).width + 45;
     }
 
-    // Measure values across sample of tracks
+    // Measure values across sample of tracks (incluye el padding horizontal de celda)
     const sample = sortedTracks.slice(0, 200);
     for (const t of sample) {
       let text = "";
-      let extraWidth = 20;
+      let extraWidth = 28;
 
       if (colKey === "filename") {
         text = t.filename || "";
@@ -1142,7 +1117,7 @@ export const TrackTable: React.FC = () => {
       : 0;
 
   return (
-    <div className="flex-1 flex flex-col h-full bg-studio-bg overflow-hidden select-none relative panel-contained">
+    <div className="kt-metadata-table flex-1 flex flex-col h-full overflow-hidden select-none relative panel-contained">
       {/* Live Loading Banner */}
       {isLoading && loadingProgress && (
         <div className="bg-emerald-950/40 border-b border-emerald-500/30 px-3 py-1.5 flex items-center justify-between text-xs font-mono text-emerald-400 z-20">
@@ -1193,7 +1168,7 @@ export const TrackTable: React.FC = () => {
                 parentRef.current.scrollLeft += e.deltaY || e.deltaX;
               }
             }}
-            className="overflow-hidden w-full flex-shrink-0 z-10 bg-slate-100 dark:bg-[#090d12] dark:bg-gradient-to-b dark:from-[#0e141b] dark:to-[#090d12] border-b border-slate-300 dark:border-white/[0.08] shadow-sm dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
+            className="kt-table-header overflow-hidden w-full flex-shrink-0 z-10"
           >
             <div
               onContextMenu={handleHeaderContextMenu}
@@ -1201,7 +1176,7 @@ export const TrackTable: React.FC = () => {
                 gridTemplateColumns,
                 minWidth: `${totalTableWidth}px`,
               }}
-              className="grid items-center text-xs text-studio-textMuted font-mono px-2 py-1 shadow-sm"
+              className="kt-table-header-grid grid items-center px-2"
             >
               <div className="flex items-center justify-center gap-1">
                 <input
@@ -1211,13 +1186,13 @@ export const TrackTable: React.FC = () => {
                     if (input) input.indeterminate = someSelected;
                   }}
                   onChange={(e) => selectAll(e.target.checked)}
-                  className="w-3.5 h-3.5 rounded bg-studio-bg border-studio-border accent-emerald-500 cursor-pointer"
+                  className="kt-table-checkbox"
                   title="Seleccionar todo"
                 />
                 <button
                   type="button"
                   onClick={collapsedMothers.size > 0 ? expandAll : collapseAll}
-                  className="p-0.5 hover:text-teal-300 text-slate-400 transition-colors"
+                  className="p-0.5 text-slate-400 hover:text-slate-700 dark:text-slate-500 dark:hover:text-slate-200 transition-colors"
                   title={
                     collapsedMothers.size > 0
                       ? "Expandir todas las carpetas"
@@ -1225,9 +1200,9 @@ export const TrackTable: React.FC = () => {
                   }
                 >
                   {collapsedMothers.size > 0 ? (
-                    <ChevronsUpDown className="w-3 h-3 text-teal-400" />
+                    <ChevronsUpDown className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
                   ) : (
-                    <ChevronsDownUp className="w-3 h-3 text-slate-400" />
+                    <ChevronsDownUp className="w-3 h-3" />
                   )}
                 </button>
               </div>
@@ -1240,6 +1215,13 @@ export const TrackTable: React.FC = () => {
                 const pinnedOffset = pinnedOffsets.get(colKeyStr);
                 const isPinned = pinnedOffset !== undefined;
                 const isLastPinned = isPinned && colKeyStr === lastPinnedColumnKey;
+                const headerAlign = col.headerAlign ?? "left";
+                const headerAlignClass =
+                  headerAlign === "center"
+                    ? "justify-center text-center"
+                    : headerAlign === "right"
+                    ? "justify-end text-right"
+                    : "justify-start text-left";
 
                 return (
                   <div
@@ -1259,35 +1241,31 @@ export const TrackTable: React.FC = () => {
                       }
                       handleSort(col.key);
                     }}
-                    className={`relative group font-sans font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 truncate cursor-grab active:cursor-grabbing hover:text-slate-900 dark:hover:text-white transition-all flex items-center justify-between select-none px-2 h-7 ${
-                      isOver
-                        ? "bg-emerald-500/20 border-l-4 border-emerald-400 shadow-[inset_0_0_8px_rgba(52,211,153,0.3)]"
-                        : isDragging
-                        ? "opacity-40 bg-slate-200 dark:bg-white/10 ring-1 ring-emerald-400/50"
-                        : ""
-                    } ${
-                      isPinned
-                        ? `bg-slate-100 dark:bg-[#090d12] ${
-                            isLastPinned
-                              ? "border-r-2 border-emerald-500/60 dark:border-emerald-400/50 shadow-[6px_0_10px_-6px_rgba(15,23,42,0.45)] dark:shadow-[6px_0_12px_-6px_rgba(0,0,0,0.95)]"
-                              : "border-r border-emerald-500/25 dark:border-emerald-400/20"
-                          }`
-                        : ""
-                    }`}
+                    className={`kt-header-cell relative group h-8 truncate cursor-grab active:cursor-grabbing flex items-center justify-between select-none px-2 ${
+                      isOver ? "kt-header-drag-over" : isDragging ? "kt-header-dragging" : ""
+                    } ${isSorted ? "kt-header-sorted" : ""} ${
+                      isPinned ? "kt-pinned-cell" : ""
+                    } ${isPinned && isLastPinned ? "kt-pinned-last" : ""}`}
                     title={`Arrastrar: reordenar columna | Clic: ordenar | Clic derecho: configurar orden${
                       isPinned ? " | Columna fijada" : ""
                     }`}
                   >
-                    <div className="pointer-events-none select-none flex items-center justify-center text-center gap-1 overflow-hidden w-full">
+                    <div
+                      className={`pointer-events-none select-none flex items-center gap-1 overflow-hidden w-full ${headerAlignClass}`}
+                    >
                       <span className="truncate">{col.label}</span>
                       {isSorted && (
-                        <span className="text-[10px] text-emerald-400 font-mono flex-shrink-0">
-                          {sortConfig.direction === "asc" ? "▲" : "▼"}
+                        <span className="text-emerald-600 dark:text-emerald-300 flex-shrink-0" aria-hidden="true">
+                          {sortConfig.direction === "asc" ? (
+                            <ChevronUp className="w-3 h-3" strokeWidth={2.2} />
+                          ) : (
+                            <ChevronDown className="w-3 h-3" strokeWidth={2.2} />
+                          )}
                         </span>
                       )}
                     </div>
 
-                    {/* Resizer Divider: línea sutil siempre visible y resaltado al pasar/arrastrar */}
+                    {/* Divisor de redimensión: solo visible con la cabecera activa */}
                     <div
                       data-col-resizer
                       onMouseDown={(e) => startResizing(colKeyStr, e)}
@@ -1297,17 +1275,12 @@ export const TrackTable: React.FC = () => {
                         autoFitColumn(colKeyStr);
                       }}
                       onClick={(e) => e.stopPropagation()}
-                      className="group/resizer absolute -right-1 top-0 bottom-0 w-2.5 cursor-col-resize flex justify-center z-20"
+                      className={`kt-header-resizer absolute -right-1 top-0 bottom-0 w-2.5 cursor-col-resize flex items-center justify-center z-20 ${
+                        resizingColKey === colKeyStr ? "kt-is-resizing" : ""
+                      }`}
                       title="Arrastrar para cambiar ancho | Doble clic para autoajustar"
                     >
-                      <span
-                        aria-hidden="true"
-                        className={`pointer-events-none block h-full transition-all ${
-                          resizingColKey === colKeyStr
-                            ? "w-0.5 bg-emerald-500 dark:bg-emerald-400"
-                            : "w-px bg-slate-400/60 dark:bg-white/25 group-hover/resizer:w-0.5 group-hover/resizer:bg-emerald-500 dark:group-hover/resizer:bg-emerald-400"
-                        }`}
-                      />
+                      <span aria-hidden="true" className="kt-header-resizer-line" />
                     </div>
                   </div>
                 );
@@ -1387,7 +1360,7 @@ export const TrackTable: React.FC = () => {
                           transform: `translateY(${virtualRow.start}px)`,
                         }}
                         onClick={() => toggleMother(item.motherPath)}
-                        className="flex items-center justify-between px-3 text-xs bg-sky-50 dark:bg-[#0d1e26] hover:bg-sky-100 dark:hover:bg-[#112732] text-sky-950 dark:text-teal-100 border-y border-sky-200 dark:border-emerald-500/30 ring-1 ring-inset ring-sky-200/50 dark:ring-white/[0.05] shadow-sm dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] cursor-pointer transition-colors"
+                        className="kt-mother-header flex items-center justify-between px-3 text-xs text-slate-800 dark:text-slate-100 cursor-pointer transition-colors"
                       >
                         <div className="flex items-center gap-2 overflow-hidden">
                           {/* Checkbox for selecting entire mother folder */}
@@ -1410,61 +1383,61 @@ export const TrackTable: React.FC = () => {
                                   selectionAnchorPath: checked ? item.allTrackPaths[0] ?? null : null,
                                 });
                               }}
-                              className="w-3.5 h-3.5 rounded bg-studio-bg border-studio-border accent-emerald-400 cursor-pointer"
+                              className="kt-table-checkbox"
                             />
                           </div>
 
                           {/* Expand/Collapse Chevron */}
                           <button
                             type="button"
-                            className="p-0.5 text-teal-300 hover:text-white transition-colors"
+                            className="p-0.5 text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300 transition-colors"
                             title={item.isCollapsed ? "Expandir grupo" : "Minimizar grupo"}
                           >
                             {item.isCollapsed ? (
-                              <ChevronRight className="w-4 h-4 text-emerald-400" />
+                              <ChevronRight className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                             ) : (
-                              <ChevronDown className="w-4 h-4 text-emerald-400" />
+                              <ChevronDown className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                             )}
                           </button>
 
                           {/* Mother Folder Icon */}
                           {item.isCollapsed ? (
-                            <Folder className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+                            <Folder className="w-4 h-4 text-emerald-600/85 dark:text-emerald-400/85 flex-shrink-0" />
                           ) : (
-                            <FolderOpen className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+                            <FolderOpen className="w-4 h-4 text-emerald-600/85 dark:text-emerald-400/85 flex-shrink-0" />
                           )}
 
                           {/* Mother Folder Name */}
-                          <span className="font-bold text-slate-900 dark:text-white font-mono truncate text-[13px] tracking-wide">
+                          <span className="font-sans font-semibold text-slate-900 dark:text-slate-100 truncate text-[12.5px] tracking-[-0.01em]">
                             {item.displayName}
                           </span>
 
-                          <span className="text-teal-400/50 font-mono">•</span>
+                          <span className="text-slate-400/70 dark:text-slate-500 font-mono">•</span>
 
                           {/* Content Counts (Línea compacta mono de precisión) */}
-                          <div className="flex items-center gap-2 text-[11px] font-mono text-slate-600 dark:text-slate-300">
+                          <div className="flex items-center gap-2 text-[10.5px] font-mono text-slate-500 dark:text-slate-400">
                             {item.subfolderCount > 0 && (
-                              <span className="flex items-center gap-1 text-teal-600 dark:text-teal-300">
-                                <Folder className="w-3.5 h-3.5 text-teal-500" />
+                              <span className="flex items-center gap-1">
+                                <Folder className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
                                 <span>{item.subfolderCount} dir</span>
                               </span>
                             )}
 
-                            <span className="flex items-center gap-1 font-semibold text-emerald-600 dark:text-emerald-400">
-                              <Music className="w-3.5 h-3.5 text-emerald-500" />
+                            <span className="flex items-center gap-1 font-semibold text-emerald-700 dark:text-emerald-300">
+                              <Music className="w-3.5 h-3.5 text-emerald-600/80 dark:text-emerald-400/80" />
                               <span>{item.audioCount}</span>
                             </span>
 
                             {item.imageCount > 0 && (
-                              <span className="flex items-center gap-1 text-amber-600 dark:text-amber-300">
-                                <ImageIcon className="w-3.5 h-3.5 text-amber-500 flex-shrink-0" />
+                              <span className="flex items-center gap-1">
+                                <ImageIcon className="w-3.5 h-3.5 text-amber-600/80 dark:text-amber-400/80 flex-shrink-0" />
                                 <span>{item.imageCount}</span>
                               </span>
                             )}
 
                             {item.lyricsCount > 0 && (
-                              <span className="flex items-center gap-1 text-sky-600 dark:text-sky-300">
-                                <ScrollText className="w-3.5 h-3.5 text-sky-500 flex-shrink-0" />
+                              <span className="flex items-center gap-1">
+                                <ScrollText className="w-3.5 h-3.5 text-sky-600/80 dark:text-sky-400/80 flex-shrink-0" />
                                 <span>{item.lyricsCount}</span>
                               </span>
                             )}
@@ -1476,7 +1449,7 @@ export const TrackTable: React.FC = () => {
                           </div>
                         </div>
 
-                        <div className="text-[11px] text-teal-300/70 font-mono pr-2">
+                        <div className="text-[10.5px] text-slate-500 dark:text-slate-400 font-mono pr-2">
                           {item.isCollapsed
                             ? "(clic para expandir grupo)"
                             : `(${item.audioCount} temas en total)`}
@@ -1507,7 +1480,7 @@ export const TrackTable: React.FC = () => {
                           transform: `translateY(${virtualRow.start}px)`,
                         }}
                         onClick={() => toggleSubfolder(item.subPath)}
-                        className="flex items-center justify-between pl-8 pr-3 text-xs bg-slate-100 dark:bg-[#0b1721] hover:bg-slate-200 dark:hover:bg-[#10202e] text-slate-800 dark:text-sky-100 border-y border-slate-300 dark:border-sky-500/25 ring-1 ring-inset ring-slate-200 dark:ring-white/[0.03] shadow-sm dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] cursor-pointer transition-colors"
+                        className="kt-sub-header flex items-center justify-between pl-8 pr-3 text-xs text-slate-700 dark:text-slate-200 cursor-pointer transition-colors"
                       >
                         <div className="flex items-center gap-2 overflow-hidden">
                           {/* Checkbox for selecting this album's tracks */}
@@ -1530,50 +1503,50 @@ export const TrackTable: React.FC = () => {
                                   selectionAnchorPath: checked ? item.trackPaths[0] ?? null : null,
                                 });
                               }}
-                              className="w-3.5 h-3.5 rounded bg-studio-bg border-studio-border accent-teal-400 cursor-pointer"
+                              className="kt-table-checkbox"
                             />
                           </div>
 
                           {/* Expand/Collapse Chevron */}
                           <button
                             type="button"
-                            className="p-0.5 text-teal-300 hover:text-white transition-colors"
+                            className="p-0.5 text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300 transition-colors"
                             title={item.isCollapsed ? "Expandir álbum" : "Minimizar álbum"}
                           >
                             {item.isCollapsed ? (
-                              <ChevronRight className="w-3.5 h-3.5 text-sky-400" />
+                              <ChevronRight className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
                             ) : (
-                              <ChevronDown className="w-3.5 h-3.5 text-sky-400" />
+                              <ChevronDown className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
                             )}
                           </button>
 
                           {/* Album Disc Icon */}
-                          <Disc className="w-3.5 h-3.5 text-sky-400 flex-shrink-0" />
+                          <Disc className="w-3.5 h-3.5 text-sky-600/85 dark:text-sky-400/85 flex-shrink-0" />
 
                           {/* Subfolder Name */}
-                          <span className="font-semibold text-slate-100 font-mono truncate text-[12px]">
+                          <span className="font-sans font-medium text-slate-800 dark:text-slate-100 truncate text-[12px]">
                             {item.displayName}
                           </span>
 
-                          <span className="text-teal-400/50 font-mono">•</span>
+                          <span className="text-slate-400/70 dark:text-slate-500 font-mono">•</span>
 
                           {/* Counts for this album (Línea compacta mono) */}
-                          <div className="flex items-center gap-2 text-[11px] font-mono text-slate-600 dark:text-slate-300">
-                            <span className="flex items-center gap-1 text-teal-600 dark:text-teal-300 font-semibold">
-                              <Music className="w-3.5 h-3.5 text-teal-500" />
+                          <div className="flex items-center gap-2 text-[10.5px] font-mono text-slate-500 dark:text-slate-400">
+                            <span className="flex items-center gap-1 text-emerald-700 dark:text-emerald-300 font-semibold">
+                              <Music className="w-3.5 h-3.5 text-emerald-600/80 dark:text-emerald-400/80" />
                               <span>{item.audioCount}</span>
                             </span>
 
                             {item.imageCount > 0 && (
-                              <span className="flex items-center gap-1 text-amber-600 dark:text-amber-300">
-                                <ImageIcon className="w-3.5 h-3.5 text-amber-500 flex-shrink-0" />
+                              <span className="flex items-center gap-1">
+                                <ImageIcon className="w-3.5 h-3.5 text-amber-600/80 dark:text-amber-400/80 flex-shrink-0" />
                                 <span>{item.imageCount}</span>
                               </span>
                             )}
 
                             {item.lyricsCount > 0 && (
-                              <span className="flex items-center gap-1 text-sky-600 dark:text-sky-300">
-                                <ScrollText className="w-3.5 h-3.5 text-sky-500 flex-shrink-0" />
+                              <span className="flex items-center gap-1">
+                                <ScrollText className="w-3.5 h-3.5 text-sky-600/80 dark:text-sky-400/80 flex-shrink-0" />
                                 <span>{item.lyricsCount}</span>
                               </span>
                             )}
@@ -1585,7 +1558,7 @@ export const TrackTable: React.FC = () => {
                           </div>
                         </div>
 
-                        <div className="text-[11px] text-teal-300/60 font-mono pr-2">
+                        <div className="text-[10.5px] text-slate-500 dark:text-slate-400 font-mono pr-2">
                           {item.isCollapsed ? "(minimizado)" : `(${item.audioCount} temas)`}
                         </div>
                       </div>
@@ -1599,17 +1572,15 @@ export const TrackTable: React.FC = () => {
 
                   const isCursor = focusedPathRef.current === track.path || selectionAnchorPath === track.path;
                   
-                  const rowStateClass = isCurrentlyPlaying && isSelected
-                    ? isCursor
-                      ? "border-l-[3px] border-l-yellow-400 bg-yellow-100/80 dark:bg-yellow-400/[0.20] hover:bg-yellow-200/90 dark:hover:bg-yellow-400/[0.26] border-b border-yellow-300 dark:border-yellow-400/30"
-                      : "border-l-2 border-l-yellow-400/60 bg-yellow-50/70 dark:bg-yellow-400/[0.08] hover:bg-yellow-100/80 dark:hover:bg-yellow-400/[0.14] border-b border-slate-200 dark:border-white/[0.04]"
-                    : isCurrentlyPlaying && !isSelected
-                    ? "border-l-[3px] border-l-emerald-500 dark:border-l-emerald-400 bg-emerald-500/[0.08] dark:bg-emerald-400/[0.05] hover:bg-slate-100 dark:hover:bg-[#12181D] border-b border-slate-100 dark:border-white/[0.04]"
-                    : !isCurrentlyPlaying && isSelected
-                    ? isCursor
-                      ? "border-l-[3px] border-l-yellow-400 bg-yellow-100/70 dark:bg-yellow-400/[0.16] hover:bg-yellow-100/90 dark:hover:bg-yellow-400/[0.22] border-b border-yellow-300 dark:border-yellow-400/25"
-                      : "border-l-2 border-l-yellow-400/50 bg-yellow-50/60 dark:bg-yellow-400/[0.07] hover:bg-yellow-100/70 dark:hover:bg-yellow-400/[0.12] border-b border-slate-200 dark:border-white/[0.04]"
-                    : "border-l-2 border-l-transparent bg-transparent hover:bg-slate-50 dark:hover:bg-[#12181D] text-slate-900 dark:text-slate-50 border-b border-slate-100 dark:border-white/[0.04]";
+                  const rowStateClass = [
+                    "kt-track-row",
+                    item.index % 2 === 1 ? "kt-row-even" : "",
+                    isCurrentlyPlaying ? "kt-row-playing" : "",
+                    isSelected ? "kt-row-selected" : "",
+                    isSelected && isCursor ? "kt-row-current" : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" ");
 
                   return (
                     <div
@@ -1629,9 +1600,7 @@ export const TrackTable: React.FC = () => {
                         height: `${virtualRow.size}px`,
                         transform: `translateY(${virtualRow.start}px)`,
                       }}
-                      className={`group grid items-center px-2 text-xs cursor-pointer ${
-                        item.isIndented ? "pl-6" : ""
-                      } ${rowStateClass}`}
+                      className={`grid items-center px-2 text-xs cursor-pointer ${rowStateClass}`}
                     >
                       <div
                         className="flex items-center justify-center gap-1"
@@ -1639,7 +1608,7 @@ export const TrackTable: React.FC = () => {
                       >
                         {isCurrentlyPlaying && (
                           <span
-                            className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_#34D399] flex-shrink-0 animate-pulse"
+                            className="h-1.5 w-1.5 rounded-full bg-emerald-400 ring-2 ring-emerald-400/15 flex-shrink-0 animate-pulse"
                             title="En reproducción"
                           />
                         )}
@@ -1647,7 +1616,7 @@ export const TrackTable: React.FC = () => {
                           type="checkbox"
                           checked={isSelected}
                           onChange={() => toggleSelect(track.path, false, true, visibleTrackPaths)}
-                          className="w-3.5 h-3.5 rounded bg-white dark:bg-[#050505] border border-slate-300 dark:border-white/20 accent-yellow-500 cursor-pointer"
+                          className="kt-table-checkbox"
                         />
                       </div>
                       {activeColumns.map((col) => {
@@ -1666,18 +1635,12 @@ export const TrackTable: React.FC = () => {
                                 ? { position: "sticky", left: `${pinnedOffset}px`, zIndex: 20 }
                                 : undefined
                             }
-                            className={`overflow-hidden ${
-                              isPinned
-                                ? `self-stretch flex items-center [&>*]:w-full [&>*]:min-w-0 ${pinnedCellBackgroundClass(
-                                    isCurrentlyPlaying,
-                                    isSelected,
-                                    isCursor
-                                  )} ${
-                                    isLastPinned
-                                      ? "border-r-2 border-emerald-500/60 dark:border-emerald-400/50 shadow-[6px_0_10px_-6px_rgba(15,23,42,0.35)] dark:shadow-[6px_0_12px_-6px_rgba(0,0,0,0.95)]"
-                                      : "border-r border-emerald-500/25 dark:border-emerald-400/20"
-                                  }`
-                                : ""
+                            className={`kt-table-cell overflow-hidden px-2 ${
+                              isPinned ? "kt-pinned-cell" : ""
+                            } ${isPinned && isLastPinned ? "kt-pinned-last" : ""} ${
+                              isRenaming ? "kt-cell-editing" : ""
+                            } ${
+                              isRenaming && renameError ? "kt-cell-editing-error" : ""
                             }`}
                           >
                             {col.renderCell(track, item.index, {
@@ -1703,7 +1666,7 @@ export const TrackTable: React.FC = () => {
           </div>
 
           {/* Barra de Desplazamiento y Estado Inferior de la Tabla */}
-          <div className="h-6 flex-shrink-0 bg-slate-100 dark:bg-[#070b0e] border-t border-slate-300 dark:border-white/[0.08] px-2.5 flex items-center justify-between text-[11px] font-mono text-slate-600 dark:text-slate-400 select-none z-10">
+          <div className="kt-table-footer h-6 flex-shrink-0 px-2.5 flex items-center justify-between text-[11px] font-mono text-slate-500 dark:text-slate-400 select-none z-10">
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
@@ -1721,12 +1684,12 @@ export const TrackTable: React.FC = () => {
               >
                 <ChevronRight className="w-3.5 h-3.5" />
               </button>
-              <span className="text-[10px] text-slate-500 hidden sm:inline ml-1">
+              <span className="text-[10px] text-slate-500 hidden min-[1180px]:inline ml-1 whitespace-nowrap">
                 Desplazar columnas (Shift + Rueda o arrastrar barra)
               </span>
             </div>
 
-            <div className="flex items-center gap-2 text-[10px]">
+            <div className="flex items-center gap-2 text-[10px] whitespace-nowrap">
               <button
                 type="button"
                 role="switch"
@@ -1753,17 +1716,17 @@ export const TrackTable: React.FC = () => {
                     : "Fijar columnas"}
                 </span>
               </button>
-              <span className="text-slate-500">
+              <span className="text-slate-500 dark:text-slate-400">
                 {activeColumns.length} columnas activas
               </span>
-              <span className="text-slate-600">•</span>
-              <span className="text-emerald-400/90 font-semibold">
+              <span className="text-slate-400/70 dark:text-slate-600">•</span>
+              <span className="text-emerald-700 dark:text-emerald-300 font-semibold">
                 {filteredTracks.length} {filteredTracks.length === 1 ? "tema" : "temas"}
               </span>
               {selectedPaths.size > 0 && (
                 <>
-                  <span className="text-slate-600">•</span>
-                  <span className="text-sky-400 font-semibold">
+                  <span className="text-slate-400/70 dark:text-slate-600">•</span>
+                  <span className="text-amber-700 dark:text-amber-300 font-semibold">
                     {selectedPaths.size} seleccionados
                   </span>
                 </>

@@ -670,3 +670,384 @@ html[data-fx="min"] * {
   content-visibility: auto;
   contain-intrinsic-size: auto 58px;
 }
+
+/* =========================================================================
+   EDITOR DE METADATOS: SUPERFICIE DE TABLA (REDISEÑO 0.13.0)
+   Superficies, estados y tipografía de la tabla del Editor en un único
+   sistema de tokens con jerarquía propia para modo oscuro y modo claro.
+   ========================================================================= */
+.kt-metadata-table {
+  --kt-canvas: #050709;
+  --kt-header-bg: #0a0e14;
+  --kt-header-border: rgba(255, 255, 255, 0.06);
+  --kt-header-fg: #8d99a9;
+  --kt-header-fg-hover: #e2e8f0;
+  --kt-header-fg-sorted: #f1f5f9;
+  --kt-row: #070a0e;
+  --kt-row-even: #090d12;
+  --kt-row-hover: #0f151d;
+  --kt-row-selected: #17150d;
+  --kt-row-selected-hover: #1d1a0f;
+  --kt-row-current: #1e1a0e;
+  --kt-row-current-hover: #242011;
+  --kt-row-playing: #071512;
+  --kt-row-playing-hover: #0a1c17;
+  --kt-row-rail-selected: #d6b24a;
+  --kt-row-rail-current: #facc15;
+  --kt-row-rail-playing: #34d399;
+  --kt-footer-bg: #070a0e;
+  --kt-footer-border: rgba(255, 255, 255, 0.055);
+  --kt-group-bg: #0a1218;
+  --kt-group-hover: #0d1820;
+  --kt-group-border: rgba(255, 255, 255, 0.035);
+  --kt-subgroup-bg: #080e13;
+  --kt-subgroup-hover: #0c141b;
+  --kt-subgroup-border: rgba(255, 255, 255, 0.035);
+  --kt-pinned-line: rgba(52, 211, 153, 0.34);
+  --kt-pinned-shadow: rgba(0, 0, 0, 0.56);
+  --kt-editor-bg: #0b1a15;
+  --kt-editor-ring: rgba(52, 211, 153, 0.62);
+  --kt-editor-text: #d1fae5;
+  --kt-editor-caret: #34d399;
+  --kt-editor-error-bg: #1d1114;
+  --kt-editor-error-ring: rgba(248, 113, 113, 0.7);
+  --kt-editor-error-text: #fecaca;
+  --kt-control-check: #d6b24a;
+  --kt-drag-over-bg: rgba(52, 211, 153, 0.08);
+  --kt-drag-over-line: #34d399;
+  --kt-selection-bg: rgba(52, 211, 153, 0.22);
+  --kt-resizer-line: rgba(148, 163, 184, 0.65);
+  background-color: var(--kt-canvas);
+}
+
+html.light .kt-metadata-table {
+  --kt-canvas: #f3f6fa;
+  --kt-header-bg: #eef2f7;
+  --kt-header-border: rgba(15, 23, 42, 0.08);
+  --kt-header-fg: #556579;
+  --kt-header-fg-hover: #0f172a;
+  --kt-header-fg-sorted: #0f172a;
+  --kt-row: #ffffff;
+  --kt-row-even: #fafcfe;
+  --kt-row-hover: #eef4fa;
+  --kt-row-selected: #fbf6e8;
+  --kt-row-selected-hover: #f7f0dc;
+  --kt-row-current: #f9f1dc;
+  --kt-row-current-hover: #f6ebcf;
+  --kt-row-playing: #eef9f5;
+  --kt-row-playing-hover: #e4f5ee;
+  --kt-row-rail-selected: #d5b253;
+  --kt-row-rail-current: #c28a12;
+  --kt-row-rail-playing: #059669;
+  --kt-footer-bg: #eef2f7;
+  --kt-footer-border: rgba(15, 23, 42, 0.07);
+  --kt-group-bg: #eaf3fb;
+  --kt-group-hover: #dfeefa;
+  --kt-group-border: rgba(15, 23, 42, 0.055);
+  --kt-subgroup-bg: #f1f5f9;
+  --kt-subgroup-hover: #e8eef5;
+  --kt-subgroup-border: rgba(15, 23, 42, 0.055);
+  --kt-pinned-line: rgba(5, 150, 105, 0.32);
+  --kt-pinned-shadow: rgba(15, 23, 42, 0.14);
+  --kt-editor-bg: #effaf5;
+  --kt-editor-ring: rgba(5, 150, 105, 0.65);
+  --kt-editor-text: #064e3b;
+  --kt-editor-caret: #059669;
+  --kt-editor-error-bg: #fef2f2;
+  --kt-editor-error-ring: rgba(220, 38, 38, 0.62);
+  --kt-editor-error-text: #991b1b;
+  --kt-control-check: #b7791f;
+  --kt-drag-over-bg: rgba(5, 150, 105, 0.07);
+  --kt-drag-over-line: #059669;
+  --kt-selection-bg: rgba(5, 150, 105, 0.18);
+  --kt-resizer-line: rgba(71, 85, 105, 0.42);
+}
+
+.kt-metadata-table ::selection {
+  background-color: var(--kt-selection-bg);
+}
+
+/* Cabecera: una sola superficie continua, sin celdas encajonadas */
+.kt-table-header {
+  background-color: var(--kt-header-bg);
+  border-bottom: 1px solid var(--kt-header-border);
+}
+
+.kt-table-header-grid {
+  background-color: var(--kt-header-bg);
+}
+
+.kt-header-cell {
+  color: var(--kt-header-fg);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.065em;
+  text-transform: uppercase;
+  transition: color 140ms ease;
+}
+
+.kt-header-cell:hover {
+  color: var(--kt-header-fg-hover);
+}
+
+.kt-header-cell.kt-header-sorted {
+  color: var(--kt-header-fg-sorted);
+}
+
+.kt-header-cell.kt-header-drag-over {
+  background-color: var(--kt-header-bg);
+  background-image: linear-gradient(var(--kt-drag-over-bg), var(--kt-drag-over-bg));
+  box-shadow: inset 2px 0 0 var(--kt-drag-over-line);
+}
+
+.kt-header-cell.kt-header-dragging {
+  opacity: 0.45;
+  background-color: rgba(148, 163, 184, 0.08);
+}
+
+/* Divisor de redimensión: invisible en reposo, aparece con la cabecera activa */
+.kt-header-resizer-line {
+  display: block;
+  width: 1px;
+  height: 16px;
+  border-radius: 9999px;
+  background-color: var(--kt-resizer-line);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 140ms ease, background-color 140ms ease, width 140ms ease, height 140ms ease;
+}
+
+.kt-header-cell:hover .kt-header-resizer-line {
+  opacity: 0.75;
+}
+
+.kt-header-resizer:hover .kt-header-resizer-line,
+.kt-header-resizer.kt-is-resizing .kt-header-resizer-line {
+  opacity: 1;
+  background-color: var(--kt-drag-over-line);
+}
+
+.kt-header-resizer.kt-is-resizing .kt-header-resizer-line {
+  width: 2px;
+  height: 20px;
+}
+
+/* Celdas: altura completa de fila y contenido centrado, con o sin fijación */
+.kt-table-cell {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.kt-table-cell > * {
+  width: 100%;
+  min-width: 0;
+}
+
+/* Columnas fijadas: fondo heredado de la fila/cabecera y límite sereno */
+.kt-pinned-cell {
+  background-color: inherit;
+}
+
+.kt-pinned-last {
+  box-shadow:
+    inset -1px 0 0 var(--kt-pinned-line),
+    8px 0 16px -12px var(--kt-pinned-shadow);
+}
+
+/* Filas de pista: profundidad por superficie y bandas muy sutiles */
+.kt-track-row {
+  background-color: var(--kt-row);
+}
+
+.kt-track-row.kt-row-even {
+  background-color: var(--kt-row-even);
+}
+
+.kt-track-row:hover {
+  background-color: var(--kt-row-hover);
+}
+
+.kt-track-row.kt-row-playing {
+  background-color: var(--kt-row-playing);
+}
+
+.kt-track-row.kt-row-playing:hover {
+  background-color: var(--kt-row-playing-hover);
+}
+
+.kt-track-row.kt-row-selected {
+  background-color: var(--kt-row-selected);
+}
+
+.kt-track-row.kt-row-selected:hover {
+  background-color: var(--kt-row-selected-hover);
+}
+
+.kt-track-row.kt-row-current {
+  background-color: var(--kt-row-current);
+}
+
+.kt-track-row.kt-row-current:hover {
+  background-color: var(--kt-row-current-hover);
+}
+
+.kt-track-row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 2px;
+  background-color: transparent;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.kt-track-row.kt-row-playing:not(.kt-row-selected)::before {
+  background-color: var(--kt-row-rail-playing);
+}
+
+.kt-track-row.kt-row-selected::before {
+  background-color: var(--kt-row-rail-selected);
+}
+
+.kt-track-row.kt-row-current::before {
+  background-color: var(--kt-row-rail-current);
+}
+
+/* Selección múltiple */
+.kt-table-checkbox {
+  width: 14px;
+  height: 14px;
+  accent-color: var(--kt-control-check);
+  cursor: pointer;
+}
+
+.kt-table-checkbox:focus-visible {
+  outline: 2px solid var(--kt-drag-over-line);
+  outline-offset: 2px;
+}
+
+/* Cabeceras de grupo y subcarpeta */
+.kt-mother-header {
+  background-color: var(--kt-group-bg);
+  border-top: 1px solid var(--kt-group-border);
+  border-bottom: 1px solid var(--kt-group-border);
+}
+
+.kt-mother-header:hover {
+  background-color: var(--kt-group-hover);
+}
+
+.kt-sub-header {
+  background-color: var(--kt-subgroup-bg);
+  border-top: 1px solid var(--kt-subgroup-border);
+  border-bottom: 1px solid var(--kt-subgroup-border);
+}
+
+.kt-sub-header:hover {
+  background-color: var(--kt-subgroup-hover);
+}
+
+/* En tablas muy anchas, el nombre de la carpeta y su resumen permanecen
+   visibles aunque el usuario se desplace horizontalmente. */
+.kt-mother-header > div:first-child,
+.kt-sub-header > div:first-child {
+  position: sticky;
+  left: 12px;
+}
+
+.kt-mother-header > div:last-child,
+.kt-sub-header > div:last-child {
+  position: sticky;
+  right: 12px;
+}
+
+/* Celda en edición (renombrado en línea) y error de validación */
+.kt-metadata-table .kt-cell-editing {
+  background-color: var(--kt-editor-bg) !important;
+  box-shadow: inset 0 0 0 1px var(--kt-editor-ring);
+}
+
+.kt-metadata-table .kt-cell-editing-error {
+  background-color: var(--kt-editor-error-bg) !important;
+  box-shadow: inset 0 0 0 1px var(--kt-editor-error-ring);
+}
+
+.kt-metadata-table .kt-cell-editing input.kt-cell-editor-input {
+  width: 100%;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  outline: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--kt-editor-text) !important;
+  caret-color: var(--kt-editor-caret) !important;
+  font-family: "JetBrains Mono", "SF Mono", "Cascadia Code", monospace;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.kt-metadata-table .kt-cell-editing input.kt-cell-editor-input:focus {
+  border: 0 !important;
+  outline: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.kt-metadata-table .kt-cell-editing input.kt-cell-editor-input--error {
+  color: var(--kt-editor-error-text) !important;
+}
+
+/* La regla global del modo claro para inputs usa !important y más
+   especificidad: se neutraliza aquí para que el editor en línea conserve el
+   aspecto propio de la celda en edición. */
+html.light .kt-metadata-table .kt-track-row .kt-cell-editing input.kt-cell-editor-input,
+html.light .kt-metadata-table .kt-track-row .kt-cell-editing input.kt-cell-editor-input:hover,
+html.light .kt-metadata-table .kt-track-row .kt-cell-editing input.kt-cell-editor-input:focus {
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  outline: none !important;
+  background-color: transparent !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--kt-editor-text) !important;
+  caret-color: var(--kt-editor-caret) !important;
+}
+
+html.light .kt-metadata-table .kt-track-row .kt-cell-editing input.kt-cell-editor-input--error,
+html.light .kt-metadata-table .kt-track-row .kt-cell-editing input.kt-cell-editor-input--error:focus {
+  color: var(--kt-editor-error-text) !important;
+}
+
+.kt-metadata-table .kt-cell-editing input.kt-cell-editor-input::selection {
+  background-color: var(--kt-editor-ring);
+  color: #04140f;
+}
+
+html.light .kt-metadata-table .kt-track-row .kt-cell-editing input.kt-cell-editor-input::selection {
+  background-color: rgba(5, 150, 105, 0.72);
+  color: #ffffff;
+}
+
+/* Insignia de formato: conserva el código cromático canónico sin el brillo
+   de insignia protagonista, para integrarse con el resto de pastillas. */
+.kt-metadata-table .kt-format-badge {
+  box-shadow: none !important;
+  filter: saturate(0.78) brightness(0.93);
+}
+
+html.light .kt-metadata-table .kt-format-badge {
+  filter: saturate(0.86) brightness(0.98);
+}
+
+/* Pie de tabla */
+.kt-table-footer {
+  background-color: var(--kt-footer-bg);
+  border-top: 1px solid var(--kt-footer-border);
+}

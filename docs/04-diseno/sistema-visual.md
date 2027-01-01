@@ -30,7 +30,7 @@ KumbiaTag se inspira en el diseño industrial de las consolas de estudio analóg
 ### 2.2. Acentos Funcionales
 - **Acento Primario (Verde Esmeralda):** `#10B981` / `#34D399` (indicadores de reproducción, estado activo, badges positivos).
 - **Acento Secundario (Ámbar AIMP):** `#F59E0B` / `#FBBF24` (ecualizador de 20 bandas, estrellas de calificación).
-- **Fila Activa en Tabla (Amarillo Fluorescente):** `#FACC15` (cursor activo y barra lateral de alta visibilidad).
+- **Fila Activa en Tabla (Amarillo Fluorescente):** `#FACC15` en oscuro y `#C28A12` en claro (riel de 2 px y superficie cálida tenue; ver tokens `--kt-*` en 2.5).
 - **Alerta Serena (Rojo Coral):** `#EF4444` / `#F43F5E` (tiempo restante menor a 30s sin parpadeos, cancelaciones).
 
 ### 2.3. Paleta Oficial de Formatos de Audio (`FormatBadge`)
@@ -47,6 +47,23 @@ Los demás formatos aceptados (M4A, AAC, AIFF, ASF) usan el estilo neutro alumin
 - **Año:** `text-rose-400 font-bold` (Rojo Coral Neón)
 - **Sello:** `text-amber-400` (Dorado Ámbar)
 - **Género:** `text-orange-400` (Naranja Mandarina)
+
+### 2.5. Tabla de Metadatos del Editor (Tokens `--kt-*`)
+La tabla del Editor define su propia jerarquía de superficies en `.kt-metadata-table`, con valores propios para modo oscuro y modo claro. La cabecera es una superficie continua sin divisores en reposo (`10.5 px`, semibold, mayúsculas, tracking `0.065em`); las filas de 36 px no llevan bordes por celda y se separan por bandas y estados.
+
+| Token | Oscuro | Claro | Uso |
+| :--- | :--- | :--- | :--- |
+| `--kt-canvas` | `#050709` | `#f3f6fa` | Lienzo de la tabla |
+| `--kt-header-bg` | `#0a0e14` | `#eef2f7` | Cabecera continua |
+| `--kt-row` / `--kt-row-even` | `#070a0e` / `#090d12` | `#ffffff` / `#fafcfe` | Filas y bandas sutiles |
+| `--kt-row-hover` | `#0f151d` | `#eef4fa` | Fila bajo el cursor |
+| `--kt-row-selected` / `--kt-row-current` | `#17150d` / `#1e1a0e` | `#fbf6e8` / `#f9f1dc` | Selección y fila activa |
+| `--kt-row-playing` | `#071512` | `#eef9f5` | Pista en reproducción |
+| `--kt-editor-bg` / `--kt-editor-ring` | `#0b1a15` / `rgba(52,211,153,.62)` | `#effaf5` / `rgba(5,150,105,.65)` | Celda en edición |
+| `--kt-editor-error-bg` / `--kt-editor-error-ring` | `#1d1114` / `rgba(248,113,113,.70)` | `#fef2f2` / `rgba(220,38,38,.62)` | Error de edición |
+| `--kt-footer-bg` | `#070a0e` | `#eef2f7` | Pie de tabla |
+
+Los rieles de estado miden 2 px (`--kt-row-rail-selected`, `--kt-row-rail-current`, `--kt-row-rail-playing`); los checkboxes usan `accent-color` ámbar (`--kt-control-check`). Las columnas fijadas heredan el fondo de su fila/cabecera (`--kt-pinned-line` y `--kt-pinned-shadow` para el límite de la última fijada). Las cabeceras de grupo usan `--kt-group-bg` y `--kt-subgroup-bg`, con nombre y resumen `sticky` horizontal.
 
 ---
 
