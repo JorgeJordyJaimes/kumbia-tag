@@ -6,6 +6,35 @@ import { getCamelotColor } from "./camelotColors";
 import { formatMultiValue } from "../../lib/multiValue";
 import { formatRatingValue } from "../../lib/rating";
 
+/** Guion único y uniforme para cualquier campo vacío de la tabla. */
+export const EMPTY_CELL_SYMBOL = "–";
+
+/** Placeholder normalizado para celdas sin dato (mismo glifo, tamaño y color en todas las columnas). */
+export const EmptyCell: React.FC<{ title?: string }> = ({ title = "Sin dato" }) => (
+  <span
+    data-empty-cell="true"
+    className="font-mono text-[11px] leading-none text-slate-500 dark:text-slate-400 select-none"
+    title={title}
+    aria-label={title}
+  >
+    {EMPTY_CELL_SYMBOL}
+  </span>
+);
+
+/** Bandera booleana: "Sí" cuando está marcada en los metadatos; guion normalizado cuando no. */
+function renderBooleanFlag(value: boolean | undefined, label: string): React.ReactNode {
+  if (!value) return <EmptyCell title={`${label}: no marcado`} />;
+  return (
+    <span
+      title={`${label}: Sí`}
+      aria-label={`${label}: Sí`}
+      className="inline-flex items-center justify-center rounded px-1.5 py-0.5 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/35 font-mono text-[10px] font-bold leading-none"
+    >
+      Sí
+    </span>
+  );
+}
+
 function getEnergyBadgeStyle(level: number): string {
   if (level <= 3) {
     return "bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/40";
@@ -104,7 +133,11 @@ export const columns: ColumnDef[] = [
         >
           {coverIcon}
           {lyricsIcon}
-          <span className="truncate">{track.filename}</span>
+          {track.filename ? (
+            <span className="truncate">{track.filename}</span>
+          ) : (
+            <EmptyCell title="Sin nombre de archivo" />
+          )}
         </div>
       );
     },
@@ -116,7 +149,7 @@ export const columns: ColumnDef[] = [
     minWidth: 80,
     renderCell: (track) => (
       <div className="truncate pr-2 text-sky-700 dark:text-sky-400 font-sans text-xs font-medium" title={track.album_artist}>
-        {formatMultiValue(track.album_artist) || <span className="text-slate-600 italic">-</span>}
+        {formatMultiValue(track.album_artist) || <EmptyCell />}
       </div>
     ),
   },
@@ -127,7 +160,7 @@ export const columns: ColumnDef[] = [
     minWidth: 80,
     renderCell: (track) => (
       <div className="truncate pr-2 text-slate-800 dark:text-slate-200 font-medium font-sans text-xs">
-        {track.artist || <span className="text-slate-600 italic">-</span>}
+        {track.artist || <EmptyCell />}
       </div>
     ),
   },
@@ -144,7 +177,7 @@ export const columns: ColumnDef[] = [
             isPlaying ? "text-emerald-600 dark:text-emerald-400 font-semibold" : "text-slate-900 dark:text-slate-50 font-semibold"
           }`}
         >
-          {track.title || <span className="text-slate-600 italic">Sin título</span>}
+          {track.title || <EmptyCell />}
         </div>
       );
     },
@@ -156,7 +189,7 @@ export const columns: ColumnDef[] = [
     minWidth: 80,
     renderCell: (track) => (
       <div className="truncate pr-2 text-teal-700 dark:text-teal-300 font-sans text-xs font-medium" title={track.album}>
-        {track.album || <span className="text-slate-600 italic">-</span>}
+        {track.album || <EmptyCell />}
       </div>
     ),
   },
@@ -171,7 +204,7 @@ export const columns: ColumnDef[] = [
         {track.track_number ? (
           track.total_tracks ? `${track.track_number}/${track.total_tracks}` : track.track_number
         ) : (
-          <span className="text-slate-600">-</span>
+          <EmptyCell />
         )}
       </div>
     ),
@@ -184,7 +217,7 @@ export const columns: ColumnDef[] = [
     headerAlign: "center",
     renderCell: (track) => (
       <div className="text-center font-mono text-slate-600 dark:text-slate-400 text-[11px] tabular-nums">
-        {track.year || "-"}
+        {track.year ? track.year : <EmptyCell />}
       </div>
     ),
   },
@@ -200,7 +233,7 @@ export const columns: ColumnDef[] = [
             {formatMultiValue(track.genre)}
           </span>
         ) : (
-          <span className="text-slate-600 italic">-</span>
+          <EmptyCell />
         )}
       </div>
     ),
@@ -212,7 +245,7 @@ export const columns: ColumnDef[] = [
     minWidth: 70,
     renderCell: (track) => (
       <div className="truncate pr-2 text-slate-600 dark:text-slate-400 text-[11px]" title={track.composer}>
-        {formatMultiValue(track.composer) || <span className="text-slate-600 italic">-</span>}
+        {formatMultiValue(track.composer) || <EmptyCell />}
       </div>
     ),
   },
@@ -223,7 +256,7 @@ export const columns: ColumnDef[] = [
     minWidth: 80,
     renderCell: (track) => (
       <div className="truncate pr-2 text-slate-700 dark:text-slate-300 text-xs" title={track.conductor}>
-        {formatMultiValue(track.conductor) || <span className="text-slate-600 italic">-</span>}
+        {formatMultiValue(track.conductor) || <EmptyCell />}
       </div>
     ),
   },
@@ -234,7 +267,7 @@ export const columns: ColumnDef[] = [
     minWidth: 70,
     renderCell: (track) => (
       <div className="truncate pr-2 font-mono text-amber-800 dark:text-amber-400/90 text-[11px] font-semibold">
-        {track.catalog_number || <span className="text-slate-600 italic">-</span>}
+        {track.catalog_number || <EmptyCell />}
       </div>
     ),
   },
@@ -245,7 +278,7 @@ export const columns: ColumnDef[] = [
     minWidth: 70,
     renderCell: (track) => (
       <div className="truncate pr-2 text-orange-700 dark:text-orange-400 font-semibold font-sans text-xs" title={track.publisher}>
-        {formatMultiValue(track.publisher) || <span className="text-slate-600 italic">-</span>}
+        {formatMultiValue(track.publisher) || <EmptyCell />}
       </div>
     ),
   },
@@ -262,7 +295,7 @@ export const columns: ColumnDef[] = [
             {track.bpm.toFixed(1)}
           </span>
         ) : (
-          <span className="text-slate-600">-</span>
+          <EmptyCell />
         )}
       </div>
     ),
@@ -296,7 +329,7 @@ export const columns: ColumnDef[] = [
               </span>
             )
           ) : (
-            <span className="text-slate-600">-</span>
+            <EmptyCell />
           )}
         </div>
       );
@@ -319,7 +352,7 @@ export const columns: ColumnDef[] = [
             <span>{track.energy_level}</span>
           </span>
         ) : (
-          <span className="text-slate-600">-</span>
+          <EmptyCell />
         )}
       </div>
     ),
@@ -344,20 +377,26 @@ export const columns: ColumnDef[] = [
               <Star className="w-2.5 h-2.5 fill-amber-400 text-amber-400" aria-hidden="true" />
               <span>{ratingText}</span>
             </span>
-          ) : null}
+          ) : (
+            <EmptyCell />
+          )}
         </div>
       );
     },
   },
   {
     key: "format",
-    label: "Formato",
+    label: "Extensión",
     defaultWidth: 75,
     minWidth: 55,
     headerAlign: "center",
     renderCell: (track) => (
       <div className="text-center font-mono">
-        <FormatBadge format={track.format} bitrateKbps={track.bitrate_kbps} size="xs" />
+        {track.format ? (
+          <FormatBadge format={track.format} bitrateKbps={track.bitrate_kbps} size="xs" />
+        ) : (
+          <EmptyCell />
+        )}
       </div>
     ),
   },
@@ -382,7 +421,7 @@ export const columns: ColumnDef[] = [
               <span>LRC</span>
             </span>
           ) : (
-            <span className="text-slate-600">-</span>
+            <EmptyCell />
           )}
         </div>
       );
@@ -395,14 +434,14 @@ export const columns: ColumnDef[] = [
     minWidth: 80,
     renderCell: (track) => (
       <div className="truncate pr-2 text-slate-500 text-[11px]" title={track.comment}>
-        {track.comment || "-"}
+        {track.comment || <EmptyCell />}
       </div>
     ),
   },
   // Columnas Fonográficas Avanzadas (Kumbia Sound)
   {
     key: "release_format",
-    label: "Soporte",
+    label: "Formato",
     defaultWidth: 70,
     minWidth: 50,
     headerAlign: "center",
@@ -413,7 +452,7 @@ export const columns: ColumnDef[] = [
             {track.release_format}
           </span>
         ) : (
-          <span className="text-slate-600">-</span>
+          <EmptyCell />
         )}
       </div>
     ),
@@ -426,9 +465,89 @@ export const columns: ColumnDef[] = [
     headerAlign: "center",
     renderCell: (track) => (
       <div className="text-center font-mono font-bold text-xs text-sky-600 dark:text-sky-400">
-        {track.physical_side || "-"}
+        {track.physical_side || <EmptyCell />}
       </div>
     ),
+  },
+  {
+    key: "is_compilation",
+    label: "Recopilatorio",
+    defaultWidth: 132,
+    minWidth: 78,
+    headerAlign: "center",
+    renderCell: (track) => (
+      <div className="text-center">{renderBooleanFlag(track.is_compilation, "Recopilatorio")}</div>
+    ),
+  },
+  {
+    key: "is_various_artists",
+    label: "Varios Artistas",
+    defaultWidth: 136,
+    minWidth: 82,
+    headerAlign: "center",
+    renderCell: (track) => (
+      <div className="text-center">{renderBooleanFlag(track.is_various_artists, "Varios Artistas")}</div>
+    ),
+  },
+  {
+    key: "is_split_release",
+    label: "Disco Split",
+    defaultWidth: 118,
+    minWidth: 72,
+    headerAlign: "center",
+    renderCell: (track) => (
+      <div className="text-center">{renderBooleanFlag(track.is_split_release, "Disco Split")}</div>
+    ),
+  },
+  {
+    key: "is_reissue",
+    label: "Reedición",
+    defaultWidth: 112,
+    minWidth: 68,
+    headerAlign: "center",
+    renderCell: (track) => (
+      <div className="text-center">{renderBooleanFlag(track.is_reissue, "Reedición")}</div>
+    ),
+  },
+  {
+    key: "is_medley",
+    label: "Mosaico",
+    defaultWidth: 106,
+    minWidth: 65,
+    headerAlign: "center",
+    renderCell: (track) => (
+      <div className="text-center">{renderBooleanFlag(track.is_medley, "Mosaico")}</div>
+    ),
+  },
+  {
+    key: "is_unreleased_recording",
+    label: "Grabación inédita",
+    defaultWidth: 162,
+    minWidth: 92,
+    headerAlign: "center",
+    renderCell: (track) => (
+      <div className="text-center">
+        {renderBooleanFlag(track.is_unreleased_recording, "Grabación inédita")}
+      </div>
+    ),
+  },
+  {
+    key: "origin_45_catalog",
+    label: "Catálogo de referencia",
+    defaultWidth: 190,
+    minWidth: 100,
+    renderCell: (track) => {
+      // Solo aplica cuando la grabación no es inédita; si lo es o falta el
+      // código, se muestra el guion vacío normalizado.
+      const val = track.is_unreleased_recording
+        ? ""
+        : (track.origin_45_catalog || "").trim();
+      return (
+        <div className="truncate pr-2 font-mono text-amber-800 dark:text-amber-400/90 text-[11px] font-semibold" title={val || undefined}>
+          {val || <EmptyCell />}
+        </div>
+      );
+    },
   },
   {
     key: "vocal_lead",
@@ -446,7 +565,7 @@ export const columns: ColumnDef[] = [
               <span>{formatMultiValue(val)}</span>
             )
           ) : (
-            <span className="text-slate-600 italic">-</span>
+            <EmptyCell />
           )}
         </div>
       );
@@ -461,7 +580,7 @@ export const columns: ColumnDef[] = [
       const val = track.real_composer || track.composer;
       return (
         <div className="truncate pr-2 text-xs text-slate-700 dark:text-slate-300" title={val}>
-          {formatMultiValue(val) || <span className="text-slate-600 italic">-</span>}
+          {formatMultiValue(val) || <EmptyCell />}
         </div>
       );
     },
@@ -475,7 +594,7 @@ export const columns: ColumnDef[] = [
       const val = track.support_credit || track.composer;
       return (
         <div className="truncate pr-2 text-xs text-slate-500" title={val}>
-          {formatMultiValue(val) || <span className="text-slate-600 italic">-</span>}
+          {formatMultiValue(val) || <EmptyCell />}
         </div>
       );
     },
@@ -487,7 +606,7 @@ export const columns: ColumnDef[] = [
     minWidth: 80,
     renderCell: (track) => (
       <div className="truncate pr-2 text-[11px] text-teal-600 dark:text-teal-400 font-mono" title={track.agent_notes}>
-        {track.agent_notes || "-"}
+        {track.agent_notes || <EmptyCell />}
       </div>
     ),
   },
@@ -515,6 +634,17 @@ export function moveColumnKey(
 }
 
 export const DEFAULT_COLUMN_KEYS = columns.map((c) => String(c.key));
+
+/** Columnas de metadatos avanzados añadidas en la migración de visibilidad v1. */
+export const ADVANCED_FLAG_COLUMN_KEYS = [
+  "is_compilation",
+  "is_various_artists",
+  "is_split_release",
+  "is_reissue",
+  "is_medley",
+  "is_unreleased_recording",
+  "origin_45_catalog",
+] as const;
 
 export const DEFAULT_COLUMN_WIDTHS: Record<string, number> = columns.reduce(
   (acc, col) => {

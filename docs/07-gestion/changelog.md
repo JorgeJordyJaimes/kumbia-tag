@@ -12,6 +12,13 @@
 
 ## [Unreleased]
 
+### 📊 Columnas Avanzadas, Guion Único para Campos Vacíos y «Soporte» → «Formato»
+
+- **Nuevas columnas (`TableColumns.tsx`, `TrackTable.tsx`):** se añaden `Recopilatorio` (`is_compilation`), `Varios Artistas` (`is_various_artists`), `Disco Split` (`is_split_release`), `Reedición` (`is_reissue`), `Mosaico` (`is_medley`), `Grabación inédita` (`is_unreleased_recording`) y `Catálogo de referencia` (`origin_45_catalog`). Las banderas muestran una insignia `Sí` cuando están activas y el guion vacío normalizado cuando están desactivadas o ausentes; el catálogo de referencia solo muestra el código si la grabación no es inédita y queda vacío si lo es o falta el dato. Se integran en el menú de orden/visibilidad y se añaden una sola vez a las columnas visibles de instalaciones existentes (`kumbia_tag_advanced_flags_cols_v1`) y al orden guardado.
+- **Campos vacíos unificados (`EmptyCell`, `EMPTY_CELL_SYMBOL = "–"`):** todas las columnas (texto, números, estrellas, letra, etc.) usan el mismo componente `EmptyCell` (guion `–` monoespaciado de 11 px, `text-slate-500 dark:text-slate-400`, sin cursiva ni colores alternativos); se eliminan los guiones azules de Lado, los `"-"` planos y el estado vacío sin guion de Estrellas.
+- **Renombre visible Soporte → Formato:** la columna `release_format` pasa de `Soporte` a `Formato`; la columna de formato de audio `format` pasa a `Extensión` para evitar encabezados duplicados; en Avanzadas el selector se titula `Formato de Origen`; en el Explorador la columna de formato de audio también se llama `Extensión`. Los valores almacenados y el esquema no cambian.
+- **Pruebas:** `TableColumns.test.ts` pasa a 13 casos (nuevas columnas, banderas activas/inactivas, condición de catálogo inédito, renombres y guion único en todas las columnas vacías). Frontend: **52 archivos / 377 pruebas**; Rust: 50. Verificación visual en app dev (claro/oscuro): banderas activas en `Sí`, catálogo `SGL-001` visible con `LP` no inédito, celdas vacías con guion uniforme y 32 columnas activas.
+
 ### 🧹 Cantante (`album_artist`) como Fuente Única de la Voz: Sin Casilla Duplicada en Avanzadas
 
 - **Eliminada la tarjetaVoz en Avanzadas (`MetadataEditor.tsx`):** se retira por completo la casilla **Voz (Cantante Principal)** (campo, botón **Instrumental**, **Limpiar**, estado `vocalLead`, marcas de sucio/múltiple y sincronización bidireccional con Cantante). La voz se edita únicamente como **Cantante** (`album_artist`) en la pestaña General; el aviso de Avanzadas ahora también indica que el cantante se edita en General.

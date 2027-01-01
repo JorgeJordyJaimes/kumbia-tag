@@ -2396,7 +2396,7 @@ export const ExplorerView: React.FC = () => {
                                 {groupBy === "artist" ? "Cantante" : "Grupo"}
                               </th>
                               <th className={`${isLaptop ? "py-1.5 px-2" : "py-2 px-2.5"}`}>Género</th>
-                              <th className="py-2 px-1 text-center">Formato</th>
+                              <th className="py-2 px-1 text-center">Extensión</th>
                               <th className="py-2 px-1 text-center">BPM</th>
                               <th className="py-2 px-1 text-center">Key</th>
                               <th className="py-2 px-1 text-center">Duración</th>

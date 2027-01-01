@@ -66,6 +66,7 @@ export function isTrackMatchingFilters(
     (t.real_composer && t.real_composer.toLowerCase().includes(q)) ||
     (t.support_credit && t.support_credit.toLowerCase().includes(q)) ||
     (t.release_format && t.release_format.toLowerCase().includes(q)) ||
+    (t.is_unreleased_recording ? false : (t.origin_45_catalog && t.origin_45_catalog.toLowerCase().includes(q))) ||
     (t.agent_notes && t.agent_notes.toLowerCase().includes(q)) ||
     (t.filename && t.filename.toLowerCase().includes(q))
   );

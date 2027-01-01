@@ -1514,14 +1514,14 @@ export const MetadataEditor: React.FC = () => {
               >
                 pestaña General
               </button>
-              . Esta pestaña contiene los datos exclusivos del soporte físico y la exportación Kumbia Sound.
+              . Esta pestaña contiene los datos exclusivos del formato de publicación y la exportación Kumbia Sound.
             </div>
 
-            {/* 1. Selector Obligatorio de Formato de Soporte Físico */}
+            {/* 1. Selector Obligatorio de Formato de Origen */}
             <div className="space-y-2 bg-emerald-500/10 p-3 rounded-lg border border-emerald-500/30 shadow-sm">
               <label className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider flex items-center justify-between">
                 <span className="flex items-center gap-1.5">
-                  <span>Formato de Origen (Soporte Físico)</span>
+                  <span>Formato de Origen</span>
                   {isMultipleReleaseFormat && (
                     <span className="font-mono text-[9.5px] font-semibold text-amber-500/90 dark:text-amber-400/90 italic">
                       ‹varios formatos›

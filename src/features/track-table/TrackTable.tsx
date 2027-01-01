@@ -24,6 +24,7 @@ import {
   moveColumnKey,
   DEFAULT_COLUMN_KEYS,
   DEFAULT_COLUMN_WIDTHS,
+  ADVANCED_FLAG_COLUMN_KEYS,
 } from "./TableColumns";
 import { ColumnHeaderMenu } from "./ColumnHeaderMenu";
 import { FolderQuickScrubber } from "./FolderQuickScrubber";
@@ -112,6 +113,17 @@ export const TrackTable: React.FC = () => {
               result.push("rating");
             }
           }
+          const missingAdvanced = ADVANCED_FLAG_COLUMN_KEYS.filter(
+            (key) => !result.includes(key)
+          );
+          if (missingAdvanced.length > 0) {
+            const sideIdx = result.indexOf("physical_side");
+            if (sideIdx !== -1) {
+              result.splice(sideIdx + 1, 0, ...missingAdvanced);
+            } else {
+              result.push(...missingAdvanced);
+            }
+          }
           const set = new Set(result);
           const missing = DEFAULT_COLUMN_KEYS.filter((k) => !set.has(k));
           return [...result, ...missing];
@@ -155,6 +167,11 @@ export const TrackTable: React.FC = () => {
             next.add("rating");
             localStorage.setItem("kumbia_tag_visible_columns", JSON.stringify(Array.from(next)));
             localStorage.setItem("kumbia_tag_rating_col_v1", "1");
+          }
+          if (!localStorage.getItem("kumbia_tag_advanced_flags_cols_v1")) {
+            for (const key of ADVANCED_FLAG_COLUMN_KEYS) next.add(key);
+            localStorage.setItem("kumbia_tag_visible_columns", JSON.stringify(Array.from(next)));
+            localStorage.setItem("kumbia_tag_advanced_flags_cols_v1", "1");
           }
           return next;
         }
@@ -392,6 +409,14 @@ export const TrackTable: React.FC = () => {
         extraWidth += 16;
       } else if (colKey === "format") {
         text = t.format || "";
+      } else if (colKey === "release_format") {
+        text = t.release_format || "";
+      } else if (colKey === "physical_side") {
+        text = t.physical_side || "";
+      } else if (colKey === "origin_45_catalog") {
+        text = t.is_unreleased_recording ? "" : t.origin_45_catalog || "";
+      } else if (ADVANCED_FLAG_COLUMN_KEYS.includes(colKey as (typeof ADVANCED_FLAG_COLUMN_KEYS)[number])) {
+        text = (t as unknown as Record<string, unknown>)[colKey] ? "Sí" : "";
       }
 
       if (text) {
@@ -585,6 +610,9 @@ export const TrackTable: React.FC = () => {
       } else if (column === 'vocal_lead') {
         valA = a.album_artist || a.vocal_lead || '';
         valB = b.album_artist || b.vocal_lead || '';
+      } else if (column === 'origin_45_catalog') {
+        valA = a.is_unreleased_recording ? '' : (a.origin_45_catalog || '');
+        valB = b.is_unreleased_recording ? '' : (b.origin_45_catalog || '');
       }
 
       if (valA === undefined || valA === null || valA === '') return 1;
